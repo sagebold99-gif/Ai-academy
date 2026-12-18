@@ -43,25 +43,33 @@ All three are public (inlined at build time); RLS is the security boundary. Neve
 
 Deployment Protection (Vercel Authentication, standard) is on: preview and per-deployment URLs ask for a Vercel
 login; the production alias above is public. Preview deployments get their own URLs but still use `NEXT_PUBLIC_SITE_URL` for auth redirects, so the email
-link always lands on the production alias. Use the 6-digit code to test sign-in on a preview URL.
+link always lands on the production alias. Test sign-in on the production alias.
 
 ## Supabase settings (ai-academy-dev dashboard)
-Auth settings are not in the migrations; set them once in the dashboard.
+Auth settings are not in the migrations; set them once in the dashboard. Status on 2026-12-18: items 1 and 3 done.
 
-1. **Authentication → URL Configuration**
+Who can open the dashboard: the Boldsage org (Free plan, projects `ai-academy-dev` and `ai-academy-prod`) belongs to
+the Supabase login made with GitHub `rushipanchal2`. The Supabase login for `sagebold99@gmail.com` has no
+organizations yet. To finish the one-account setup, invite `sagebold99@gmail.com` to Boldsage as Owner
+(Organization → Team).
+
+1. **Authentication → URL Configuration** (done 2026-12-18)
    - Site URL: `https://ai-academy-sepia.vercel.app`
    - Redirect URLs: `https://ai-academy-sepia.vercel.app/auth/callback`, `https://ai-academy-sepia.vercel.app/auth/confirm`,
-     and `http://localhost:3000/**` for local dev.
-2. **Authentication → Emails → Templates**: the app asks for a 6-digit code (`verifyOtp`) and also accepts the link
-   (`/auth/confirm?token_hash=…`). Both the **Magic Link** template (existing users) and the **Confirm signup**
-   template (first sign-in creates the user) need:
+     `https://ai-academy-sepia.vercel.app/**`, and `http://localhost:3000/**` for local dev.
+2. **Authentication → Emails → Templates**: on the free built-in sender, Supabase does not allow editing templates
+   ("Set up custom SMTP to edit templates"). The default Magic Link and Confirm signup emails contain only a link
+   (`{{ .ConfirmationURL }}`, no code). With the PKCE flow that link lands on `/auth/confirm?code=…`, which the app
+   handles since PR #3. So on the test link: **sign in by opening the link in the email**, in the same browser where
+   you asked for it. The code box on the login page only helps once custom SMTP and this template are in place:
    ```html
    <h2>Your AI Academy sign-in code</h2>
    <p>Enter this code: <strong>{{ .Token }}</strong></p>
    <p>Or <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">sign in with this link</a>.</p>
    ```
-3. **Authentication → Sign In / Providers**: Email on. Google stays off until a Google Cloud OAuth client exists
-   (the Google button will error until then).
+   Use it for both **Magic Link** (existing users) and **Confirm signup** (first sign-in creates the user).
+3. **Authentication → Sign In / Providers** (checked 2026-12-18): Email on, sign-ups allowed, Confirm email on.
+   Google stays off until a Google Cloud OAuth client exists (the Google button will error until then).
 
 Free-tier limits that matter for testing: Supabase's built-in email sender allows only a few auth emails per hour
 and is meant for testing. Add a custom SMTP (Resend) before inviting real users. Free Supabase projects pause after

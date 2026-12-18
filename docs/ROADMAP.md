@@ -28,7 +28,7 @@ _Last updated: 2026-12-18_
 | Environment | Web | Database / Auth | Status |
 |---|---|---|---|
 | Local | `pnpm dev` | any Supabase project | see README |
-| Free test | Vercel Hobby, https://ai-academy-sepia.vercel.app, see [deploy-vercel-test.md](deploy-vercel-test.md) | `ai-academy-dev` | live from `main` (2026-12-18); sign-in waits on Supabase Auth URL config and email templates |
+| Free test | Vercel Hobby, https://ai-academy-sepia.vercel.app, see [deploy-vercel-test.md](deploy-vercel-test.md) | `ai-academy-dev` | live from `main` (2026-12-18); Supabase URL config done; email sign-in works by link once PR #3 merges |
 | Server test / production | Docker + Caddy over SSH, see [deploy.md](deploy.md) | `ai-academy-dev` / `ai-academy-prod` | not set up (needs a server, domain and GitHub environment secrets) |
 
 Vercel Hobby is for non-commercial use. Before Razorpay goes live (P3 in production), move the web app to the
@@ -42,10 +42,11 @@ server path or a paid Vercel plan.
 - [ ] Migration: revoke `EXECUTE` on trigger functions `handle_new_user`, `handle_user_email_change`,
       `audit_profile_update` from `authenticated` (Supabase advisor; not exploitable but noisy).
 - [ ] Index `user_roles.granted_by` (advisor, minor).
-- [ ] Supabase Auth dashboard settings for `ai-academy-dev` (Site URL https://ai-academy-sepia.vercel.app, redirect URLs, email templates): needed before sign-in works on the free test link. Per project (URL config, email templates): see
+- [x] Supabase Auth URL config for `ai-academy-dev` (Site URL, redirect URLs), done 2026-12-18. Email templates need custom SMTP; until then the default link email works via PR #3. See
       [deploy-vercel-test.md](deploy-vercel-test.md#supabase-settings-ai-academy-dev-dashboard).
 - [ ] Google OAuth client in Google Cloud, then enable the Google provider in Supabase.
-- [ ] Custom SMTP (Resend) for Supabase Auth emails before inviting real users.
+- [ ] Custom SMTP (for example Resend free tier, needs a new account by the owner) for Supabase Auth emails: unlocks the code email template and higher email limits. Needed before inviting real users.
+- [ ] Invite `sagebold99@gmail.com` to the Supabase Boldsage org as Owner (org is under the `rushipanchal2` Supabase login today).
 - [ ] Run `supabase/bootstrap_admin.sql` for the owner's account after first sign-in.
 - [ ] Notifications service has no free host in the Vercel test setup; welcome emails stay in `notify.outbox`.
 - [ ] Branch `feat/p1-auth-rbac-admin` (superseded P1 attempt): keep until the owner has tested in test and production.
