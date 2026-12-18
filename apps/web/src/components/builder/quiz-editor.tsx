@@ -7,7 +7,7 @@ import { Input, Label, Textarea } from "@/components/ui/input";
 import { idleState, type ActionState } from "@/lib/action-state";
 
 type Option = { id: string; text: string };
-export type EditorQuestion = { prompt: string; multi: boolean; options: Option[]; correct_option_ids: string[]; explanation: string };
+export type EditorQuestion = { prompt: string; multi: boolean; options: Option[]; correct_option_ids: string[]; explanation: string; points?: number };
 
 const newId = (taken: Set<string>) => {
   for (let i = 0; ; i++) {
@@ -15,7 +15,8 @@ const newId = (taken: Set<string>) => {
     if (!taken.has(id)) return id;
   }
 };
-const blank = (): EditorQuestion => ({
+const blank = (withPoints: boolean): EditorQuestion => ({
+  ...(withPoints ? { points: 1 } : {}),
   prompt: "",
   multi: false,
   options: [{ id: "a", text: "" }, { id: "b", text: "" }],
@@ -23,19 +24,37 @@ const blank = (): EditorQuestion => ({
   explanation: "",
 });
 
-/** Edits every question of a quiz lesson and saves them in one go (the RPC replaces the set atomically). */
-export function QuizEditor({ lessonId, initial, action }: {
+/**
+ * Edits every question of a quiz lesson (or an exam) and saves them in one go;
+ * the RPC replaces the set atomically.
+ */
+export function QuizEditor({
+  lessonId,
+  initial,
+  action,
+  idField = "lessonId",
+  withPoints = false,
+  maxQuestions = 50,
+  saveLabel = "Save quiz",
+}: {
+  /** Id of the lesson or exam being edited. */
   lessonId: string;
   initial: EditorQuestion[];
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
+  /** Form field name for the id ("lessonId" or "examId"). */
+  idField?: string;
+  /** Show a points box on each question (exams). */
+  withPoints?: boolean;
+  maxQuestions?: number;
+  saveLabel?: string;
 }) {
-  const [qs, setQs] = useState<EditorQuestion[]>(initial.length ? initial : [blank()]);
+  const [qs, setQs] = useState<EditorQuestion[]>(initial.length ? initial : [blank(withPoints)]);
   const [state, formAction] = useActionState(action, idleState);
   const update = (i: number, fn: (q: EditorQuestion) => EditorQuestion) => setQs((all) => all.map((q, j) => (j === i ? fn(q) : q)));
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
-      <input type="hidden" name="lessonId" value={lessonId} />
+      <input type="hidden" name={idField} value={lessonId} />
       <input type="hidden" name="questions" value={JSON.stringify(qs)} />
       {qs.map((q, i) => (
         <fieldset key={i} className="flex flex-col gap-3 rounded-lg border border-border p-4">
@@ -46,6 +65,14 @@ export function QuizEditor({ lessonId, initial, action }: {
               <Trash2 className="size-4" />
             </Button>
           </div>
+          {withPoints && (
+            <label className="flex w-fit items-center gap-2 text-sm">
+              Points
+              <Input type="number" min={1} max={100} className="w-20" aria-label={`Points for question ${i + 1}`}
+                value={q.points ?? 1}
+                onChange={(e) => update(i, (x) => ({ ...x, points: Math.max(1, Math.min(100, Number(e.target.value) || 1)) }))} />
+            </label>
+          )}
           <Textarea aria-label="Question" value={q.prompt} maxLength={2000} className="min-h-16" placeholder="What does temperature control?"
             onChange={(e) => update(i, (x) => ({ ...x, prompt: e.target.value }))} />
           <label className="flex items-center gap-2 text-sm">
@@ -88,12 +115,12 @@ export function QuizEditor({ lessonId, initial, action }: {
         </fieldset>
       ))}
       <div className="flex flex-wrap items-center gap-3">
-        {qs.length < 50 && (
-          <Button type="button" variant="outline" onClick={() => setQs((all) => [...all, blank()])}>
+        {qs.length < maxQuestions && (
+          <Button type="button" variant="outline" onClick={() => setQs((all) => [...all, blank(withPoints)])}>
             <Plus className="size-4" /> Add question
           </Button>
         )}
-        <SubmitButton pendingText="Saving…">Save quiz</SubmitButton>
+        <SubmitButton pendingText="Saving…">{saveLabel}</SubmitButton>
         <p aria-live="polite" className={state.status === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
           {state.status === "error" ? (state.fieldErrors?.questions?.[0] ?? state.message) : state.status === "ok" ? state.message : ""}
         </p>

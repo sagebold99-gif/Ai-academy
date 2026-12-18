@@ -168,6 +168,7 @@ begin
   return jsonb_build_object(
     'attempt_id', _a.id, 'exam_id', _e.id, 'course_id', _e.course_id, 'exam_title', _e.title,
     'attempt_no', _a.attempt_no, 'max_attempts', _e.max_attempts, 'status', _a.status,
+    'mine', _a.user_id = auth.uid(),
     'started_at', _a.started_at, 'deadline_at', _a.deadline_at, 'submitted_at', _a.submitted_at,
     'server_now', now(), 'pass_pct', _e.pass_pct,
     'score', _a.score, 'max_score', _a.max_score, 'passed', _a.passed, 'reveal', _reveal,

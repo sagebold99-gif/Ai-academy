@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useActionState, useContext, useEffect, useRef, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
-import { FieldError, Label } from "@/components/ui/input";
+import { FieldError, Input, Label } from "@/components/ui/input";
 import { idleState, type ActionState } from "@/lib/action-state";
 import { cn } from "@/lib/utils";
 
@@ -71,4 +71,22 @@ export function LocalTime({ iso, className }: { iso: string; className?: string 
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- browser zone after hydration
   useEffect(() => setText(fmt()), [iso]);
   return <time dateTime={iso} className={className}>{text}</time>;
+}
+
+/** <input type="datetime-local"> prefilled from an ISO time, shown in the viewer's own zone (IST until hydrated). */
+export function IsoDateTimeInput({ id, name, iso, className }: { id: string; name: string; iso: string | null; className?: string }) {
+  const toLocal = (tz?: string) => {
+    if (!iso) return "";
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(new Date(iso));
+    const v = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+    return `${v("year")}-${v("month")}-${v("day")}T${v("hour")}:${v("minute")}`;
+  };
+  const [value, setValue] = useState(() => toLocal("Asia/Kolkata"));
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- browser zone after hydration
+  useEffect(() => setValue(toLocal()), [iso]);
+  return (
+    <Input id={id} name={name} type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} className={className} />
+  );
 }

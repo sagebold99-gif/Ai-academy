@@ -97,6 +97,7 @@ select pg_temp.expect((select bool_and(q->'correct_option_ids' = 'null'::jsonb a
   'no answer key while in progress');
 select pg_temp.expect((select v->>'deadline_at' from t where k = 'v1')::timestamptz between now() + interval '19 minutes' and now() + interval '21 minutes',
   'deadline is start + duration');
+select pg_temp.expect((select (v->>'mine')::boolean from t where k = 'v1'), 'learner''s own attempt is marked mine');
 
 -- answers: q1 right, q2 right (multi), q3 wrong
 create or replace function pg_temp.q(_n int) returns uuid language sql as $$
@@ -131,6 +132,7 @@ select pg_temp.expect_error($q$select public.staff_save_exam('b3000000-0000-4000
 select pg_temp.expect(pg_temp.rows($q$delete from public.exams where id = 'b3000000-0000-4000-8000-000000000001'$q$) = 0, 'exam with attempts cannot be deleted');
 select pg_temp.expect((select best_pct from public.staff_exam_results('b3000000-0000-4000-8000-000000000001')) = 75, 'editor sees best 75%');
 select pg_temp.expect((select (public.get_exam_attempt(pg_temp.att())->>'reveal')::boolean), 'editor sees the learner''s attempt with answers');
+select pg_temp.expect(not (select (public.get_exam_attempt(pg_temp.att())->>'mine')::boolean), 'editor view is not marked mine');
 update public.exams set show_answers = 'never' where id = 'b3000000-0000-4000-8000-000000000001';
 
 -- second attempt: time runs out
