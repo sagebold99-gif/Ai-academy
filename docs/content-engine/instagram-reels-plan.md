@@ -1,10 +1,17 @@
 # Content engine: AI news to YouTube Shorts and Instagram Reels (implementation plan)
 
-- Status: **proposed**, waiting for Rishi's decisions (see [section 12](#12-decisions-waiting-for-rishi)). Plan only;
-  nothing is built, no accounts or apps are created and nothing is posted.
+- Status: **C1 (news in) being built** on branch `feature/content-c1-news`; C2 onward planned. No accounts or apps
+  are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
+- Progress log (newest first):
+  - 2026-12-18: Rishi chose a **local Llama model or a free API** for summaries (no paid key). C1 started on its own
+    branch: `content` schema, news collector and summariser worker, `/admin/content` pages.
+  - 2026-12-18: Rishi said start stage C1.
+  - 2026-12-18: Scope widened to the whole chain in this repo.
+  - 2026-12-18: Plan first written (Instagram Reels only).
 - Scope changed 2026-12-18: Rishi chose to build the **whole chain in this repo** (news extraction, script, video,
   YouTube Shorts and Instagram Reels), working alongside the Phase 2 to 6 build.
-- Owner: Rishi. Keep this file in step with [ROADMAP.md](../ROADMAP.md) (track **C**).
+- Owner: Rishi. Keep this file and its progress log in step with [ROADMAP.md](../ROADMAP.md) (track **C**) in every
+  track C pull request (Rishi, 2026-12-18: "keep it updated always").
 - Platform facts were checked on Meta's and Google's developer docs on 2026-12-18 (links in
   [section 14](#14-sources)). Both change limits often, so re-check them at each stage.
 
@@ -23,7 +30,8 @@ Success for v1:
 - Each picked story becomes one 9:16 video that serves both platforms (with a per-platform caption and end card).
 - Rishi approves, edits or rejects every video in the academy admin console before it goes out.
 - Approved videos post themselves at a chosen time on YouTube and Instagram; failures are visible and retried.
-- Runs on free tiers under the one Boldsage (sagebold99) owner account, except the LLM if Rishi picks a paid one.
+- Runs on free tiers under the one Boldsage (sagebold99) owner account, the AI model included (local Llama or a
+  free API, Rishi 2026-12-18).
 
 Non-goals for v1: other networks (LinkedIn, X, Facebook), paid ads, DMs or comment automation, posting with no human
 approval.
@@ -58,6 +66,20 @@ official APIs are used; no scraping of sites that forbid it.
    items. The prompt forbids facts that aren't in the sources and asks it to quote numbers exactly; every story keeps
    its `source_urls`.
 5. The story lands in `/admin/content` as **picked**. Rishi can also add a story by pasting links.
+
+**AI model (Rishi, 2026-12-18: local Llama or free API keys, no paid key).** The worker talks to any
+OpenAI-compatible chat endpoint, set by three variables:
+
+| Variable | Local Llama (Ollama) | Free API (for example Groq or Google Gemini free tier) |
+|---|---|---|
+| `CONTENT_LLM_BASE_URL` | `http://localhost:11434/v1` | the provider's OpenAI-compatible base URL |
+| `CONTENT_LLM_MODEL` | for example `llama3.2:3b` (small enough for a CI runner) | a free model the provider lists |
+| `CONTENT_LLM_API_KEY` | not needed | the free key, as a masked CI secret only |
+
+- With no model set, news is still collected, grouped and ranked by source weight and recency; summaries wait.
+- Daily budget (default 3 stories, admin setting) keeps a free tier's rate limits and a CI runner's time in bounds.
+- The model's answer must be JSON with `summary`, `script` and `relevance` (0 to 10); anything else is retried up to
+  3 times, then the story shows the error in `/admin/content`. A relevance of 5 or more picks the story.
 
 **Copyright:** we store links, titles and the feed's own excerpt only, and write summaries in our own words. Videos
 never show article text, photos or logos as the main visual.
@@ -219,7 +241,8 @@ content.events      (id bigserial, subject_type, subject_id, at, kind, detail js
 content.settings    (one row: ig_user_id, yt_channel_id, posting_slots, daily_cap, auto_render, llm_model)
 ```
 
-- Tokens (Instagram long-lived token, YouTube refresh token, LLM API key): **Supabase Vault** or masked CI secrets.
+- Tokens (Instagram long-lived token, YouTube refresh token, free AI API key if one is used): **Supabase Vault** or
+  masked CI secrets.
   Never in a table, log or the repo.
 - Storage: private bucket `content` (`videos/<id>/video.mp4`, `cover.jpg`). Files are deleted 7 days after both
   posts are published, to stay inside the free 1 GB.
@@ -280,8 +303,8 @@ admin page, so it doesn't block the Phase 2 to 6 build. See [section 11](#11-wor
 
 | Stage | Scope | Needs first |
 |---|---|---|
-| **C0** Setup | Rishi: Instagram professional account, Meta app, Google Cloud project with YouTube Data API, LLM key (section 13). Claude: none beyond this plan. | Rishi's decisions |
-| **C1** News in | `content` schema and RLS, sources, ingest/de-duplicate/rank/summarise/script jobs, `/admin/content` story list with sources. No video yet: Rishi can check story quality for a week. | C0 (LLM key) |
+| **C0** Setup | Rishi: Instagram professional account, Meta app, Google Cloud project with YouTube Data API, and a free AI API key only if not running Llama locally (section 13). Claude: none beyond this plan. | Rishi's decisions |
+| **C1** News in (**in progress**) | `content` schema and RLS, sources, ingest/de-duplicate/rank/summarise/script jobs, `/admin/content` story list with sources. No video yet: Rishi can check story quality for a week. | A database login for the worker and a local Llama or free API key (section 13) |
 | **C2** Video + Instagram | Native render, quality gate, review and approval, Instagram publish, token refresh. | C1, Instagram setup |
 | **C3** YouTube | YouTube upload from the same video, scheduled publishing. The old Shorts tool can then retire. | C2, Google setup |
 | **C4** Grow | Insights (views, reach, saves) on the admin page, trial Reels, posting-time tuning, an "AI news" page on the academy site fed by the same stories (SEO, link-in-bio landing page with UTM tracking to courses). | C3 |
@@ -298,7 +321,7 @@ for each:
 | Touch point | Rule |
 |---|---|
 | Migrations (`supabase/migrations`) | Content migrations go in their own files named `*_content_*.sql` and take a timestamp after the latest one on `main` when the PR is opened; rebase and renumber before review if `main` moved. Never edit another phase's migration. |
-| Schemas | The `content` schema and `content_service` role belong to track C only. Track C reads `public.has_role()` and writes `public.audit_log` through the existing helpers; it adds nothing to `public`. |
+| Schemas | The `content` schema and `content_service` role belong to track C only. Track C reads `public.has_role()` and writes `public.audit_log` through the existing helpers. Its only additions to `public` are admin functions named `public.content_admin_*` (the app can only call functions in `public`); each re-checks the admin role. |
 | Admin nav (`apps/web` admin shell) | Track C adds one entry, "Content", in a single line; whichever PR lands second rebases. |
 | `packages/shared` | Track C adds `src/content.ts` and one export line in the index; no changes to existing contracts. |
 | CI and env vars | New workflows are prefixed `content-`; new env vars are prefixed `CONTENT_`, `IG_`, `YT_` and listed in `.env.example`. |
@@ -308,8 +331,8 @@ for each:
 ## 12. Decisions waiting for Rishi
 
 1. **Old Shorts tool:** retire it once C3 runs, or keep it feeding stories (or finished videos) into the engine?
-2. **LLM for ranking, summaries and scripts:** a paid API (best quality, small monthly cost) or a free tier with rate
-   limits? This is the only likely running cost.
+2. ~~**LLM for ranking, summaries and scripts:** paid API or free tier?~~ **Answered 2026-12-18:** a local Llama
+   model or a free API key, no paid key (section 2.2).
 3. **Worker in this public repo or a private one?** Public: free, one source of truth, public logs (kept clean).
    Private: private logs and drafts, uses the free $12 monthly Actions credit.
 4. **Language, voice and cadence:** English, Hindi or Hinglish; how many videos a day and when (suggestion: up to 2,
@@ -324,13 +347,15 @@ All on the sagebold99 email, to keep the one-account rule:
    login**. Add the academy's Instagram account to the app. Standard Access is enough.
 3. A YouTube channel for the academy (or the existing Shorts channel) and a Google Cloud project with **YouTube Data
    API v3** enabled, an OAuth client and consent screen, moved to **In production** (see section 5).
-4. An API key for the chosen LLM.
-5. Tokens and keys go in through the admin "Connect" steps built in C1 to C3 (into Supabase Vault), never in chat,
+4. For the AI model: nothing if Llama runs locally (Ollama on the CI runner or a machine you own); otherwise a free
+   API key from a provider you sign up with (for example Groq or Google AI Studio), stored as a masked CI secret.
+5. A database login for the news worker, granted the `content_service` role (one SQL line, in the C1 docs).
+6. Tokens and keys go in through the admin "Connect" steps built in C1 to C3 (into Supabase Vault), never in chat,
    email or the repo.
 
 ## 14. Costs and risks
 
-**Costs for v1: none, apart from the LLM if Rishi picks a paid one.** GitHub Actions (public repo), Supabase free
+**Costs for v1: none.** The AI model is a local Llama or a free tier (Rishi, 2026-12-18). GitHub Actions (public repo), Supabase free
 (1 GB storage, 50 MB per file), RSS and arXiv feeds, the HN API, Kokoro, faster-whisper, FFmpeg, Pexels, the
 Instagram and YouTube APIs and Remotion (if 3 people or fewer) are free. Optional paid items later: a better TTS
 voice, a Remotion company license, more storage.

@@ -32,8 +32,8 @@ phase builds: [content-engine/instagram-reels-plan.md](content-engine/instagram-
 
 | Stage | Scope | Status |
 |---|---|---|
-| C0 | Rishi: Instagram professional account + Meta app, Google Cloud project with YouTube Data API (OAuth app in production), LLM key | Plan proposed 2026-12-18; 5 decisions waiting |
-| C1 | News in: `content` schema, sources, fetch/de-duplicate/rank/summarise/script jobs, `/admin/content` story list | Not started (needs C0) |
+| C0 | Rishi: Instagram professional account + Meta app, Google Cloud project with YouTube Data API (OAuth app in production); free AI key only if not running Llama locally | Plan proposed 2026-12-18; 4 decisions waiting |
+| C1 | News in: `content` schema, sources, fetch/de-duplicate/rank/summarise/script jobs, `/admin/content` story list | In progress since 2026-12-18 (branch `feature/content-c1-news`) |
 | C2 | Video + Instagram: native render, quality gate, review and approval, Instagram publish, token refresh | Not started |
 | C3 | YouTube: upload the same video, scheduled publishing; old Shorts tool can retire | Not started |
 | C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | Not started |
@@ -65,10 +65,12 @@ server path or a paid Vercel plan.
 - [ ] Run `supabase/bootstrap_admin.sql` for the owner's account after first sign-in.
 - [ ] Notifications service has no free host in the Vercel test setup; welcome emails stay in `notify.outbox`.
 - [ ] Branch `feat/p1-auth-rbac-admin` (superseded P1 attempt): keep until the owner has tested in test and production.
-- [ ] Content engine (track C): Rishi to answer the 5 decisions in
+- [ ] Content engine (track C): Rishi to answer the 4 open decisions in
       [instagram-reels-plan.md](content-engine/instagram-reels-plan.md#12-decisions-waiting-for-rishi).
 
 ## Decision log
+- 2026-12-18: Track C stage C1 started. Summaries and scripts use a local Llama model or a free API key, no paid
+  key (Rishi). The worker speaks the OpenAI-compatible chat format, so either works without code changes.
 - 2026-12-18: Instagram Reels from the AI news feed planned as side track C (own schema and worker, official
   Instagram API with Instagram login, human approval on every Reel). Plan only; awaiting Rishi's decisions.
 - 2026-12-18: Track C widened on Rishi's word to build the whole chain in this repo: news extraction, scripts, one
