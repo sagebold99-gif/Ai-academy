@@ -38,7 +38,7 @@ export default async function Dashboard() {
   const suggestions = catalog.courses.filter((c) => !enrolledIds.has(c.id));
   const staffLinks = [
     user.roles.includes("admin") && { href: "/admin", icon: ShieldCheck, title: "Administration", body: "Users, roles and the audit trail." },
-    user.roles.includes("admin") && { href: "/admin/courses", icon: LibraryBig, title: "Courses", body: "Publish/unpublish and see enrollments. Course builder arrives next." },
+    (user.roles.includes("instructor") || user.roles.includes("admin")) && { href: "/instructor", icon: LibraryBig, title: "Course builder", body: "Build courses, schedule live classes and grade assignments." },
     user.roles.includes("affiliate") && { href: "/dashboard", icon: Wallet, title: "Referrals", body: "Referral code, conversions and wallet arrive in Phase 6." },
   ].filter(Boolean) as { href: string; icon: React.ElementType; title: string; body: string }[];
 
@@ -73,7 +73,8 @@ export default async function Dashboard() {
               <Link href={`/learn/${current.slug}`} className={buttonVariants()}>
                 {current.completed ? "Resume" : "Start"} <ArrowRight />
               </Link>
-              <Link href={`/courses/${current.slug}`} className={buttonVariants({ variant: "outline" })}>Syllabus</Link>
+              <Link href={`/dashboard/courses/${current.slug}`} className={buttonVariants({ variant: "outline" })}>Live classes & assignments</Link>
+              <Link href={`/courses/${current.slug}`} className={buttonVariants({ variant: "ghost" })}>Syllabus</Link>
             </div>
           </div>
         </section>

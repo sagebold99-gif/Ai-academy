@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookOpen, Compass, LayoutDashboard, LibraryBig, Menu, ScrollText, ShieldCheck, UserRound, Users, X } from "lucide-react";
+import { BookOpen, Compass, GraduationCap, LayoutDashboard, LibraryBig, Menu, ScrollText, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -16,6 +16,7 @@ const SECTIONS = [
       { href: "/paths/applied-llm-engineering", label: "Learning path", icon: BookOpen },
     ],
   },
+  { label: "Teach", items: [{ href: "/instructor", label: "Course builder", icon: GraduationCap }] },
   { label: "Account", items: [{ href: "/profile", label: "Profile", icon: UserRound }] },
   {
     label: "Admin",

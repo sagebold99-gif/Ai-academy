@@ -25,7 +25,7 @@ export default async function AdminCourses() {
     <>
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Courses</h1>
-        <p className="text-sm text-muted-foreground">Publishing is audited. A drag-and-drop course builder is the next Phase 2 increment.</p>
+        <p className="text-sm text-muted-foreground">Publishing is audited. Open a course to edit it in the <Link href="/instructor" className="text-primary hover:underline">course builder</Link>.</p>
       </div>
       <Table>
         <THead>
@@ -38,7 +38,7 @@ export default async function AdminCourses() {
             return (
               <TR key={c.id}>
                 <TD>
-                  <Link href={`/courses/${c.slug}`} className="font-medium hover:text-primary">{c.title}</Link>
+                  <Link href={`/instructor/courses/${c.id}`} className="font-medium hover:text-primary">{c.title}</Link>
                   <p className="text-xs text-muted-foreground">/{c.slug}</p>
                 </TD>
                 <TD><Badge variant={published ? "default" : "secondary"}>{c.status}</Badge></TD>

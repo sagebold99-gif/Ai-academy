@@ -101,6 +101,9 @@ async function Player({ params }: { params: Params }) {
             </div>
           )}
           <ThemeToggle />
+          {enrolled && (
+            <Link href={`/dashboard/courses/${course.slug}`} className={buttonVariants({ variant: "ghost", size: "sm", className: "hidden md:inline-flex" })}>Live & assignments</Link>
+          )}
           <Link href="/dashboard" className={buttonVariants({ variant: "outline", size: "sm", className: "hidden sm:inline-flex" })}>Dashboard</Link>
         </div>
       </header>

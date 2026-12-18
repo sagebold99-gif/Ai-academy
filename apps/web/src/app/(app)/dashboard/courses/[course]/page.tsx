@@ -1,0 +1,160 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowRight, CalendarClock, ClipboardList, ExternalLink, PlayCircle } from "lucide-react";
+import { Field, FormShell, LocalTime } from "@/components/form-shell";
+import { Markdown } from "@/components/markdown";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input, Textarea } from "@/components/ui/input";
+import { requireUser } from "@/lib/auth/dal";
+import { getCourse } from "@/lib/lms/catalog";
+import { getCourseProgress } from "@/lib/lms/learner";
+import { getLiveLinks, LIVE_COLUMNS, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
+import { createClient } from "@/lib/supabase/server";
+import { submitAssignment } from "./actions";
+
+export const metadata: Metadata = { title: "Live classes & assignments" };
+
+const STATUS = { submitted: "Waiting for grading", graded: "Graded", returned: "Returned for revision" } as const;
+
+export default async function CourseHub({ params }: PageProps<"/dashboard/courses/[course]">) {
+  const { course: slug } = await params;
+  await requireUser(`/dashboard/courses/${slug}`);
+  const course = await getCourse(slug);
+  if (!course) notFound();
+  const prog = await getCourseProgress(course.id);
+  if (!prog.enrollment) {
+    return (
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-4 py-16 text-center">
+        <p className="font-medium">Enroll in {course.title} to see its live classes and assignments.</p>
+        <Link href={`/courses/${course.slug}`} className={buttonVariants()}>Go to the course</Link>
+      </div>
+    );
+  }
+
+  const supabase = await createClient();
+  const [{ data: sessions }, { data: assignments }, { data: subs }] = await Promise.all([
+    supabase.from("live_sessions").select(LIVE_COLUMNS).eq("course_id", course.id).order("starts_at"),
+    supabase.from("assignments").select("*").eq("course_id", course.id).order("due_at", { ascending: true, nullsFirst: false }),
+    supabase.from("assignment_submissions").select("*").eq("course_id", course.id),
+  ]);
+  const now = Date.now();
+  const upcoming = (sessions ?? []).filter((s) => s.status === "scheduled" && sessionEnds(s).getTime() >= now);
+  const past = (sessions ?? []).filter((s) => sessionEnds(s).getTime() < now && s.status === "scheduled").reverse();
+  // Only fetch links for sessions that could have one: in progress / opening soon, or finished (recording).
+  const linkIds = [...upcoming.filter((s) => new Date(s.starts_at).getTime() - now <= 15 * 60_000), ...past].map((s) => s.id);
+  const links = new Map(await Promise.all(linkIds.map(async (sid) => [sid, await getLiveLinks(sid)] as const)));
+  const mySub = new Map((subs ?? []).map((s) => [s.assignment_id, s]));
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
+      <div className="flex flex-col gap-2">
+        <Link href="/dashboard" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> My learning</Link>
+        <h1 className="text-2xl font-semibold tracking-tight">{course.title}</h1>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/learn/${course.slug}`} className={buttonVariants({ size: "sm" })}>Continue lessons <ArrowRight /></Link>
+        </div>
+      </div>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarClock className="size-5 text-primary" /> Live classes</h2>
+        {upcoming.length === 0 && <p className="text-sm text-muted-foreground">No live classes scheduled right now.</p>}
+        {upcoming.map((s) => {
+          const l = links.get(s.id);
+          return (
+            <Card key={s.id}>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
+                <div className="min-w-0">
+                  <p className="font-medium">{s.title}</p>
+                  <p className="text-sm text-muted-foreground"><LocalTime iso={s.starts_at} /> · {s.duration_minutes} min · {PROVIDER_LABEL[s.provider] ?? s.provider}</p>
+                  {s.description && <p className="mt-1 whitespace-pre-line text-sm">{s.description}</p>}
+                </div>
+                {l?.join_url ? (
+                  <a href={l.join_url} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>Join now <ExternalLink /></a>
+                ) : (
+                  <p className="text-sm text-muted-foreground">The join link appears 15 minutes before the start. Refresh this page then.</p>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+        {past.length > 0 && (
+          <details className="rounded-lg border border-border p-4">
+            <summary className="cursor-pointer text-sm font-medium">Past classes and recordings ({past.length})</summary>
+            <ul className="mt-3 flex flex-col gap-2">
+              {past.map((s) => {
+                const rec = links.get(s.id)?.recording_url;
+                return (
+                  <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span>{s.title} · <LocalTime iso={s.starts_at} className="text-muted-foreground" /></span>
+                    {rec ? (
+                      <a href={rec} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><PlayCircle className="size-4" /> Recording</a>
+                    ) : <span className="text-muted-foreground">No recording yet</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><ClipboardList className="size-5 text-primary" /> Assignments</h2>
+        {(assignments ?? []).length === 0 && <p className="text-sm text-muted-foreground">No assignments yet.</p>}
+        {(assignments ?? []).map((a) => {
+          const s = mySub.get(a.id);
+          const canSubmit = a.status === "published" && (!s || s.status === "returned");
+          const overdue = a.due_at && new Date(a.due_at).getTime() < now;
+          return (
+            <Card key={a.id}>
+              <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base">{a.title}</CardTitle>
+                  <CardDescription>
+                    {a.max_points} points{a.due_at ? <> · due <LocalTime iso={a.due_at} /></> : null}
+                    {overdue && !s ? " · past due, late submissions are marked late" : ""}
+                  </CardDescription>
+                </div>
+                {s ? <Badge variant={s.status === "graded" ? "default" : "secondary"}>{STATUS[s.status as keyof typeof STATUS] ?? s.status}</Badge>
+                  : a.status === "archived" ? <Badge variant="outline">Closed</Badge> : null}
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                {a.instructions_md && <Markdown>{a.instructions_md}</Markdown>}
+                {s && (
+                  <div className="rounded-lg bg-muted/40 p-3 text-sm">
+                    <p className="font-medium">Your submission{s.revision > 1 ? ` (revision ${s.revision})` : ""}{s.is_late ? " · late" : ""}</p>
+                    {s.body_text && <p className="mt-1 whitespace-pre-wrap">{s.body_text}</p>}
+                    {s.link_url && <a href={s.link_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 block break-all text-primary hover:underline">{s.link_url}</a>}
+                    {(s.status === "graded" || s.status === "returned") && (
+                      <div className="mt-3 border-t border-border pt-3">
+                        {s.points !== null && <p className="font-medium">{s.points} / {a.max_points} points</p>}
+                        {s.feedback && <p className="mt-1 whitespace-pre-wrap">{s.feedback}</p>}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {canSubmit && (
+                  <FormShell action={submitAssignment} submitLabel={s ? "Resubmit" : "Submit"} pendingText="Submitting…">
+                    <input type="hidden" name="assignmentId" value={a.id} />
+                    {a.submission_kind !== "link" && (
+                      <Field id={`body-${a.id}`} name="body_text" label="Your answer">
+                        <Textarea id={`body-${a.id}`} name="body_text" maxLength={20000} defaultValue={s?.body_text ?? ""} className="min-h-32" />
+                      </Field>
+                    )}
+                    {a.submission_kind !== "text" && (
+                      <Field id={`link-${a.id}`} name="link_url" label="Link (GitHub, Colab, Google Doc…)" hint="Make sure your instructor can open it">
+                        <Input id={`link-${a.id}`} name="link_url" type="url" maxLength={500} defaultValue={s?.link_url ?? ""} placeholder="https://github.com/…" />
+                      </Field>
+                    )}
+                  </FormShell>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </section>
+    </div>
+  );
+}

@@ -70,7 +70,11 @@ export const courseDetailsSchema = z.object({
     .transform((v) => v.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))
     .pipe(z.array(z.string().max(30)).max(10)),
   outcomes: lines(12, 200),
-  price_rupees: z.coerce.number().min(0).max(10_000_000).multipleOf(0.01, "At most 2 decimals"),
+  price_rupees: z.coerce
+    .number()
+    .min(0)
+    .max(10_000_000)
+    .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "At most 2 decimals"),
 });
 
 export const courseIdOnly = z.object({ courseId: z.uuid() });
