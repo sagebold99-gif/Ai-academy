@@ -1,0 +1,311 @@
+"use server";
+import { redirect } from "next/navigation";
+import { refresh, updateTag } from "next/cache";
+import { action, dbErrorMessage } from "@/lib/action";
+import type { ActionState } from "@/lib/action-state";
+import { createClient } from "@/lib/supabase/server";
+import { CATALOG_TAG } from "@/lib/lms/catalog";
+import type { Json } from "@/lib/database.types";
+import {
+  assignmentIdSchema,
+  assignmentSchema,
+  assignmentStatusSchema,
+  courseDetailsSchema,
+  courseIdOnly,
+  createCourseSchema,
+  gradeSchema,
+  lessonCreateSchema,
+  lessonIdSchema,
+  lessonUpdateSchema,
+  liveIdSchema,
+  liveRecordingSchema,
+  liveSessionSchema,
+  liveStatusSchema,
+  moduleCreateSchema,
+  moduleIdSchema,
+  moduleUpdateSchema,
+  moveSchema,
+  quizSaveSchema,
+  toIso,
+} from "@/lib/validation/builder";
+
+/**
+ * Builder actions. Every one runs through action(): signed in, instructor or admin, Zod-checked.
+ * Ownership ("can this person edit this course?") is enforced by RLS and the staff_* RPCs,
+ * so an instructor can never touch another instructor's course even with a forged form.
+ */
+const STAFF = ["instructor", "admin"] as const;
+
+function changed(): void {
+  updateTag(CATALOG_TAG); // public catalog pages are cached
+  refresh();
+}
+
+function fail(error: { code?: string; message?: string } | null): ActionState<never> {
+  return { status: "error", message: dbErrorMessage(error) };
+}
+
+function slugify(s: string): string {
+  return (
+    s
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60)
+      .replace(/-+$/g, "") || "lesson"
+  );
+}
+
+// ---------------------------------------------------------------- courses
+
+export const createCourse = action({ schema: createCourseSchema, roles: STAFF }, async (input, user) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("courses")
+    .insert({ title: input.title, slug: input.slug, instructor_id: user!.id, instructor_name: user!.profile.full_name })
+    .select("id")
+    .single();
+  if (error) return error.code === "23505" ? { status: "error", message: "That slug is taken", fieldErrors: { slug: ["That slug is taken"] } } : fail(error);
+  redirect(`/instructor/courses/${data.id}`);
+});
+
+export const updateCourseDetails = action({ schema: courseDetailsSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { courseId, price_rupees, ...rest } = input;
+  const { error, count } = await supabase
+    .from("courses")
+    .update({ ...rest, price_paise: Math.round(price_rupees * 100) }, { count: "exact" })
+    .eq("id", courseId);
+  if (error) return error.code === "23505" ? { status: "error", message: "That slug is taken", fieldErrors: { slug: ["That slug is taken"] } } : fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  changed();
+  return { status: "ok", message: "Saved" };
+});
+
+export const deleteCourse = action({ schema: courseIdOnly, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("courses").delete({ count: "exact" }).eq("id", input.courseId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Only unpublished courses with no learners can be deleted" };
+  changed();
+  redirect("/instructor");
+});
+
+// ---------------------------------------------------------------- modules
+
+export const addModule = action({ schema: moduleCreateSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.from("course_modules").insert({ course_id: input.courseId, title: input.title });
+  if (error) return fail(error);
+  changed();
+  return { status: "ok", message: "Module added" };
+});
+
+export const updateModule = action({ schema: moduleUpdateSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("course_modules")
+    .update({ title: input.title, summary: input.summary }, { count: "exact" })
+    .eq("id", input.moduleId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  changed();
+  return { status: "ok", message: "Saved" };
+});
+
+export const deleteModule = action({ schema: moduleIdSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("course_modules").delete({ count: "exact" }).eq("id", input.moduleId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Unpublish the course before deleting modules" };
+  changed();
+  return { status: "ok", message: "Module deleted" };
+});
+
+export const moveModule = action({ schema: moveSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { data: mod } = await supabase.from("course_modules").select("course_id").eq("id", input.id).maybeSingle();
+  if (!mod) return { status: "error", message: "Not found" };
+  const { data: all } = await supabase.from("course_modules").select("id").eq("course_id", mod.course_id).order("position");
+  const ids = (all ?? []).map((m) => m.id);
+  const i = ids.indexOf(input.id);
+  const j = input.direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length) return { status: "ok" };
+  [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+  const { error } = await supabase.rpc("staff_reorder_modules", { _course_id: mod.course_id, _module_ids: ids });
+  if (error) return fail(error);
+  changed();
+  return { status: "ok" };
+});
+
+// ---------------------------------------------------------------- lessons
+
+export const addLesson = action({ schema: lessonCreateSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { data: mod } = await supabase.from("course_modules").select("course_id").eq("id", input.moduleId).maybeSingle();
+  if (!mod) return { status: "error", message: "Not found" };
+  const base = slugify(input.title);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const slug = attempt === 0 ? base : `${base.slice(0, 54)}-${crypto.randomUUID().slice(0, 4)}`;
+    const { data, error } = await supabase
+      .from("lessons")
+      .insert({ course_id: mod.course_id, module_id: input.moduleId, title: input.title, kind: input.kind, slug })
+      .select("id")
+      .single();
+    if (!error) {
+      changed();
+      redirect(`/instructor/courses/${mod.course_id}/lessons/${data.id}`);
+    }
+    if (error.code !== "23505") return fail(error);
+  }
+  return { status: "error", message: "Could not pick a unique slug. Try another title." };
+});
+
+export const updateLesson = action({ schema: lessonUpdateSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { lessonId, video_provider, video_ref, body_md, resources, ...meta } = input;
+  const { error, count } = await supabase.from("lessons").update(meta, { count: "exact" }).eq("id", lessonId);
+  if (error) return error.code === "23505" ? { status: "error", message: "Another lesson in this course uses that slug", fieldErrors: { slug: ["Already used in this course"] } } : fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  const { error: cErr } = await supabase
+    .from("lesson_content")
+    .upsert({ lesson_id: lessonId, video_provider, video_ref, body_md, resources: resources as unknown as Json, updated_at: new Date().toISOString() });
+  if (cErr) return fail(cErr);
+  changed();
+  return { status: "ok", message: "Lesson saved" };
+});
+
+export const deleteLesson = action({ schema: lessonIdSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { data: l } = await supabase.from("lessons").select("course_id").eq("id", input.lessonId).maybeSingle();
+  const { error, count } = await supabase.from("lessons").delete({ count: "exact" }).eq("id", input.lessonId);
+  if (error) return fail(error);
+  if (!count || !l) return { status: "error", message: "Unpublish the course before deleting lessons" };
+  changed();
+  redirect(`/instructor/courses/${l.course_id}`);
+});
+
+export const moveLesson = action({ schema: moveSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { data: lesson } = await supabase.from("lessons").select("module_id").eq("id", input.id).maybeSingle();
+  if (!lesson) return { status: "error", message: "Not found" };
+  const { data: all } = await supabase.from("lessons").select("id").eq("module_id", lesson.module_id).order("position");
+  const ids = (all ?? []).map((l) => l.id);
+  const i = ids.indexOf(input.id);
+  const j = input.direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length) return { status: "ok" };
+  [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+  const { error } = await supabase.rpc("staff_reorder_lessons", { _module_id: lesson.module_id, _lesson_ids: ids });
+  if (error) return fail(error);
+  changed();
+  return { status: "ok" };
+});
+
+export const saveQuiz = action({ schema: quizSaveSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("staff_save_quiz", {
+    _lesson_id: input.lessonId,
+    _questions: input.questions as unknown as Json,
+  });
+  if (error) return fail(error);
+  changed();
+  return { status: "ok", message: `Saved ${data} question${data === 1 ? "" : "s"}` };
+});
+
+// ---------------------------------------------------------------- live sessions
+
+export const createLiveSession = action({ schema: liveSessionSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.from("live_sessions").insert({
+    course_id: input.courseId,
+    title: input.title,
+    description: input.description,
+    starts_at: toIso(input.starts_at, input.tz),
+    duration_minutes: input.duration_minutes,
+    provider: input.provider,
+    join_url: input.join_url,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { status: "ok", message: "Session scheduled" };
+});
+
+export const setLiveRecording = action({ schema: liveRecordingSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("live_sessions")
+    .update({ recording_url: input.recording_url }, { count: "exact" })
+    .eq("id", input.sessionId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  refresh();
+  return { status: "ok", message: "Recording saved" };
+});
+
+export const setLiveStatus = action({ schema: liveStatusSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("live_sessions").update({ status: input.status }, { count: "exact" }).eq("id", input.sessionId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  refresh();
+  return { status: "ok", message: input.status === "cancelled" ? "Session cancelled" : "Session restored" };
+});
+
+export const deleteLiveSession = action({ schema: liveIdSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("live_sessions").delete({ count: "exact" }).eq("id", input.sessionId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  refresh();
+  return { status: "ok", message: "Session deleted" };
+});
+
+// ---------------------------------------------------------------- assignments
+
+export const createAssignment = action({ schema: assignmentSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.from("assignments").insert({
+    course_id: input.courseId,
+    title: input.title,
+    instructions_md: input.instructions_md,
+    lesson_id: input.lesson_id,
+    due_at: input.due_at ? toIso(input.due_at, input.tz) : null,
+    max_points: input.max_points,
+    submission_kind: input.submission_kind,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { status: "ok", message: "Assignment created as a draft" };
+});
+
+export const setAssignmentStatus = action({ schema: assignmentStatusSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("assignments").update({ status: input.status }, { count: "exact" }).eq("id", input.assignmentId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  refresh();
+  return { status: "ok", message: `Assignment ${input.status}` };
+});
+
+export const deleteAssignment = action({ schema: assignmentIdSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("assignments").delete({ count: "exact" }).eq("id", input.assignmentId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Assignments with submissions can be archived, not deleted" };
+  refresh();
+  return { status: "ok", message: "Assignment deleted" };
+});
+
+export const gradeSubmission = action({ schema: gradeSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("grade_submission", {
+    _submission_id: input.submissionId,
+    _points: input.points,
+    _feedback: input.feedback,
+    _return_for_revision: input.return_for_revision,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { status: "ok", message: input.return_for_revision ? "Returned for revision" : "Graded" };
+});
