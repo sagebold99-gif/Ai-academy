@@ -1,0 +1,80 @@
+# Track C, stage C1: collect AI news, group and rank it, then write summaries with a local Llama model or a free API.
+# Setup (owner only, never in the repo): docs/content-engine/c1-news-in.md
+#   Secret   CONTENT_DATABASE_URL  LOGIN user that is a member of content_service. Unset = this workflow does nothing.
+#   Variable CONTENT_LLM_MODE      "ollama" (local Llama on the runner), "api" (free API tier) or unset (no summaries).
+#   Variable CONTENT_LLM_MODEL     e.g. llama3.2:3b for ollama, or the provider's free model name for api.
+#   Variable CONTENT_LLM_BASE_URL  api mode only: the provider's OpenAI-compatible base URL.
+#   Secret   CONTENT_LLM_API_KEY   api mode only.
+# This repo is public, so its Actions logs are public: the worker logs counts and errors only, never content or secrets.
+name: content-ingest
+on:
+  schedule:
+    - cron: "17 */4 * * *" # every 4 hours
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "ingest, summarise or all"
+        default: all
+        type: choice
+        options: [all, ingest, summarise]
+
+concurrency:
+  group: content-ingest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      DATABASE_URL: ${{ secrets.CONTENT_DATABASE_URL }}
+      LLM_MODE: ${{ vars.CONTENT_LLM_MODE }}
+      CONTENT_LLM_MODEL: ${{ vars.CONTENT_LLM_MODEL || 'llama3.2:3b' }}
+      JOB: ${{ inputs.job || 'all' }}
+    steps:
+      - name: Check setup
+        id: setup
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "CONTENT_DATABASE_URL is not set; nothing to do (see docs/content-engine/c1-news-in.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - if: steps.setup.outputs.ready == 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter @academy/content...
+          pnpm --filter @academy/content build
+
+      # Local Llama: the official Ollama container on this runner. Nothing leaves GitHub except the model download.
+      - name: Start Ollama
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'ollama' && env.JOB != 'ingest'
+        run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version >/dev/null && break; sleep 2; done
+          docker exec ollama ollama pull "$CONTENT_LLM_MODEL"
+          echo "CONTENT_LLM_BASE_URL=http://127.0.0.1:11434/v1" >> "$GITHUB_ENV"
+      - name: Use free API
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'api'
+        env:
+          BASE_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
+        run: echo "CONTENT_LLM_BASE_URL=$BASE_URL" >> "$GITHUB_ENV"
+
+      - name: Run
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
+          # A CPU runner is slow with Llama: allow up to 4 minutes per story.
+          CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_MODE == 'ollama' && '240000' || '120000' }}
+        run: node services/content/dist/index.js "$JOB"

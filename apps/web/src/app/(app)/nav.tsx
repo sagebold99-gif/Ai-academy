@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ScrollText, ShieldCheck, UserRound, Users } from "lucide-react";
+import { LayoutDashboard, Newspaper, ScrollText, ShieldCheck, UserRound, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -12,6 +12,7 @@ const ITEMS = [
   { href: "/admin", label: "Admin overview", icon: ShieldCheck, exact: true },
   { href: "/admin/users", label: "Users & roles", icon: Users },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText },
+  { href: "/admin/content", label: "Content", icon: Newspaper },
 ] as const;
 
 export function Nav({ roles }: { roles: AppRole[] }) {

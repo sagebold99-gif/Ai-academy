@@ -57,10 +57,49 @@ export type Database = {
       current_user_roles: { Args: Record<string, never>; Returns: AppRole[] };
       admin_set_role: { Args: { _target: string; _role: AppRole; _grant: boolean }; Returns: undefined };
       admin_set_suspended: { Args: { _target: string; _suspended: boolean; _reason?: string }; Returns: undefined };
+      // Track C (content engine), migration 20261218090000_content_c1_news.sql
+      content_admin_stories: { Args: { _status?: ContentStoryStatus; _limit?: number }; Returns: ContentStory[] };
+      content_admin_set_story_status: { Args: { _story: string; _status: ContentStoryStatus }; Returns: undefined };
+      content_admin_add_story: { Args: { _title: string; _urls: string[] }; Returns: string };
+      content_admin_sources: { Args: Record<string, never>; Returns: ContentSource[] };
+      content_admin_save_source: {
+        Args: { _id: number | null; _name: string; _url: string; _kind: ContentSourceKind; _weight: number; _enabled: boolean };
+        Returns: number;
+      };
     };
     Enums: { app_role: AppRole };
     CompositeTypes: { [_ in never]: never };
   };
+};
+
+export type ContentStoryStatus = "candidate" | "picked" | "dropped";
+export type ContentSourceKind = "rss" | "hn";
+export type ContentStory = {
+  id: string;
+  title: string;
+  summary: string | null;
+  script: string | null;
+  source_urls: string[];
+  status: ContentStoryStatus;
+  origin: "feed" | "manual" | "external";
+  score: number;
+  relevance: number | null;
+  item_count: number;
+  first_published_at: string | null;
+  summarised_at: string | null;
+  last_error: string | null;
+  created_at: string;
+};
+export type ContentSource = {
+  id: number;
+  name: string;
+  url: string;
+  kind: ContentSourceKind;
+  weight: number;
+  enabled: boolean;
+  last_fetched_at: string | null;
+  last_error: string | null;
+  item_count: number;
 };
 
 export type Profile = ProfileRow;
