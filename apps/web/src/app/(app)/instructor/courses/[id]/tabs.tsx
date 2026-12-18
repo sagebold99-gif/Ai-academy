@@ -9,6 +9,7 @@ const TABS = [
   { seg: "/live", label: "Live sessions" },
   { seg: "/assignments", label: "Assignments" },
   { seg: "/exams", label: "Exams" },
+  { seg: "/grading", label: "Grading" },
   { seg: "/learners", label: "Learners" },
 ] as const;
 

@@ -295,3 +295,35 @@ export const examSubmitSchema = z.object({
   attemptId: z.uuid(),
   answers: z.record(z.uuid(), z.array(optionId).max(8)).optional(),
 });
+
+// ---------------------------------------------------------------- Phase 5: scoring and certificates
+
+const weight = z.coerce.number().int().min(0, "0 to 100").max(100, "0 to 100");
+export const gradingSchema = z
+  .object({
+    courseId: z.uuid(),
+    weight_quizzes: weight,
+    weight_assignments: weight,
+    weight_exams: weight,
+    pass_pct: z.coerce.number().int().min(0).max(100),
+    require_all_lessons: bool,
+    require_exams_passed: bool,
+    certificates_enabled: bool,
+  })
+  .refine((v) => v.weight_quizzes + v.weight_assignments + v.weight_exams === 100, {
+    path: ["weight_exams"],
+    message: "The three weights must add up to 100",
+  });
+export const claimCertificateSchema = z.object({ courseId: z.uuid() });
+export const certificateCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^AIA-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/, "Codes look like AIA-XXXX-XXXX-XXXX");
+export const revokeCertificateSchema = z
+  .object({
+    certificateId: z.uuid(),
+    revoked: z.enum(["true", "false"]).transform((v) => v === "true"),
+    reason: z.string().trim().max(500).optional().default(""),
+  })
+  .refine((v) => !v.revoked || v.reason.length > 0, { path: ["reason"], message: "Give a reason" });

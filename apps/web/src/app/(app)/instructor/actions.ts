@@ -19,6 +19,8 @@ import {
   examSaveSchema,
   examStatusSchema,
   examUpdateSchema,
+  gradingSchema,
+  revokeCertificateSchema,
   gradeSchema,
   lessonCreateSchema,
   lessonIdSchema,
@@ -385,4 +387,36 @@ export const deleteExam = action({ schema: examIdSchema.extend({ courseId: z.uui
   if (error) return fail(error);
   if (!count) return { status: "error", message: "Exams that learners have taken can be archived, not deleted" };
   redirect(`/instructor/courses/${input.courseId}/exams`);
+});
+
+// ---------------------------------------------------------------- grading and certificates (Phase 5)
+
+export const saveGrading = action({ schema: gradingSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("staff_save_grading", {
+    _course_id: input.courseId,
+    _weight_quizzes: input.weight_quizzes,
+    _weight_assignments: input.weight_assignments,
+    _weight_exams: input.weight_exams,
+    _pass_pct: input.pass_pct,
+    _require_all_lessons: input.require_all_lessons,
+    _require_exams_passed: input.require_exams_passed,
+    _certificates_enabled: input.certificates_enabled,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { status: "ok", message: "Grading rules saved" };
+});
+
+/** Admins only (the RPC checks again). */
+export const setCertificateRevoked = action({ schema: revokeCertificateSchema, roles: ["admin"] }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_certificate_revoked", {
+    _certificate_id: input.certificateId,
+    _revoked: input.revoked,
+    _reason: input.reason,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { status: "ok", message: input.revoked ? "Certificate revoked" : "Certificate restored" };
 });

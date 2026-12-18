@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, CalendarClock, ClipboardList, ExternalLink, PlayCircle, Timer } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, CalendarClock, ClipboardList, ExternalLink, PlayCircle, Timer } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Field, FormShell, LocalTime } from "@/components/form-shell";
 import { Markdown } from "@/components/markdown";
@@ -13,11 +13,21 @@ import { requireUser } from "@/lib/auth/dal";
 import { getCourse } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { getLiveLinks, LIVE_COLUMNS, nowMs, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
+import type { CourseScore } from "@/lib/lms/scoring";
 import { createClient } from "@/lib/supabase/server";
 import { startExam } from "../../exams/actions";
-import { submitAssignment } from "./actions";
+import { claimCertificate, submitAssignment } from "./actions";
 
-export const metadata: Metadata = { title: "Live classes, assignments & exams" };
+export const metadata: Metadata = { title: "Course progress" };
+
+function ScorePart({ label, pct, weight }: { label: string; pct: number | null; weight: number }) {
+  return (
+    <div className="rounded-lg border border-border p-3">
+      <p className="text-xs text-muted-foreground">{label}{pct != null ? ` · ${weight}% of score` : ""}</p>
+      <p className="text-lg font-semibold tabular-nums">{pct == null ? "—" : `${pct}%`}</p>
+    </div>
+  );
+}
 
 const STATUS = { submitted: "Waiting for grading", graded: "Graded", returned: "Returned for revision" } as const;
 
@@ -37,12 +47,14 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
   }
 
   const supabase = await createClient();
-  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: exams }] = await Promise.all([
+  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: exams }, { data: scoreRaw }] = await Promise.all([
     supabase.from("live_sessions").select(LIVE_COLUMNS).eq("course_id", course.id).order("starts_at"),
     supabase.from("assignments").select("*").eq("course_id", course.id).order("due_at", { ascending: true, nullsFirst: false }),
     supabase.from("assignment_submissions").select("*").eq("course_id", course.id),
     supabase.rpc("learner_course_exams", { _course_id: course.id }),
+    supabase.rpc("my_course_score", { _course_id: course.id }),
   ]);
+  const score = scoreRaw as unknown as CourseScore | null;
   const now = nowMs();
   const upcoming = (sessions ?? []).filter((s) => s.status === "scheduled" && sessionEnds(s).getTime() >= now);
   const past = (sessions ?? []).filter((s) => sessionEnds(s).getTime() < now && s.status === "scheduled").reverse();
@@ -60,6 +72,46 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
           <Link href={`/learn/${course.slug}`} className={buttonVariants({ size: "sm" })}>Continue lessons <ArrowRight /></Link>
         </div>
       </div>
+
+      {score && (
+        <Card>
+          <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base"><Award className="size-5 text-primary" /> Your score: {score.overall_pct}%</CardTitle>
+              <CardDescription>
+                {score.lessons_done} of {score.lessons_total} lessons done · pass mark {score.pass_pct}%
+                {!score.graded ? " · nothing graded yet, so finishing the lessons is what counts" : ""}
+              </CardDescription>
+            </div>
+            {score.certificate && !score.certificate.revoked ? (
+              <Link href={`/certificates/${score.certificate.code}`} className={buttonVariants({ size: "sm" })}>View certificate</Link>
+            ) : score.eligible ? (
+              <ActionButton action={claimCertificate} fields={{ courseId: course.id }} size="sm" pendingText="Issuing…">Get my certificate</ActionButton>
+            ) : null}
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {score.graded && (
+              <div className="grid gap-3 sm:grid-cols-3">
+                <ScorePart label="Quizzes" pct={score.quizzes.pct} weight={score.weights.quizzes} />
+                <ScorePart label="Assignments" pct={score.assignments.pct} weight={score.weights.assignments} />
+                <ScorePart label="Exams" pct={score.exams.pct} weight={score.weights.exams} />
+              </div>
+            )}
+            {score.certificate?.revoked && <p className="text-sm text-destructive">Your certificate for this course was revoked. Contact support if you think this is a mistake.</p>}
+            {!score.certificate && score.reasons.length > 0 && (
+              <div className="text-sm">
+                <p className="font-medium">To get your certificate</p>
+                <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+                  {score.reasons.map((r) => <li key={r}>{r}</li>)}
+                </ul>
+              </div>
+            )}
+            {score.eligible && !score.certificate && (
+              <p className="text-xs text-muted-foreground">The certificate shows the full name on your <Link href="/profile" className="underline">profile</Link>. Check it first; it can&apos;t be changed later.</p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <section className="flex flex-col gap-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarClock className="size-5 text-primary" /> Live classes</h2>
