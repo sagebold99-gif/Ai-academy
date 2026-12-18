@@ -43,10 +43,10 @@ export function LoginForm({ next, error }: { next: string; error?: string }) {
           <input type="hidden" name="email" value={email} />
           <input type="hidden" name="next" value={next} />
           <p className="text-sm text-muted-foreground">
-            Code sent to <span className="font-medium text-foreground">{email}</span>.{" "}
+            Sign-in email sent to <span className="font-medium text-foreground">{email}</span>.{" "}
             <button type="button" className="underline" onClick={() => setEditing(true)}>Change</button>
           </p>
-          <Label htmlFor="token">6-digit code</Label>
+          <Label htmlFor="token">Code from the email (if it has one)</Label>
           <Input id="token" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6,10}" required
             aria-invalid={verified.status === "error"} />
           {verified.status === "error" && <FieldError errors={verified.fieldErrors?.token ?? [verified.message]} />}
