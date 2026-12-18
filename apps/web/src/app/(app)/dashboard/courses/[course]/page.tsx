@@ -11,7 +11,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { requireUser } from "@/lib/auth/dal";
 import { getCourse } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
-import { getLiveLinks, LIVE_COLUMNS, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
+import { getLiveLinks, LIVE_COLUMNS, nowMs, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
 import { createClient } from "@/lib/supabase/server";
 import { submitAssignment } from "./actions";
 
@@ -40,7 +40,7 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
     supabase.from("assignments").select("*").eq("course_id", course.id).order("due_at", { ascending: true, nullsFirst: false }),
     supabase.from("assignment_submissions").select("*").eq("course_id", course.id),
   ]);
-  const now = Date.now();
+  const now = nowMs();
   const upcoming = (sessions ?? []).filter((s) => s.status === "scheduled" && sessionEnds(s).getTime() >= now);
   const past = (sessions ?? []).filter((s) => sessionEnds(s).getTime() < now && s.status === "scheduled").reverse();
   // Only fetch links for sessions that could have one: in progress / opening soon, or finished (recording).

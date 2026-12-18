@@ -17,7 +17,8 @@ export function action<S extends z.ZodType, R>(
   opts: Opts<S>,
   handler: (input: z.output<S>, user: SessionUser | null) => Promise<ActionState<R>>,
 ) {
-  return async (_prev: ActionState<R>, formData: FormData): Promise<ActionState<R>> => {
+  // `_prev` is typed loosely so every action fits the shared form components.
+  return async (_prev: ActionState, formData: FormData): Promise<ActionState<R>> => {
     let user: SessionUser | null = null;
     if (opts.roles !== "public") {
       user = await getSessionUser();

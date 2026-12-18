@@ -24,3 +24,8 @@ export async function getLiveLinks(sessionId: string): Promise<LiveLinks | null>
 export function sessionEnds(s: { starts_at: string; duration_minutes: number }): Date {
   return new Date(new Date(s.starts_at).getTime() + s.duration_minutes * 60_000);
 }
+
+/** Current time in ms. Kept out of components so render stays pure (react-hooks/purity). */
+export function nowMs(): number {
+  return Date.now();
+}

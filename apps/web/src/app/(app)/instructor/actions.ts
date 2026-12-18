@@ -170,7 +170,7 @@ export const updateLesson = action({ schema: lessonUpdateSchema, roles: STAFF },
   if (!count) return { status: "error", message: "Forbidden" };
   const { error: cErr } = await supabase
     .from("lesson_content")
-    .upsert({ lesson_id: lessonId, video_provider, video_ref, body_md, resources: resources as unknown as Json, updated_at: new Date().toISOString() });
+    .upsert({ lesson_id: lessonId, video_provider, video_ref, body_md, resources: resources as unknown as Json[], updated_at: new Date().toISOString() });
   if (cErr) return fail(cErr);
   changed();
   return { status: "ok", message: "Lesson saved" };

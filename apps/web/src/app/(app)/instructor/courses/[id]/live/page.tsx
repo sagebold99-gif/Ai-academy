@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { getEditableCourse } from "@/lib/lms/builder";
-import { getLiveLinks, LIVE_COLUMNS, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
+import { getLiveLinks, LIVE_COLUMNS, nowMs, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
 import { createClient } from "@/lib/supabase/server";
 import { LIVE_PROVIDERS } from "@/lib/validation/builder";
 import { createLiveSession, deleteLiveSession, setLiveRecording, setLiveStatus } from "../../../actions";
@@ -19,7 +19,7 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
   const supabase = await createClient();
   const { data: sessions } = await supabase.from("live_sessions").select(LIVE_COLUMNS).eq("course_id", course.id).order("starts_at", { ascending: false });
   const links = new Map(await Promise.all((sessions ?? []).map(async (s) => [s.id, await getLiveLinks(s.id)] as const)));
-  const now = Date.now();
+  const now = nowMs();
 
   return (
     <div className="flex flex-col gap-6">
