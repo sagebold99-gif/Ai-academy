@@ -17,7 +17,7 @@ _Last updated: 2026-12-18_
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | Auth (email OTP, Google), RBAC (student, instructor, admin, affiliate), profiles (GSTIN, state), admin shell, audit log | Merged (PR #1). Migrations applied to `ai-academy-dev`. Awaiting owner testing on the test deploy. |
-| P2 | Course builder, modules, video player, live session links, assignments, progress tracking | Waiting for approval. Draft work is on branch `claude/project-thread-c2emeb` (was PR #3 on the old repo). |
+| P2 | Course builder, modules, video player, live session links, assignments, progress tracking | Approved by the owner 2026-12-18; in progress. Earlier draft work is on branch `claude/project-thread-c2emeb` (was PR #3 on the old repo). |
 | P3 | Razorpay checkout, HMAC-verified webhooks, coupons, 18% GST invoice PDFs | Not started |
 | P4 | Timed MCQ exams, coding / AI assessments, auto-evaluation | Not started |
 | P5 | Scoring dashboard, leaderboards, QR-verifiable certificates | Not started |
