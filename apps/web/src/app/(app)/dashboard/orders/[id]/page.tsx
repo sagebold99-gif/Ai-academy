@@ -12,7 +12,9 @@ import { requireUser } from "@/lib/auth/dal";
 import { ORDER_STATUS, documentHref, statusKey, type Order } from "@/lib/lms/billing";
 import { activePaymentProvider } from "@/lib/payments/provider";
 import { createClient } from "@/lib/supabase/server";
+import { formatINR } from "@/lib/utils";
 import { cancelOrder } from "../../../checkout/actions";
+import { PayButton } from "../../../checkout/pay-button";
 import { PriceBreakdown } from "../../../checkout/price-breakdown";
 
 export const metadata: Metadata = { title: "Order", robots: { index: false } };
@@ -55,9 +57,10 @@ export default async function OrderPage({ params }: PageProps<"/dashboard/orders
               </p>
               <p className="text-muted-foreground">
                 {provider
-                  ? `Pay with ${provider.label} to get access straight away.`
+                  ? `Pay with ${provider.label} to get access straight away. Test mode: no real money moves.`
                   : <>Online payment isn&apos;t switched on yet. Quote order number <span className="font-mono text-foreground">{o.id.slice(0, 8).toUpperCase()}</span> if you pay the academy directly by UPI or bank transfer; you get access as soon as the team records it.</>}
               </p>
+              {provider && <PayButton orderId={o.id} label={`Pay ${formatINR(o.total_paise)}`} />}
               <ActionButton action={cancelOrder} fields={{ orderId: o.id }} variant="outline" size="sm" className="w-fit" pendingText="Cancelling…">Cancel order</ActionButton>
             </div>
           )}

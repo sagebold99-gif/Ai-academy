@@ -30,6 +30,7 @@ export type Order = Omit<Quote, "course_slug" | "intra_state" | "buyer_state_cod
   buyer_state_code: string | null;
   buyer_gstin: string | null;
   provider: string | null;
+  provider_order_id: string | null;
   provider_payment_id: string | null;
   created_at: string;
   expires_at: string;
