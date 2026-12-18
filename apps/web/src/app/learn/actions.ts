@@ -14,11 +14,11 @@ import {
 
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 
-/** Free self-enrollment, then straight into the course. Paid courses are rejected by the RPC (Phase 3 checkout). */
+/** Free self-enrollment, then straight into the course. Paid courses are rejected by the RPC and go through /checkout. */
 export const enrollCourse = action({ schema: z.object({ courseId: z.uuid(), courseSlug: slug }) }, async (input) => {
   const supabase = await createClient();
   const { error } = await supabase.rpc("enroll_free", { _course_id: input.courseId });
-  if (error) return { status: "error", message: error.message === "payment required" ? "This course needs a purchase (checkout ships in Phase 3)." : dbErrorMessage(error) };
+  if (error) return { status: "error", message: error.message === "payment required" ? "This course needs a purchase. Use Buy now on the course page." : dbErrorMessage(error) };
   redirect(`/learn/${input.courseSlug}`);
 });
 
