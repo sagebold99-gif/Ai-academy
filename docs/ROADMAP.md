@@ -24,6 +24,19 @@ _Last updated: 2026-12-18_
 | P6 | Referral codes, commission ledger, wallet credits, payout approvals | Not started |
 | P7 | Hardening, rate limiting, production deploy | Not started |
 
+## Side track C: content engine (Instagram Reels from the AI news feed)
+Turns the AI-news stories that already feed Rishi's YouTube Shorts into Instagram Reels, with admin approval before
+anything posts. Runs beside P1 to P7 in its own `content` schema and `services/content` worker, so it doesn't block
+Phase 2. Full plan: [content-engine/instagram-reels-plan.md](content-engine/instagram-reels-plan.md).
+
+| Stage | Scope | Status |
+|---|---|---|
+| C0 | Rishi: Instagram professional account + Meta app (Instagram business login, Standard Access). Claude: locate the Shorts pipeline, pick the adapter | Plan proposed 2026-12-18; pipeline location asked |
+| C1 | Cross-post MVP: `content` schema, ingest endpoint, re-encode + caption + cover, `/admin/content` review, publish worker, token refresh | Not started (needs C0) |
+| C2 | Native Reels: script, voice, word captions, branded template, quality gate | Not started |
+| C3 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | Not started |
+| C4 | Worker moves to the production server with the other services | Not started (needs P7 hosting) |
+
 ## Environments
 | Environment | Web | Database / Auth | Status |
 |---|---|---|---|
@@ -50,8 +63,13 @@ server path or a paid Vercel plan.
 - [ ] Run `supabase/bootstrap_admin.sql` for the owner's account after first sign-in.
 - [ ] Notifications service has no free host in the Vercel test setup; welcome emails stay in `notify.outbox`.
 - [ ] Branch `feat/p1-auth-rbac-admin` (superseded P1 attempt): keep until the owner has tested in test and production.
+- [ ] Content engine (track C): Rishi to answer the 5 decisions in
+      [instagram-reels-plan.md](content-engine/instagram-reels-plan.md#11-decisions-waiting-for-rishi) and say where
+      the news-to-Shorts pipeline runs.
 
 ## Decision log
+- 2026-12-18: Instagram Reels from the AI news feed planned as side track C (own schema and worker, official
+  Instagram API with Instagram login, human approval on every Reel). Plan only; awaiting Rishi's decisions.
 - 2026-12-18: Repo moved from `rushipanchal2/Ai-academy-` to `sagebold99-gif/Ai-academy` with all branches and full
   history (heads identical). Old repo left untouched. Old PRs #3 (P2) and #4 (`docs/status.md`) exist only as branches
   here (`claude/project-thread-c2emeb`, `feature/docs-project-status`); reopen them as PRs when needed.
