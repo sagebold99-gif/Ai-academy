@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Award, BookOpen, Compass, GraduationCap, LayoutDashboard, LibraryBig, Menu, ScrollText, ShieldCheck, UserRound, Users, X } from "lucide-react";
+import { Award, BookOpen, Compass, GraduationCap, LayoutDashboard, LibraryBig, Menu, ScrollText, Share2, ShieldCheck, UserRound, Users, Wallet, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -18,6 +18,7 @@ const SECTIONS = [
     ],
   },
   { label: "Teach", items: [{ href: "/instructor", label: "Course builder", icon: GraduationCap }] },
+  { label: "Earn", items: [{ href: "/affiliate", label: "Affiliate", icon: Share2 }] },
   { label: "Account", items: [{ href: "/profile", label: "Profile", icon: UserRound }] },
   {
     label: "Admin",
@@ -25,6 +26,7 @@ const SECTIONS = [
       { href: "/admin", label: "Overview", icon: ShieldCheck, exact: true },
       { href: "/admin/courses", label: "Courses", icon: LibraryBig },
       { href: "/admin/users", label: "Users & roles", icon: Users },
+      { href: "/admin/referrals", label: "Referrals & payouts", icon: Wallet },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
     ],
   },
