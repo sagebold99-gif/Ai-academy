@@ -3,6 +3,9 @@
 - Status: **C1 (news in) in review** (PR #6, branch `feature/content-c1-news`); C2 onward planned. No accounts or apps
   are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
+  - 2026-12-19: Stage **CB** (branding agents for LinkedIn and Instagram) in review in PR #16, stacked on C1. It
+    adds LinkedIn to track C, which section 1 had left out; Instagram image posts use the same API setup as C2.
+    Details: `docs/content-engine/branding-agents.md`.
   - 2026-12-18: C1 ready for review in PR #6: news collection, grouping, ranking, summaries with a local Llama or
     free API, `/admin/content` pages, schedule every 4 hours. Owner setup steps in `docs/content-engine/c1-news-in.md`.
   - 2026-12-18: Rishi chose a **local Llama model or a free API** for summaries (no paid key). C1 started on its own
