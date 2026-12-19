@@ -45,6 +45,8 @@ auto-graded quizzes) → *Shipping RAG to Production* (₹4,999 + GST; 2 free pr
   code highlighting, labs, quizzes with explanations, ←/→ navigation); dashboard with progress and stats; admin course
   publishing; mobile nav; dark/light.
 
+All services and logins belong to one owner account (sagebold99, GitHub `sagebold99-gif`): see [docs/accounts.md](docs/accounts.md).
+
 ## Phase 1 scope
 Supabase Auth (Google OAuth + email OTP), RBAC (`student`, `instructor`, `admin`, `affiliate`; multi-role),
 profiles (India-ready: E.164 mobile, GST state code, GSTIN), admin shell (overview, users & roles, suspension, audit log).
@@ -73,7 +75,8 @@ Supabase dashboard:
 - **Auth > Email templates > Magic Link**: include `{{ .Token }}` (6-digit code) and link to
   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
 - **Auth > Hooks** (optional): Custom Access Token → `public.custom_access_token_hook` (adds `app_roles` claim for edge routing later).
-- Sign in once, then run `supabase/bootstrap_admin.sql` with your email.
+- Sign in once with the owner account (sagebold99, see [docs/accounts.md](docs/accounts.md)), then run
+  `supabase/bootstrap_admin.sql` with that email.
 
 ## Scripts
 | | |
