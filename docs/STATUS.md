@@ -38,7 +38,7 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 | Free test deploy guide and roadmap | In review | #1 |
 | Architecture views and gaps | Draft, in review | #2 |
 | Reels and Shorts content plan | In review | #4 (base #1) |
-| Instagram and YouTube autopilot plan, video costs with local models (2 report images) | In review | this PR |
+| Instagram and YouTube autopilot plan, video costs with local models (2 report images) | In review | #21 |
 | AI news collector (content C1) | In review | #6 |
 | LinkedIn and Instagram branding agents | In review | #16 (base #6) |
 | sagebold99 as account of record | In review; account steps are Rishi's | #14 |
