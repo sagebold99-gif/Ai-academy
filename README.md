@@ -12,6 +12,7 @@ Microservices monorepo (pnpm + Turborepo). See [ADR 0001](docs/adr/0001-microser
 | `deploy/`, `.github/workflows/deploy.yml` | test + production deploys (GHCR, Supabase CLI migrations, SSH + Compose + Caddy): see [docs/deploy.md](docs/deploy.md) |
 | `docs/launch-costs-and-storage.md` | storage estimates, what to buy for launch (domain, server, Supabase Pro, email) with costs, and other launch requirements: see [docs/launch-costs-and-storage.md](docs/launch-costs-and-storage.md) |
 | `docs/test-site.md` | test site sign-in (email link, Google setup) and which features are ready to test: see [docs/test-site.md](docs/test-site.md) |
+| `docs/secrets.md` | every GitHub secret, GitHub variable and Vercel variable the app needs, and where to get each |
 
 ## Try it locally (free, ~5 minutes)
 Needs Docker, Node 22, pnpm. Runs a local Supabase stack, so nothing touches a hosted project.
@@ -46,6 +47,9 @@ auto-graded quizzes) → *Shipping RAG to Production* (₹4,999 + GST; 2 free pr
   publishing; mobile nav; dark/light.
 
 All services and logins belong to one owner account (sagebold99, GitHub `sagebold99-gif`): see [docs/accounts.md](docs/accounts.md).
+
+Plan, phase status and open follow-ups: [docs/ROADMAP.md](docs/ROADMAP.md). Free test deploy (Vercel Hobby):
+[docs/deploy-vercel-test.md](docs/deploy-vercel-test.md).
 
 Plan, phase status and open follow-ups: [docs/ROADMAP.md](docs/ROADMAP.md). Free test deploy (Vercel Hobby):
 [docs/deploy-vercel-test.md](docs/deploy-vercel-test.md).
