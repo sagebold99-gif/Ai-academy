@@ -1,8 +1,11 @@
 # Content engine: AI news to YouTube Shorts and Instagram Reels (implementation plan)
 
-- Status: **C1 (news in) in review** (PR #6, branch `feature/content-c1-news`); C2 onward planned. No accounts or apps
+- Status: **C1 (news in) and CB (branding agents) in review together** (PR #6, branch `feature/content-c1-news`);
+  C2 onward planned. No accounts or apps
   are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
+  - 2026-12-19: Rishi merged PR #16 (CB) into PR #6's branch, so C1 and CB now merge together in PR #6. Main's
+    Phase 2 to 7 work was merged into it and the conflicts fixed (admin menu, database types); all checks pass.
   - 2026-12-19: Stage **CB** (branding agents for LinkedIn and Instagram) in review in PR #16, stacked on C1. It
     adds LinkedIn to track C, which section 1 had left out; Instagram image posts use the same API setup as C2.
     Details: `docs/content-engine/branding-agents.md`.
