@@ -9,7 +9,7 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 ## Summary
 
 - Phases 1 to 6 and the free part of Phase 7 are built. Only Phase 1 is on `main`; everything else waits in open PRs.
-- 15 PRs are open. Every check (database tests, workspaces, Docker images, Vercel preview) passes and none conflict.
+- 17 PRs are open. Every check (database tests, workspaces, Docker images, Vercel preview) passes and none conflict.
 - Test site: https://ai-academy-sepia.vercel.app (Vercel Hobby, sagebold99). Email sign-up and sign-in work since PR #3.
 - Dev database `ai-academy-dev` has 4 of 10 build migrations (000100 to 000400). 000500 to 001000 wait for
   the `DEV_DATABASE_URL` repo secret and the merge of PR #13, which adds the automatic migration workflow.
@@ -42,12 +42,14 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 | LinkedIn and Instagram branding agents | In review | #16 (base #6) |
 | sagebold99 as account of record | In review; account steps are Rishi's | #14 |
 | Launch costs and storage | In review | #15 |
+| GitHub secrets and Vercel variables list | In review | #17 |
+| This status page | In review | #18 |
 
 ## Rishi's to-do, in order
 
 1. Add the repo secret `DEV_DATABASE_URL` (Session pooler string for `ai-academy-dev`).
 2. Merge the build stack in order: #5, #7, #8, #9, #10, #11, #12, #13. Merging #13 applies 000500 to 001000 to dev.
-3. Merge docs: #1 then #4; #2 (mark ready first), #14, #15, and this page.
+3. Merge docs: #1 then #4; #2 (mark ready first), #14, #15, #17, #18.
 4. Merge content: #6, then #16.
 5. Answer open questions: LinkedIn posts from the personal profile or the academy page; business name,
    GST registration, GSTIN and state for invoices (see `docs/phase-3.md`).
