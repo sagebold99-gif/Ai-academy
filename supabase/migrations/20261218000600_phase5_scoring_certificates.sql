@@ -139,9 +139,9 @@ begin
   _lessons_ok := not _g.require_all_lessons or (_l_total > 0 and _l_done >= _l_total);
   _exams_ok := not _g.require_exams_passed or _e_open = 0;
 
-  if not coalesce(_published, false) then _reasons := _reasons || 'The course is not published'; end if;
-  if not _enrolled then _reasons := _reasons || 'Enroll in the course'; end if;
-  if not _g.certificates_enabled then _reasons := _reasons || 'Certificates are turned off for this course'; end if;
+  if not coalesce(_published, false) then _reasons := _reasons || 'The course is not published'::text; end if;
+  if not _enrolled then _reasons := _reasons || 'Enroll in the course'::text; end if;
+  if not _g.certificates_enabled then _reasons := _reasons || 'Certificates are turned off for this course'::text; end if;
   if not _lessons_ok then _reasons := _reasons || format('Finish every lesson (%s of %s done)', _l_done, _l_total); end if;
   if not _exams_ok then _reasons := _reasons || format('Pass every exam (%s not passed yet)', _e_open); end if;
   if _overall_int < _g.pass_pct then _reasons := _reasons || format('Reach %s%% overall (now %s%%)', _g.pass_pct, _overall_int); end if;
