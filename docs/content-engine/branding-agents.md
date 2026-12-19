@@ -1,6 +1,6 @@
 # Track C, stage CB: LinkedIn and Instagram branding agents
 
-- Status: **built, in review** (branch `feature/branding-agents`, based on C1 in PR #6). Nothing posts until the
+- Status: **built, in review** in PR #16 (branch `feature/branding-agents`, based on C1 in PR #6). Nothing posts until the
   owner connects the accounts below and approves posts.
 - Asked for by Rishi on 2026-12-19: "Branding agent which will post to LinkedIn about the academy. Instagram
   branding agent similarly, and set up the entire automated system."
