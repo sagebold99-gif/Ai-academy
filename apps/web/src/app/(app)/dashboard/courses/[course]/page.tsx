@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, CalendarClock, ClipboardList, ExternalLink, PlayCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarClock, ClipboardList, ExternalLink, PlayCircle, Timer } from "lucide-react";
+import { ActionButton } from "@/components/action-form";
 import { Field, FormShell, LocalTime } from "@/components/form-shell";
 import { Markdown } from "@/components/markdown";
 import { Badge } from "@/components/ui/badge";
@@ -13,9 +14,10 @@ import { getCourse } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { getLiveLinks, LIVE_COLUMNS, nowMs, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
 import { createClient } from "@/lib/supabase/server";
+import { startExam } from "../../exams/actions";
 import { submitAssignment } from "./actions";
 
-export const metadata: Metadata = { title: "Live classes & assignments" };
+export const metadata: Metadata = { title: "Live classes, assignments & exams" };
 
 const STATUS = { submitted: "Waiting for grading", graded: "Graded", returned: "Returned for revision" } as const;
 
@@ -35,10 +37,11 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
   }
 
   const supabase = await createClient();
-  const [{ data: sessions }, { data: assignments }, { data: subs }] = await Promise.all([
+  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: exams }] = await Promise.all([
     supabase.from("live_sessions").select(LIVE_COLUMNS).eq("course_id", course.id).order("starts_at"),
     supabase.from("assignments").select("*").eq("course_id", course.id).order("due_at", { ascending: true, nullsFirst: false }),
     supabase.from("assignment_submissions").select("*").eq("course_id", course.id),
+    supabase.rpc("learner_course_exams", { _course_id: course.id }),
   ]);
   const now = nowMs();
   const upcoming = (sessions ?? []).filter((s) => s.status === "scheduled" && sessionEnds(s).getTime() >= now);
@@ -149,6 +152,52 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
                       </Field>
                     )}
                   </FormShell>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><Timer className="size-5 text-primary" /> Exams</h2>
+        {(exams ?? []).length === 0 && <p className="text-sm text-muted-foreground">No exams yet.</p>}
+        {(exams ?? []).map((e) => {
+          const notOpen = e.opens_at && new Date(e.opens_at).getTime() > now;
+          const closed = e.closes_at && new Date(e.closes_at).getTime() <= now;
+          const left = e.max_attempts - e.attempts_used;
+          return (
+            <Card key={e.id}>
+              <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base">{e.title}</CardTitle>
+                  <CardDescription>
+                    {e.question_count} question{e.question_count === 1 ? "" : "s"} · {e.duration_minutes} min · pass {e.pass_pct}%
+                    {" · "}{left > 0 ? `${left} of ${e.max_attempts} attempt${e.max_attempts === 1 ? "" : "s"} left` : "no attempts left"}
+                    {e.opens_at && notOpen ? <> · opens <LocalTime iso={e.opens_at} /></> : null}
+                    {e.closes_at && !closed ? <> · closes <LocalTime iso={e.closes_at} /></> : null}
+                  </CardDescription>
+                </div>
+                {e.best_pct !== null
+                  ? <Badge variant={e.passed ? "default" : "secondary"}>{e.passed ? "Passed" : "Not passed"} · best {e.best_pct}%</Badge>
+                  : closed ? <Badge variant="outline">Closed</Badge> : null}
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                {e.instructions_md && !e.open_attempt_id && <Markdown>{e.instructions_md}</Markdown>}
+                <div className="flex flex-wrap items-center gap-2">
+                  {e.open_attempt_id ? (
+                    <Link href={`/dashboard/exams/${e.open_attempt_id}`} className={buttonVariants({ size: "sm" })}>Resume exam <ArrowRight /></Link>
+                  ) : !notOpen && !closed && left > 0 ? (
+                    <ActionButton action={startExam} fields={{ examId: e.id }} size="sm" pendingText="Starting…">
+                      {e.attempts_used ? "Try again" : "Start exam"}
+                    </ActionButton>
+                  ) : null}
+                  {e.last_attempt_id && (
+                    <Link href={`/dashboard/exams/${e.last_attempt_id}`} className={buttonVariants({ size: "sm", variant: "outline" })}>See last result</Link>
+                  )}
+                </div>
+                {!e.open_attempt_id && !notOpen && !closed && left > 0 && (
+                  <p className="text-xs text-muted-foreground">The timer starts when you press start and keeps running if you leave the page.</p>
                 )}
               </CardContent>
             </Card>

@@ -173,29 +173,35 @@ export const quizQuestionSchema = z.object({
 });
 export type QuizQuestionInput = z.input<typeof quizQuestionSchema>;
 
+type QuestionShape = { options: { id: string }[]; correct_option_ids: string[]; multi: boolean };
+
+/** Same checks the database makes on every question. */
+function checkQuestions(qs: QuestionShape[], ctx: z.RefinementCtx) {
+  qs.forEach((q, i) => {
+    const ids = new Set(q.options.map((o) => o.id));
+    if (ids.size !== q.options.length) ctx.addIssue({ code: "custom", message: `Question ${i + 1}: duplicate options` });
+    if (!q.correct_option_ids.every((c) => ids.has(c))) ctx.addIssue({ code: "custom", message: `Question ${i + 1}: mark a listed option` });
+    if (!q.multi && q.correct_option_ids.length !== 1)
+      ctx.addIssue({ code: "custom", message: `Question ${i + 1}: single-answer questions need exactly one correct option` });
+  });
+}
+
+/** Question list arrives as a JSON string in one hidden form field. */
+const jsonField = z
+  .string()
+  .max(1_000_000)
+  .transform((s, ctx) => {
+    try {
+      return JSON.parse(s) as unknown;
+    } catch {
+      ctx.addIssue({ code: "custom", message: "Invalid question data" });
+      return z.NEVER;
+    }
+  });
+
 export const quizSaveSchema = z.object({
   lessonId: z.uuid(),
-  questions: z
-    .string()
-    .max(400_000)
-    .transform((s, ctx) => {
-      try {
-        return JSON.parse(s) as unknown;
-      } catch {
-        ctx.addIssue({ code: "custom", message: "Invalid quiz data" });
-        return z.NEVER;
-      }
-    })
-    .pipe(z.array(quizQuestionSchema).max(50, "At most 50 questions"))
-    .superRefine((qs, ctx) => {
-      qs.forEach((q, i) => {
-        const ids = new Set(q.options.map((o) => o.id));
-        if (ids.size !== q.options.length) ctx.addIssue({ code: "custom", message: `Question ${i + 1}: duplicate options` });
-        if (!q.correct_option_ids.every((c) => ids.has(c))) ctx.addIssue({ code: "custom", message: `Question ${i + 1}: mark a listed option` });
-        if (!q.multi && q.correct_option_ids.length !== 1)
-          ctx.addIssue({ code: "custom", message: `Question ${i + 1}: single-answer questions need exactly one correct option` });
-      });
-    }),
+  questions: jsonField.pipe(z.array(quizQuestionSchema).max(50, "At most 50 questions")).superRefine(checkQuestions),
 });
 
 export const liveSessionSchema = z.object({
@@ -241,3 +247,51 @@ export const submitAssignmentSchema = z
   })
   .refine((v) => v.body_text || v.link_url, { path: ["body_text"], message: "Add your answer or a link" });
 export const liveJoinSchema = z.object({ sessionId: z.uuid() });
+
+// ---------------------------------------------------------------- Phase 4: timed exams
+
+export const SHOW_ANSWERS = ["after_submit", "after_close", "never"] as const;
+const optLocal = z.union([z.literal(""), localDateTime]);
+const examFields = {
+  title: z.string().trim().min(3, "At least 3 characters").max(160),
+  instructions_md: optText(20_000),
+  duration_minutes: z.coerce.number().int().min(1, "At least 1 minute").max(600, "At most 600 minutes"),
+  pass_pct: z.coerce.number().int().min(0).max(100),
+  max_attempts: z.coerce.number().int().min(1).max(20),
+  questions_per_attempt: z
+    .union([z.literal(""), z.coerce.number().int().min(1).max(200)])
+    .transform((v) => (v === "" ? null : v)),
+  shuffle_questions: bool,
+  shuffle_options: bool,
+  show_answers: z.enum(SHOW_ANSWERS),
+  opens_at: optLocal,
+  closes_at: optLocal,
+  tz: tzOffset,
+};
+const windowOk = (v: { opens_at: string; closes_at: string }) => !v.opens_at || !v.closes_at || v.closes_at > v.opens_at;
+const windowMsg = { message: "Must be after the opening time", path: ["closes_at"] };
+export const examCreateSchema = z.object({ courseId: z.uuid(), ...examFields }).refine(windowOk, windowMsg);
+export const examUpdateSchema = z.object({ examId: z.uuid(), ...examFields }).refine(windowOk, windowMsg);
+export const examIdSchema = z.object({ examId: z.uuid() });
+export const examStatusSchema = z.object({ examId: z.uuid(), status: z.enum(["draft", "published", "archived"]) });
+
+export const examQuestionSchema = quizQuestionSchema.extend({
+  points: z.coerce.number().int().min(1, "Points: 1 to 100").max(100, "Points: 1 to 100").default(1),
+});
+export const examSaveSchema = z.object({
+  examId: z.uuid(),
+  questions: jsonField.pipe(z.array(examQuestionSchema).max(200, "At most 200 questions")).superRefine(checkQuestions),
+});
+
+/** Learner side */
+const optionId = z.string().regex(/^[a-z0-9]{1,8}$/);
+export const startExamSchema = z.object({ examId: z.uuid() });
+export const examAnswerSchema = z.object({
+  attemptId: z.uuid(),
+  questionId: z.uuid(),
+  optionIds: z.array(optionId).max(8),
+});
+export const examSubmitSchema = z.object({
+  attemptId: z.uuid(),
+  answers: z.record(z.uuid(), z.array(optionId).max(8)).optional(),
+});
