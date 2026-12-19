@@ -41,7 +41,10 @@ export default async function ContentPage({ searchParams }: PageProps<"/admin/co
             AI news collected every 4 hours. Picked stories become videos in the next stage.
           </p>
         </div>
-        <Link href="/admin/content/sources" className={buttonVariants({ variant: "outline", size: "sm" })}>News sources</Link>
+        <div className="flex gap-2">
+          <Link href="/admin/content/brand" className={buttonVariants({ variant: "outline", size: "sm" })}>Social posts</Link>
+          <Link href="/admin/content/sources" className={buttonVariants({ variant: "outline", size: "sm" })}>News sources</Link>
+        </div>
       </div>
 
       <nav className="flex gap-2" aria-label="Story status">

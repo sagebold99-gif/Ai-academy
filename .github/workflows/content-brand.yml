@@ -1,0 +1,92 @@
+# Track C, stage CB: branding agents for LinkedIn and Instagram.
+#   brand-draft    daily 05:30 IST: writes posts for the next days' open slots (local Llama or a free API, same
+#                  setup as content-ingest) and rewrites posts an admin sent back. Drafts wait for approval on
+#                  /admin/content/brand.
+#   brand-publish  every 15 minutes: posts approved posts whose time has come.
+# Setup (owner only, never in the repo): docs/content-engine/branding-agents.md
+#   Secret   CONTENT_DATABASE_URL   LOGIN user that is a member of content_service. Unset = this workflow does nothing.
+#   Variable CONTENT_LLM_MODE / CONTENT_LLM_MODEL / CONTENT_LLM_BASE_URL, secret CONTENT_LLM_API_KEY: as content-ingest.
+#   Secrets  LINKEDIN_ACCESS_TOKEN, LINKEDIN_AUTHOR_URN            LinkedIn (skipped while unset)
+#   Secrets  IG_ACCESS_TOKEN, IG_USER_ID                            Instagram (skipped while unset)
+#   Secrets  SUPABASE_URL, SUPABASE_SECRET_KEY                      image hosting for Instagram
+# This repo is public, so its Actions logs are public: the worker logs ids, counts and statuses only.
+name: content-brand
+on:
+  schedule:
+    - cron: "0 0 * * *"      # 05:30 IST: drafts
+    - cron: "*/15 * * * *"   # publish due posts
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "brand-draft or brand-publish"
+        default: brand-draft
+        type: choice
+        options: [brand-draft, brand-publish]
+
+concurrency:
+  group: content-brand-${{ github.event.schedule == '0 0 * * *' && 'draft' || inputs.job || 'publish' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      DATABASE_URL: ${{ secrets.CONTENT_DATABASE_URL }}
+      LLM_MODE: ${{ vars.CONTENT_LLM_MODE }}
+      CONTENT_LLM_MODEL: ${{ vars.CONTENT_LLM_MODEL || 'llama3.2:3b' }}
+      JOB: ${{ inputs.job || (github.event.schedule == '0 0 * * *' && 'brand-draft' || 'brand-publish') }}
+    steps:
+      - name: Check setup
+        id: setup
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "CONTENT_DATABASE_URL is not set; nothing to do (see docs/content-engine/branding-agents.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - if: steps.setup.outputs.ready == 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
+
+      - name: Start Ollama
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'ollama' && env.JOB == 'brand-draft'
+        run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version >/dev/null && break; sleep 2; done
+          docker exec ollama ollama pull "$CONTENT_LLM_MODEL"
+          echo "CONTENT_LLM_BASE_URL=http://127.0.0.1:11434/v1" >> "$GITHUB_ENV"
+      - name: Use free API
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'api' && env.JOB == 'brand-draft'
+        env:
+          BASE_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
+        run: echo "CONTENT_LLM_BASE_URL=$BASE_URL" >> "$GITHUB_ENV"
+
+      - name: Run
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
+          CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_MODE == 'ollama' && '240000' || '120000' }}
+          BRAND_DRAFT_DAYS: ${{ vars.BRAND_DRAFT_DAYS || '3' }}
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_AUTHOR_URN: ${{ secrets.LINKEDIN_AUTHOR_URN }}
+          LINKEDIN_API_VERSION: ${{ vars.LINKEDIN_API_VERSION || '202611' }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_API_VERSION: ${{ vars.IG_API_VERSION || 'v24.0' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node services/content/dist/index.js "$JOB"

@@ -1,3 +1,4 @@
+import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/shared/brand";
 // Hand-written to match supabase/migrations/*phase1*. Replace with
 // `supabase gen types typescript --linked > src/lib/database.types.ts` once the project is linked.
 import type { AppRole } from "@academy/shared/roles";
@@ -66,6 +67,36 @@ export type Database = {
         Args: { _id: number | null; _name: string; _url: string; _kind: ContentSourceKind; _weight: number; _enabled: boolean };
         Returns: number;
       };
+      // Track C branding agents, migration 20261219100000_content_branding_agents.sql
+      content_admin_brand_posts: { Args: { _view?: string; _limit?: number }; Returns: BrandPost[] };
+      content_admin_brand_update_post: {
+        Args: { _id: string; _body: string; _hashtags: string[]; _image_headline: string; _image_subline: string };
+        Returns: undefined;
+      };
+      content_admin_brand_decide: { Args: { _id: string; _action: string; _note?: string | null }; Returns: BrandPostStatus };
+      content_admin_brand_settings: { Args: Record<string, never>; Returns: BrandSettings };
+      content_admin_brand_save_profile: {
+        Args: {
+          _academy_name: string; _tagline: string; _audience: string; _voice: string; _key_messages: string[];
+          _website_url: string | null; _linkedin_hashtags: string[]; _instagram_hashtags: string[];
+          _banned_words: string[]; _brand_color: string; _auto_approve: boolean;
+        };
+        Returns: undefined;
+      };
+      content_admin_brand_save_channel: {
+        Args: {
+          _platform: BrandPlatform; _enabled: boolean; _post_days: number[]; _post_time: string; _with_image: boolean;
+          _account_label: string; _token_expires_on: string | null;
+        };
+        Returns: undefined;
+      };
+      content_admin_brand_save_fact: {
+        Args: {
+          _id: number | null; _kind: BrandFactKind; _title: string; _body: string; _link_url: string | null;
+          _active: boolean; _use_until: string | null;
+        };
+        Returns: number;
+      };
     };
     Enums: { app_role: AppRole };
     CompositeTypes: { [_ in never]: never };
@@ -100,6 +131,73 @@ export type ContentSource = {
   last_fetched_at: string | null;
   last_error: string | null;
   item_count: number;
+};
+
+export type BrandPostStatus = "review" | "redraft" | "approved" | "publishing" | "published" | "rejected" | "failed";
+export type BrandPost = {
+  id: string;
+  platform: BrandPlatform;
+  kind: BrandPostKind;
+  status: BrandPostStatus;
+  slot_at: string;
+  scheduled_for: string;
+  body: string;
+  hashtags: string[];
+  image_headline: string | null;
+  image_subline: string | null;
+  admin_note: string | null;
+  fact_id: number | null;
+  fact_kind: BrandFactKind | null;
+  fact_title: string | null;
+  story_id: string | null;
+  story_title: string | null;
+  permalink: string | null;
+  attempts: number;
+  last_error: string | null;
+  llm_model: string | null;
+  published_at: string | null;
+  created_at: string;
+};
+export type BrandProfileRow = {
+  academy_name: string;
+  tagline: string | null;
+  audience: string;
+  voice: string;
+  key_messages: string[];
+  website_url: string | null;
+  linkedin_hashtags: string[];
+  instagram_hashtags: string[];
+  banned_words: string[];
+  brand_color: string;
+  auto_approve: boolean;
+};
+export type BrandChannel = {
+  platform: BrandPlatform;
+  enabled: boolean;
+  post_days: number[];
+  post_time: string;
+  with_image: boolean;
+  account_label: string | null;
+  token_expires_on: string | null;
+  last_published_at: string | null;
+  last_error: string | null;
+};
+export type BrandFact = {
+  id: number;
+  kind: BrandFactKind;
+  title: string;
+  body: string;
+  link_url: string | null;
+  active: boolean;
+  use_until: string | null;
+  times_used: number;
+  last_used_at: string | null;
+};
+export type BrandSettings = {
+  profile: BrandProfileRow;
+  channels: BrandChannel[];
+  facts: BrandFact[];
+  counts: Partial<Record<BrandPostStatus, number>> | null;
 };
 
 export type Profile = ProfileRow;
