@@ -2,7 +2,7 @@
 import { refresh } from "next/cache";
 import { action, dbErrorMessage } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
-import { claimCertificateSchema, submitAssignmentSchema } from "@/lib/validation/builder";
+import { claimCertificateSchema, leaderboardOptInSchema, submitAssignmentSchema } from "@/lib/validation/builder";
 import { redirect } from "next/navigation";
 
 /** Learner submits (or resubmits after a return). The RPC checks enrollment, kind, lock after grading. */
@@ -28,4 +28,13 @@ export const claimCertificate = action({ schema: claimCertificateSchema }, async
   const code = (data as { code?: string } | null)?.code;
   if (!code) return { status: "error", message: "Something went wrong" };
   redirect(`/certificates/${code}`);
+});
+
+/** Show or hide the learner on every course leaderboard (off by default). */
+export const setLeaderboardOptIn = action({ schema: leaderboardOptInSchema }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_leaderboard_opt_in", { _show: input.show });
+  if (error) return { status: "error", message: dbErrorMessage(error) };
+  refresh();
+  return { status: "ok", message: input.show ? "You're on the leaderboard" : "You're hidden from leaderboards" };
 });

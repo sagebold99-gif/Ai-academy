@@ -30,3 +30,14 @@ export type VerifiedCertificate = {
   revoked: boolean;
   revoked_at: string | null;
 };
+
+/** Shape of course_leaderboard(). Only learners who chose to be shown are listed, by short name. */
+export type Leaderboard = {
+  enabled: boolean;
+  graded: boolean;
+  opted_in: boolean;
+  total: number;
+  rows: { rank: number; name: string; pct: number; certified: boolean; me: boolean }[];
+  /** The caller's own standing; null for an editor who isn't enrolled. rank is null with a 0% score. */
+  me: { pct: number; shown: boolean; rank: number | null } | null;
+};

@@ -20,6 +20,7 @@ import {
   examStatusSchema,
   examUpdateSchema,
   gradingSchema,
+  leaderboardToggleSchema,
   revokeCertificateSchema,
   gradeSchema,
   lessonCreateSchema,
@@ -419,4 +420,13 @@ export const setCertificateRevoked = action({ schema: revokeCertificateSchema, r
   if (error) return fail(error);
   refresh();
   return { status: "ok", message: input.revoked ? "Certificate revoked" : "Certificate restored" };
+});
+
+/** Turn the course leaderboard on or off (the RPC checks the editor again). */
+export const setLeaderboard = action({ schema: leaderboardToggleSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("staff_set_leaderboard", { _course_id: input.courseId, _enabled: input.enabled });
+  if (error) return fail(error);
+  refresh();
+  return { status: "ok", message: input.enabled ? "Leaderboard turned on" : "Leaderboard turned off" };
 });

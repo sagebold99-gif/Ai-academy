@@ -315,6 +315,11 @@ export const gradingSchema = z
     message: "The three weights must add up to 100",
   });
 export const claimCertificateSchema = z.object({ courseId: z.uuid() });
+const onOff = z.enum(["true", "false"]).transform((v) => v === "true");
+/** Learner: show or hide themselves on course leaderboards. */
+export const leaderboardOptInSchema = z.object({ show: onOff });
+/** Course editor: turn a course's leaderboard on or off. */
+export const leaderboardToggleSchema = z.object({ courseId: z.uuid(), enabled: onOff });
 export const certificateCode = z
   .string()
   .trim()

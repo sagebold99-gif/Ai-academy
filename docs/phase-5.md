@@ -1,6 +1,6 @@
 # Phase 5: scoring and certificates
 
-_Status: built, in review. Last updated 2026-12-18._
+_Status: built, in review. Last updated 2026-12-19. Leaderboards added in their own PR._
 
 ## What it adds
 
@@ -65,3 +65,26 @@ Tables `course_grading`, `certificates`; internal `new_certificate_code`, `compu
 - [ ] Print the page: header and footer are hidden, the certificate fits one landscape page.
 - [ ] As an admin: revoke with a reason. The public page shows Revoked, the learner can't claim again; Restore works.
 - [ ] `/certificates` with a wrong code shows "Codes look like…"; a well-formed unknown code shows "couldn't find".
+
+## Leaderboards (added 2026-12-19)
+
+Migration `20261219000900_phase5_leaderboards.sql`, tests `supabase/tests/80_leaderboard_test.sql`.
+
+- Each course hub (`/dashboard/courses/<slug>`) shows a **Leaderboard** card: the top 10 by overall score, ranks shared on
+  a tie, a mark for learners who hold a certificate, and the learner's own place.
+- **Hidden by default.** A learner appears only after pressing **Show me** (one switch for every course, `Hide me`
+  undoes it). Before that they still see where they would stand.
+- Only a short name is shown: first name and last initial ("Asha R."). No emails, no full names.
+- Only people enrolled in the course, and its editors, can see its board. Anonymous visitors can't.
+- Instructors can turn a course's board off on the **Grading** tab (on by default). A course with nothing graded has no board.
+- Scores come from `compute_course_score`, so the board always matches "Your score". The board works the score out for
+  every shown learner on each view; fine for hundreds of learners per course, and a cached table can come later if needed.
+
+Also fixed in Phase 5: the "what's still needed" list failed for anyone not enrolled or for an unpublished course
+(a text literal added to a text array). Covered by a new check in `50_certificates_test.sql`.
+
+### Verification checklist
+
+- [ ] A learner who never pressed Show me isn't listed, but sees "You'd be #N".
+- [ ] After Show me they appear as first name + last initial, and Hide me removes them.
+- [ ] Turning the board off on the Grading tab hides the card for learners.
