@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
-import { action, dbErrorMessage } from "@/lib/action";
+import { LIMITS, action, dbErrorMessage } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
 import { CATALOG_TAG } from "@/lib/lms/catalog";
 import {
@@ -54,7 +54,7 @@ export type QuizResult = {
   results: { question_id: string; correct: boolean; selected: string[]; correct_option_ids: string[]; explanation: string | null }[];
 };
 
-export const submitQuiz = action({ schema: quizSubmitSchema }, async (input) => {
+export const submitQuiz = action({ schema: quizSubmitSchema, rateLimit: LIMITS.submit }, async (input) => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("submit_quiz", {
     _lesson_id: input.lessonId,

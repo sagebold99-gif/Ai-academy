@@ -2,7 +2,7 @@ import { razorpay } from "@/lib/payments/razorpay";
 import { serviceDb } from "@/lib/supabase/service";
 
 /**
- * Razorpay webhook (payment.captured / order.paid). Set it up in the Razorpay test dashboard to point at
+ * Razorpay webhook (payment.captured / order.paid / refund.processed). Set it up in the Razorpay test dashboard to point at
  * https://<site>/api/payments/razorpay with the same secret as RAZORPAY_WEBHOOK_SECRET.
  * Signature checked on the raw body, each event id recorded once, the payment re-read from Razorpay,
  * and the order fulfilled through the same idempotent function as the checkout return.
@@ -24,10 +24,26 @@ export async function POST(req: Request) {
     _provider: "razorpay",
     _event_id: event.eventId.slice(0, 200),
     _event_type: event.kind === "ignored" ? event.type.slice(0, 100) : event.kind,
-    _payload: event.kind === "captured" ? { order_id: event.payment.orderId, payment_id: event.payment.paymentId } : {},
+    _payload:
+      event.kind === "captured"
+        ? { order_id: event.payment.orderId, payment_id: event.payment.paymentId }
+        : event.kind === "refunded"
+          ? { payment_id: event.paymentId }
+          : {},
   });
   if (evErr) return Response.json({ error: "try again" }, { status: 500 });
-  if (!isNew || event.kind !== "captured") return Response.json({ ok: true });
+  if (!isNew || event.kind === "ignored") return Response.json({ ok: true });
+
+  if (event.kind === "refunded") {
+    const { error } = await db.rpc("mark_order_refunded_by_payment", {
+      _provider: "razorpay",
+      _payment_id: event.paymentId,
+      _reason: event.reason,
+    });
+    // No order paid with it, or the order isn't paid: nothing to change, an admin sees the refund in Razorpay.
+    if (error && !["P0002", "22023"].includes(error.code ?? "")) return Response.json({ error: "try again" }, { status: 500 });
+    return Response.json({ ok: true, refunded: !error });
+  }
 
   const { error } = await db.rpc("capture_order_payment", {
     _order_id: event.payment.orderId,

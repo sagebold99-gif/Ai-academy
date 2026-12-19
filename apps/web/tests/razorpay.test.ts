@@ -76,3 +76,37 @@ describe("paymentReturnSchema", () => {
     expect(paymentReturnSchema.safeParse({ ...ok, razorpay_signature: "not-hex!" }).success).toBe(false);
   });
 });
+
+describe("razorpay refunds", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("ignores a refund event with a bad id without calling Razorpay", async () => {
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_abcdefgh");
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "secret_abcdefgh");
+    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "webhook_abcdefgh");
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const body = '{"event":"refund.processed","payload":{"refund":{"entity":{"id":"../x"}}}}';
+    const h = new Headers({ "x-razorpay-signature": sign("webhook_abcdefgh", body), "x-razorpay-event-id": "evt_r1" });
+    expect(await razorpay.verifyWebhook(body, h)).toEqual({ kind: "ignored", eventId: "evt_r1", type: "refund.processed" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+  it("records only a full refund, checked with the API", async () => {
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_abcdefgh");
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "secret_abcdefgh");
+    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "webhook_abcdefgh");
+    const replies: Record<string, unknown> = {
+      "/refunds/rfnd_ABC123": { id: "rfnd_ABC123", payment_id: "pay_ABC123", amount: 1000, status: "processed" },
+      "/payments/pay_ABC123": { id: "pay_ABC123", order_id: "order_X1Y2Z3", amount: 1000, currency: "INR", status: "refunded", amount_refunded: 1000 },
+    };
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      const path = String(url).replace("https://api.razorpay.com/v1", "");
+      return new Response(JSON.stringify(replies[path]), { status: replies[path] ? 200 : 404 });
+    });
+    const body = '{"event":"refund.processed","payload":{"refund":{"entity":{"id":"rfnd_ABC123"}}}}';
+    const h = new Headers({ "x-razorpay-signature": sign("webhook_abcdefgh", body), "x-razorpay-event-id": "evt_r2" });
+    expect(await razorpay.verifyWebhook(body, h)).toEqual({ kind: "refunded", eventId: "evt_r2", paymentId: "pay_ABC123", reason: "Refunded in Razorpay" });
+    replies["/payments/pay_ABC123"] = { ...(replies["/payments/pay_ABC123"] as object), amount_refunded: 400 };
+    expect(await razorpay.verifyWebhook(body, h)).toEqual({ kind: "ignored", eventId: "evt_r2", type: "refund.partial" });
+    fetchSpy.mockRestore();
+  });
+});

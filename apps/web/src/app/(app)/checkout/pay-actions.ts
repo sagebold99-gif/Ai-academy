@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { action, dbErrorMessage } from "@/lib/action";
+import { LIMITS, action, dbErrorMessage } from "@/lib/action";
 import type { Order } from "@/lib/lms/billing";
 import { activePaymentProvider } from "@/lib/payments/provider";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ async function ownOpenOrder(orderId: string, userId: string): Promise<Order | nu
 }
 
 /** Makes (or reuses) the gateway order and returns what the payment window needs. */
-export const startPayment = action({ schema: orderIdSchema }, async (v, user) => {
+export const startPayment = action({ schema: orderIdSchema, rateLimit: LIMITS.money }, async (v, user) => {
   const provider = activePaymentProvider();
   const db = serviceDb();
   if (!provider || !db) return { status: "error", message: NOT_ON };
@@ -43,7 +43,7 @@ export const startPayment = action({ schema: orderIdSchema }, async (v, user) =>
 });
 
 /** Called after the payment window closes with a payment. Razorpay is asked directly before the order is fulfilled. */
-export const confirmPayment = action({ schema: paymentReturnSchema }, async (v, user) => {
+export const confirmPayment = action({ schema: paymentReturnSchema, rateLimit: LIMITS.money }, async (v, user) => {
   const provider = activePaymentProvider();
   const db = serviceDb();
   if (!provider || !db) return { status: "error", message: NOT_ON };

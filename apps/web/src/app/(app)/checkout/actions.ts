@@ -1,12 +1,12 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { action, dbErrorMessage } from "@/lib/action";
+import { LIMITS, action, dbErrorMessage } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
 import { checkoutSchema, orderIdSchema } from "@/lib/validation/billing";
 
 /** Creates (or reuses) the open order. A 100% coupon enrolls at once and goes straight to the course. */
-export const placeOrder = action({ schema: checkoutSchema }, async (v) => {
+export const placeOrder = action({ schema: checkoutSchema, rateLimit: LIMITS.money }, async (v) => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_order", { _course_id: v.courseId, _coupon_code: v.coupon });
   if (error) return { status: "error", message: dbErrorMessage(error) };

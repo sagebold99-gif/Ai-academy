@@ -1153,6 +1153,9 @@ export type Database = {
         Returns: string;
       };
       mark_order_refunded: { Args: { _order_id: string; _reason: string }; Returns: string };
+      mark_order_refunded_by_payment: { Args: { _provider: string; _payment_id: string; _reason: string }; Returns: string };
+      check_rate_limit: { Args: { _bucket: string; _max: number; _window_seconds: number }; Returns: boolean };
+      purge_rate_limits: { Args: Record<PropertyKey, never>; Returns: number };
       admin_record_manual_payment: { Args: { _order_id: string; _reference: string }; Returns: string };
       admin_refund_order: { Args: { _order_id: string; _reason: string }; Returns: string };
       admin_orders: {
