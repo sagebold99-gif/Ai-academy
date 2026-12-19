@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Award, CalendarClock, ClipboardList, ExternalLink, PlayCircle, Timer } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, CalendarClock, ClipboardList, ExternalLink, PlayCircle, Timer, Trophy } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Field, FormShell, LocalTime } from "@/components/form-shell";
 import { Markdown } from "@/components/markdown";
@@ -13,10 +13,10 @@ import { requireUser } from "@/lib/auth/dal";
 import { getCourse } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { getLiveLinks, LIVE_COLUMNS, nowMs, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
-import type { CourseScore } from "@/lib/lms/scoring";
+import type { CourseScore, Leaderboard } from "@/lib/lms/scoring";
 import { createClient } from "@/lib/supabase/server";
 import { startExam } from "../../exams/actions";
-import { claimCertificate, submitAssignment } from "./actions";
+import { claimCertificate, setLeaderboardOptIn, submitAssignment } from "./actions";
 
 export const metadata: Metadata = { title: "Course progress" };
 
@@ -47,14 +47,16 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
   }
 
   const supabase = await createClient();
-  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: exams }, { data: scoreRaw }] = await Promise.all([
+  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: exams }, { data: scoreRaw }, { data: boardRaw }] = await Promise.all([
     supabase.from("live_sessions").select(LIVE_COLUMNS).eq("course_id", course.id).order("starts_at"),
     supabase.from("assignments").select("*").eq("course_id", course.id).order("due_at", { ascending: true, nullsFirst: false }),
     supabase.from("assignment_submissions").select("*").eq("course_id", course.id),
     supabase.rpc("learner_course_exams", { _course_id: course.id }),
     supabase.rpc("my_course_score", { _course_id: course.id }),
+    supabase.rpc("course_leaderboard", { _course_id: course.id }),
   ]);
   const score = scoreRaw as unknown as CourseScore | null;
+  const board = boardRaw as unknown as Leaderboard | null;
   const now = nowMs();
   const upcoming = (sessions ?? []).filter((s) => s.status === "scheduled" && sessionEnds(s).getTime() >= now);
   const past = (sessions ?? []).filter((s) => sessionEnds(s).getTime() < now && s.status === "scheduled").reverse();
@@ -110,6 +112,43 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
               <p className="text-xs text-muted-foreground">The certificate shows the full name on your <Link href="/profile" className="underline">profile</Link>. Check it first; it can&apos;t be changed later.</p>
             )}
           </CardContent>
+        </Card>
+      )}
+
+      {board?.enabled && board.graded && (
+        <Card>
+          <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base"><Trophy className="size-5 text-primary" /> Leaderboard</CardTitle>
+              <CardDescription>
+                {board.me?.rank
+                  ? board.me.shown
+                    ? `You're #${board.me.rank} of ${board.total}.`
+                    : `You'd be #${board.me.rank} of ${board.total + 1} if shown.`
+                  : "Score some points to get a place."}
+                {" "}Only learners who choose to be shown are listed, by first name and last initial.
+              </CardDescription>
+            </div>
+            <ActionButton action={setLeaderboardOptIn} fields={{ show: board.opted_in ? "false" : "true" }} size="sm" variant="outline">
+              {board.opted_in ? "Hide me" : "Show me"}
+            </ActionButton>
+          </CardHeader>
+          {board.rows.length > 0 && (
+            <CardContent>
+              <ol className="flex flex-col divide-y divide-border text-sm">
+                {board.rows.map((r) => (
+                  <li key={`${r.rank}-${r.name}-${r.me}`} className={`flex items-center justify-between gap-3 py-2 ${r.me ? "font-medium" : ""}`}>
+                    <span className="flex items-center gap-3">
+                      <span className="w-6 text-right tabular-nums text-muted-foreground">{r.rank}</span>
+                      {r.name}{r.me ? " (you)" : ""}
+                      {r.certified && <Award className="size-4 text-primary" aria-label="Has a certificate" />}
+                    </span>
+                    <span className="tabular-nums">{r.pct}%</span>
+                  </li>
+                ))}
+              </ol>
+            </CardContent>
+          )}
         </Card>
       )}
 

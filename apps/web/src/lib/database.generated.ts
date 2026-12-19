@@ -251,6 +251,7 @@ export type Database = {
         Row: {
           certificates_enabled: boolean;
           course_id: string;
+          leaderboard_enabled: boolean;
           pass_pct: number;
           require_all_lessons: boolean;
           require_exams_passed: boolean;
@@ -264,6 +265,7 @@ export type Database = {
         Insert: {
           certificates_enabled?: boolean;
           course_id: string;
+          leaderboard_enabled?: boolean;
           pass_pct?: number;
           require_all_lessons?: boolean;
           require_exams_passed?: boolean;
@@ -276,6 +278,7 @@ export type Database = {
         Update: {
           certificates_enabled?: boolean;
           course_id?: string;
+          leaderboard_enabled?: boolean;
           pass_pct?: number;
           require_all_lessons?: boolean;
           require_exams_passed?: boolean;
@@ -882,6 +885,7 @@ export type Database = {
           id: string;
           is_suspended: boolean;
           phone_e164: string | null;
+          show_on_leaderboards: boolean;
           state_code: string | null;
           suspended_at: string | null;
           updated_at: string;
@@ -898,6 +902,7 @@ export type Database = {
           id: string;
           is_suspended?: boolean;
           phone_e164?: string | null;
+          show_on_leaderboards?: boolean;
           state_code?: string | null;
           suspended_at?: string | null;
           updated_at?: string;
@@ -913,6 +918,7 @@ export type Database = {
           id?: string;
           is_suspended?: boolean;
           phone_e164?: string | null;
+          show_on_leaderboards?: boolean;
           state_code?: string | null;
           suspended_at?: string | null;
           updated_at?: string;
@@ -1284,6 +1290,9 @@ export type Database = {
         }[];
       };
       my_course_score: { Args: { _course_id: string }; Returns: Json };
+      course_leaderboard: { Args: { _course_id: string; _limit?: number }; Returns: Json };
+      set_leaderboard_opt_in: { Args: { _show: boolean }; Returns: boolean };
+      staff_set_leaderboard: { Args: { _course_id: string; _enabled: boolean }; Returns: undefined };
       my_commissions: {
         Args: { _limit?: number };
         Returns: {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { certificateCode, gradingSchema, revokeCertificateSchema } from "@/lib/validation/builder";
+import {
+  certificateCode,
+  gradingSchema,
+  leaderboardOptInSchema,
+  leaderboardToggleSchema,
+  revokeCertificateSchema,
+} from "@/lib/validation/builder";
 
 const uuid = "11111111-1111-4111-8111-111111111111";
 const base = {
@@ -38,5 +44,16 @@ describe("revokeCertificateSchema", () => {
     expect(revokeCertificateSchema.safeParse({ certificateId: uuid, revoked: "true", reason: "" }).success).toBe(false);
     expect(revokeCertificateSchema.parse({ certificateId: uuid, revoked: "true", reason: "Issued in error" }).revoked).toBe(true);
     expect(revokeCertificateSchema.parse({ certificateId: uuid, revoked: "false" }).revoked).toBe(false);
+  });
+});
+
+describe("leaderboard schemas", () => {
+  it("takes only true or false", () => {
+    expect(leaderboardOptInSchema.parse({ show: "true" }).show).toBe(true);
+    expect(leaderboardOptInSchema.parse({ show: "false" }).show).toBe(false);
+    expect(leaderboardOptInSchema.safeParse({ show: "on" }).success).toBe(false);
+    expect(leaderboardOptInSchema.safeParse({}).success).toBe(false);
+    expect(leaderboardToggleSchema.parse({ courseId: uuid, enabled: "false" }).enabled).toBe(false);
+    expect(leaderboardToggleSchema.safeParse({ courseId: "x", enabled: "true" }).success).toBe(false);
   });
 });

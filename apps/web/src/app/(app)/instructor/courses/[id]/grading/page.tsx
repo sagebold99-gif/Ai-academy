@@ -9,7 +9,7 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { getSessionUser } from "@/lib/auth/dal";
 import { getEditableCourse } from "@/lib/lms/builder";
 import { createClient } from "@/lib/supabase/server";
-import { saveGrading, setCertificateRevoked } from "../../../actions";
+import { saveGrading, setCertificateRevoked, setLeaderboard } from "../../../actions";
 
 export const metadata: Metadata = { title: "Grading · Instructor" };
 
@@ -21,6 +21,7 @@ const DEFAULTS = {
   require_all_lessons: true,
   require_exams_passed: true,
   certificates_enabled: true,
+  leaderboard_enabled: true,
 };
 
 const pct = (n: number | null) => (n == null ? "—" : `${n}%`);
@@ -78,6 +79,22 @@ export default async function Grading({ params }: PageProps<"/instructor/courses
             </div>
           </FormShell>
         </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle className="text-base">Leaderboard</CardTitle>
+            <CardDescription>
+              {g.leaderboard_enabled
+                ? "Learners see the top 10 by overall score. Only those who choose to be shown are listed, by first name and last initial."
+                : "Off. Learners don't see a leaderboard for this course."}
+            </CardDescription>
+          </div>
+          <ActionButton action={setLeaderboard} fields={{ courseId: course.id, enabled: g.leaderboard_enabled ? "false" : "true" }} size="sm" variant="outline">
+            {g.leaderboard_enabled ? "Turn off" : "Turn on"}
+          </ActionButton>
+        </CardHeader>
       </Card>
 
       <Card>
