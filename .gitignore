@@ -43,3 +43,7 @@ next-env.d.ts
 .turbo
 dist
 services/*/.env
+
+# local Supabase CLI state
+supabase/.branches
+supabase/.temp
