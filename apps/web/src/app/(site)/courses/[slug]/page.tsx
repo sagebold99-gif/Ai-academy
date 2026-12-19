@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { ArrowRight, Check, Clock, GraduationCap, Layers, PlayCircle, UserRound } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCover } from "@/components/lms/course-cover";
@@ -67,10 +67,12 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
         <>
           <dl className="grid grid-cols-2 gap-y-1 text-sm">
             <dt className="text-muted-foreground">Price</dt><dd className="text-right tabular-nums">{formatINR(course.price_paise)}</dd>
-            <dt className="text-muted-foreground">GST (18%)</dt><dd className="text-right tabular-nums">{formatINR(gst)}</dd>
+            <dt className="text-muted-foreground">GST (18%, est.)</dt><dd className="text-right tabular-nums">{formatINR(gst)}</dd>
             <dt className="font-medium">Total</dt><dd className="text-right font-semibold tabular-nums">{formatINR(course.price_paise + gst)}</dd>
           </dl>
-          <Button size="lg" className="w-full" disabled title="Razorpay checkout ships in Phase 3">Buy now · coming soon</Button>
+          <Link href={`/checkout/${course.slug}`} className={buttonVariants({ size: "lg", className: "w-full" })}>
+            Buy now <ArrowRight />
+          </Link>
           {firstPreview && (
             <Link href={`/learn/${course.slug}/${firstPreview.slug}`} className={buttonVariants({ variant: "outline", className: "w-full" })}>
               <PlayCircle /> Watch free preview

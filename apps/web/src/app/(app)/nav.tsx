@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Award, BookOpen, Compass, GraduationCap, LayoutDashboard, LibraryBig, Menu, ScrollText, Share2, ShieldCheck, UserRound, Users, Wallet, X } from "lucide-react";
+import { Award, BookOpen, Compass, GraduationCap, IndianRupee, LayoutDashboard, LibraryBig, Menu, Receipt, ScrollText, Share2, ShieldCheck, UserRound, Users, Wallet, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -13,6 +13,7 @@ const SECTIONS = [
     items: [
       { href: "/dashboard", label: "My learning", icon: LayoutDashboard },
       { href: "/dashboard/certificates", label: "Certificates", icon: Award },
+      { href: "/dashboard/orders", label: "Orders", icon: Receipt },
       { href: "/courses", label: "Explore courses", icon: Compass },
       { href: "/paths/applied-llm-engineering", label: "Learning path", icon: BookOpen },
     ],
@@ -26,6 +27,7 @@ const SECTIONS = [
       { href: "/admin", label: "Overview", icon: ShieldCheck, exact: true },
       { href: "/admin/courses", label: "Courses", icon: LibraryBig },
       { href: "/admin/users", label: "Users & roles", icon: Users },
+      { href: "/admin/billing", label: "Billing", icon: IndianRupee },
       { href: "/admin/referrals", label: "Referrals & payouts", icon: Wallet },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
     ],

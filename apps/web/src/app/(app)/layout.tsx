@@ -57,7 +57,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-screen flex-1 flex-col md:flex-row">
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md md:hidden">
+      <header className="sticky top-0 z-40 flex h-14 print:hidden items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md md:hidden">
         <Logo href="/dashboard" />
         <div className="flex items-center gap-1">
           <ThemeToggle />
@@ -75,7 +75,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </header>
 
       {/* Desktop sidebar */}
-      <aside className="hidden flex-col gap-6 border-r border-border bg-muted/20 p-4 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0">
+      <aside className="hidden flex-col print:hidden gap-6 border-r border-border bg-muted/20 p-4 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0">
         <div className="flex items-center justify-between px-1">
           <Logo href="/dashboard" />
           <ThemeToggle />
@@ -87,7 +87,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </aside>
 
       <Suspense fallback={null}><ReferralClaim /></Suspense>
-      <main className="min-w-0 flex-1 p-4 sm:p-6 md:p-10">
+      <main className="min-w-0 flex-1 p-4 sm:p-6 md:p-10 print:p-0">
         <Suspense fallback={<Skeleton className="h-40 w-full max-w-3xl" />}>{children}</Suspense>
       </main>
     </div>

@@ -1118,6 +1118,99 @@ export type Database = {
       claim_referral: { Args: { _code: string }; Returns: boolean };
       request_payout: { Args: Record<PropertyKey, never>; Returns: string };
       set_payout_upi: { Args: { _upi_id: string }; Returns: undefined };
+      quote_order: { Args: { _course_id: string; _coupon_code?: string | null }; Returns: Json };
+      create_order: { Args: { _course_id: string; _coupon_code?: string | null }; Returns: Json };
+      cancel_order: { Args: { _order_id: string }; Returns: undefined };
+      get_order: { Args: { _order_id: string }; Returns: Json };
+      my_orders: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          course_title: string;
+          course_slug: string | null;
+          total_paise: number;
+          status: string;
+          expired: boolean;
+          created_at: string;
+          paid_at: string | null;
+          invoice_number: string | null;
+        }[];
+      };
+      get_billing_document: { Args: { _number: string }; Returns: Json };
+      record_payment_event: {
+        Args: { _provider: string; _event_id: string; _event_type: string; _order_id?: string | null; _payload?: Json };
+        Returns: boolean;
+      };
+      set_order_provider_ref: { Args: { _order_id: string; _provider: string; _provider_order_id: string }; Returns: undefined };
+      capture_order_payment: {
+        Args: { _order_id: string; _provider: string; _payment_id: string; _amount_paise: number };
+        Returns: string;
+      };
+      mark_order_refunded: { Args: { _order_id: string; _reason: string }; Returns: string };
+      admin_record_manual_payment: { Args: { _order_id: string; _reference: string }; Returns: string };
+      admin_refund_order: { Args: { _order_id: string; _reason: string }; Returns: string };
+      admin_orders: {
+        Args: { _status?: string | null; _limit?: number };
+        Returns: {
+          id: string;
+          buyer_name: string;
+          buyer_email: string;
+          course_title: string;
+          total_paise: number;
+          coupon_code: string | null;
+          status: string;
+          expired: boolean;
+          provider: string | null;
+          provider_payment_id: string | null;
+          created_at: string;
+          paid_at: string | null;
+          invoice_number: string | null;
+          credit_note_number: string | null;
+        }[];
+      };
+      admin_billing_settings: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_save_billing_settings: {
+        Args: {
+          _seller_name: string;
+          _seller_gstin: string | null;
+          _seller_state_code: string | null;
+          _seller_address: string | null;
+          _gst_rate: number;
+          _order_ttl_minutes: number;
+        };
+        Returns: undefined;
+      };
+      admin_coupons: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          code: string;
+          kind: string;
+          value: number;
+          course_id: string | null;
+          course_title: string | null;
+          max_redemptions: number | null;
+          used: number;
+          valid_from: string | null;
+          valid_until: string | null;
+          is_active: boolean;
+          note: string | null;
+          created_at: string;
+        }[];
+      };
+      admin_save_coupon: {
+        Args: {
+          _code: string;
+          _kind: string;
+          _value: number;
+          _course_id: string | null;
+          _max_redemptions: number | null;
+          _valid_from: string | null;
+          _valid_until: string | null;
+          _is_active: boolean;
+          _note: string | null;
+        };
+        Returns: undefined;
+      };
       admin_set_certificate_revoked: {
         Args: { _certificate_id: string; _reason?: string; _revoked: boolean };
         Returns: undefined;

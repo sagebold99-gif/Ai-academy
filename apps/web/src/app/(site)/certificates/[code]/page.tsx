@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Award, CheckCircle2, XCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { verifyCertificate } from "@/lib/lms/certificates";
-import { PrintButton } from "./print-button";
+import { PrintButton } from "@/components/print-button";
 
 export const metadata: Metadata = { title: "Certificate", robots: { index: false } };
 
