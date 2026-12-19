@@ -53,7 +53,8 @@ export function buildUserMessage(story: StoryInput): string {
   return JSON.stringify({ story_title: story.title, items });
 }
 
-export async function summarise(story: StoryInput, opts: LlmOptions): Promise<Summary> {
+/** One chat call to an OpenAI-compatible endpoint that must answer with a JSON object. */
+export async function chatJson(system: string, user: string, opts: LlmOptions, temperature = 0.3): Promise<unknown> {
   const doFetch = opts.fetchImpl ?? fetch;
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (opts.apiKey) headers.authorization = `Bearer ${opts.apiKey}`;
@@ -63,11 +64,11 @@ export async function summarise(story: StoryInput, opts: LlmOptions): Promise<Su
     signal: AbortSignal.timeout(opts.timeoutMs),
     body: JSON.stringify({
       model: opts.model,
-      temperature: 0.3,
+      temperature,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: buildUserMessage(story) },
+        { role: "system", content: system },
+        { role: "user", content: user },
       ],
     }),
   });
@@ -78,7 +79,11 @@ export async function summarise(story: StoryInput, opts: LlmOptions): Promise<Su
   const body = (await res.json()) as { choices?: { message?: { content?: string | null } }[] };
   const content = body.choices?.[0]?.message?.content;
   if (!content) throw new Error("model reply was empty");
-  const parsed = summarySchema.safeParse(extractJson(content));
+  return extractJson(content);
+}
+
+export async function summarise(story: StoryInput, opts: LlmOptions): Promise<Summary> {
+  const parsed = summarySchema.safeParse(await chatJson(SYSTEM_PROMPT, buildUserMessage(story), opts));
   if (!parsed.success) throw new Error(`model reply failed checks: ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}`);
   return parsed.data;
 }
