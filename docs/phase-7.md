@@ -31,6 +31,11 @@ The dev database already has 000100 to 000400 recorded, so the first run applies
   `apps/web/tests/razorpay.test.ts`.
 - GitHub Actions with the `psql` already on the runner. No new packages, no paid services.
 
+## Hosting plan
+
+The production hosting and reliability plan (Cloud Run in Mumbai, backups, monitoring, restore) is in
+[hosting-and-reliability.md](hosting-and-reliability.md).
+
 ## Still to do in Phase 7 (needs a decision or an account)
 
 - Production hosting and domain (own server with Caddy, or a paid Vercel plan), and `ai-academy-prod`.

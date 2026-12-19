@@ -11,6 +11,10 @@ const schema = z.object({
   WORKER_BATCH: z.coerce.number().int().min(1).max(100).default(20),
   WORKER_INTERVAL_MS: z.coerce.number().int().min(200).default(2000),
   MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(8),
+  // "loop": HTTP server + worker that polls forever (a server or VM). "drain": send what is due, then exit
+  // (a scheduled job, e.g. Cloud Run Jobs every minute), so nothing runs or bills between runs.
+  WORKER_MODE: z.enum(["loop", "drain"]).default("loop"),
+  DRAIN_MAX_BATCHES: z.coerce.number().int().min(1).max(1000).default(50),
 });
 export type Config = z.infer<typeof schema>;
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => schema.parse(env);

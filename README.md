@@ -11,6 +11,7 @@ Microservices monorepo (pnpm + Turborepo). See [ADR 0001](docs/adr/0001-microser
 | `docker-compose.yml` | local container stack (web + notifications); DB/Auth on Supabase |
 | `deploy/`, `.github/workflows/deploy.yml` | test + production deploys (GHCR, Supabase CLI migrations, SSH + Compose + Caddy): see [docs/deploy.md](docs/deploy.md) |
 | `docs/launch-costs-and-storage.md` | storage estimates, what to buy for launch (domain, server, Supabase Pro, email) with costs, and other launch requirements: see [docs/launch-costs-and-storage.md](docs/launch-costs-and-storage.md) |
+| `docs/test-site.md` | test site sign-in (email link, Google setup) and which features are ready to test: see [docs/test-site.md](docs/test-site.md) |
 
 ## Try it locally (free, ~5 minutes)
 Needs Docker, Node 22, pnpm. Runs a local Supabase stack, so nothing touches a hosted project.
@@ -44,6 +45,11 @@ auto-graded quizzes) → *Shipping RAG to Production* (₹4,999 + GST; 2 free pr
   code highlighting, labs, quizzes with explanations, ←/→ navigation); dashboard with progress and stats; admin course
   publishing; mobile nav; dark/light.
 
+All services and logins belong to one owner account (sagebold99, GitHub `sagebold99-gif`): see [docs/accounts.md](docs/accounts.md).
+
+Plan, phase status and open follow-ups: [docs/ROADMAP.md](docs/ROADMAP.md). Free test deploy (Vercel Hobby):
+[docs/deploy-vercel-test.md](docs/deploy-vercel-test.md).
+
 ## Phase 1 scope
 Supabase Auth (Google OAuth + email OTP), RBAC (`student`, `instructor`, `admin`, `affiliate`; multi-role),
 profiles (India-ready: E.164 mobile, GST state code, GSTIN), admin shell (overview, users & roles, suspension, audit log).
@@ -72,7 +78,8 @@ Supabase dashboard:
 - **Auth > Email templates > Magic Link**: include `{{ .Token }}` (6-digit code) and link to
   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
 - **Auth > Hooks** (optional): Custom Access Token → `public.custom_access_token_hook` (adds `app_roles` claim for edge routing later).
-- Sign in once, then run `supabase/bootstrap_admin.sql` with your email.
+- Sign in once with the owner account (sagebold99, see [docs/accounts.md](docs/accounts.md)), then run
+  `supabase/bootstrap_admin.sql` with that email.
 
 ## Scripts
 | | |

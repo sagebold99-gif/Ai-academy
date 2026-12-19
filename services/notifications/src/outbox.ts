@@ -96,3 +96,26 @@ export async function processBatch(
   }
   return { sent, failed };
 }
+
+/**
+ * Drain mode: process batches until nothing is due (or maxBatches), then return. For hosts that run the worker as a
+ * scheduled job instead of a long-running process (Cloud Run Jobs, a cron), so it costs nothing between runs.
+ * Rows that fail get a backoff, so they aren't claimed again in the same run.
+ */
+export async function drainOutbox(
+  repo: OutboxRepo,
+  providers: Parameters<typeof processBatch>[1],
+  opts: Parameters<typeof processBatch>[2] & { maxBatches: number },
+): Promise<{ sent: number; failed: number; batches: number }> {
+  let sent = 0;
+  let failed = 0;
+  let batches = 0;
+  while (batches < opts.maxBatches) {
+    const r = await processBatch(repo, providers, opts);
+    batches += 1;
+    sent += r.sent;
+    failed += r.failed;
+    if (r.sent + r.failed === 0) break;
+  }
+  return { sent, failed, batches };
+}
