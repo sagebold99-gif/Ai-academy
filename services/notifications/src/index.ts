@@ -20,6 +20,7 @@ if (cfg.WORKER_MODE === "drain") {
     const r = await drainOutbox(repo, providers, {
       batch: cfg.WORKER_BATCH, maxAttempts: cfg.MAX_ATTEMPTS, siteUrl: cfg.SITE_URL, maxBatches: cfg.DRAIN_MAX_BATCHES,
     });
+    // (Same options as drainOpts below; kept inline because this branch exits before the server starts.)
     console.log(JSON.stringify({ level: "info", msg: "drain done", ...r }));
     await pool.end();
     process.exit(0);
@@ -30,18 +31,22 @@ if (cfg.WORKER_MODE === "drain") {
   }
 }
 
+const drainOpts = {
+  batch: cfg.WORKER_BATCH, maxAttempts: cfg.MAX_ATTEMPTS, siteUrl: cfg.SITE_URL, maxBatches: cfg.DRAIN_MAX_BATCHES,
+};
 const app = createApp({
   repo,
   hmacSecret: cfg.INTERNAL_HMAC_SECRET,
   ready: () => pool.query("select 1").then(() => true, () => false),
+  drain: cfg.WORKER_MODE === "request" ? () => drainOutbox(repo, providers, drainOpts) : undefined,
 });
 const server = serve({ fetch: app.fetch, port: cfg.PORT });
-console.log(JSON.stringify({ level: "info", msg: "notifications listening", port: cfg.PORT }));
+console.log(JSON.stringify({ level: "info", msg: "notifications listening", port: cfg.PORT, mode: cfg.WORKER_MODE }));
 
-// Worker loop: one in-flight batch at a time per replica; SKIP LOCKED makes replicas safe.
+// Worker loop (WORKER_MODE=loop only): one in-flight batch at a time per replica; SKIP LOCKED makes replicas safe.
 let stopping = false;
 async function loop() {
-  while (!stopping) {
+  while (!stopping && cfg.WORKER_MODE === "loop") {
     try {
       const { sent, failed } = await processBatch(repo, providers, {
         batch: cfg.WORKER_BATCH, maxAttempts: cfg.MAX_ATTEMPTS, siteUrl: cfg.SITE_URL,

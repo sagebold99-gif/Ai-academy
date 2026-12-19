@@ -3,7 +3,13 @@ import { sendRequest } from "@academy/shared/events";
 import { SIGNATURE_HEADER, verifyRequest } from "@academy/shared/service-auth";
 import type { OutboxRepo } from "./outbox.js";
 
-export function createApp(deps: { repo: OutboxRepo; hmacSecret: string; ready: () => Promise<boolean> }) {
+export function createApp(deps: {
+  repo: OutboxRepo;
+  hmacSecret: string;
+  ready: () => Promise<boolean>;
+  /** Only in WORKER_MODE=request: POST /v1/drain sends what is due. The service must be private (Cloud Run IAM). */
+  drain?: () => Promise<{ sent: number; failed: number; batches: number }>;
+}) {
   const app = new Hono();
 
   app.get("/health", (c) => c.json({ ok: true }));
@@ -34,6 +40,22 @@ export function createApp(deps: { repo: OutboxRepo; hmacSecret: string; ready: (
     });
     return c.json({ accepted: true, duplicate: !created }, created ? 202 : 200);
   });
+
+  if (deps.drain) {
+    const drain = deps.drain;
+    let running = false;
+    app.post("/v1/drain", async (c) => {
+      if (running) return c.json({ ok: true, skipped: "already_running" }, 202);
+      running = true;
+      try {
+        const r = await drain();
+        if (r.sent || r.failed) console.log(JSON.stringify({ level: "info", msg: "drain", ...r }));
+        return c.json({ ok: true, ...r });
+      } finally {
+        running = false;
+      }
+    });
+  }
 
   app.notFound((c) => c.json({ error: "not_found" }, 404));
   app.onError((err, c) => {
