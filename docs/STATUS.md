@@ -44,6 +44,7 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 | Launch costs and storage | In review | #15 |
 | GitHub secrets and Vercel variables list | In review | #17 |
 | This status page | In review | #18 |
+| Dec 19 changes from the old repo (phone alerts, GitHub baseline, login fix, deploy) | In review; test database switch left for Rishi | #19 |
 
 ## Rishi's to-do, in order
 
