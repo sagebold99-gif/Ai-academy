@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { signRequest } from "@academy/shared/service-auth";
 import { createApp } from "../src/app.js";
-import { backoffSeconds, processBatch, type OutboxRepo, type OutboxRow } from "../src/outbox.js";
+import { backoffSeconds, drainOutbox, processBatch, type OutboxRepo, type OutboxRow } from "../src/outbox.js";
 import { PermanentError, render } from "../src/templates.js";
 
 const secret = "k".repeat(48);
@@ -59,6 +59,29 @@ describe("worker", () => {
     const r = await processBatch(repo, { email: ok, whatsapp: flaky }, { batch: 10, maxAttempts: 8, siteUrl: "https://x.in" });
     expect(r).toEqual({ sent: 1, failed: 3 });
     expect(log).toEqual(["sent:1", "dead:2", "retry:3", "dead:4"]);
+  });
+  it("drain mode sends everything due, then stops", async () => {
+    const queue = [row(11), row(12), row(13)];
+    const sentIds: number[] = [];
+    const repo: OutboxRepo = {
+      enqueue: async () => true,
+      claim: async (n) => queue.splice(0, n),
+      markSent: async (id) => void sentIds.push(Number(id)),
+      markFailed: async () => undefined,
+    };
+    const r = await drainOutbox(repo, { email: ok, whatsapp: ok }, { batch: 2, maxAttempts: 8, siteUrl: "https://x.in", maxBatches: 50 });
+    expect(r).toEqual({ sent: 3, failed: 0, batches: 3 });
+    expect(sentIds).toEqual([11, 12, 13]);
+  });
+  it("drain mode stops at maxBatches", async () => {
+    const repo: OutboxRepo = {
+      enqueue: async () => true,
+      claim: async () => [row(21)],
+      markSent: async () => undefined,
+      markFailed: async () => undefined,
+    };
+    const r = await drainOutbox(repo, { email: ok, whatsapp: ok }, { batch: 1, maxAttempts: 8, siteUrl: "https://x.in", maxBatches: 4 });
+    expect(r).toEqual({ sent: 4, failed: 0, batches: 4 });
   });
   it("backoff grows and caps", () => {
     expect(backoffSeconds(1, () => 1)).toBe(10);

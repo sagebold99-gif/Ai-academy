@@ -2,7 +2,7 @@ import { serve } from "@hono/node-server";
 import pg from "pg";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
-import { PgOutboxRepo, processBatch } from "./outbox.js";
+import { drainOutbox, PgOutboxRepo, processBatch } from "./outbox.js";
 import { ConsoleEmail, ResendEmail } from "./providers/email.js";
 import { WhatsAppStub } from "./providers/whatsapp.js";
 
@@ -13,6 +13,22 @@ const providers = {
   email: cfg.RESEND_API_KEY ? new ResendEmail(cfg.RESEND_API_KEY, cfg.EMAIL_FROM) : new ConsoleEmail(),
   whatsapp: new WhatsAppStub(),
 };
+
+if (cfg.WORKER_MODE === "drain") {
+  // Scheduled-job mode: no HTTP server, send what is due, then exit.
+  try {
+    const r = await drainOutbox(repo, providers, {
+      batch: cfg.WORKER_BATCH, maxAttempts: cfg.MAX_ATTEMPTS, siteUrl: cfg.SITE_URL, maxBatches: cfg.DRAIN_MAX_BATCHES,
+    });
+    console.log(JSON.stringify({ level: "info", msg: "drain done", ...r }));
+    await pool.end();
+    process.exit(0);
+  } catch (err) {
+    console.error(JSON.stringify({ level: "error", msg: "drain", err: String(err) }));
+    await pool.end().catch(() => undefined);
+    process.exit(1);
+  }
+}
 
 const app = createApp({
   repo,
