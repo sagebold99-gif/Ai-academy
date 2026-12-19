@@ -102,6 +102,14 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000e2');
 select pg_temp.expect(public.get_order((select (v->>'order_id')::uuid from t where k = 'o1b')) is null, 'other learners cannot see the order');
 select pg_temp.expect_error($s$select public.cancel_order((select (v->>'order_id')::uuid from t where k = 'o1b'))$s$, 'other learners cannot cancel it');
 
+-- A second click after the gateway order is made reuses the same order (no second gateway order).
+select pg_temp.as_service();
+select public.set_order_provider_ref((select (v->>'order_id')::uuid from t where k = 'o1b'), 'test', 'order_T1');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+insert into t values ('o1c', public.create_order('e0000000-0000-4000-8000-000000000001'));
+select pg_temp.expect((select (v->>'reused')::boolean and v->>'order_id' = (select v->>'order_id' from t where k = 'o1b') from t where k = 'o1c'), 'gateway-linked open order reused');
+select pg_temp.expect((public.get_order((select (v->>'order_id')::uuid from t where k = 'o1b'))->>'provider_order_id') = 'order_T1', 'buyer sees the gateway order id');
+
 -- Gateway capture as the service role.
 select pg_temp.as_service();
 select pg_temp.expect(public.record_payment_event('test', 'evt_1', 'payment.captured', (select (v->>'order_id')::uuid from t where k = 'o1b')), 'first webhook event is new');

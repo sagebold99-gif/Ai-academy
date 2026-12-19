@@ -1,4 +1,5 @@
 import "server-only";
+import { razorpay } from "./razorpay";
 
 /**
  * The seam a payment gateway plugs into. The database already does the money logic (prices, GST,
@@ -24,6 +25,8 @@ export type CheckoutOrder = {
 
 export type CheckoutSession = {
   provider: string;
+  /** The gateway's own order id, stored with set_order_provider_ref. */
+  providerOrderId: string;
   /** Data for the gateway's browser widget. Never contains a secret. */
   clientPayload: Record<string, string | number>;
 };
@@ -40,13 +43,14 @@ export interface PaymentProvider {
   readonly label: string;
   /** True only when every key it needs is set. */
   isConfigured(): boolean;
-  createCheckout(order: CheckoutOrder): Promise<CheckoutSession>;
+  /** Makes the gateway order, or rebuilds the browser payload for one already made (existingProviderOrderId). */
+  createCheckout(order: CheckoutOrder, existingProviderOrderId?: string | null): Promise<CheckoutSession>;
   verifyReturn(params: Record<string, string>): Promise<VerifiedPayment | null>;
   verifyWebhook(rawBody: string, headers: Headers): Promise<WebhookEvent | null>;
 }
 
-/** Registered adapters. Empty until the Razorpay test-mode adapter lands. */
-const PROVIDERS: PaymentProvider[] = [];
+/** Registered adapters. Each one stays off until its keys are set. */
+const PROVIDERS: PaymentProvider[] = [razorpay];
 
 /** The live gateway, or null when online payment is not switched on. */
 export function activePaymentProvider(): PaymentProvider | null {

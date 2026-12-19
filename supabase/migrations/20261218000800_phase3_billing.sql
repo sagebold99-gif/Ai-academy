@@ -305,7 +305,7 @@ begin
   select * into _open from public.orders where user_id = _uid and course_id = _course_id and status = 'created';
   if _open.id is not null then
     if _open.expires_at > now() and _open.coupon_code is not distinct from (_q->>'coupon_code')
-       and _open.total_paise = (_q->>'total_paise')::bigint and _open.provider_order_id is null then
+       and _open.total_paise = (_q->>'total_paise')::bigint then
       return jsonb_build_object('order_id', _open.id, 'status', _open.status, 'total_paise', _open.total_paise, 'reused', true);
     end if;
     -- Replace a stale or different open order. One already sent to a provider is kept if still live, so a payment in
@@ -350,7 +350,7 @@ begin
   if auth.uid() is null then raise exception 'not signed in' using errcode = '42501'; end if;
   select * into _o from public.orders where id = _order_id;
   if _o.id is null or (_o.user_id <> auth.uid() and not public.has_role('admin')) then return null; end if;
-  return (to_jsonb(_o) - 'provider_order_id')
+  return to_jsonb(_o)
     || jsonb_build_object(
          'expired', _o.status = 'created' and _o.expires_at <= now(),
          'course_slug', (select slug from public.courses where id = _o.course_id),

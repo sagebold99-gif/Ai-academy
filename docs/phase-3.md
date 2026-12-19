@@ -1,6 +1,6 @@
 # Phase 3: payments framework (orders, coupons, GST invoices, refunds)
 
-_Status: built, in review. Last updated 2026-12-18. The Razorpay test-mode adapter comes last, as a separate PR._
+_Status: built, in review. Last updated 2026-12-18. The Razorpay test-mode adapter is in its own PR: see `razorpay-test-mode.md`._
 
 Rishi asked to keep the Razorpay integration last and build the framework first. Everything here works without a
 payment gateway: learners check out and get an order number, and an admin records a direct UPI or bank payment against
@@ -34,12 +34,13 @@ it. When the Razorpay adapter lands it plugs into the same database functions, s
    Each document snapshots the seller and buyer details, so later edits don't change issued invoices.
 5. `mark_order_refunded` records a refund that already happened. The app never moves money.
 
-## Where Razorpay plugs in (next PR)
+## Where Razorpay plugs in
 
-`apps/web/src/lib/payments/provider.ts` defines the `PaymentProvider` interface and an empty registry. The adapter will:
-create the gateway order and call `set_order_provider_ref`; verify the browser return and the webhook signature; call
-`record_payment_event` (one row per event id, so repeats are spotted) and `capture_order_payment`; and call
-`mark_order_refunded` for gateway refunds. Those three functions run only as the service role. It needs Razorpay **test**
+`apps/web/src/lib/payments/provider.ts` defines the `PaymentProvider` interface and the registry. The Razorpay adapter
+(`razorpay-test-mode.md`) does this:
+creates the gateway order and calls `set_order_provider_ref`; verifies the browser return and the webhook signature; calls
+`record_payment_event` (one row per event id, so repeats are spotted) and `capture_order_payment`. These functions run
+only as the service role. A refund made in the Razorpay dashboard is recorded by an admin on the Billing page for now. It needs Razorpay **test**
 keys from Rishi; no live keys and no paid plan.
 
 ## Tools used

@@ -18,6 +18,15 @@ export const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 export const checkoutSchema = z.object({ courseId: z.uuid(), courseSlug: slug, coupon: optCoupon });
 export const orderIdSchema = z.object({ orderId: z.uuid() });
 
+const gatewayId = z.string().trim().max(100).regex(/^[A-Za-z0-9_]*$/, "Bad id");
+/** What the Razorpay checkout hands back to the browser. Checked again with Razorpay before anything is trusted. */
+export const paymentReturnSchema = z.object({
+  orderId: z.uuid(),
+  razorpay_order_id: gatewayId,
+  razorpay_payment_id: gatewayId,
+  razorpay_signature: z.string().trim().max(200).regex(/^[0-9a-f]*$/i, "Bad signature"),
+});
+
 export const manualPaymentSchema = z.object({
   orderId: z.uuid(),
   reference: z.string().trim().min(4, "Enter the UPI or bank reference").max(64, "At most 64 characters"),
