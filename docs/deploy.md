@@ -24,7 +24,7 @@ feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image 
 | production | ai-academy-prod | `svspqgjnfktwywpcgcta` | https://svspqgjnfktwywpcgcta.supabase.co |
 
 Per project: Auth → providers (Email OTP, Google), URL configuration (`https://<DOMAIN>`, `/auth/callback`, `/auth/confirm`),
-Magic Link template (see README). Create a personal access token (Account → Access Tokens) for CI.
+Magic Link template (see README). CI connects with the session pooler URI (`SUPABASE_DB_URL`), no access token needed.
 
 Notifications DB user (run once per project in the SQL editor, after the first deploy has run migrations):
 ```sql
@@ -56,6 +56,8 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_h_0faX3AtnpdzJxlJl0nnA_GCTv82uY` | `sb_publishable_3VxzOcYWJ6A5niegfK_gRg_1hK1BGjv` |
 | `EMAIL_FROM` | `AI Academy Test <noreply@yourdomain.in>` | `AI Academy <noreply@yourdomain.in>` |
 | `SSH_PORT` (optional) | 22 | 22 |
+| `DEPLOY_SERVER` | `true` once the server + DNS exist; unset = migrations only | same |
+| `SEED_SAMPLE_DATA` | `true` = also load `supabase/seed.sql` (sample courses) | never set (workflow refuses) |
 
 **Secrets** (per environment):
 | Name | What |
@@ -63,10 +65,28 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `SSH_HOST`, `SSH_USER` | server address, `deploy` |
 | `SSH_KEY` | private key for `deploy` (generate a dedicated ed25519 pair per environment) |
 | `SSH_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <host>` (pins the host key) |
-| `SUPABASE_ACCESS_TOKEN` | Supabase personal access token |
-| `SUPABASE_DB_PASSWORD` | that project's database password |
+| `SUPABASE_DB_URL` | Session pooler URI from Supabase → Connect, password filled in (runners are IPv4-only; the direct `db.<ref>` host is IPv6) |
 | `INTERNAL_HMAC_SECRET` | `openssl rand -hex 32` (different per environment) |
 | `NOTIFICATIONS_DB_URL` | see above |
 | `RESEND_API_KEY` | optional; empty = emails are logged, not sent |
+
+**Repository secrets** (not per environment): `NTFY_TOPIC_URL` (+ optional `NTFY_TOKEN`) for phone alerts, see [github.md](github.md).
+
+### Set them all at once (gh CLI)
+Templates in [`docs/secrets/`](secrets/) (one file per environment and kind, because `gh ... -f` sets every key in a
+file the same way). Copy to `.secrets/` (gitignored), fill, delete empty optional lines, then:
+```bash
+mkdir -p .secrets && cp docs/secrets/*.env .secrets/   # then edit .secrets/*.secrets.env
+gh environment list >/dev/null                          # environments must exist first (Settings -> Environments)
+gh variable set -f docs/secrets/test.vars.env --env test
+gh variable set -f docs/secrets/production.vars.env --env production
+gh secret set -f .secrets/test.secrets.env --env test
+gh secret set -f .secrets/production.secrets.env --env production
+gh secret set SSH_KEY --env test < ~/.ssh/academy_test_deploy           # multi-line: from the key file
+gh secret set SSH_KEY --env production < ~/.ssh/academy_production_deploy
+gh secret set -f .secrets/repo.secrets.env                              # NTFY_TOPIC_URL etc. (Actions)
+gh secret set -f .secrets/repo.secrets.env --app dependabot             # same, for Dependabot runs
+rm -rf .secrets
+```
 
 Publishable keys are safe in variables (RLS is the boundary). Never put the service-role key anywhere in this pipeline.
