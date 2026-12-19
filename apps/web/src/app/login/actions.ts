@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@academy/shared/rbac";
 import { publicEnv } from "@/lib/env";
 import { oauthStartSchema, otpRequestSchema, otpVerifySchema } from "@/lib/validation/auth";
+import { oauthProviderEnabled } from "@/lib/auth/providers";
+import { LOGIN_ERRORS } from "@/lib/auth/sign-in";
 
 // Brute force / email bombing is throttled by Supabase Auth rate limits (per-IP + per-email).
 // App-level limits (Upstash/Vercel KV) land in Phase 7.
@@ -20,7 +22,7 @@ export const requestOtp = action({ schema: otpRequestSchema, roles: "public" }, 
   });
   // Don't reveal whether the account exists; only surface rate limiting.
   if (error && error.status === 429) return { status: "error", message: "Too many attempts. Try again in a minute." };
-  return { status: "ok", message: "Check your inbox. Open the sign-in link, or enter the code if the email has one.", data: { email } };
+  return { status: "ok", message: "Check your inbox and open the sign-in link in this browser.", data: { email } };
 });
 
 export const verifyOtp = action({ schema: otpVerifySchema, roles: "public" }, async ({ email, token, next }) => {
@@ -31,6 +33,8 @@ export const verifyOtp = action({ schema: otpVerifySchema, roles: "public" }, as
 });
 
 export const signInWithOAuth = action({ schema: oauthStartSchema, roles: "public" }, async ({ provider, next }) => {
+  // The page hides the button when Google is off; this covers a page that was open before the setting changed.
+  if (!(await oauthProviderEnabled(provider))) return { status: "error", message: LOGIN_ERRORS.google_off };
   const supabase = await createClient();
   // Never derive the callback from request headers (host-header injection). Add each URL to Supabase's redirect allow-list.
   const redirectTo = `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(safeNextPath(next))}`;

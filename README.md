@@ -11,6 +11,7 @@ Microservices monorepo (pnpm + Turborepo). See [ADR 0001](docs/adr/0001-microser
 | `docker-compose.yml` | local container stack (web + notifications); DB/Auth on Supabase |
 | `deploy/`, `.github/workflows/deploy.yml` | test + production deploys (GHCR, Supabase CLI migrations, SSH + Compose + Caddy): see [docs/deploy.md](docs/deploy.md) |
 | `docs/launch-costs-and-storage.md` | storage estimates, what to buy for launch (domain, server, Supabase Pro, email) with costs, and other launch requirements: see [docs/launch-costs-and-storage.md](docs/launch-costs-and-storage.md) |
+| `docs/test-site.md` | test site sign-in (email link, Google setup) and which features are ready to test: see [docs/test-site.md](docs/test-site.md) |
 
 ## Try it locally (free, ~5 minutes)
 Needs Docker, Node 22, pnpm. Runs a local Supabase stack, so nothing touches a hosted project.

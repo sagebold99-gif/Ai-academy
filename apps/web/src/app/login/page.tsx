@@ -1,23 +1,28 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Logo } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme";
 import { safeNextPath } from "@academy/shared/rbac";
 import { LoginForm } from "./login-form";
+import { oauthProviderEnabled } from "@/lib/auth/providers";
+import { loginErrorMessage } from "@/lib/auth/sign-in";
 
 export const metadata: Metadata = { title: "Sign in" };
-
-const ERRORS: Record<string, string> = {
-  auth: "Sign-in link was invalid or expired. Request a new code.",
-  suspended: "Your account is suspended. Contact support.",
-};
 
 async function LoginContent({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const next = safeNextPath(typeof sp.next === "string" ? sp.next : undefined);
-  const err = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
-  return <LoginForm next={next} error={err} />;
+  const err = loginErrorMessage(sp.error);
+  const googleEnabled = await oauthProviderEnabled("google");
+  return (
+    <>
+      <p className="mb-4 text-sm text-muted-foreground">
+        {googleEnabled ? "Google or an email sign-in link." : "We email you a sign-in link."} No passwords.
+      </p>
+      <LoginForm next={next} error={err} googleEnabled={googleEnabled} />
+    </>
+  );
 }
 
 export default function LoginPage(props: PageProps<"/login">) {
@@ -30,7 +35,6 @@ export default function LoginPage(props: PageProps<"/login">) {
       <Card className="animate-fade-up w-full max-w-sm shadow-xl shadow-primary/5">
         <CardHeader>
           <CardTitle>Sign in to AI Academy</CardTitle>
-          <CardDescription>Google or a one-time email code. No passwords.</CardDescription>
         </CardHeader>
         <CardContent>
           <Suspense fallback={<div className="h-56" />}>
