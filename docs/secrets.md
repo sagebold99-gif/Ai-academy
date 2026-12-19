@@ -70,6 +70,18 @@ The scheduled workflows run only from `main`, so these matter once #6 is merged.
 
 Details: `docs/content-engine/c1-news-in.md`, `docs/content-engine/branding-agents.md`.
 
+## Google Cloud Run (PR #25)
+
+Project `ai-acedemy` (number `395335161231`). Full steps: `docs/cloud-run.md`.
+
+| Name | Where | Value |
+|---|---|---|
+| `GCP_PROJECT_ID` | GitHub repo **variable** | `ai-acedemy`. Turns the Cloud Run deploy on. |
+| `GCP_WIF_PROVIDER` | GitHub repo variable | `projects/395335161231/locations/global/workloadIdentityPools/github/providers/ai-academy` |
+| `GCP_DEPLOY_SA` | GitHub repo variable | `ai-academy-deployer@ai-acedemy.iam.gserviceaccount.com` |
+| `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | GitHub repo variables | site address `https://ai-academy-web-395335161231.asia-south1.run.app`; the two Supabase values as in Vercel |
+| `supabase-secret-key`, `razorpay-*`, `notify-database-url`, `internal-hmac-secret`, `resend-api-key` | Google Secret Manager | `bash scripts/gcp/set-secret.sh <name>` in Cloud Shell |
+
 ## Later: own server deploys
 
 `docs/hosting-and-reliability.md` now plans Google Cloud Run for production. Its secrets (Google Cloud, Sentry,

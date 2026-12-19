@@ -3,6 +3,20 @@
 _How production gets onto Cloud Run in Mumbai (`asia-south1`). Why Cloud Run: [hosting-and-reliability.md](hosting-and-reliability.md).
 Last updated 2026-12-19._
 
+## Google Cloud project
+
+_Created by Rishi on 2026-12-19. None of these is secret._
+
+| | |
+|---|---|
+| Name | AI ACEDEMY (spelled this way in Google Cloud) |
+| Project id | `ai-acedemy` |
+| Project number | `395335161231` |
+| Region | `asia-south1` (Mumbai) |
+| Site address until the domain | `https://ai-academy-web-395335161231.asia-south1.run.app` |
+| Workload identity provider | `projects/395335161231/locations/global/workloadIdentityPools/github/providers/ai-academy` |
+| Deploy service account | `ai-academy-deployer@ai-acedemy.iam.gserviceaccount.com` |
+
 What runs where:
 
 | Piece | Cloud Run name | Access | Size and limits |
@@ -31,7 +45,7 @@ Open Cloud Shell (the **>_** icon, top right) and run, with your project id:
 
 ```bash
 git clone https://github.com/sagebold99-gif/Ai-academy.git && cd Ai-academy
-bash scripts/gcp/setup-cloud-run.sh YOUR_PROJECT_ID
+bash scripts/gcp/setup-cloud-run.sh ai-acedemy
 ```
 
 It turns on the services, creates the image store, four service accounts with only the roles they need, and the
@@ -43,10 +57,10 @@ GitHub → repository **Settings → Secrets and variables → Actions → Varia
 
 | Variable | Value |
 |---|---|
-| `GCP_PROJECT_ID` | your project id |
-| `GCP_WIF_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/github/providers/ai-academy` |
-| `GCP_DEPLOY_SA` | `ai-academy-deployer@<project>.iam.gserviceaccount.com` |
-| `NEXT_PUBLIC_SITE_URL` | `https://ai-academy-web-<number>.asia-south1.run.app` now, your domain later |
+| `GCP_PROJECT_ID` | `ai-acedemy` |
+| `GCP_WIF_PROVIDER` | `projects/395335161231/locations/global/workloadIdentityPools/github/providers/ai-academy` |
+| `GCP_DEPLOY_SA` | `ai-academy-deployer@ai-acedemy.iam.gserviceaccount.com` |
+| `NEXT_PUBLIC_SITE_URL` | `https://ai-academy-web-395335161231.asia-south1.run.app` now, your domain later |
 | `NEXT_PUBLIC_SUPABASE_URL` | same as in Vercel |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same as in Vercel (it is public by design) |
 | `EMAIL_FROM` (optional) | e.g. `AI Academy <hello@your-domain>` once Resend has your domain |
@@ -87,7 +101,7 @@ Cloud Run's outbound traffic is IPv4.
 
 ### 5. Supabase: allow the new address for sign-in
 
-Supabase → Authentication → URL Configuration: add `https://ai-academy-web-<number>.asia-south1.run.app/**`
+Supabase → Authentication → URL Configuration: add `https://ai-academy-web-395335161231.asia-south1.run.app/**`
 to the redirect URLs (and later your domain). Keep the Vercel address until you switch over.
 
 ### 6. First deploy
