@@ -11,7 +11,7 @@ in a later phase.
 Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
 after the owner approves the current one.
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
 ## Phases
 | Phase | Scope | Status |
@@ -39,17 +39,26 @@ server path or a paid Vercel plan.
       check package permissions once a server exists. Old note: `notifications-image` push to GHCR fails with `denied` (run 50258326919). Likely the
       package `ai-academy-notifications` is not linked to this repo or Actions lacks write access to it
       (GitHub → package settings → Manage Actions access). Blocks only the server path.
-- [ ] Migration: revoke `EXECUTE` on trigger functions `handle_new_user`, `handle_user_email_change`,
-      `audit_profile_update` from `authenticated` (Supabase advisor; not exploitable but noisy).
-- [ ] Index `user_roles.granted_by` (advisor, minor).
+- [x] Revoke `EXECUTE` on trigger functions `handle_new_user`, `handle_user_email_change`, `audit_profile_update`
+      from `authenticated`, and index `user_roles.granted_by`: both in migration `20261218000400` (P2, PR #5), already
+      applied to `ai-academy-dev` (checked 2026-12-19). Lands in the repo when PR #5 merges.
 - [x] Supabase Auth URL config for `ai-academy-dev` (Site URL, redirect URLs), done 2026-12-18. Email templates need custom SMTP; until then the default link email works via PR #3. See
       [deploy-vercel-test.md](deploy-vercel-test.md#supabase-settings-ai-academy-dev-dashboard).
 - [ ] Google OAuth client in Google Cloud, then enable the Google provider in Supabase.
 - [ ] Custom SMTP (for example Resend free tier, needs a new account by the owner) for Supabase Auth emails: unlocks the code email template and higher email limits. Needed before inviting real users.
 - [ ] Invite `sagebold99@gmail.com` to the Supabase Boldsage org as Owner (org is under the `rushipanchal2` Supabase login today).
-- [ ] Run `supabase/bootstrap_admin.sql` for the owner's account after first sign-in.
+- [ ] Run `supabase/bootstrap_admin.sql` for the owner's account after first sign-in (the owner has signed in on `ai-academy-dev` as a student; admin role waits on the owner's approval).
 - [ ] Notifications service has no free host in the Vercel test setup; welcome emails stay in `notify.outbox`.
 - [ ] Branch `feat/p1-auth-rbac-admin` (superseded P1 attempt): keep until the owner has tested in test and production.
+
+## Security notes
+- 2026-12-18 GitGuardian flagged 2 "secrets" in commits that came over from the old repo (both commits are in this
+  repo's history too). Checked 2026-12-19, neither is a real credential, so nothing to rotate:
+  - `c71b432`, `.github/workflows/ci.yml`: the password of the throwaway Postgres container in CI (the image's
+    default). CI now uses trust auth with no password.
+  - `c1005ee`, `apps/web/.next/cache/.rscinfo`: a Next.js build-cache key generated on the build machine, which
+    expires 2027-01-01. It isn't used by any deployment (Vercel builds make their own), and `.next/` is no longer tracked.
+  Mark both as false positives in the GitGuardian dashboard. Rewriting history isn't worth it for these.
 
 ## Decision log
 - 2026-12-18: Repo moved from `rushipanchal2/Ai-academy-` to `sagebold99-gif/Ai-academy` with all branches and full
