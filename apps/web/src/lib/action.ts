@@ -7,10 +7,34 @@ import type { AppRole } from "@/lib/database.types";
 import type { ActionState } from "@/lib/action-state";
 export type { ActionState } from "@/lib/action-state";
 
-type Opts<S extends z.ZodType> = { schema: S; roles?: readonly AppRole[] | "public" };
+import { createClient } from "@/lib/supabase/server";
+
+/** At most `max` calls per signed-in user every `windowSeconds`, counted in the database (check_rate_limit). */
+export type RateLimit = { bucket: string; max: number; windowSeconds: number };
+type Opts<S extends z.ZodType> = { schema: S; roles?: readonly AppRole[] | "public"; rateLimit?: RateLimit };
+
+export const TOO_MANY = "Too many tries in a short time. Please wait a few minutes and try again.";
+
+/** Common limits, so the same kind of action gets the same allowance. */
+export const LIMITS = {
+  money: { bucket: "money", max: 20, windowSeconds: 600 },
+  submit: { bucket: "submit", max: 30, windowSeconds: 600 },
+  settings: { bucket: "settings", max: 30, windowSeconds: 600 },
+} as const satisfies Record<string, RateLimit>;
+
+/** True when the user is over the limit. Fails open if the counter can't be reached, so a database hiccup never locks people out. */
+async function overLimit(limit: RateLimit): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("check_rate_limit", {
+    _bucket: limit.bucket,
+    _max: limit.max,
+    _window_seconds: limit.windowSeconds,
+  });
+  return !error && data === false;
+}
 
 /**
- * Wraps a server action with: auth (unless "public"), role check, Zod parsing of FormData.
+ * Wraps a server action with: auth (unless "public"), role check, optional per-user rate limit, Zod parsing of FormData.
  * Every mutation in the app goes through this, so none can forget a check.
  */
 export function action<S extends z.ZodType, R>(
@@ -24,6 +48,7 @@ export function action<S extends z.ZodType, R>(
       user = await getSessionUser();
       if (!user || user.profile.is_suspended) return { status: "error", message: "Not signed in" };
       if (!hasAnyRole(user.roles, opts.roles ?? [])) return { status: "error", message: "Forbidden" };
+      if (opts.rateLimit && (await overLimit(opts.rateLimit))) return { status: "error", message: TOO_MANY };
     }
     const parsed = opts.schema.safeParse(Object.fromEntries(formData));
     if (!parsed.success) {

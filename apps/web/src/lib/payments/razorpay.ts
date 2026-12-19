@@ -59,7 +59,8 @@ async function api<T>(e: Env, path: string, init?: RequestInit): Promise<T> {
 }
 
 type RzpOrder = { id: string; amount: number; currency: string; receipt: string | null; status: string };
-type RzpPayment = { id: string; order_id: string | null; amount: number; currency: string; status: string };
+type RzpPayment = { id: string; order_id: string | null; amount: number; currency: string; status: string; amount_refunded?: number };
+type RzpRefund = { id: string; payment_id: string; amount: number; status: string };
 
 /**
  * Asks Razorpay, not the browser, what was paid. Returns the payment only when it is captured, in INR,
@@ -136,6 +137,18 @@ export const razorpay: PaymentProvider = {
     const body = JSON.parse(rawBody) as { event?: string; payload?: { payment?: { entity?: { id?: string } } } };
     const type = body.event ?? "unknown";
     const id = eventId || `${type}:${body.payload?.payment?.entity?.id ?? "none"}`;
+    if (type === "refund.processed") {
+      // Only a full refund, confirmed with the API, changes the order. A partial one is left to an admin.
+      const refundId = (body as { payload?: { refund?: { entity?: { id?: string } } } }).payload?.refund?.entity?.id ?? "";
+      if (!RZP_ID.test(refundId)) return { kind: "ignored", eventId: id, type };
+      const refund = await api<RzpRefund>(e, `/refunds/${refundId}`);
+      if (refund.status !== "processed" || !RZP_ID.test(refund.payment_id)) return { kind: "ignored", eventId: id, type };
+      const pay = await api<RzpPayment>(e, `/payments/${refund.payment_id}`);
+      const full = (pay.amount_refunded ?? 0) >= pay.amount && pay.amount > 0;
+      return full
+        ? { kind: "refunded", eventId: id, paymentId: pay.id, reason: "Refunded in Razorpay" }
+        : { kind: "ignored", eventId: id, type: "refund.partial" };
+    }
     if (type === "payment.captured" || type === "order.paid") {
       const paymentId = body.payload?.payment?.entity?.id ?? "";
       // Re-read from the API rather than trusting the body alone.

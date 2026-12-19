@@ -1,0 +1,38 @@
+name: db-migrate-dev
+# Applies new supabase/migrations files to the dev database (ai-academy-dev) after they land on main.
+# Off until the repository secret DEV_DATABASE_URL is set (Supabase > Connect > Session pooler connection string).
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: db-migrate-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: dev-database
+    env:
+      DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when no database is configured
+        id: gate
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::DEV_DATABASE_URL is not set, so no migrations were applied."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Apply migrations not yet recorded
+        if: steps.gate.outputs.run == 'true'
+        env:
+          PGOPTIONS: -c client_min_messages=warning
+        run: bash supabase/scripts/apply-migrations.sh

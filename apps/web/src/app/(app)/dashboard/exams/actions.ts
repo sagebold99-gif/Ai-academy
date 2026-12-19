@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { action, dbErrorMessage } from "@/lib/action";
+import { LIMITS, action, dbErrorMessage } from "@/lib/action";
 import { getSessionUser } from "@/lib/auth/dal";
 import type { Json } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -16,7 +16,7 @@ const message = (error: { code?: string; message?: string }) =>
   error.code === "42501" && error.message ? capital(error.message) : dbErrorMessage(error);
 
 /** Start (or resume) an attempt, then open it. */
-export const startExam = action({ schema: startExamSchema }, async (input) => {
+export const startExam = action({ schema: startExamSchema, rateLimit: LIMITS.submit }, async (input) => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("start_exam", { _exam_id: input.examId });
   if (error) return { status: "error", message: message(error) };

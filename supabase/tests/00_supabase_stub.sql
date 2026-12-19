@@ -19,3 +19,8 @@ create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claims', true)::jsonb->>'sub', '')::uuid
 $$;
 grant execute on function auth.uid() to anon, authenticated;
+-- Supabase grants API roles everything on new objects in public by default. Mirror that, so a migration that
+-- forgets to revoke shows up in the tests here, not only on the real project.
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;

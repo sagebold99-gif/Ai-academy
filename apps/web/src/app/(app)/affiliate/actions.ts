@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { action, dbErrorMessage } from "@/lib/action";
+import { LIMITS, action, dbErrorMessage } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
 import { upiSchema } from "@/lib/validation/referrals";
 
@@ -15,7 +15,7 @@ export const savePayoutUpi = action({ schema: upiSchema, roles: AFFILIATE }, asy
   return { status: "ok", message: "UPI ID saved" };
 });
 
-export const requestPayout = action({ schema: z.object({}), roles: AFFILIATE }, async () => {
+export const requestPayout = action({ schema: z.object({}), roles: AFFILIATE, rateLimit: LIMITS.money }, async () => {
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_payout");
   if (error) return { status: "error", message: dbErrorMessage(error) };

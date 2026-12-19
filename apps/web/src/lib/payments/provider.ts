@@ -12,7 +12,7 @@ import { razorpay } from "./razorpay";
  *     capture_order_payment(order, provider, payment_id, amount) with the service-role client.
  *  3. The webhook route verifies the signature (verifyWebhook), calls record_payment_event once per
  *     event id, and on a capture calls capture_order_payment too. Both paths are safe to repeat.
- *  4. A refund made at the gateway is recorded with mark_order_refunded.
+ *  4. A full refund made at the gateway is recorded with mark_order_refunded_by_payment (matched on the payment id).
  */
 export type CheckoutOrder = {
   orderId: string;
@@ -35,7 +35,8 @@ export type VerifiedPayment = { orderId: string; paymentId: string; amountPaise:
 
 export type WebhookEvent =
   | { kind: "captured"; eventId: string; payment: VerifiedPayment }
-  | { kind: "refunded"; eventId: string; orderId: string; reason: string }
+  /** A full refund of the payment that paid an order. Partial refunds are left to an admin. */
+  | { kind: "refunded"; eventId: string; paymentId: string; reason: string }
   | { kind: "ignored"; eventId: string; type: string };
 
 export interface PaymentProvider {
