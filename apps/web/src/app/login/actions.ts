@@ -20,7 +20,7 @@ export const requestOtp = action({ schema: otpRequestSchema, roles: "public" }, 
   });
   // Don't reveal whether the account exists; only surface rate limiting.
   if (error && error.status === 429) return { status: "error", message: "Too many attempts. Try again in a minute." };
-  return { status: "ok", message: "Check your inbox for a 6-digit code.", data: { email } };
+  return { status: "ok", message: "Check your inbox. Open the sign-in link, or enter the code if the email has one.", data: { email } };
 });
 
 export const verifyOtp = action({ schema: otpVerifySchema, roles: "public" }, async ({ email, token, next }) => {
