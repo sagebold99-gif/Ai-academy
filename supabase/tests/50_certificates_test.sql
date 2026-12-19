@@ -206,5 +206,10 @@ select pg_temp.expect((select count(*) from public.audit_log where action in ('c
   'issue, revoke and restore audited');
 select pg_temp.expect((select count(*) from public.audit_log where action = 'course.grading_saved') = 2, 'grading changes audited');
 
+-- Regression: the reasons list for someone not enrolled (text[] || text literal).
+select pg_temp.reset_user();
+select pg_temp.expect((public.compute_course_score('c0000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-0000000000c2')->'reasons') ? 'Enroll in the course',
+  'not enrolled: reason says enroll');
+
 rollback;
 \echo 'CERTIFICATE TESTS PASSED'
