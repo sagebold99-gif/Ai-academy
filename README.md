@@ -50,6 +50,9 @@ All services and logins belong to one owner account (sagebold99, GitHub `sagebol
 Plan, phase status and open follow-ups: [docs/ROADMAP.md](docs/ROADMAP.md). Free test deploy (Vercel Hobby):
 [docs/deploy-vercel-test.md](docs/deploy-vercel-test.md).
 
+Plan, phase status and open follow-ups: [docs/ROADMAP.md](docs/ROADMAP.md). Free test deploy (Vercel Hobby):
+[docs/deploy-vercel-test.md](docs/deploy-vercel-test.md).
+
 ## Phase 1 scope
 Supabase Auth (Google OAuth + email OTP), RBAC (`student`, `instructor`, `admin`, `affiliate`; multi-role),
 profiles (India-ready: E.164 mobile, GST state code, GSTIN), admin shell (overview, users & roles, suspension, audit log).
