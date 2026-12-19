@@ -11,6 +11,8 @@ Microservices monorepo (pnpm + Turborepo). See [ADR 0001](docs/adr/0001-microser
 | `docker-compose.yml` | local container stack (web + notifications); DB/Auth on Supabase |
 | `deploy/`, `.github/workflows/deploy.yml` | test + production deploys (GHCR, Supabase CLI migrations, SSH + Compose + Caddy): see [docs/deploy.md](docs/deploy.md) |
 
+All services and logins belong to one owner account (sagebold99, GitHub `sagebold99-gif`): see [docs/accounts.md](docs/accounts.md).
+
 ## Phase 1 scope
 Supabase Auth (Google OAuth + email OTP), RBAC (`student`, `instructor`, `admin`, `affiliate`; multi-role),
 profiles (India-ready: E.164 mobile, GST state code, GSTIN), admin shell (overview, users & roles, suspension, audit log).
@@ -39,7 +41,8 @@ Supabase dashboard:
 - **Auth > Email templates > Magic Link**: include `{{ .Token }}` (6-digit code) and link to
   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
 - **Auth > Hooks** (optional): Custom Access Token → `public.custom_access_token_hook` (adds `app_roles` claim for edge routing later).
-- Sign in once, then run `supabase/bootstrap_admin.sql` with your email.
+- Sign in once with the owner account (sagebold99, see [docs/accounts.md](docs/accounts.md)), then run
+  `supabase/bootstrap_admin.sql` with that email.
 
 ## Scripts
 | | |
