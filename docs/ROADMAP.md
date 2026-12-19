@@ -28,7 +28,7 @@ _Last updated: 2026-12-18_
 | Environment | Web | Database / Auth | Status |
 |---|---|---|---|
 | Local | `pnpm dev` | any Supabase project | see README |
-| Free test | Vercel Hobby, https://ai-academy-sepia.vercel.app, see [deploy-vercel-test.md](deploy-vercel-test.md) | `ai-academy-dev` | live from `main` (2026-12-18); Supabase URL config done; email sign-in works by link once PR #3 merges |
+| Free test | Vercel Hobby, https://ai-academy-sepia.vercel.app, see [deploy-vercel-test.md](deploy-vercel-test.md) | `ai-academy-dev` | live from `main` (2026-12-18); email sign-up and sign-in by link tested and working 2026-12-19 (PR #3 merged) |
 | Server test / production | Docker + Caddy over SSH, see [deploy.md](deploy.md) | `ai-academy-dev` / `ai-academy-prod` | not set up (needs a server, domain and GitHub environment secrets) |
 
 Vercel Hobby is for non-commercial use. Before Razorpay goes live (P3 in production), move the web app to the

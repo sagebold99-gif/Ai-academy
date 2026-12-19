@@ -60,7 +60,7 @@ organizations yet. To finish the one-account setup, invite `sagebold99@gmail.com
 2. **Authentication → Emails → Templates**: on the free built-in sender, Supabase does not allow editing templates
    ("Set up custom SMTP to edit templates"). The default Magic Link and Confirm signup emails contain only a link
    (`{{ .ConfirmationURL }}`, no code). With the PKCE flow that link lands on `/auth/confirm?code=…`, which the app
-   handles since PR #3. So on the test link: **sign in by opening the link in the email**, in the same browser where
+   handles since PR #3 (merged; sign-up and sign-in tested on the live link 2026-12-19). So on the test link: **sign in by opening the link in the email**, in the same browser where
    you asked for it. The code box on the login page only helps once custom SMTP and this template are in place:
    ```html
    <h2>Your AI Academy sign-in code</h2>
