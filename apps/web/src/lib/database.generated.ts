@@ -201,6 +201,92 @@ export type Database = {
         };
         Relationships: [];
       };
+      certificates: {
+        Row: {
+          code: string;
+          course_id: string;
+          course_title: string;
+          id: string;
+          instructor_name: string | null;
+          issued_at: string;
+          recipient_name: string;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          revoked_reason: string | null;
+          score_pct: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          course_id: string;
+          course_title: string;
+          id?: string;
+          instructor_name?: string | null;
+          issued_at?: string;
+          recipient_name: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          revoked_reason?: string | null;
+          score_pct: number;
+          user_id: string;
+        };
+        Update: {
+          code?: string;
+          course_id?: string;
+          course_title?: string;
+          id?: string;
+          instructor_name?: string | null;
+          issued_at?: string;
+          recipient_name?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          revoked_reason?: string | null;
+          score_pct?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      course_grading: {
+        Row: {
+          certificates_enabled: boolean;
+          course_id: string;
+          pass_pct: number;
+          require_all_lessons: boolean;
+          require_exams_passed: boolean;
+          updated_at: string;
+          updated_by: string | null;
+          weight_assignments: number;
+          weight_exams: number;
+          weight_quizzes: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          certificates_enabled?: boolean;
+          course_id: string;
+          pass_pct?: number;
+          require_all_lessons?: boolean;
+          require_exams_passed?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+          weight_assignments?: number;
+          weight_exams?: number;
+          weight_quizzes?: number;
+        };
+        Update: {
+          certificates_enabled?: boolean;
+          course_id?: string;
+          pass_pct?: number;
+          require_all_lessons?: boolean;
+          require_exams_passed?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+          weight_assignments?: number;
+          weight_exams?: number;
+          weight_quizzes?: number;
+        };
+        Relationships: [];
+      };
       course_modules: {
         Row: {
           course_id: string;
@@ -348,6 +434,127 @@ export type Database = {
           {
             foreignKeyName: "enrollments_user_id_fkey";
             columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      exam_questions: {
+        Row: {
+          correct_option_ids: string[];
+          exam_id: string;
+          explanation: string | null;
+          id: string;
+          multi: boolean;
+          options: Json;
+          points: number;
+          position: number;
+          prompt: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          correct_option_ids: string[];
+          exam_id: string;
+          explanation?: string | null;
+          id?: string;
+          multi?: boolean;
+          options: Json;
+          points?: number;
+          position: number;
+          prompt: string;
+        };
+        Update: {
+          correct_option_ids?: string[];
+          exam_id?: string;
+          explanation?: string | null;
+          id?: string;
+          multi?: boolean;
+          options?: Json;
+          points?: number;
+          position?: number;
+          prompt?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exam_questions_exam_id_fkey";
+            columns: ["exam_id"];
+            isOneToOne: false;
+            referencedRelation: "exams";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      exams: {
+        Row: {
+          closes_at: string | null;
+          course_id: string;
+          created_at: string;
+          created_by: string | null;
+          duration_minutes: number;
+          id: string;
+          instructions_md: string | null;
+          max_attempts: number;
+          opens_at: string | null;
+          pass_pct: number;
+          questions_per_attempt: number | null;
+          show_answers: "never" | "after_submit" | "after_close";
+          shuffle_options: boolean;
+          shuffle_questions: boolean;
+          status: Database["public"]["Enums"]["content_status"];
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closes_at?: string | null;
+          course_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          duration_minutes?: number;
+          id?: string;
+          instructions_md?: string | null;
+          max_attempts?: number;
+          opens_at?: string | null;
+          pass_pct?: number;
+          questions_per_attempt?: number | null;
+          show_answers?: "never" | "after_submit" | "after_close";
+          shuffle_options?: boolean;
+          shuffle_questions?: boolean;
+          status?: Database["public"]["Enums"]["content_status"];
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          closes_at?: string | null;
+          course_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          duration_minutes?: number;
+          id?: string;
+          instructions_md?: string | null;
+          max_attempts?: number;
+          opens_at?: string | null;
+          pass_pct?: number;
+          questions_per_attempt?: number | null;
+          show_answers?: "never" | "after_submit" | "after_close";
+          shuffle_options?: boolean;
+          shuffle_questions?: boolean;
+          status?: Database["public"]["Enums"]["content_status"];
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exams_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exams_created_by_fkey";
+            columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -860,6 +1067,10 @@ export type Database = {
       };
     };
     Functions: {
+      admin_set_certificate_revoked: {
+        Args: { _certificate_id: string; _reason?: string; _revoked: boolean };
+        Returns: undefined;
+      };
       admin_set_role: {
         Args: { _grant: boolean; _role: Database["public"]["Enums"]["app_role"]; _target: string };
         Returns: undefined;
@@ -870,8 +1081,10 @@ export type Database = {
       };
       can_access_lesson: { Args: { _lesson_id: string; _uid?: string }; Returns: boolean };
       can_edit_course: { Args: { _course_id: string; _uid?: string }; Returns: boolean };
+      can_edit_exam: { Args: { _exam_id: string; _uid?: string }; Returns: boolean };
       can_edit_lesson: { Args: { _lesson_id: string; _uid?: string }; Returns: boolean };
       can_restructure_course: { Args: { _course_id: string; _uid?: string }; Returns: boolean };
+      claim_certificate: { Args: { _course_id: string }; Returns: Json };
       course_has_enrollments: { Args: { _course_id: string }; Returns: boolean };
       current_user_roles: {
         Args: Record<PropertyKey, never>;
@@ -880,6 +1093,8 @@ export type Database = {
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
       enroll_free: { Args: { _course_id: string }; Returns: boolean };
       enroll_path_free: { Args: { _path_id: string }; Returns: number };
+      exam_has_attempts: { Args: { _exam_id: string }; Returns: boolean };
+      get_exam_attempt: { Args: { _attempt_id: string }; Returns: Json };
       grade_submission: {
         Args: { _feedback: string; _points: number; _return_for_revision?: boolean; _submission_id: string };
         Returns: undefined;
@@ -890,7 +1105,41 @@ export type Database = {
       };
       is_enrolled: { Args: { _course_id: string; _uid?: string }; Returns: boolean };
       is_staff: { Args: { _uid?: string }; Returns: boolean };
+      learner_course_exams: {
+        Args: { _course_id: string };
+        Returns: {
+          attempts_used: number;
+          best_pct: number | null;
+          closes_at: string | null;
+          duration_minutes: number;
+          id: string;
+          instructions_md: string | null;
+          last_attempt_id: string | null;
+          max_attempts: number;
+          open_attempt_id: string | null;
+          opens_at: string | null;
+          pass_pct: number;
+          passed: boolean;
+          question_count: number;
+          status: Database["public"]["Enums"]["content_status"];
+          title: string;
+        }[];
+      };
       live_session_links: { Args: { _session_id: string }; Returns: Json };
+      my_certificates: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          code: string;
+          course_id: string;
+          course_slug: string | null;
+          course_title: string;
+          issued_at: string;
+          recipient_name: string;
+          revoked: boolean;
+          score_pct: number;
+        }[];
+      };
+      my_course_score: { Args: { _course_id: string }; Returns: Json };
       recompute_course_completion: {
         Args: { _course_id: string; _uid: string };
         Returns: undefined;
@@ -899,6 +1148,7 @@ export type Database = {
         Args: { _lesson_id: string; _position_seconds?: number };
         Returns: undefined;
       };
+      save_exam_answer: { Args: { _attempt_id: string; _option_ids: string[]; _question_id: string }; Returns: Json };
       set_lesson_complete: {
         Args: { _completed: boolean; _lesson_id: string };
         Returns: undefined;
@@ -919,22 +1169,74 @@ export type Database = {
           user_id: string;
         }[];
       };
+      staff_course_scores: {
+        Args: { _course_id: string };
+        Returns: {
+          assignment_pct: number | null;
+          certificate_code: string | null;
+          certificate_id: string | null;
+          certificate_revoked: boolean;
+          eligible: boolean;
+          email: string;
+          exam_pct: number | null;
+          full_name: string | null;
+          lessons_done: number;
+          lessons_total: number;
+          overall_pct: number;
+          quiz_pct: number | null;
+          user_id: string;
+        }[];
+      };
+      staff_exam_results: {
+        Args: { _exam_id: string };
+        Returns: {
+          attempts: number;
+          best_pct: number | null;
+          best_score: number | null;
+          email: string;
+          full_name: string | null;
+          in_progress: boolean;
+          last_attempt_id: string;
+          last_submitted_at: string | null;
+          max_score: number | null;
+          passed: boolean;
+          user_id: string;
+        }[];
+      };
+      staff_get_exam: { Args: { _exam_id: string }; Returns: Json };
       staff_get_quiz: { Args: { _lesson_id: string }; Returns: Json };
       staff_reorder_lessons: { Args: { _lesson_ids: string[]; _module_id: string }; Returns: undefined };
       staff_reorder_modules: { Args: { _course_id: string; _module_ids: string[] }; Returns: undefined };
+      staff_save_exam: { Args: { _exam_id: string; _questions: Json }; Returns: number };
       staff_save_quiz: { Args: { _lesson_id: string; _questions: Json }; Returns: number };
+      staff_save_grading: {
+        Args: {
+          _certificates_enabled: boolean;
+          _course_id: string;
+          _pass_pct: number;
+          _require_all_lessons: boolean;
+          _require_exams_passed: boolean;
+          _weight_assignments: number;
+          _weight_exams: number;
+          _weight_quizzes: number;
+        };
+        Returns: undefined;
+      };
       staff_set_course_status: {
         Args: { _course_id: string; _status: Database["public"]["Enums"]["content_status"] };
         Returns: undefined;
       };
+      start_exam: { Args: { _exam_id: string }; Returns: Json };
       submit_assignment: {
         Args: { _assignment_id: string; _body_text: string | null; _link_url: string | null };
         Returns: Json;
       };
+      submit_exam: { Args: { _answers?: Json; _attempt_id: string }; Returns: Json };
       submit_quiz: {
         Args: { _answers: Json; _idempotency_key: string; _lesson_id: string };
         Returns: Json;
       };
+      verify_certificate: { Args: { _code: string }; Returns: Json };
       write_audit: {
         Args: {
           _action: string;

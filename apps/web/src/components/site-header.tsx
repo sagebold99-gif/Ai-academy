@@ -20,7 +20,7 @@ async function AuthActions() {
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/75 backdrop-blur-md">
+    <header className="sticky top-0 print:hidden z-40 border-b border-border/60 bg-background/75 backdrop-blur-md">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-8">
           <Logo />
@@ -42,11 +42,12 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border/60">
+    <footer className="mt-auto border-t print:hidden border-border/60">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <span>© AI Academy · Built in India for working engineers</span>
         <span className="flex gap-4">
           <Link href="/courses" className="hover:text-foreground">Courses</Link>
+          <Link href="/certificates" className="hover:text-foreground">Verify a certificate</Link>
           <Link href="/login" className="hover:text-foreground">Sign in</Link>
         </span>
       </div>

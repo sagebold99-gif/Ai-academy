@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { refresh, updateTag } from "next/cache";
 import { action, dbErrorMessage } from "@/lib/action";
 import type { ActionState } from "@/lib/action-state";
@@ -13,6 +14,13 @@ import {
   courseDetailsSchema,
   courseIdOnly,
   createCourseSchema,
+  examCreateSchema,
+  examIdSchema,
+  examSaveSchema,
+  examStatusSchema,
+  examUpdateSchema,
+  gradingSchema,
+  revokeCertificateSchema,
   gradeSchema,
   lessonCreateSchema,
   lessonIdSchema,
@@ -308,4 +316,107 @@ export const gradeSubmission = action({ schema: gradeSchema, roles: STAFF }, asy
   if (error) return fail(error);
   refresh();
   return { status: "ok", message: input.return_for_revision ? "Returned for revision" : "Graded" };
+});
+
+// ---------------------------------------------------------------- exams (Phase 4)
+
+type ExamSettings = Omit<z.output<typeof examUpdateSchema>, "examId" | "tz" | "opens_at" | "closes_at"> & {
+  opens_at: string | null;
+  closes_at: string | null;
+};
+
+function examSettings(input: z.output<typeof examUpdateSchema> | z.output<typeof examCreateSchema>): ExamSettings {
+  return {
+    title: input.title,
+    instructions_md: input.instructions_md,
+    duration_minutes: input.duration_minutes,
+    pass_pct: input.pass_pct,
+    max_attempts: input.max_attempts,
+    questions_per_attempt: input.questions_per_attempt,
+    shuffle_questions: input.shuffle_questions,
+    shuffle_options: input.shuffle_options,
+    show_answers: input.show_answers,
+    opens_at: input.opens_at ? toIso(input.opens_at, input.tz) : null,
+    closes_at: input.closes_at ? toIso(input.closes_at, input.tz) : null,
+  };
+}
+
+export const createExam = action({ schema: examCreateSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("exams")
+    .insert({ course_id: input.courseId, ...examSettings(input) })
+    .select("id")
+    .single();
+  if (error) return fail(error);
+  redirect(`/instructor/courses/${input.courseId}/exams/${data.id}`);
+});
+
+export const updateExam = action({ schema: examUpdateSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("exams").update(examSettings(input), { count: "exact" }).eq("id", input.examId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  refresh();
+  return { status: "ok", message: "Exam settings saved" };
+});
+
+export const saveExamQuestions = action({ schema: examSaveSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("staff_save_exam", {
+    _exam_id: input.examId,
+    _questions: input.questions as unknown as Json,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { status: "ok", message: `Saved ${data} question${data === 1 ? "" : "s"}` };
+});
+
+export const setExamStatus = action({ schema: examStatusSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("exams").update({ status: input.status }, { count: "exact" }).eq("id", input.examId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  refresh();
+  return { status: "ok", message: `Exam ${input.status}` };
+});
+
+export const deleteExam = action({ schema: examIdSchema.extend({ courseId: z.uuid() }), roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("exams").delete({ count: "exact" }).eq("id", input.examId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Exams that learners have taken can be archived, not deleted" };
+  redirect(`/instructor/courses/${input.courseId}/exams`);
+});
+
+// ---------------------------------------------------------------- grading and certificates (Phase 5)
+
+export const saveGrading = action({ schema: gradingSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("staff_save_grading", {
+    _course_id: input.courseId,
+    _weight_quizzes: input.weight_quizzes,
+    _weight_assignments: input.weight_assignments,
+    _weight_exams: input.weight_exams,
+    _pass_pct: input.pass_pct,
+    _require_all_lessons: input.require_all_lessons,
+    _require_exams_passed: input.require_exams_passed,
+    _certificates_enabled: input.certificates_enabled,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { status: "ok", message: "Grading rules saved" };
+});
+
+/** Admins only (the RPC checks again). */
+export const setCertificateRevoked = action({ schema: revokeCertificateSchema, roles: ["admin"] }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_certificate_revoked", {
+    _certificate_id: input.certificateId,
+    _revoked: input.revoked,
+    _reason: input.reason,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { status: "ok", message: input.revoked ? "Certificate revoked" : "Certificate restored" };
 });

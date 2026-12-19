@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookOpen, Compass, GraduationCap, LayoutDashboard, LibraryBig, Menu, ScrollText, ShieldCheck, UserRound, Users, X } from "lucide-react";
+import { Award, BookOpen, Compass, GraduationCap, LayoutDashboard, LibraryBig, Menu, ScrollText, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -12,6 +12,7 @@ const SECTIONS = [
     label: "Learn",
     items: [
       { href: "/dashboard", label: "My learning", icon: LayoutDashboard },
+      { href: "/dashboard/certificates", label: "Certificates", icon: Award },
       { href: "/courses", label: "Explore courses", icon: Compass },
       { href: "/paths/applied-llm-engineering", label: "Learning path", icon: BookOpen },
     ],
@@ -40,7 +41,9 @@ export function Nav({ roles }: { roles: AppRole[] }) {
           <div key={s.label} className="flex flex-col gap-0.5">
             <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">{s.label}</p>
             {items.map(({ href, label, icon: Icon, ...rest }) => {
-              const active = "exact" in rest ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+              const hit = (h: string) => pathname === h || pathname.startsWith(h + "/");
+              // The longest matching item wins, so /dashboard/certificates doesn't also light up /dashboard.
+              const active = "exact" in rest ? pathname === href : hit(href) && !items.some((o) => o.href.length > href.length && hit(o.href));
               return (
                 <Link key={href} href={href} aria-current={active ? "page" : undefined}
                   className={cn("flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
