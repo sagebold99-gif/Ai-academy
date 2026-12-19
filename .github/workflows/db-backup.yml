@@ -1,0 +1,67 @@
+name: db-backup
+# Nightly off-site copy of a Supabase database (Supabase Free keeps no backups).
+# Off until the repository secrets BACKUP_DATABASE_URL (Session pooler connection string) and
+# BACKUP_PASSPHRASE (a long random passphrase) are set. This repository is public and anyone signed in to GitHub can
+# download a public repository's artifacts, so the dump is encrypted before upload and never printed to the log.
+# Restore steps: docs/hosting-and-reliability.md, section 6.
+on:
+  schedule:
+    - cron: "30 20 * * *" # 02:00 IST
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: backups
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Skip when backups are not configured
+        id: gate
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ ${#BACKUP_PASSPHRASE} -lt 24 ]; then
+            echo "::notice::BACKUP_DATABASE_URL or a BACKUP_PASSPHRASE of 24+ characters is not set, so no backup was taken."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dump, compress and encrypt
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          umask 077
+          stamp="$(date -u +%Y%m%dT%H%MZ)"
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          # pg_dump from the official Postgres 17 image (dumps 15 and 17 servers).
+          # app.dump: our schemas, structure and data. auth-data.sql: sign-in accounts (data only), which a new
+          # Supabase project's own auth schema can take back.
+          mkdir backup
+          docker run --rm -e DATABASE_URL -v "$PWD/backup:/out" postgres:17 sh -c '
+            set -e
+            pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges \
+              --schema=public --schema=notify --schema=content --file=/out/app.dump
+            pg_dump "$DATABASE_URL" --data-only --no-owner --no-privileges \
+              --table=auth.users --table=auth.identities --file=/out/auth-data.sql'
+          test -s backup/app.dump
+          tar -C backup -cf db.dump app.dump auth-data.sql
+          rm -rf backup
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+              --output "db-$stamp.dump.gpg" db.dump 3<<<"$BACKUP_PASSPHRASE"
+          shred -u db.dump
+          ls -l "db-$stamp.dump.gpg" | awk '{print "encrypted backup size:", $5, "bytes"}'
+      - name: Keep the encrypted copy for 30 days
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ env.STAMP }}
+          path: db-*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

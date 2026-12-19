@@ -13,9 +13,11 @@ export const ROLE_LABEL: Record<AppRole, string> = {
 export const ROUTE_ACL: Record<string, readonly AppRole[]> = {
   "/dashboard": [],
   "/profile": [],
+  "/learn": [],
+  "/checkout": [],
   "/admin": ["admin"],
   "/instructor": ["instructor", "admin"],
-  "/affiliate": ["affiliate", "admin"],
+  "/affiliate": ["affiliate"],
 };
 
 function matchPrefix(pathname: string): string | undefined {
