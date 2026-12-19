@@ -1,0 +1,130 @@
+# Deploy AI Academy to Google Cloud Run (Mumbai) on every push to main.
+# Off until the repository variable GCP_PROJECT_ID is set (the job is skipped, not failed).
+# One-time setup: scripts/gcp/setup-cloud-run.sh in Cloud Shell, then docs/cloud-run.md.
+# Signs in with Workload Identity Federation: no key file; Google only accepts main of this repo.
+name: Deploy to Cloud Run
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: { group: cloud-run, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    if: vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: cloud-run
+      url: ${{ steps.web.outputs.url }}
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION || 'asia-south1' }}
+      SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check settings
+        env:
+          SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          WIF: ${{ vars.GCP_WIF_PROVIDER }}
+          SA: ${{ vars.GCP_DEPLOY_SA }}
+        run: |
+          missing=""
+          for pair in SUPABASE_URL:NEXT_PUBLIC_SUPABASE_URL PUBLISHABLE_KEY:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+                      SITE_URL:NEXT_PUBLIC_SITE_URL WIF:GCP_WIF_PROVIDER SA:GCP_DEPLOY_SA; do
+            local_name="${pair%%:*}"
+            [ -n "${!local_name}" ] || missing="$missing ${pair#*:}"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Set these repository variables first:$missing (see docs/cloud-run.md)"; exit 1
+          fi
+          echo "REGISTRY=$REGION-docker.pkg.dev/$PROJECT/ai-academy" >> "$GITHUB_ENV"
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Which runtime secrets exist (names only)
+        run: |
+          gcloud config set project "$PROJECT" --quiet
+          gcloud secrets list --format='value(name.basename())' > "$RUNNER_TEMP/secrets.txt"
+          echo "Secrets present: $(tr '\n' ' ' < "$RUNNER_TEMP/secrets.txt")"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+
+      - name: Build and push the web image
+        run: |
+          docker build -f apps/web/Dockerfile -t "$REGISTRY/web:$GITHUB_SHA" \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL="${{ vars.NEXT_PUBLIC_SUPABASE_URL }}" \
+            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}" \
+            --build-arg NEXT_PUBLIC_SITE_URL="$SITE_URL" .
+          docker push "$REGISTRY/web:$GITHUB_SHA"
+
+      - name: Deploy the web app
+        id: web
+        run: |
+          # env name = secret name in Secret Manager; only secrets that exist are attached.
+          map="SUPABASE_SECRET_KEY=supabase-secret-key RAZORPAY_KEY_ID=razorpay-key-id RAZORPAY_KEY_SECRET=razorpay-key-secret RAZORPAY_WEBHOOK_SECRET=razorpay-webhook-secret"
+          secrets=""
+          for pair in $map; do
+            name="${pair#*=}"
+            grep -qx "$name" "$RUNNER_TEMP/secrets.txt" && secrets="${secrets:+$secrets,}${pair%%=*}=$name:latest"
+          done
+          gcloud run deploy ai-academy-web \
+            --image "$REGISTRY/web:$GITHUB_SHA" --region "$REGION" \
+            --service-account "ai-academy-web@$PROJECT.iam.gserviceaccount.com" \
+            --allow-unauthenticated --port 3000 \
+            --cpu 1 --memory 512Mi --concurrency 80 --timeout 60 \
+            --min-instances 0 --max-instances 3 --cpu-throttling \
+            --set-env-vars "NEXT_PUBLIC_SITE_URL=$SITE_URL" \
+            ${secrets:+--set-secrets "$secrets"} --quiet
+          url="$(gcloud run services describe ai-academy-web --region "$REGION" --format 'value(status.url)')"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Check the site answers
+        run: |
+          for i in 1 2 3 4 5; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "${{ steps.web.outputs.url }}/api/health" || true)"
+            [ "$code" = 200 ] && { echo "Health check OK"; exit 0; }
+            sleep 5
+          done
+          echo "::error::/api/health did not return 200 (last: $code)"; exit 1
+
+      - name: Deploy the email service and its every-minute schedule
+        run: |
+          for need in notify-database-url internal-hmac-secret; do
+            if ! grep -qx "$need" "$RUNNER_TEMP/secrets.txt"; then
+              echo "::notice::Email service skipped: secret $need is not set (docs/cloud-run.md)"; exit 0
+            fi
+          done
+          docker build -f services/notifications/Dockerfile -t "$REGISTRY/notifications:$GITHUB_SHA" .
+          docker push "$REGISTRY/notifications:$GITHUB_SHA"
+          secrets="DATABASE_URL=notify-database-url:latest,INTERNAL_HMAC_SECRET=internal-hmac-secret:latest"
+          grep -qx resend-api-key "$RUNNER_TEMP/secrets.txt" && secrets="$secrets,RESEND_API_KEY=resend-api-key:latest"
+          # Private (Cloud Run checks the caller), one request at a time, billed only while a request runs.
+          gcloud run deploy ai-academy-notify \
+            --image "$REGISTRY/notifications:$GITHUB_SHA" --region "$REGION" \
+            --service-account "ai-academy-notify@$PROJECT.iam.gserviceaccount.com" \
+            --no-allow-unauthenticated --port 8081 \
+            --cpu 1 --memory 512Mi --concurrency 1 --timeout 300 \
+            --min-instances 0 --max-instances 1 --cpu-throttling \
+            --set-env-vars "WORKER_MODE=request,SITE_URL=$SITE_URL,EMAIL_FROM=${{ vars.EMAIL_FROM || 'AI Academy <noreply@example.com>' }}" \
+            --set-secrets "$secrets" --quiet
+          url="$(gcloud run services describe ai-academy-notify --region "$REGION" --format 'value(status.url)')"
+          sched="ai-academy-notify-drain"
+          args=(--location "$REGION" --schedule "* * * * *" --uri "$url/v1/drain" --http-method POST
+                --oidc-service-account-email "ai-academy-scheduler@$PROJECT.iam.gserviceaccount.com"
+                --oidc-token-audience "$url" --attempt-deadline 300s)
+          if gcloud scheduler jobs describe "$sched" --location "$REGION" >/dev/null 2>&1; then
+            gcloud scheduler jobs update http "$sched" "${args[@]}" --quiet
+          else
+            gcloud scheduler jobs create http "$sched" "${args[@]}" --quiet
+          fi

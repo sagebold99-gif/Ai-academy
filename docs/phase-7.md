@@ -34,13 +34,15 @@ The dev database already has 000100 to 000400 recorded, so the first run applies
 ## Hosting plan
 
 The production hosting and reliability plan (Cloud Run in Mumbai, backups, monitoring, restore) is in
-[hosting-and-reliability.md](hosting-and-reliability.md).
+[hosting-and-reliability.md](hosting-and-reliability.md). The Cloud Run deploy and its setup are in
+[cloud-run.md](cloud-run.md). Google Cloud project: "AI ACEDEMY", id `ai-acedemy`, number `395335161231`
+(created 2026-12-19).
 
 ## Still to do in Phase 7 (needs a decision or an account)
 
-- Production hosting and domain (own server with Caddy, or a paid Vercel plan), and `ai-academy-prod`.
-- Error monitoring and uptime checks (for example Sentry's free tier) and log retention.
-- Backups beyond Supabase's daily ones, and a restore drill.
+- Production hosting: Cloud Run chosen; project `ai-acedemy` exists, deploy workflow built (PR #25). Left: the one-time setup in cloud-run.md, a domain, and `ai-academy-prod`.
+- Error monitoring and uptime checks (Sentry Developer, Better Stack Free) and log retention.
+- Backups: nightly encrypted workflow is on `main` (PR #22); it starts once `BACKUP_DATABASE_URL` and `BACKUP_PASSPHRASE` are set. Monthly restore drill.
 - A load test against the production setup.
 - Turning on Supabase's leaked-password check (Auth settings), flagged by Supabase's security advisor.
 

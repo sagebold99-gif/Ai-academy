@@ -48,6 +48,35 @@ describe("POST /v1/send", () => {
   });
 });
 
+describe("POST /v1/drain (WORKER_MODE=request)", () => {
+  it("is not served unless request mode wires a drain", async () => {
+    const app = createApp({ repo: memRepo().repo, hmacSecret: secret, ready: async () => true });
+    expect((await app.request("/v1/drain", { method: "POST" })).status).toBe(404);
+  });
+  it("drains and reports counts", async () => {
+    const app = createApp({
+      repo: memRepo().repo, hmacSecret: secret, ready: async () => true,
+      drain: async () => ({ sent: 2, failed: 1, batches: 2 }),
+    });
+    const res = await app.request("/v1/drain", { method: "POST" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, sent: 2, failed: 1, batches: 2 });
+  });
+  it("skips a second drain while one is running", async () => {
+    let release!: () => void;
+    const app = createApp({
+      repo: memRepo().repo, hmacSecret: secret, ready: async () => true,
+      drain: () => new Promise((r) => { release = () => r({ sent: 0, failed: 0, batches: 1 }); }),
+    });
+    const first = app.request("/v1/drain", { method: "POST" });
+    await new Promise((r) => setTimeout(r, 0));
+    const second = await app.request("/v1/drain", { method: "POST" });
+    expect(second.status).toBe(202);
+    release();
+    expect((await first).status).toBe(200);
+  });
+});
+
 describe("worker", () => {
   const row = (id: number, over: Partial<OutboxRow> = {}): OutboxRow => ({
     id, idempotency_key: `k${id}xxxxxx`, channel: "email", recipient: "a@b.in", template: "welcome", payload: {}, attempts: 1, ...over,
