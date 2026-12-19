@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@academy/shared/rbac";
 import { publicEnv } from "@/lib/env";
 import { oauthStartSchema, otpRequestSchema, otpVerifySchema } from "@/lib/validation/auth";
+import { oauthProviderEnabled } from "@/lib/auth/providers";
+import { LOGIN_ERRORS } from "@/lib/auth/sign-in";
 
 // Brute force / email bombing is throttled by Supabase Auth rate limits (per-IP + per-email).
 // App-level limits (Upstash/Vercel KV) land in Phase 7.
@@ -20,7 +22,7 @@ export const requestOtp = action({ schema: otpRequestSchema, roles: "public" }, 
   });
   // Don't reveal whether the account exists; only surface rate limiting.
   if (error && error.status === 429) return { status: "error", message: "Too many attempts. Try again in a minute." };
-  return { status: "ok", message: "Check your inbox. Open the sign-in link, or enter the code if the email has one.", data: { email } };
+  return { status: "ok", message: "Check your inbox and open the sign-in link in this browser.", data: { email } };
 });
 
 export const verifyOtp = action({ schema: otpVerifySchema, roles: "public" }, async ({ email, token, next }) => {
@@ -30,26 +32,9 @@ export const verifyOtp = action({ schema: otpVerifySchema, roles: "public" }, as
   redirect(safeNextPath(next));
 });
 
-// Supabase answers /authorize for a disabled provider with a raw JSON 400 ("provider is not enabled"), which the
-// browser shows instead of our page. Check the project's public auth settings first and fail inside the form.
-async function providerEnabled(provider: string): Promise<boolean> {
-  try {
-    const res = await fetch(`${publicEnv.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
-      headers: { apikey: publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY },
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!res.ok) return true; // can't tell; let Supabase decide
-    const body = (await res.json()) as { external?: Record<string, boolean> };
-    return body.external?.[provider] !== false;
-  } catch {
-    return true;
-  }
-}
-
 export const signInWithOAuth = action({ schema: oauthStartSchema, roles: "public" }, async ({ provider, next }) => {
-  if (!(await providerEnabled(provider))) {
-    return { status: "error", message: "Google sign-in isn't set up yet. Use the email code below." };
-  }
+  // The page hides the button when Google is off; this covers a page that was open before the setting changed.
+  if (!(await oauthProviderEnabled(provider))) return { status: "error", message: LOGIN_ERRORS.google_off };
   const supabase = await createClient();
   // Never derive the callback from request headers (host-header injection). Add each URL to Supabase's redirect allow-list.
   const redirectTo = `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(safeNextPath(next))}`;

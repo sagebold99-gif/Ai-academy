@@ -1,0 +1,69 @@
+# Roadmap and status
+
+Single unified SaaS for the AI Academy: users and RBAC, Razorpay payments with GST invoices, LMS, exams and
+certificates, referrals and payouts. Stack: Next.js (App Router, TypeScript), Tailwind + shadcn/ui, Supabase
+(Postgres + RLS + Auth), Razorpay, Cloudflare Stream or Bunny, Resend, Vercel / Docker.
+
+Everything lives under one owner account: GitHub `sagebold99-gif` (this repo, `sagebold99-gif/Ai-academy`), Vercel
+`sagebold99-3558` (Hobby) and the Supabase org Boldsage. First version uses free tiers only; a server and domain come
+in a later phase.
+
+Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
+after the owner approves the current one.
+
+_Last updated: 2026-12-19_
+
+## Phases
+| Phase | Scope | Status |
+|---|---|---|
+| P1 | Auth (email OTP, Google), RBAC (student, instructor, admin, affiliate), profiles (GSTIN, state), admin shell, audit log | Merged (PR #1). Migrations applied to `ai-academy-dev`. Awaiting owner testing on the test deploy. |
+| P2 | Course builder, modules, video player, live session links, assignments, progress tracking | Approved by the owner 2026-12-18; in progress. Earlier draft work is on branch `claude/project-thread-c2emeb` (was PR #3 on the old repo). |
+| P3 | Razorpay checkout, HMAC-verified webhooks, coupons, 18% GST invoice PDFs | Not started |
+| P4 | Timed MCQ exams, coding / AI assessments, auto-evaluation | Not started |
+| P5 | Scoring dashboard, leaderboards, QR-verifiable certificates | Not started |
+| P6 | Referral codes, commission ledger, wallet credits, payout approvals | Not started |
+| P7 | Hardening, rate limiting, production deploy | Not started |
+
+## Environments
+| Environment | Web | Database / Auth | Status |
+|---|---|---|---|
+| Local | `pnpm dev` | any Supabase project | see README |
+| Free test | Vercel Hobby, https://ai-academy-sepia.vercel.app, see [deploy-vercel-test.md](deploy-vercel-test.md) | `ai-academy-dev` | live from `main` (2026-12-18); email sign-up and sign-in by link tested and working 2026-12-19 (PR #3 merged) |
+| Server test / production | Docker + Caddy over SSH, see [deploy.md](deploy.md) | `ai-academy-dev` / `ai-academy-prod` | not set up (needs a server, domain and GitHub environment secrets) |
+
+Vercel Hobby is for non-commercial use. Before Razorpay goes live (P3 in production), move the web app to the
+server path or a paid Vercel plan.
+
+## Open follow-ups
+- [ ] Deploy workflow (`.github/workflows/deploy.yml`) on the new repo: GHCR images now publish under `sagebold99-gif`;
+      check package permissions once a server exists. Old note: `notifications-image` push to GHCR fails with `denied` (run 50258326919). Likely the
+      package `ai-academy-notifications` is not linked to this repo or Actions lacks write access to it
+      (GitHub → package settings → Manage Actions access). Blocks only the server path.
+- [x] Revoke `EXECUTE` on trigger functions `handle_new_user`, `handle_user_email_change`, `audit_profile_update`
+      from `authenticated`, and index `user_roles.granted_by`: both in migration `20261218000400` (P2, PR #5), already
+      applied to `ai-academy-dev` (checked 2026-12-19). Lands in the repo when PR #5 merges.
+- [x] Supabase Auth URL config for `ai-academy-dev` (Site URL, redirect URLs), done 2026-12-18. Email templates need custom SMTP; until then the default link email works via PR #3. See
+      [deploy-vercel-test.md](deploy-vercel-test.md#supabase-settings-ai-academy-dev-dashboard).
+- [ ] Google OAuth client in Google Cloud, then enable the Google provider in Supabase.
+- [ ] Custom SMTP (for example Resend free tier, needs a new account by the owner) for Supabase Auth emails: unlocks the code email template and higher email limits. Needed before inviting real users.
+- [ ] Invite `sagebold99@gmail.com` to the Supabase Boldsage org as Owner (org is under the `rushipanchal2` Supabase login today).
+- [x] Run `supabase/bootstrap_admin.sql` for the owner's account on `ai-academy-dev`: done 2026-12-19 with the owner's approval (roles: student, admin; audit row `role.granted`). Repeat on `ai-academy-prod` once it exists.
+- [ ] Notifications service has no free host in the Vercel test setup; welcome emails stay in `notify.outbox`.
+- [ ] Branch `feat/p1-auth-rbac-admin` (superseded P1 attempt): keep until the owner has tested in test and production.
+
+## Security notes
+- 2026-12-18 GitGuardian flagged 2 "secrets" in commits that came over from the old repo (both commits are in this
+  repo's history too). Checked 2026-12-19, neither is a real credential, so nothing to rotate:
+  - `c71b432`, `.github/workflows/ci.yml`: the password of the throwaway Postgres container in CI (the image's
+    default). CI now uses trust auth with no password.
+  - `c1005ee`, `apps/web/.next/cache/.rscinfo`: a Next.js build-cache key generated on the build machine, which
+    expires 2027-01-01. It isn't used by any deployment (Vercel builds make their own), and `.next/` is no longer tracked.
+  Mark both as false positives in the GitGuardian dashboard. Rewriting history isn't worth it for these.
+
+## Decision log
+- 2026-12-18: Repo moved from `rushipanchal2/Ai-academy-` to `sagebold99-gif/Ai-academy` with all branches and full
+  history (heads identical). Old repo left untouched. Old PRs #3 (P2) and #4 (`docs/status.md`) exist only as branches
+  here (`claude/project-thread-c2emeb`, `feature/docs-project-status`); reopen them as PRs when needed.
+- 2026-12-18: Vercel project `ai-academy` on Hobby, function region `bom1` (Mumbai) to sit next to `ai-academy-dev`.
+- 2026-12-18: P1 kept from PR #1 (monorepo, `audit_log`); the parallel P1 branch was not merged.
+- 2026-12-18: Free test environment on Vercel Hobby against `ai-academy-dev` until a server and domain exist.

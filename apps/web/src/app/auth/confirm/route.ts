@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@academy/shared/rbac";
+import { linkErrorKey } from "@/lib/auth/sign-in";
 
 const next = z.string().max(512).optional();
 const tokenHashQuery = z.object({
@@ -25,16 +26,17 @@ export async function GET(request: NextRequest) {
   const byHash = tokenHashQuery.safeParse(params);
   if (byHash.success) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: byHash.data.token_hash, type: byHash.data.type });
-    if (error) return NextResponse.redirect(`${origin}/login?error=auth`);
+    if (error) return NextResponse.redirect(`${origin}/login?error=${linkErrorKey({ errorCode: error.code, message: error.message })}`);
     return NextResponse.redirect(`${origin}${safeNextPath(byHash.data.next)}`);
   }
 
   const byCode = codeQuery.safeParse(params);
   if (byCode.success) {
     const { error } = await supabase.auth.exchangeCodeForSession(byCode.data.code);
-    if (error) return NextResponse.redirect(`${origin}/login?error=auth`);
+    if (error) return NextResponse.redirect(`${origin}/login?error=${linkErrorKey({ errorCode: error.code, message: error.message })}`);
     return NextResponse.redirect(`${origin}${safeNextPath(byCode.data.next)}`);
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth`);
+  // Supabase sends ?error_code=otp_expired&error_description=... here when the link is old or already used.
+  return NextResponse.redirect(`${origin}/login?error=${linkErrorKey({ errorCode: params.error_code, message: params.error_description })}`);
 }
