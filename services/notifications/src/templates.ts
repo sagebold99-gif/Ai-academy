@@ -18,6 +18,16 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
         text: `Hi ${name},\n\nYou have been granted the ${String(data.role)} role.\n`,
         html: `<p>Hi ${esc(name)},</p><p>You have been granted the <b>${esc(data.role)}</b> role.</p>`,
       };
+    case "brand_review_ready": {
+      // Branding agents (track C): daily nudge when LinkedIn or Instagram posts wait for approval.
+      const n = Number.isInteger(data.count) ? Number(data.count) : 0;
+      const what = n === 1 ? "1 post" : `${n} posts`;
+      return {
+        subject: `${what} ready for your review`,
+        text: `Hi ${name},\n\n${what} for LinkedIn and Instagram are waiting for your approval. Nothing goes out until you approve it.\n${siteUrl}/admin/content/brand\n`,
+        html: `<p>Hi ${esc(name)},</p><p>${esc(what)} for LinkedIn and Instagram are waiting for your approval. Nothing goes out until you approve it.</p><p><a href="${esc(siteUrl)}/admin/content/brand">Review posts</a></p>`,
+      };
+    }
     case "generic":
       return { subject: String(data.subject ?? "AI Academy"), text: String(data.text ?? ""), html: `<p>${esc(data.text)}</p>` };
     default:
