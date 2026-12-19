@@ -1067,6 +1067,57 @@ export type Database = {
       };
     };
     Functions: {
+      admin_affiliates: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          affiliate_id: string;
+          available_paise: number;
+          code: string | null;
+          commission_pct: number | null;
+          email: string;
+          full_name: string | null;
+          is_active: boolean;
+          paid_paise: number;
+          sales: number;
+          signups: number;
+          upi_id: string | null;
+        }[];
+      };
+      admin_decide_payout: {
+        Args: { _payout_id: string; _decision: string; _reference?: string | null; _note?: string | null };
+        Returns: undefined;
+      };
+      admin_payouts: {
+        Args: { _status?: string | null };
+        Returns: {
+          affiliate_id: string;
+          amount_paise: number;
+          commission_count: number;
+          decided_at: string | null;
+          email: string;
+          full_name: string | null;
+          id: string;
+          note: string | null;
+          paid_at: string | null;
+          reference: string | null;
+          requested_at: string;
+          status: string;
+          upi_id: string;
+        }[];
+      };
+      admin_referral_settings: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_save_referral_settings: {
+        Args: { _commission_pct: number; _hold_days: number; _attribution_days: number; _min_payout_paise: number };
+        Returns: undefined;
+      };
+      admin_update_referral_code: {
+        Args: { _affiliate_id: string; _is_active: boolean; _commission_pct?: number | null };
+        Returns: undefined;
+      };
+      affiliate_summary: { Args: Record<PropertyKey, never>; Returns: Json };
+      claim_referral: { Args: { _code: string }; Returns: boolean };
+      request_payout: { Args: Record<PropertyKey, never>; Returns: string };
+      set_payout_upi: { Args: { _upi_id: string }; Returns: undefined };
       admin_set_certificate_revoked: {
         Args: { _certificate_id: string; _reason?: string; _revoked: boolean };
         Returns: undefined;
@@ -1140,6 +1191,35 @@ export type Database = {
         }[];
       };
       my_course_score: { Args: { _course_id: string }; Returns: Json };
+      my_commissions: {
+        Args: { _limit?: number };
+        Returns: {
+          amount_paise: number;
+          available_at: string;
+          commission_pct: number;
+          course_title: string | null;
+          created_at: string;
+          id: string;
+          in_payout: boolean;
+          kind: string;
+          sale_paise: number;
+          status: string;
+        }[];
+      };
+      my_payouts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_paise: number;
+          decided_at: string | null;
+          id: string;
+          note: string | null;
+          paid_at: string | null;
+          reference: string | null;
+          requested_at: string;
+          status: string;
+          upi_id: string;
+        }[];
+      };
       recompute_course_completion: {
         Args: { _course_id: string; _uid: string };
         Returns: undefined;

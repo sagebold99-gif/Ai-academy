@@ -7,7 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/dal";
 import { ROLE_LABEL } from "@academy/shared/rbac";
+import { cookies } from "next/headers";
+import { REF_COOKIE } from "@/lib/referral-cookie";
 import { MobileNavToggle, Nav } from "./nav";
+import { ReferralClaimOnMount } from "./referral-claim";
 
 function initials(s: string) {
   return s.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
@@ -40,6 +43,12 @@ async function UserPanel() {
 async function NavForUser() {
   const user = await requireUser();
   return <Nav roles={user.roles} />;
+}
+
+/** If the visitor arrived through a referral link before signing in, claim it once. */
+async function ReferralClaim() {
+  const jar = await cookies();
+  return jar.has(REF_COOKIE) ? <ReferralClaimOnMount /> : null;
 }
 
 const NavFallback = () => <div className="flex flex-col gap-2"><Skeleton className="h-8" /><Skeleton className="h-8" /><Skeleton className="h-8" /></div>;
@@ -77,6 +86,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<Skeleton className="h-28" />}><UserPanel /></Suspense>
       </aside>
 
+      <Suspense fallback={null}><ReferralClaim /></Suspense>
       <main className="min-w-0 flex-1 p-4 sm:p-6 md:p-10">
         <Suspense fallback={<Skeleton className="h-40 w-full max-w-3xl" />}>{children}</Suspense>
       </main>

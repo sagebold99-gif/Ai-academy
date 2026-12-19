@@ -16,7 +16,7 @@ export const ROUTE_ACL: Record<string, readonly AppRole[]> = {
   "/learn": [],
   "/admin": ["admin"],
   "/instructor": ["instructor", "admin"],
-  "/affiliate": ["affiliate", "admin"],
+  "/affiliate": ["affiliate"],
 };
 
 function matchPrefix(pathname: string): string | undefined {
