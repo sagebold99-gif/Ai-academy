@@ -17,6 +17,7 @@ _Last checked: 2026-12-19._
 | GitHub Actions / GHCR | CI, image registry `ghcr.io/<owner>/ai-academy-*` | follows the repo owner (`GITHUB_REPOSITORY_OWNER`) | Yes |
 | Vercel | project `ai-academy`, Hobby, https://ai-academy-sepia.vercel.app | `sagebold99-3558`, linked to GitHub `sagebold99-gif` | Yes |
 | Supabase | org "Boldsage Private Limited" (Free): `ai-academy-dev`, `ai-academy-prod` | Supabase login made with GitHub `rushipanchal2` | **No**: step 1 |
+| Supabase `eavcyvnrwrgkcunjqaxx` ("ai-academy-test") | named as the test database only in the old repo (Dec 19); this repo still tests on `ai-academy-dev` | another Supabase login, not in the Boldsage org | **No**: owner decides whether to keep it (then move it into Boldsage) or drop it |
 | Claude's GitHub link | pushes branches and opens PRs | `rushipanchal2`, added as a collaborator | **No**: step 2 |
 | Claude's Supabase link | applies migrations, reads advisors | same Supabase login as the org | **No**: step 3 (after step 1) |
 | App admin on the test site | first `admin` in `ai-academy-dev` (`supabase/bootstrap_admin.sql`) | none yet; the only user is a personal Gmail account (student) | **No**: step 4 |
