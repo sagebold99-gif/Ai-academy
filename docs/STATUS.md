@@ -1,6 +1,6 @@
 # AI Academy status
 
-_Last updated 2026-12-19, 8:15 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
+_Last updated 2026-12-19, 11:35 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
 
 Keep this page current: each build or docs thread updates it when a PR is opened, merged or blocked.
 
@@ -8,9 +8,10 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 ## Summary
 
-_Checked 2026-12-19, 8:15 PM IST (main at `db01cb1`)._
+_Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 
-- Phases 1 to 6 and the free Phase 7 groundwork are merged to `main` (#5, #8 to #13, #15, #18).
+- Phases 1 to 6 and the free Phase 7 groundwork are merged to `main` (#5, #8 to #13, #15, #18). The
+  social autopilot plan and video cost report (#21) were merged at 10:55 PM IST and are docs only.
 - Test site: https://ai-academy-sepia.vercel.app (Vercel Hobby, sagebold99) builds from `main`. The latest
   `main` build is live and its health check answers ok. Vercel labels this deploy "Production", but it is the
   test site.
