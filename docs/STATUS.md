@@ -1,6 +1,6 @@
 # AI Academy status
 
-_Last updated 2026-12-19, 4:35 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
+_Last updated 2026-12-19, 11:35 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
 
 Keep this page current: each build or docs thread updates it when a PR is opened, merged or blocked.
 
@@ -8,58 +8,62 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 ## Summary
 
-- Phases 1 to 6 and the free part of Phase 7 are built. Only Phase 1 is on `main`; everything else waits in open PRs.
-- 17 PRs are open. Every check (database tests, workspaces, Docker images, Vercel preview) passes and none conflict.
-- Test site: https://ai-academy-sepia.vercel.app (Vercel Hobby, sagebold99). Email sign-up and sign-in work since PR #3.
-- Dev database `ai-academy-dev` has 4 of 10 build migrations (000100 to 000400). 000500 to 001000 wait for
-  the `DEV_DATABASE_URL` repo secret and the merge of PR #13, which adds the automatic migration workflow.
-  The content migrations in #6 and #16 come after that.
-- Production database `ai-academy-prod` exists and is empty. Production hosting, domain, monitoring, backups and
-  load testing (Phase 7) wait on a hosting and domain choice.
+_Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
+
+- Phases 1 to 6 and the free Phase 7 groundwork are merged to `main` (#5, #8 to #13, #15, #18). The
+  social autopilot plan and video cost report (#21) were merged at 10:55 PM IST and are docs only.
+- Test site: https://ai-academy-sepia.vercel.app (Vercel Hobby, sagebold99) builds from `main`. The latest
+  `main` build is live and its health check answers ok. Vercel labels this deploy "Production", but it is the
+  test site.
+- Dev database `ai-academy-dev` has only 4 of 10 migrations (000100 to 000400). 000500 to 001000 are missing,
+  so exams, scoring and certificates, referrals, payments, leaderboards and the Phase 7 grants fail on the
+  test site. The `db-migrate-dev` workflow ran on the merge but skipped because the secret `DEV_DATABASE_URL`
+  is not set. It runs again only when a migration file changes, so after adding the secret run it by hand:
+  Actions > db-migrate-dev > Run workflow.
+- Production database `ai-academy-prod` exists and is empty (no migrations).
+- The server deploy (`Deploy` workflow, `test` and `production` jobs) fails on every `main` push: the web
+  image build has no `NEXT_PUBLIC_*` settings for that environment. It targets the Phase 7 server, which
+  does not exist yet, so this failure does not affect the Vercel test site.
+- There is no production site yet. Real users and real payments wait on Phase 7 hosting and a domain, and
+  Vercel Hobby is non-commercial.
 
 ## Phases
 
-| Phase | Scope | Status | PR |
-|---|---|---|---|
-| 1 | Sign-in, roles, profiles, admin area | Done, on `main` and the test site | merged |
-| 2 | Course builder, live sessions, assignments, progress | Built, in review | #5 |
-| 4 | Timed exams | Built, in review | #7 (base #5) |
-| 5 | Scoring and certificates; opt-in leaderboards | Built, in review | #8 (base #7), #12 (base #11) |
-| 6 | Referrals, commissions, payouts | Built, in review | #9 (base #8) |
-| 3 | Payments framework: orders, coupons, GST invoices, manual UPI, refunds | Built, in review | #10 (base #9) |
-| 3 | Razorpay test mode (off until test keys are set) | Built, in review | #11 (base #10) |
-| 7 | Free groundwork: rate limits, security headers, grants, refund webhook, auto-migrations | Built, in review | #13 (base #12) |
-| 7 | Production hosting, domain, monitoring, backups, load test | Not started | — |
-
-## Other work
-
-| Item | Status | PR |
+| Phase | Scope | Status |
 |---|---|---|
-| Free test deploy guide and roadmap | In review | #1 |
-| Architecture views and gaps | Draft, in review | #2 |
-| Reels and Shorts content plan | In review | #4 (base #1) |
-| Instagram and YouTube autopilot plan, video costs with local models (2 report images) | In review | #21 |
-| AI news collector (content C1) | In review | #6 |
-| LinkedIn and Instagram branding agents | In review | #16 (base #6) |
-| sagebold99 as account of record | In review; account steps are Rishi's | #14 |
-| Launch costs and storage | In review | #15 |
-| GitHub secrets and Vercel variables list | In review | #17 |
-| This status page | In review | #18 |
+| 1 | Sign-in, roles, profiles, admin area | On `main`, works on the test site |
+| 2 | Course builder, live sessions, assignments, progress | On `main`, works on the test site |
+| 4 | Timed exams | On `main`; needs dev migration 000500 |
+| 5 | Scoring, certificates, opt-in leaderboards | On `main`; needs 000600 and 000900 |
+| 6 | Referrals, commissions, payouts | On `main`; needs 000700 |
+| 3 | Payments framework and Razorpay test mode | On `main`; needs 000800, Razorpay test keys off |
+| 7 | Free groundwork (rate limits, headers, grants, refund webhook, auto-migrations) | On `main`; needs 001000 |
+| 7 | Production hosting, domain, monitoring, backups, load test | Not started; waits on hosting and domain choice |
+
+## Other work (open PRs)
+
+| Item | PR | Status |
+|---|---|---|
+| Free test deploy guide and roadmap | #1 | In review |
+| Architecture views and gaps | #2 | Draft |
+| Reels and Shorts content plan | #4 (base #1) | In review |
+| AI news collector and branding agents (#16 merged into it) | #6 | In review |
+| sagebold99 as account of record | #14 | In review; account steps are Rishi's |
+| GitHub secrets and Vercel variables list | #17 | In review |
+| Old repo's Dec 19 changes | #19 | One check waits on Dependency graph being turned on |
 
 ## Rishi's to-do, in order
 
-1. Add the repo secret `DEV_DATABASE_URL` (Session pooler string for `ai-academy-dev`).
-2. Merge the build stack in order: #5, #7, #8, #9, #10, #11, #12, #13. Merging #13 applies 000500 to 001000 to dev.
-3. Merge docs: #1 then #4; #2 (mark ready first), #14, #15, #17, #18.
-4. Merge content: #6, then #16.
-5. Answer open questions: LinkedIn posts from the personal profile or the academy page; business name,
-   GST registration, GSTIN and state for invoices (see `docs/phase-3.md`).
-6. Take the sagebold99 account steps in `docs/accounts.md` (#14). Add Razorpay test keys in Vercel when test
-   payments are wanted (`docs/razorpay-test-mode.md`).
-7. Choose production hosting and a domain so Phase 7 can start (`docs/launch-costs-and-storage.md`, #15).
-   Move off Vercel Hobby before real payments, since Hobby is non-commercial.
+1. Add the repo secret `DEV_DATABASE_URL` (Supabase > Connect > Session pooler string for `ai-academy-dev`),
+   then run Actions > db-migrate-dev > Run workflow.
+2. Test the whole flow on the test site (sign-up, course, exam, certificate, referral, manual UPI order).
+3. Choose production hosting and a domain (`docs/launch-costs-and-storage.md`), so Phase 7 can set up the
+   production site, apply migrations to `ai-academy-prod`, and fill the `Deploy` workflow settings.
+4. Review the open PRs above. Add Razorpay test keys in Vercel when test payments are wanted.
+5. Answer open questions: LinkedIn personal profile or academy page; business name, GST registration,
+   GSTIN and state for invoices.
 
 ## Next
 
-- After the merges: check the dev database migrations and the test site, and fix anything that breaks.
+- After the dev migrations: check the dev database and every phase on the test site, and fix what breaks.
 - After the hosting and domain choice: production setup, monitoring and backups (Phase 7).
