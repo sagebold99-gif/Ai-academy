@@ -47,7 +47,7 @@ picked story (C1) ─> video-render (every 4 h) ──────────�
    retried, so nothing posts twice: it shows as failed for a human to check the account.
 7. **Clean-up.** Files are deleted 7 days after posting (2 days after a rejection), to stay on free storage.
 
-YouTube Shorts from the same file is stage C3.
+YouTube Shorts from the same file is stage C3: [c3-youtube.md](c3-youtube.md).
 
 ## 2. Where things live
 
