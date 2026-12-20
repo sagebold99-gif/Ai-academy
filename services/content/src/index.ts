@@ -11,11 +11,11 @@ import { pgInsightsRepo, runInsights } from "./video/insights.js";
 import { runVideoCleanup, runVideoPublish, runVideoRender, runVideoSample, runYoutubePublish } from "./video/jobs.js";
 import type { Toolchain } from "./video/render.js";
 import { supabaseVideoStore } from "./video/storage.js";
-import { asAgent, pgOpsRepo, runDigest } from "./ops.js";
+import { asAgent, pgOpsRepo, runDigest, runPlanWeek } from "./ops.js";
 
-// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest]
+// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest|plan-week]
 // (default: all). video-sample needs no database: it renders a built-in story to ./video-sample.
-const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest"] as const;
+const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week"] as const;
 const job = process.argv[2] ?? "all";
 if (!(JOBS as readonly string[]).includes(job)) {
   console.error(`usage: content [${JOBS.join("|")}]`);
@@ -106,6 +106,9 @@ try {
   }
   if (job === "ops-digest") {
     await as(job, () => runDigest(ops, log));
+  }
+  if (job === "plan-week") {
+    await as(job, () => runPlanWeek(ops, log));
   }
   if (job === "video-insights") {
     await as(job, () => runInsights({

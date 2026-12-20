@@ -87,6 +87,34 @@ describe("drafting job", () => {
     expect(repo.calls).toContain("saveDraft:linkedin:tip");
   });
 
+  it("follows an approved weekly plan: skips dropped slots, uses the planned fact and passes the brief", async () => {
+    const day = Date.now() + 86_400_000;
+    const repo = fakeRepo({
+      openSlots: async () => [
+        { platform: "linkedin", slot_at: new Date(day) },
+        { platform: "instagram", slot_at: new Date(day + 3_600_000) },
+      ],
+      nextKind: async () => "tip",
+      factById: async (id) => ({ id, kind: "course", title: "RAG course", body: "Build retrieval that holds up.", link_url: null }),
+      plannedSlot: async (platform) => platform === "linkedin"
+        ? { kind: "fact", fact_id: 7, brief: "Mention the cohort", dropped: false }
+        : { kind: "tip", fact_id: null, brief: null, dropped: true },
+    });
+    const write = vi.fn(async (_input: { brief?: string | null; material: { kind: string } }) =>
+      ({ body: "A course worth a look.", hashtags: ["AI"], image_headline: "Course", image_subline: null }));
+    const stats = await runBrandDraft({ repo, llm, days: 3, log: () => {}, write });
+    expect(stats.drafted).toBe(1);
+    expect(stats.skipped).toBe(1);
+    expect(repo.calls).toEqual(["saveDraft:linkedin:fact"]);
+    expect(write.mock.calls[0]![0].brief).toBe("Mention the cohort");
+    expect(write.mock.calls[0]![0].material.kind).toBe("fact");
+  });
+
+  it("puts the owner's brief into the model input", () => {
+    const msg = JSON.parse(buildBrandMessage({ platform: "linkedin", profile, material: { kind: "tip" }, recentOpenings: [], brief: "Mention the cohort" }));
+    expect(msg.owner_brief).toBe("Mention the cohort");
+  });
+
   it("warns a week before a token ends and skips drafting without a model", async () => {
     const repo = fakeRepo({
       channels: async () => [{ platform: "instagram", enabled: true, with_image: true, token_expires_on: "2027-01-03", last_error: null }],

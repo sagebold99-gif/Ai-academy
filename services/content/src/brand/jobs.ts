@@ -65,9 +65,22 @@ export async function runBrandDraft(d: DraftDeps): Promise<DraftStats> {
 
   for (const slot of await repo.openSlots(d.days)) {
     stats.slots++;
-    const material = await materialFor(repo, slot.platform, await repo.nextKind(slot.platform), slot.slot_at);
+    // Agent team S2: an approved weekly plan sets the kind, the fact and a brief for the slot.
+    const plan = repo.plannedSlot ? await repo.plannedSlot(slot.platform, slot.slot_at) : null;
+    if (plan?.dropped) {
+      stats.skipped++;
+      continue;
+    }
+    let material: Material | null = null;
+    if (plan?.kind === "fact" && plan.fact_id) {
+      const fact = await repo.factById(plan.fact_id);
+      if (fact) material = { kind: "fact", fact };
+    }
+    material ??= await materialFor(repo, slot.platform, plan?.kind ?? (await repo.nextKind(slot.platform)), slot.slot_at);
     try {
-      const draft = await write({ platform: slot.platform, profile, material, recentOpenings: await repo.recentOpenings(slot.platform) }, d.llm);
+      const draft = await write({
+        platform: slot.platform, profile, material, recentOpenings: await repo.recentOpenings(slot.platform), brief: plan?.brief ?? null,
+      }, d.llm);
       const id = await repo.saveDraft(
         slot.platform, slot.slot_at, material.kind,
         material.kind === "fact" ? material.fact.id : null,

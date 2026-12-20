@@ -304,6 +304,12 @@ type OpsFunctions = {
   ops_admin_set_agent: { Args: { _key: string; _enabled: boolean }; Returns: undefined };
   ops_admin_settings: { Args: Record<string, never>; Returns: OpsSettings[] };
   ops_admin_save_settings: { Args: { _digest_enabled: boolean; _replace_review_mail: boolean }; Returns: undefined };
+  // Stage S2 (Planner), migration 20261222300000_ops_s2_planner.sql
+  ops_admin_plans: { Args: { _limit?: number }; Returns: WeekPlan[] };
+  ops_admin_plan_items: { Args: { _plan: string }; Returns: PlanItem[] };
+  ops_admin_plan_make: { Args: { _week_start: string }; Returns: string };
+  ops_admin_plan_decide: { Args: { _plan: string; _action: "approve" | "reopen" }; Returns: undefined };
+  ops_admin_plan_item_update: { Args: { _item: number; _dropped: boolean; _brief: string | null }; Returns: undefined };
 };
 export type InboxItem = { key: string; kind: InboxKind; label: string; count: number; oldest_at: string | null; href: string };
 export type TeamAgent = {
@@ -316,3 +322,15 @@ export type AgentRun = {
   items: number | null; error: string | null;
 };
 export type OpsSettings = { digest_enabled: boolean; digest_replaces_review_mail: boolean; last_digest_on: string | null };
+export type WeekReport = {
+  from?: string; linkedin_posts?: number; instagram_posts?: number; videos?: number; video_views?: number;
+  top_video?: { headline: string; views: number } | null; best_hour_ist?: number | null;
+};
+export type WeekPlan = {
+  id: string; week_start: string; status: "review" | "approved"; items: number; dropped: number; report: WeekReport;
+  decided_at: string | null; created_at: string;
+};
+export type PlanItem = {
+  id: number; channel: "linkedin" | "instagram" | "video"; slot_at: string; kind: "fact" | "news" | "tip" | "video";
+  fact_id: number | null; fact_title: string | null; brief: string | null; dropped: boolean; live_status: string | null;
+};
