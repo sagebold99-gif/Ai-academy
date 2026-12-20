@@ -17,7 +17,8 @@ Release plan for the first production launch (milestones, owners, merge order): 
 
 Agent team that runs content, marketing, learner support and admin work, with one approval inbox (plan, 2026-12-20):
 [automation/agent-team.md](automation/agent-team.md). Stages S0 to S6 there; each starts only on the owner's word.
-S1 (orchestrator: Admin > Inbox, Admin > Agent team, daily digest) is built and in review: [automation/s1-orchestrator.md](automation/s1-orchestrator.md).
+S1 (orchestrator: Admin > Inbox, Admin > Agent team, daily digest) was merged on 2026-12-20 (PR #36): [automation/s1-orchestrator.md](automation/s1-orchestrator.md).
+S2 (Planner: weekly plan you approve once, which the writer and video maker follow) is built and in review: [automation/s2-planner.md](automation/s2-planner.md).
 
 ## Phases
 | Phase | Scope | Status |
