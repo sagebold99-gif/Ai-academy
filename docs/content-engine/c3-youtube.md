@@ -1,7 +1,6 @@
 # Track C, stage C3: YouTube Shorts
 
-- Status: **built, in review** with C2 in PR #27 (Rishi merged C3's PR #29 into C2's branch on 2026-12-20, so both go
-  to main together).
+- Status: **merged to main** with C2 in PR #27 (2026-12-20; C3's own PR was #29).
   Nothing goes to YouTube until the owner connects the channel, turns YouTube on and approves each video.
 - Asked for by Rishi on 2026-12-20: "Start YouTube Shorts", after C2 (videos and Instagram Reels).
 - Owner: Rishi. Keep this file, [instagram-reels-plan.md](instagram-reels-plan.md) and the roadmap's track C rows in
@@ -56,7 +55,7 @@ leave out links and tokens.
 
 ## 3. Owner setup (Rishi; Claude doesn't create accounts or apps)
 
-1. **Database.** Merge PR #27 (C2 and C3 together) and apply `20261221100000_content_c3_youtube.sql` after the C2
+1. **Database.** Apply `20261221100000_content_c3_youtube.sql` after the C2
    migration (it adds a table, columns and functions only). The `db-migrate-dev` workflow does this once
    `DEV_DATABASE_URL` is set.
 2. **Google Cloud** (the academy's project, for example the `ai-acedemy` project you made for Cloud Run, or a separate

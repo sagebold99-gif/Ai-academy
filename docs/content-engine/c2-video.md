@@ -1,7 +1,7 @@
 # Track C, stage C2: news videos and Instagram Reels
 
-- Status: **built, in review** in PR #27 (branch `feature/content-c2-video`). Nothing is made automatically and nothing is
-  posted until the owner turns it on and approves each video.
+- Status: **merged to main** in PR #27 (2026-12-20). Nothing is made automatically and nothing is posted until the
+  owner turns it on and approves each video.
 - Asked for by Rishi on 2026-12-20: "Start C2", after C1 (news in) and CB (branding agents) merged in PR #6.
 - Owner: Rishi. Keep this file, [instagram-reels-plan.md](instagram-reels-plan.md) and the roadmap's track C rows in
   step in every track C pull request.
@@ -74,7 +74,7 @@ Storage bucket (`content-videos`) and are reached only through links that expire
 
 Everything from C1 and the branding agents is reused; C2 adds no new account.
 
-1. **Database.** Merge this pull request and apply `20261220100000_content_c2_video.sql` after the C1 and CB
+1. **Database.** Apply `20261220100000_content_c2_video.sql` after the C1 and CB
    migrations (it adds tables and functions only). The `db-migrate-dev` workflow does this once
    `DEV_DATABASE_URL` is set.
 2. **Worker secrets** (repo Settings → Secrets and variables → Actions), the same ones as the branding agents:
