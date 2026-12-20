@@ -1,6 +1,6 @@
 # Sign in with GitHub and LinkedIn
 
-_Added 2026-12-20 (branch `feat/social-sign-in-linkedin-github`)._
+_Added 2026-12-20 in PR #32._
 
 The login page offers **Continue with Google**, **Continue with GitHub** and **Continue with LinkedIn** next to the
 email sign-in link. Each button shows only while that provider is switched on in Supabase, so nothing breaks while

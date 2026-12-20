@@ -55,7 +55,7 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 | GitHub secrets and Vercel variables list | #17 | In review |
 | Old repo's Dec 19 changes | #19 | One check waits on Dependency graph being turned on |
 | Cloud Run deploy, keyless GitHub sign-in, private email service | #25 | Merged 2026-12-20 |
-| Sign in with GitHub and LinkedIn | PR_NUM | In review; buttons stay hidden until the owner switches each provider on (`docs/social-sign-in.md`) |
+| Sign in with GitHub and LinkedIn | #32 | In review; buttons stay hidden until the owner switches each provider on (`docs/social-sign-in.md`) |
 
 ## Rishi's to-do, in order
 
