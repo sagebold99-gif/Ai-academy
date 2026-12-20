@@ -39,7 +39,7 @@ phase builds: [content-engine/instagram-reels-plan.md](content-engine/instagram-
 | CB | Branding agents: LinkedIn and Instagram posts about the academy (facts, picked news, tips) on a weekly schedule, approval queue at `/admin/content/brand`, publisher every 15 minutes | Merged: PR #6 with C1 (2026-12-19); off until owner setup in `docs/content-engine/branding-agents.md` |
 | C2 | Video + Instagram: native render, quality gate, review and approval, Instagram publish, token reminder | Merged in PR #27 (2026-12-20); off until owner setup in `docs/content-engine/c2-video.md` |
 | C3 | YouTube: upload the same video, scheduled publishing; old Shorts tool can retire | Merged with C2 in PR #27 (2026-12-20); off until owner setup in `docs/content-engine/c3-youtube.md` |
-| C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | Not started |
+| C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | In review (2026-12-20): insights, posting-time view and the AI news page; trial Reels left out (see `docs/content-engine/c4-insights.md`) |
 | C5 | Worker moves to the production server with the other services | Not started (needs P7 hosting) |
 
 ## Environments

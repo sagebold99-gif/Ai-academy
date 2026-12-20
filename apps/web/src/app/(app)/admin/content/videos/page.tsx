@@ -151,7 +151,7 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Last {insights.days} days</CardTitle>
-            <CardDescription>Numbers are read once a day; Instagram's can lag by up to 2 days.</CardDescription>
+            <CardDescription>Numbers are read once a day; Instagram&apos;s can lag by up to 2 days.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 text-sm">
             <div className="grid gap-2 sm:grid-cols-2">

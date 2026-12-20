@@ -61,14 +61,16 @@ leave out links and tokens.
 2. **Google Cloud** (the academy's project, for example the `ai-acedemy` project you made for Cloud Run, or a separate
    one): APIs and services → Library → **YouTube Data API v3** → Enable. Uploads use their own free quota (100 a day).
 3. **OAuth consent screen** (Google Auth Platform): External, app name and support email; under Data access add the
-   scope `https://www.googleapis.com/auth/youtube.upload`. Then **Publish app** so its status is **In production**:
+   scopes `https://www.googleapis.com/auth/youtube.upload` and `https://www.googleapis.com/auth/youtube.readonly` (the
+   second lets C4 read each Short's views). Then **Publish app** so its status is **In production**:
    while it is in Testing, Google ends the sign-in after 7 days and uploads stop. Google may show "Google hasn't
    verified this app" when you sign in; as the owner you can continue. Verification is only needed if Google asks.
 4. **OAuth client:** Clients → Create client → Web application. Under Authorised redirect URIs add
    `https://developers.google.com/oauthplayground`. Keep the client ID and secret for step 6.
 5. **Refresh token:** open Google's [OAuth 2.0 Playground](https://developers.google.com/oauthplayground), press the
    settings (gear) icon, tick **Use your own OAuth credentials** and enter the client ID and secret. In Step 1 type
-   the scope `https://www.googleapis.com/auth/youtube.upload`, press **Authorize APIs** and sign in with the Google
+   both scopes, `https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly`
+   (separated by a space), press **Authorize APIs** and sign in with the Google
    account that owns the academy's channel (if it has several channels, pick the academy's). In Step 2 press
    **Exchange authorization code for tokens** and copy the **refresh token**. Don't paste it anywhere but step 6.
 6. **Worker secrets** (repo Settings → Secrets and variables → Actions): `YT_CLIENT_ID`, `YT_CLIENT_SECRET`,
