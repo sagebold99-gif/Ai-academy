@@ -10,6 +10,7 @@ import {
   retryYoutubeSchema,
   saveVideoSettingsSchema,
   saveNewsSettingsSchema,
+  saveReelsTrialSchema,
   saveYoutubeSettingsSchema,
   updateVideoSchema,
   updateYoutubeSchema,
@@ -101,4 +102,12 @@ export const saveNewsSettings = action({ schema: saveNewsSettingsSchema, roles: 
   revalidatePath("/admin/content/videos");
   updateTag(NEWS_TAG);
   return { status: "ok", message: enabled ? "The AI news page is on" : "The AI news page is off" };
+});
+
+export const saveReelsTrial = action({ schema: saveReelsTrialSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async ({ mode }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("content_admin_reels_trial_save", { _mode: mode === "" ? null : mode });
+  if (error) return { status: "error", message: message(error) };
+  revalidatePath("/admin/content/videos");
+  return { status: "ok", message: "Saved. New Reels go out this way." };
 });

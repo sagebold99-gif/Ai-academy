@@ -9,7 +9,7 @@
   - 2026-12-20: Rishi said start C4. Built: a daily read of views, reach, likes, comments, saves and shares from
     Instagram and YouTube for videos posted in the last 30 days, totals and average views by posting hour on the Videos
     page, and a public AI news page (`/news`, off until switched on) with each posted story, its sources, video links
-    and a link to the courses. Trial Reels are left out: Meta's API docs checked here don't cover them. Details:
+    and a link to the courses, plus a trial Reels setting (shown to non-followers first). Details:
     `docs/content-engine/c4-insights.md`.
   - 2026-12-20: Rishi merged PR #27 (C2 and C3) to main. Next: owner setup (C2 and C3 guides), then C4 (insights and
     an AI news page) on Rishi's go.

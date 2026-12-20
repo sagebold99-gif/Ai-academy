@@ -24,14 +24,15 @@
    `utm_source=ai-news`. A YouTube upload shows only if it went up as Public. It suits the link in your Instagram bio
    and as the YouTube description link (C3's YouTube settings). Off until you turn it on under Videos → AI news page.
 
-Not in C4: **trial Reels** (shown first to non-followers). Meta's publishing docs checked here (2026-12-20) don't
-describe them for the Instagram API, so they wait until Meta does.
+4. **Trial Reels** (video settings, off by default): new Reels go to people who don't follow the account first. Choose
+   whether Instagram shares a Reel with followers by itself when it does well (`SS_PERFORMANCE`), or you do it in the
+   Instagram app (`MANUAL`). Sent as `trial_params` when the Reel is created (Meta's content publishing docs).
 
 ## 2. Where things live
 
 | Piece | Path |
 |---|---|
-| Numbers table (`content.video_metrics`), worker `content.insights_*`, admin `content_admin_video_metrics` / `content_admin_video_insights` / `content_admin_news_save_settings`, public `news_feed` | `supabase/migrations/20261222100000_content_c4_insights.sql` |
+| Numbers table (`content.video_metrics`), trial Reels setting, worker `content.insights_*` and `content.reels_trial_mode`, admin `content_admin_reels_trial_save`, `content_admin_video_metrics` / `content_admin_video_insights` / `content_admin_news_save_settings`, public `news_feed` | `supabase/migrations/20261222100000_content_c4_insights.sql` |
 | SQL tests (what is measured, totals, the public feed, access) | `supabase/tests/44_insights_test.sql` |
 | Instagram and YouTube reads, the daily job | `services/content/src/video/insights.ts` |
 | Schedule (daily, 06:10 IST) | `.github/workflows/content-video.yml` (`video-insights`) |
@@ -65,5 +66,7 @@ links and public video links.
 - Meta, [Instagram Media insights](https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights)
   (REELS metrics `views`, `reach`, `likes`, `comments`, `saved`, `shares`, `ig_reels_avg_watch_time`; `plays` and
   `impressions` deprecated; permission `instagram_business_manage_insights`; up to 48 hours' delay)
+- Meta, [Content publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing) (trial Reels:
+  `trial_params` with `graduation_strategy` `MANUAL` or `SS_PERFORMANCE`)
 - Google, [videos.list](https://developers.google.com/youtube/v3/docs/videos/list) (scopes: `youtube.readonly` works,
   `youtube.upload` alone doesn't)

@@ -1,6 +1,6 @@
 -- =============================================================================
--- Track C (content engine), stage C4: how posted videos do, and a public
--- "AI news" page.
+-- Track C (content engine), stage C4: how posted videos do, trial Reels, and
+-- a public "AI news" page.
 --   * Insights: once a day the worker (role content_service) reads views,
 --     reach, likes, comments, saves and shares for videos posted in the last
 --     30 days from Instagram and YouTube, through content.insights_*.
@@ -30,7 +30,17 @@ create table if not exists content.video_metrics (
 );
 
 alter table content.video_settings
-  add column if not exists news_page_enabled boolean not null default false;
+  add column if not exists news_page_enabled boolean not null default false,
+  -- Trial Reels are shown to non-followers first. null = normal Reels. MANUAL = you share it to followers in the
+  -- Instagram app; SS_PERFORMANCE = Instagram shares it to followers by itself if it does well.
+  add column if not exists reels_trial text;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'video_settings_reels_trial_check') then
+    alter table content.video_settings add constraint video_settings_reels_trial_check
+      check (reels_trial is null or reels_trial in ('MANUAL', 'SS_PERFORMANCE'));
+  end if;
+end$$;
 
 -- Who could see each YouTube upload when it went up, so the public page links only public ones.
 alter table content.video_youtube add column if not exists privacy text;
@@ -113,6 +123,15 @@ as $$
          saves = coalesce(excluded.saves, m.saves), shares = coalesce(excluded.shares, m.shares),
          avg_watch_ms = coalesce(excluded.avg_watch_ms, m.avg_watch_ms),
          measured_at = now(), last_error = null;
+$$;
+
+-- How new Reels go out (null = normal Reels).
+create or replace function content.reels_trial_mode()
+returns text
+language sql stable security definer
+set search_path = ''
+as $$
+  select reels_trial from content.video_settings;
 $$;
 
 -- A read that failed: tried again tomorrow, and the reason shows on the page.
@@ -211,6 +230,27 @@ begin
     jsonb_build_object('news_page_enabled', _before), jsonb_build_object('news_page_enabled', _enabled));
 end$$;
 
+create or replace function public.content_admin_reels_trial_save(_mode text)
+returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  _before text;
+  _clean text := nullif(btrim(coalesce(_mode, '')), '');
+begin
+  if not public.has_role('admin') then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if _clean is not null and _clean not in ('MANUAL', 'SS_PERFORMANCE') then
+    raise exception 'Pick off, share by hand or share when it does well' using errcode = '23514';
+  end if;
+  select reels_trial into _before from content.video_settings for update;
+  update content.video_settings set reels_trial = _clean, updated_by = auth.uid(), updated_at = now();
+  perform public.write_audit('content.reels_trial_saved', 'content_video_settings', 'video_settings',
+    jsonb_build_object('reels_trial', _before), jsonb_build_object('reels_trial', _clean));
+end$$;
+
 -- ---------------------------------------------------------------------------
 -- Public API: the AI news page. Only stories whose video went out publicly,
 -- only while the page is on, and only fields meant for the public.
@@ -259,24 +299,28 @@ revoke execute on function
   content.yt_begin(uuid, text),
   content.insights_due(integer),
   content.insights_save(uuid, text, bigint, bigint, bigint, bigint, bigint, bigint, integer),
-  content.insights_failed(uuid, text, text)
+  content.insights_failed(uuid, text, text),
+  content.reels_trial_mode()
   from public, anon, authenticated;
 grant execute on function
   content.yt_begin(uuid, text),
   content.insights_due(integer),
   content.insights_save(uuid, text, bigint, bigint, bigint, bigint, bigint, bigint, integer),
-  content.insights_failed(uuid, text, text)
+  content.insights_failed(uuid, text, text),
+  content.reels_trial_mode()
   to content_service;
 
 revoke execute on function
   public.content_admin_video_metrics(uuid[]),
   public.content_admin_video_insights(integer),
-  public.content_admin_news_save_settings(boolean)
+  public.content_admin_news_save_settings(boolean),
+  public.content_admin_reels_trial_save(text)
   from public, anon;
 grant execute on function
   public.content_admin_video_metrics(uuid[]),
   public.content_admin_video_insights(integer),
-  public.content_admin_news_save_settings(boolean)
+  public.content_admin_news_save_settings(boolean),
+  public.content_admin_reels_trial_save(text)
   to authenticated;
 
 revoke execute on function public.news_feed(integer, timestamptz) from public;

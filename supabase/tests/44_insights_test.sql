@@ -124,6 +124,19 @@ select pg_temp.expect(not exists (select 1 from feed where headline in ('Unliste
 select pg_temp.expect((select count(*) from public.news_feed(20, (select max(posted_at) from feed))) = 1, 'older page');
 select pg_temp.reset_user();
 
+-- ----------------------------------------------------------------- trial Reels
+select pg_temp.expect((select reels_trial is null from content.video_settings), 'trial Reels start off');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+select pg_temp.expect_error($q$select public.content_admin_reels_trial_save('ALWAYS')$q$, 'unknown trial mode refused');
+select public.content_admin_reels_trial_save('SS_PERFORMANCE');
+select pg_temp.reset_user();
+select pg_temp.as_worker();
+select pg_temp.expect(content.reels_trial_mode() = 'SS_PERFORMANCE', 'worker reads the trial mode');
+select pg_temp.reset_user();
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e2');
+select pg_temp.expect_error($q$select public.content_admin_reels_trial_save(null)$q$, 'student cannot change trial Reels');
+select pg_temp.reset_user();
+
 -- C3's upload claim now records who could see the upload.
 select pg_temp.as_worker();
 select pg_temp.expect(content.yt_begin('00000000-0000-0000-0000-0000000e0003',

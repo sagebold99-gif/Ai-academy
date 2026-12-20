@@ -95,6 +95,7 @@ type ContentFunctions = {
   content_admin_video_metrics: { Args: { _ids: string[] }; Returns: VideoMetric[] };
   content_admin_video_insights: { Args: { _days?: number }; Returns: VideoInsights };
   content_admin_news_save_settings: { Args: { _enabled: boolean }; Returns: undefined };
+  content_admin_reels_trial_save: { Args: { _mode: ReelsTrial | null }; Returns: undefined };
   news_feed: { Args: { _limit?: number; _before?: string | null }; Returns: NewsFeedItem[] };
 };
 
@@ -147,7 +148,9 @@ export type VideoSettings = {
   youtube_last_posted_at: string | null;
   youtube_last_error: string | null;
   news_page_enabled: boolean;
+  reels_trial: ReelsTrial | null;
 };
+export type ReelsTrial = "MANUAL" | "SS_PERFORMANCE";
 export type VideoMetric = {
   video_id: string;
   platform: "instagram" | "youtube";

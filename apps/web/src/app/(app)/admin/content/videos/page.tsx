@@ -15,6 +15,7 @@ import {
   EditCaptionForm,
   EditYoutubeForm,
   NewsSettingsForm,
+  ReelsTrialForm,
   RetryYoutubeButton,
   VideoSettingsForm,
   YoutubeSettingsForm,
@@ -302,7 +303,10 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
           <CardTitle className="text-base">Video settings</CardTitle>
           <CardDescription>Brand colour, academy name and words to avoid come from Social posts → Brand and schedule.</CardDescription>
         </CardHeader>
-        <CardContent><VideoSettingsForm settings={s.settings} /></CardContent>
+        <CardContent className="grid gap-6">
+          <VideoSettingsForm settings={s.settings} />
+          <ReelsTrialForm mode={s.settings.reels_trial ?? null} />
+        </CardContent>
       </Card>
 
       <Card>
