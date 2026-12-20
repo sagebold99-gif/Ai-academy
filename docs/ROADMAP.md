@@ -11,9 +11,12 @@ in a later phase.
 Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
 after the owner approves the current one.
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-20_
 
 Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
+
+Agent team that runs content, marketing, learner support and admin work, with one approval inbox (plan, 2026-12-20):
+[automation/agent-team.md](automation/agent-team.md). Stages S0 to S6 there; each starts only on the owner's word.
 
 ## Phases
 | Phase | Scope | Status |
