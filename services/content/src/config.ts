@@ -11,6 +11,10 @@ const schema = z.object({
   CONTENT_LLM_MODEL: z.string().min(1).default("llama3.2:3b"),
   CONTENT_LLM_API_KEY: optionalText,
   CONTENT_LLM_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(120_000),
+  // Private LLM hub (docs/llm-hub.md): the academy's hub identity and the Google access token the workflow's
+  // Google sign-in gives. Both set = every model call carries a Google ID token. Unset = no Google sign-in.
+  CONTENT_LLM_HUB_SA: z.preprocess((v) => (v === "" ? undefined : v), z.email().optional()),
+  CONTENT_LLM_GOOGLE_ACCESS_TOKEN: optionalText,
   CONTENT_MAX_ITEMS_PER_SOURCE: z.coerce.number().int().min(1).max(200).default(30),
   CONTENT_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(15_000),
   CONTENT_SUMMARY_BATCH: z.coerce.number().int().min(1).max(50).default(10),

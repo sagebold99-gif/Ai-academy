@@ -65,7 +65,7 @@ run and fix or switch off any that show an error. Add Indian outlets there too i
    |---|---|---|
    | Local Llama on the GitHub runner | `CONTENT_LLM_MODE` = `ollama`, `CONTENT_LLM_MODEL` = `llama3.2:3b` | Free, no account. The runner downloads the official Ollama image and the model (about 2 GB) each run; slow on CPU (about 1 to 3 minutes per story), so keep `stories_per_day` low. |
    | Free API tier | `CONTENT_LLM_MODE` = `api`, `CONTENT_LLM_BASE_URL` = the provider's OpenAI-compatible base URL, `CONTENT_LLM_MODEL` = a free model it lists; secret `CONTENT_LLM_API_KEY` | Free within the provider's limits; better quality and much faster. Needs a sign-up with the provider (yours to do). |
-   | LLM hub (recommended once deployed) | `CONTENT_LLM_MODE` = `api`, `CONTENT_LLM_BASE_URL` = the hub's address + `/v1`, `CONTENT_LLM_MODEL` = `hub-json`, `CONTENT_LLM_TIMEOUT_MS` = `180000`; secret `CONTENT_LLM_API_KEY` = the academy's hub key | Free; pools several free tiers with failover and tags each call with its job for the usage report. See [../llm-hub.md](../llm-hub.md). |
+   | LLM hub (recommended once deployed) | `CONTENT_LLM_MODE` = `api`, `CONTENT_LLM_BASE_URL` = the hub's address + `/v1`, `CONTENT_LLM_MODEL` = `hub-json`, `CONTENT_LLM_TIMEOUT_MS` = `180000`, `CONTENT_LLM_HUB_SA` = the academy's hub identity; secret `CONTENT_LLM_API_KEY` = the academy's hub key | Free; pools several free tiers with failover and tags each call with its job for the usage report. See [../llm-hub.md](../llm-hub.md). |
    | None yet | nothing | News is still collected and ranked; summaries wait. |
 
 5. Run the workflow once by hand (Actions → content-ingest → Run workflow) and open `/admin/content`.

@@ -35,6 +35,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write   # Google sign-in for the private LLM hub (only when CONTENT_LLM_HUB_SA is set)
 
 jobs:
   run:
@@ -83,11 +84,25 @@ jobs:
         env:
           BASE_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
         run: echo "CONTENT_LLM_BASE_URL=$BASE_URL" >> "$GITHUB_ENV"
+      # LLM hub (docs/llm-hub.md): the hub is private, so sign in to Google as the academy's hub identity, with no
+      # key file. The worker turns this into short-lived Google ID tokens as it runs.
+      - name: Sign in to Google for the LLM hub
+        id: hubauth
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'api' && env.JOB == 'video-render' && vars.CONTENT_LLM_HUB_SA != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.CONTENT_LLM_HUB_SA }}
+          token_format: access_token
+          access_token_lifetime: 3600s
+          create_credentials_file: false
 
       - name: Run
         if: steps.setup.outputs.ready == 'true' && env.JOB != 'youtube-publish'
         env:
           CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
+          CONTENT_LLM_HUB_SA: ${{ vars.CONTENT_LLM_HUB_SA }}
+          CONTENT_LLM_GOOGLE_ACCESS_TOKEN: ${{ steps.hubauth.outputs.access_token }}
           CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_TIMEOUT_MS || (vars.CONTENT_LLM_MODE == 'ollama' && '240000' || '120000') }}
           CONTENT_VIDEO_PER_RUN: ${{ vars.CONTENT_VIDEO_PER_RUN || '2' }}
           VIDEO_MODEL_DIR: services/content/.models

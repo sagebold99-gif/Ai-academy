@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, toolConfig } from "./config.js";
 import { pgRepo } from "./db.js";
 import { httpFetcher, runIngest, runSummaries } from "./jobs.js";
-import { llmForJob } from "./llm.js";
+import { googleIdTokens, llmForJob } from "./llm.js";
 import { pgBrandRepo } from "./brand/db.js";
 import { supabaseImageHost } from "./brand/image.js";
 import { runBrandDraft, runBrandPublish } from "./brand/jobs.js";
@@ -55,7 +55,20 @@ const repo = pgRepo(pool);
 const ops = pgOpsRepo(pool);
 const as = <T>(name: string, fn: () => Promise<T>) => asAgent(ops, name, fn, log);
 const llm = cfg.CONTENT_LLM_BASE_URL
-  ? { baseUrl: cfg.CONTENT_LLM_BASE_URL, model: cfg.CONTENT_LLM_MODEL, apiKey: cfg.CONTENT_LLM_API_KEY, timeoutMs: cfg.CONTENT_LLM_TIMEOUT_MS }
+  ? {
+      baseUrl: cfg.CONTENT_LLM_BASE_URL,
+      model: cfg.CONTENT_LLM_MODEL,
+      apiKey: cfg.CONTENT_LLM_API_KEY,
+      timeoutMs: cfg.CONTENT_LLM_TIMEOUT_MS,
+      // Private LLM hub: a Google ID token for the hub's address (its origin, without /v1) on every call.
+      idToken: cfg.CONTENT_LLM_HUB_SA && cfg.CONTENT_LLM_GOOGLE_ACCESS_TOKEN
+        ? googleIdTokens({
+            serviceAccount: cfg.CONTENT_LLM_HUB_SA,
+            accessToken: cfg.CONTENT_LLM_GOOGLE_ACCESS_TOKEN,
+            audience: new URL(cfg.CONTENT_LLM_BASE_URL).origin,
+          })
+        : undefined,
+    }
   : null;
 
 try {
