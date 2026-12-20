@@ -1,7 +1,8 @@
 # The AI Academy agent team
 
-- Status: **plan only**, written 2026-12-20. This page builds nothing. Each stage in section 7 starts only when Rishi
-  says so, on its own branch, with docs and tests, and waits for Rishi's review and merge.
+- Status: **plan**, written 2026-12-20. Stage S1 (orchestrator) is built and in review, see
+  [s1-orchestrator.md](s1-orchestrator.md). Each later stage in section 7 starts only when Rishi says so, on its own
+  branch, with docs and tests, and waits for Rishi's review and merge.
 - Asked for by Rishi on 2026-12-20: "This is one content generation and marketing pipeline, how about setting up this
   agentic team through available resources", then "Brainstorming and think of automating as much as work of academy".
 - Owner: Rishi. Update this page, [ROADMAP.md](../ROADMAP.md) and [RELEASE-PLAN.md](../RELEASE-PLAN.md) in every PR
@@ -39,11 +40,11 @@ Status: **built** = merged on `main` and switched off until its setup; **new** =
 | **Scout** | Finds stories: AI news from 7 feeds every 4 hours, de-duplicates and ranks them. Later: trending papers, GitHub repos, learners' common questions, a weekly competitor scan | C1 worker, RSS, local Llama or free API | built (news); new (papers, questions, competitors) |
 | **Planner** | Writes next week's content calendar: mix of news, teaching, proof and offers; ties posts to course launches and workshops; fills each channel's slots | Analyst's numbers, academy facts, the brand schedule | new |
 | **Writer** | Summaries, Short scripts, LinkedIn and Instagram posts, captions and titles. Later: weekly roundup script, newsletter, news-page articles, carousel copy, landing-page drafts | C1 and CB writers, `packages/shared` text rules | built (summaries, scripts, posts, captions); new (rest) |
-| **Designer** | Branded image cards. Later: carousels, thumbnails, Reel covers, certificate share cards | Pillow templates; FLUX.1 schnell on a free GPU only if pictures are needed | built (image cards); new (rest) |
+| **Designer** | Branded image cards (drawn inside the Publisher's run today). Later: carousels, thumbnails, Reel covers, certificate share cards | Pillow templates; FLUX.1 schnell on a free GPU only if pictures are needed | built (image cards); new (rest) |
 | **Video producer** | 9:16 news videos: AI voice, word captions, render, quality check. Later: weekly 16:9 roundup, promo clips cut from course videos | C2: Kokoro, faster-whisper, FFmpeg | built (9:16); new (16:9, promo clips) |
 | **Publisher** | Posts what Rishi approved, when it's due, with retries and no double posts | CB and C2/C3 publishers: LinkedIn, Instagram posts and Reels, YouTube Shorts | built; new (carousels, Stories, newsletter, news page) |
 | **Community manager** | Pulls comments every 30 minutes, sorts questions, praise and spam, drafts replies, hides spam | YouTube Data API, Instagram comments permission | new |
-| **Analyst** | Daily numbers per post and channel, tracked links to sign-ups and sales, weekly report; feeds best topics and times back to Scout and Planner | YouTube Analytics, Instagram insights, UTM links, the academy database | new (C4) |
+| **Analyst** | Daily numbers per post and channel, tracked links to sign-ups and sales, weekly report; feeds best topics and times back to Scout and Planner | YouTube Analytics, Instagram insights, UTM links, the academy database | built (video views and reach, C4); new (rest) |
 | **Email marketer** | Sign-up form on the news page, welcome and nurture emails, workshop reminders, newsletter, win-back for quiet learners | Notifications outbox, Resend free plan | new |
 
 ### 2.3 Learning team
@@ -137,8 +138,8 @@ long renders.
 | Stage | What gets built | What Rishi does | Result |
 |---|---|---|---|
 | **S0** | Nothing new | Setup steps already written for C1, CB, C2, C3 (release plan M5) | News, posts, videos and Shorts start flowing with approval |
-| **S1 (first build)** | Orchestrator: `ops` schema, work items for existing posts and videos, Admin > Inbox, daily digest email, team status page with on/off switches | Review and merge | One place to approve everything, one email a day |
-| **S2** | Planner (weekly calendar) and Analyst with the AI news page and tracked links (C4) | Approve the week each Sunday | The pipeline plans itself and learns what works |
+| **S1 (first build)** | Orchestrator: `ops` schema, agent runs and switches, auto-stop, Admin > Inbox, daily digest email, team status page. **Built, in review** ([s1-orchestrator.md](s1-orchestrator.md)) | Review and merge | One place to approve everything, one email a day |
+| **S2** | Planner (weekly calendar), `ops.work_items`, and Analyst with the AI news page and tracked links (C4) | Approve the week each Sunday | The pipeline plans itself and learns what works |
 | **S3** | Community manager, Email marketer, newsletter, carousels and Stories | Instagram comments permission, Resend account and domain | Replies, email list and nurture |
 | **S4** | Course builder assistant, Tutor, Learner success | Course outlines and recordings | Courses get made faster; learners get answers and nudges |
 | **S5** | Sales and finance clerk, weekly health check | Confirm money steps | Less admin each month |

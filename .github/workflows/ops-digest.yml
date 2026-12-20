@@ -1,0 +1,49 @@
+# Agent team, stage S1: the orchestrator's daily digest (docs/automation/s1-orchestrator.md).
+# One email to every admin at about 08:00 IST listing what waits in Admin > Inbox. The email itself goes
+# out through the notifications outbox. Off until the owner turns the digest on in Admin > Agent team.
+#   Secret CONTENT_DATABASE_URL  the content worker's LOGIN user (member of content_service). Unset = nothing to do.
+# This repo is public, so its Actions logs are public: the worker logs counts only.
+name: ops-digest
+on:
+  schedule:
+    - cron: "30 2 * * *" # 08:00 IST
+  workflow_dispatch:
+
+concurrency:
+  group: ops-digest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      DATABASE_URL: ${{ secrets.CONTENT_DATABASE_URL }}
+    steps:
+      - name: Check setup
+        id: setup
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "CONTENT_DATABASE_URL is not set; nothing to do (see docs/automation/s1-orchestrator.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - if: steps.setup.outputs.ready == 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
+      - name: Send the digest
+        if: steps.setup.outputs.ready == 'true'
+        run: node services/content/dist/index.js ops-digest

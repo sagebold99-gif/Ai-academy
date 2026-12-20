@@ -11,10 +11,11 @@ import { pgInsightsRepo, runInsights } from "./video/insights.js";
 import { runVideoCleanup, runVideoPublish, runVideoRender, runVideoSample, runYoutubePublish } from "./video/jobs.js";
 import type { Toolchain } from "./video/render.js";
 import { supabaseVideoStore } from "./video/storage.js";
+import { asAgent, pgOpsRepo, runDigest } from "./ops.js";
 
-// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample]
+// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest]
 // (default: all). video-sample needs no database: it renders a built-in story to ./video-sample.
-const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample"] as const;
+const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest"] as const;
 const job = process.argv[2] ?? "all";
 if (!(JOBS as readonly string[]).includes(job)) {
   console.error(`usage: content [${JOBS.join("|")}]`);
@@ -46,22 +47,25 @@ if (job === "video-sample") {
 const cfg = loadConfig();
 const pool = new pg.Pool({ connectionString: cfg.DATABASE_URL, max: 2 });
 const repo = pgRepo(pool);
+// Stage S1 (agent team): each job runs as its agent, which the owner can switch off on Admin > Agent team.
+const ops = pgOpsRepo(pool);
+const as = <T>(name: string, fn: () => Promise<T>) => asAgent(ops, name, fn, log);
 const llm = cfg.CONTENT_LLM_BASE_URL
   ? { baseUrl: cfg.CONTENT_LLM_BASE_URL, model: cfg.CONTENT_LLM_MODEL, apiKey: cfg.CONTENT_LLM_API_KEY, timeoutMs: cfg.CONTENT_LLM_TIMEOUT_MS }
   : null;
 
 try {
   if (job === "ingest" || job === "all") {
-    await runIngest(repo, httpFetcher({ timeoutMs: cfg.CONTENT_FETCH_TIMEOUT_MS, maxItems: cfg.CONTENT_MAX_ITEMS_PER_SOURCE }), log);
+    await as("ingest", () => runIngest(repo, httpFetcher({ timeoutMs: cfg.CONTENT_FETCH_TIMEOUT_MS, maxItems: cfg.CONTENT_MAX_ITEMS_PER_SOURCE }), log));
   }
   if (job === "summarise" || job === "all") {
-    await runSummaries(repo, llm, cfg.CONTENT_SUMMARY_BATCH, log);
+    await as("summarise", () => runSummaries(repo, llm, cfg.CONTENT_SUMMARY_BATCH, log));
   }
   if (job === "brand-draft") {
-    await runBrandDraft({ repo: pgBrandRepo(pool), llm, days: cfg.BRAND_DRAFT_DAYS, log });
+    await as(job, () => runBrandDraft({ repo: pgBrandRepo(pool), llm, days: cfg.BRAND_DRAFT_DAYS, log }));
   }
   if (job === "brand-publish") {
-    await runBrandPublish({
+    await as(job, () => runBrandPublish({
       repo: pgBrandRepo(pool),
       linkedin: cfg.LINKEDIN_ACCESS_TOKEN && cfg.LINKEDIN_AUTHOR_URN
         ? { token: cfg.LINKEDIN_ACCESS_TOKEN, author: cfg.LINKEDIN_AUTHOR_URN, version: cfg.LINKEDIN_API_VERSION }
@@ -71,26 +75,26 @@ try {
         : null,
       images: cfg.SUPABASE_URL && cfg.SUPABASE_SECRET_KEY ? supabaseImageHost(cfg.SUPABASE_URL, cfg.SUPABASE_SECRET_KEY) : null,
       log,
-    });
+    }));
   }
   const store = cfg.SUPABASE_URL && cfg.SUPABASE_SECRET_KEY ? supabaseVideoStore(cfg.SUPABASE_URL, cfg.SUPABASE_SECRET_KEY) : null;
   if (job === "video-render") {
-    await runVideoRender({
+    await as(job, () => runVideoRender({
       repo: pgVideoRepo(pool), store, llm, tools: tools(cfg), limit: cfg.CONTENT_VIDEO_PER_RUN, log, youtube: pgYoutubeRepo(pool),
-    });
+    }));
   }
   if (job === "video-publish") {
-    await runVideoPublish({
+    await as(job, () => runVideoPublish({
       repo: pgVideoRepo(pool),
       instagram: cfg.IG_ACCESS_TOKEN && cfg.IG_USER_ID
         ? { token: cfg.IG_ACCESS_TOKEN, userId: cfg.IG_USER_ID, version: cfg.IG_API_VERSION }
         : null,
       store,
       log,
-    });
+    }));
   }
   if (job === "youtube-publish") {
-    await runYoutubePublish({
+    await as(job, () => runYoutubePublish({
       repo: pgYoutubeRepo(pool),
       videos: pgVideoRepo(pool),
       youtube: cfg.YT_CLIENT_ID && cfg.YT_CLIENT_SECRET && cfg.YT_REFRESH_TOKEN
@@ -98,10 +102,13 @@ try {
         : null,
       store,
       log,
-    });
+    }));
+  }
+  if (job === "ops-digest") {
+    await as(job, () => runDigest(ops, log));
   }
   if (job === "video-insights") {
-    await runInsights({
+    await as(job, () => runInsights({
       repo: pgInsightsRepo(pool),
       instagram: cfg.IG_ACCESS_TOKEN && cfg.IG_USER_ID
         ? { token: cfg.IG_ACCESS_TOKEN, userId: cfg.IG_USER_ID, version: cfg.IG_API_VERSION }
@@ -110,10 +117,10 @@ try {
         ? { clientId: cfg.YT_CLIENT_ID, clientSecret: cfg.YT_CLIENT_SECRET, refreshToken: cfg.YT_REFRESH_TOKEN }
         : null,
       log,
-    });
+    }));
   }
   if (job === "video-cleanup") {
-    await runVideoCleanup({ repo: pgVideoRepo(pool), store, log });
+    await as(job, () => runVideoCleanup({ repo: pgVideoRepo(pool), store, log }));
   }
 } catch (e) {
   // Message only, never the connection string, tokens or headers.

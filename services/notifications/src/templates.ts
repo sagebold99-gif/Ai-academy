@@ -38,6 +38,31 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
         html: `<p>Hi ${esc(name)},</p><p>${esc(what)} for Instagram Reels are waiting for your approval. Nothing goes out until you approve it.</p><p><a href="${esc(siteUrl)}/admin/content/videos">Review videos</a></p>`,
       };
     }
+    case "ops_daily_digest": {
+      // Agent team stage S1: one morning email listing what waits in Admin > Inbox.
+      const rows = Array.isArray(data.items) ? (data.items as unknown[]) : [];
+      const items = rows
+        .filter((r): r is { label: unknown; count: unknown } => typeof r === "object" && r !== null)
+        .map((r) => ({ label: String(r.label ?? "").slice(0, 80), count: Number.isInteger(r.count) ? Number(r.count) : 0 }))
+        .filter((r) => r.label && r.count > 0)
+        .slice(0, 20);
+      const stopped = (Array.isArray(data.stopped) ? (data.stopped as unknown[]) : []).map((s) => String(s).slice(0, 60)).slice(0, 15);
+      const total = items.reduce((n, r) => n + r.count, 0);
+      const link = `${siteUrl}/admin/inbox`;
+      if (items.length === 0) {
+        return {
+          subject: "Nothing waits for you today",
+          text: `Hi ${name},\n\nYour inbox is clear: nothing to approve and no problems. The agents keep working.\n${link}\n`,
+          html: `<p>Hi ${esc(name)},</p><p>Your inbox is clear: nothing to approve and no problems. The agents keep working.</p><p><a href="${esc(link)}">Open the inbox</a></p>`,
+        };
+      }
+      const stoppedLine = stopped.length ? `Stopped after failing: ${stopped.join(", ")}. Turn them back on in Admin > Agent team once fixed.` : "";
+      return {
+        subject: total === 1 ? "1 thing waits for you today" : `${total} things wait for you today`,
+        text: `Hi ${name},\n\nHere's what waits for you:\n${items.map((r) => `- ${r.label}: ${r.count}`).join("\n")}\n${stoppedLine ? `\n${stoppedLine}\n` : ""}\nNothing goes out until you approve it.\n${link}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>Here's what waits for you:</p><ul>${items.map((r) => `<li>${esc(r.label)}: <b>${r.count}</b></li>`).join("")}</ul>${stoppedLine ? `<p>${esc(stoppedLine)}</p>` : ""}<p>Nothing goes out until you approve it.</p><p><a href="${esc(link)}">Open the inbox</a></p>`,
+      };
+    }
     case "generic":
       return { subject: String(data.subject ?? "AI Academy"), text: String(data.text ?? ""), html: `<p>${esc(data.text)}</p>` };
     default:

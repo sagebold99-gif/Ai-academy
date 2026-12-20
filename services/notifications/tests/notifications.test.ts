@@ -122,6 +122,18 @@ describe("worker", () => {
     expect(render("brand_review_ready", { count: "<b>" }, "https://x.in").html).not.toContain("<b>");
     expect(render("video_review_ready", { count: 1 }, "https://x.in").subject).toBe("1 video ready for your review");
     expect(render("video_review_ready", { count: 3 }, "https://x.in").text).toContain("https://x.in/admin/content/videos");
+    const digest = render("ops_daily_digest", {
+      items: [{ kind: "approve", label: "Posts to approve", count: 2 }, { kind: "problem", label: "<script>x</script>", count: 1 }, { label: "zero", count: 0 }],
+      stopped: ["Publisher"],
+    }, "https://x.in");
+    expect(digest.subject).toBe("3 things wait for you today");
+    expect(digest.text).toContain("- Posts to approve: 2");
+    expect(digest.text).not.toContain("zero");
+    expect(digest.text).toContain("Stopped after failing: Publisher");
+    expect(digest.html).not.toContain("<script>");
+    expect(digest.html).toContain("https://x.in/admin/inbox");
+    expect(render("ops_daily_digest", { items: [] }, "https://x.in").subject).toBe("Nothing waits for you today");
+    expect(render("ops_daily_digest", { items: "bad" }, "https://x.in").subject).toBe("Nothing waits for you today");
     expect(() => render("unknown", {}, "")).toThrow(PermanentError);
   });
 });
