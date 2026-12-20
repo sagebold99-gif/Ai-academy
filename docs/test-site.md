@@ -9,7 +9,7 @@ Test site: https://ai-academy-sepia.vercel.app (Vercel Hobby, built from `main`)
 | Way in | Works? | Notes |
 |---|---|---|
 | Email sign-in link | Yes | Last checked in the auth logs on Dec 19 (sagebold99@gmail.com signed in at 7:18 PM IST). Open the link in the same browser where you asked for it. |
-| Continue with GitHub / LinkedIn | No | Buttons are built (PR #32) and stay hidden until each provider is switched on in Supabase. Steps in [social-sign-in.md](social-sign-in.md). |
+| Continue with GitHub / LinkedIn | No | Buttons are on `main` (PR #32) and stay hidden until each provider is switched on in Supabase. Steps in [social-sign-in.md](social-sign-in.md). |
 | Continue with Google | No | Google is switched off in Supabase for `ai-academy-dev`. Supabase answered every Google try on Dec 19 with "provider is not enabled". |
 
 Why the email link has to be opened in the same browser: without a custom email sender, Supabase sends its default
