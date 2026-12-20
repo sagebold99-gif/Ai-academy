@@ -1,7 +1,7 @@
 # Release plan: v1.0, the first production launch
 
-_Last updated 2026-12-20, 12:30 PM IST. Every "now" fact below was checked at its source on that date: open pull
-requests and their checks on GitHub, the `main` workflow runs, and the migration lists of both Supabase projects._
+_Last updated 2026-12-20, 1:15 PM IST. Every "now" fact below was checked at its source on that date: open pull
+requests and the `main` workflow runs on GitHub, and the migration lists of both Supabase projects._
 
 Keep this page current: each build or docs thread ticks its items here when a PR is opened, merged or blocked, the
 same way it updates [STATUS.md](STATUS.md) and [ROADMAP.md](ROADMAP.md).
@@ -16,42 +16,145 @@ checks). Nothing in this plan spends money or signs up for anything by itself.
 
 ## 1. Where things stand
 
-| Area | State on 2026-12-20 |
+| Area | State on 2026-12-20, 1:15 PM IST |
 |---|---|
-| `main` | `18d6d6c`. Phases 1 to 6, Phase 7 groundwork (rate limits, headers, grants, refund webhook, `db-migrate-dev`), content engine C1 and the branding agents, the hosting plan and the nightly backup workflow are all merged. |
-| Open PRs | #24 docs (C1 merged), #27 content C2 video and Reels, #25 Cloud Run deploy: all checks green and mergeable. #19 (old repo's Dec 19 work): conflicts with `main` and its `dependency-review` check fails until Dependency graph is turned on. |
-| In progress | Content C3 (YouTube Shorts uploader) is being built in its own thread, stacked on #27. |
-| Merges into `main` | GitHub shows every PR as "blocked": the `protect-main` ruleset restricts updates to all branches. The owner can bypass it, so merging works from the PR page. |
-| `ai-academy-dev` (test DB) | 5 of 12 migrations applied (000100 to 000500). Missing: 000600, 000700, 000800, 20261218090000, 20261219000900, 20261219001000, 20261219100000, plus 20261220100000 once #27 merges. The `db-migrate-dev` workflow applies them all once the `DEV_DATABASE_URL` secret is set; until then it skips. |
-| `ai-academy-prod` | Exists, no migrations. |
-| Test site | Vercel Hobby, built from `main`. On Dec 20 Rishi chose to point it back at `ai-academy-dev`; that is a Vercel variable change plus a redeploy (steps in [test-site.md](test-site.md)), not yet confirmed done. Google sign-in is off; email link sign-in works. |
-| `Deploy` workflow | Fails on every push to `main` because the old VPS path has no server settings. #25 makes it manual only. |
-| Supabase security advisor (dev) | Leaked-password check is off (Auth setting). `recompute_course_completion` is still callable by signed-in users until 001000 is applied. The other warnings are the intended `SECURITY DEFINER` functions; `exam_attempts` has no policies on purpose (functions only). |
-| Razorpay | Test-mode adapter is merged but off (no test keys). The code refuses any key that doesn't start with `rzp_test_`, so live mode needs a small code change (M4). |
-| Production | Nothing deployed. Google Cloud project `ai-acedemy` exists; billing, setup script, variables and secrets are still to do. |
+| `main` | `3ca085d`. Phases 1 to 6, Phase 7 groundwork, content engine C1 to C4 (news, videos, Reels, YouTube Shorts, insights, `/news` page), GitHub and LinkedIn sign-in (#32, hidden until switched on), the Cloud Run deploy workflow (#25), nightly backups and this plan are all merged. 16 migration files. |
+| Open PRs | #36 agent team S1 (orchestrator, approval inbox, daily digest). #35 docs for C4. #19 old repo's Dec 19 work: its `dependency-review` check fails until Dependency graph is turned on. The deployment-plan PR that adds `db-migrate-prod` and `scripts/smoke-test.sh`. |
+| Course price | ₹1,50,000 for the RAG course is set on branch `chore/rag-course-price-1-5-lakh`, in `supabase/seed.sql` only. The seed file never runs on the hosted databases, so on production the price is entered in the course builder when the course is created. |
+| Merges into `main` | The `protect-main` ruleset shows every PR as "blocked"; the owner can bypass it from the PR page. |
+| `ai-academy-dev` (test DB) | 5 of 16 migrations applied (000100 to 000500). 11 missing: 000600, 000700, 000800, 20261218090000, 20261219000900, 20261219001000, 20261219100000, 20261220100000, 20261221100000, 20261222000100, 20261222100000. `db-migrate-dev` ran on each merge today and skipped: `DEV_DATABASE_URL` is not set. |
+| `ai-academy-prod` | Exists (Mumbai), no migrations. Same Supabase organization as `ai-academy-dev`. |
+| Test site | Vercel Hobby, built from `main`. Being switched back to `ai-academy-dev` by another thread on Dec 20. Exams onward fail there until the 11 migrations are applied. |
+| `Deploy to Cloud Run` | Merged. Runs on **every push to `main`** and by hand; skipped until the variable `GCP_PROJECT_ID` is set. Once set, each merge deploys straight to production unless the `cloud-run` environment has a required reviewer (see D1.4). |
+| Old `Deploy` workflow | Manual only since #25; its last automatic run failed before #25 landed. |
+| Razorpay | Test-mode adapter only; the code refuses any key not starting `rzp_test_`. |
+| Production | Nothing deployed. Google Cloud project `ai-acedemy` exists; billing, setup script, variables and secrets still to do. |
 
-## 2. Milestones
+## 2. Next deployment: D0 test refresh, then D1 production soft launch
+
+Two deployments, in this order. D1 puts everything ready on `main` onto production at the Cloud Run address, for
+Rishi and a few invited people. It sells nothing and needs no domain. The paid public launch (v1.0) is D2: the launch
+gate in M3 plus a domain.
+
+### What is on in D1 and what stays off
+
+| Feature | D1 production | Why |
+|---|---|---|
+| Email-link sign-in, roles, profiles, admin area | **On** | Needs prod Auth URL settings (D1.9). Until the domain and Resend exist, sign-in emails go through Supabase's built-in sender, which allows only a few emails an hour: fine for a handful of people, not for a public launch. |
+| Google sign-in | Off | No OAuth client yet (M6). |
+| GitHub and LinkedIn sign-in | Off (buttons hidden) | Code is merged; providers not switched on in Supabase (`docs/social-sign-in.md`). |
+| Courses, lessons, live sessions, assignments, progress | **On** | |
+| Timed exams, scoring, certificates, opt-in leaderboards | **On** | |
+| Referrals | **On** for tracking | Approve no payout until the CA answers on tax deducted at source (4.6). |
+| Checkout with manual UPI and GST invoices | **Off in practice** | There is no on/off switch: publish only free courses on prod until the business details (3.1) and policy pages (3.3) exist. Keep the ₹1,50,000 RAG course as a draft until then. |
+| Razorpay | **Off** | Do not put Razorpay test keys in production's Secret Manager: test payments would unlock real course access. Live mode is M4. |
+| Email sender service (`ai-academy-notify`) | On if its two secrets exist | Without `resend-api-key` it only logs emails; course emails start once Resend has the domain. |
+| Content engine C1 to C4, Reels, YouTube Shorts | Off | Scheduled runs skip until their setup (M5). The public `/news` page shows "No news yet". |
+| Agent team S1 | Not in D1 | PR #36 is still open. |
+| Nightly backups | **On (required)** | `BACKUP_DATABASE_URL` pointing at prod plus `BACKUP_PASSPHRASE`. Nobody is invited before one backup has run. |
+| Error monitoring and uptime checks | Uptime on, Sentry later | Sentry wiring is 3.5; an uptime check on `/api/health` is free and quick. |
+
+### Environments
+
+| | Test | Production |
+|---|---|---|
+| Web app | Vercel Hobby, `https://ai-academy-sepia.vercel.app`, rebuilds on every push to `main` | Cloud Run `ai-academy-web` in `asia-south1`, `https://ai-academy-web-395335161231.asia-south1.run.app` until the domain |
+| Database | `ai-academy-dev` (`dcqwtkahhvyiguhbsack`) | `ai-academy-prod` (`svspqgjnfktwywpcgcta`) |
+| Migrations | `db-migrate-dev`, automatic on merge once `DEV_DATABASE_URL` is set | `db-migrate-prod`, by hand only, dry run first, environment `production-database` |
+| Deploy | Automatic | `Deploy to Cloud Run`, environment `cloud-run`; with a required reviewer every deploy waits for Rishi's approval |
+| Payments | Razorpay **test** keys allowed (never real money: Hobby is non-commercial) | None in D1 |
+
+Production's GitHub variables must name the **prod** project: `NEXT_PUBLIC_SUPABASE_URL` is
+`https://svspqgjnfktwywpcgcta.supabase.co` and the publishable key is prod's, not the values in Vercel. Every secret
+in Secret Manager (`supabase-secret-key`, `notify-database-url`) also comes from `ai-academy-prod`.
+
+### D0. Refresh the test deployment (now)
+
+| # | Step | Owner | Notes |
+|---|---|---|---|
+| D0.1 | Finish pointing the test site at `ai-academy-dev` and redeploy | C (another thread, under way) | |
+| D0.2 | Add repo secret `DEV_DATABASE_URL` (Supabase > Connect > Session pooler, `ai-academy-dev`), then Actions > db-migrate-dev > Run workflow | R | Applies the 11 missing migrations. |
+| D0.3 | Check the dev DB: migration list shows 16, security and performance advisors, fix anything new | C | |
+| D0.4 | Click through the test site with the checklists in `phase-2.md` to `phase-6.md` | R | Claude's network can't open the Vercel site, so this one is Rishi's. |
+| D0.5 | Merge the deployment-plan PR (adds `db-migrate-prod` and `scripts/smoke-test.sh`) | R | Docs and new files only. |
+
+### D1. Production soft launch (after D0 passes)
+
+| # | Step | Owner | Notes |
+|---|---|---|---|
+| D1.1 | Google Cloud: link billing, create the $15 budget with alerts | R | `docs/cloud-run.md` step 1. |
+| D1.2 | Cloud Shell: `bash scripts/gcp/setup-cloud-run.sh ai-acedemy` | R | Step 2. Safe to run again. |
+| D1.3 | GitHub > Settings > Environments: create `production-database` and `cloud-run`, each with Rishi as required reviewer; put `PROD_DATABASE_URL` (Session pooler string for `ai-academy-prod`) in `production-database` | R | Without the reviewer on `cloud-run`, every merge to `main` deploys to production at once. |
+| D1.4 | GitHub variables from the script's output, with **prod** Supabase URL and publishable key; set `GCP_PROJECT_ID` last | R | Setting `GCP_PROJECT_ID` turns on automatic deploys, so D1.3 comes first. |
+| D1.5 | Turn on backups: secrets `BACKUP_DATABASE_URL` (prod) and `BACKUP_PASSPHRASE`; Actions > db-backup > Run workflow once | R | The first dump of an empty database proves the setup. |
+| D1.6 | Actions > db-migrate-prod > Run workflow with "apply" unticked; check the list shows all 16 | R runs, C reads the log | Dry run, changes nothing. |
+| D1.7 | Same workflow with "apply" ticked, approve the environment prompt | R | Only the set that already passed on dev in D0. |
+| D1.8 | Check prod: 16 migrations, advisors, grants | C | Read-only checks through the Supabase connection. |
+| D1.9 | `ai-academy-prod` Auth > URL Configuration: Site URL and redirect URL `https://ai-academy-web-395335161231.asia-south1.run.app/**`; turn on the leaked-password check | R | |
+| D1.10 | Runtime secrets with `set-secret.sh`: `supabase-secret-key` (prod), `notify-database-url` (prod `notifications_app` role), `internal-hmac-secret`. No Razorpay secrets | R | `docs/cloud-run.md` step 4. |
+| D1.11 | Actions > Deploy to Cloud Run > Run workflow on `main`, approve | R | The workflow checks `/api/health` itself. |
+| D1.12 | `bash scripts/smoke-test.sh https://ai-academy-web-395335161231.asia-south1.run.app` | R in Cloud Shell, or C if the address is reachable | Read-only: pages, sign-in redirect, security headers. |
+| D1.13 | Rishi signs up on prod, then `bootstrap_admin.sql` with that email | R signs up, C or R runs the SQL | |
+| D1.14 | Create the first free course and click through sign-in, enrol, lesson, quiz on prod | R | |
+| D1.15 | Free uptime check on `/api/health` | R creates the account | Better Stack or UptimeRobot. |
+| D1.16 | Invite the first few people | R | |
+
+### Each later release to production
+
+1. Merge to `main`. The test site and `db-migrate-dev` update by themselves.
+2. Check the change on the test site.
+3. If the release has new migration files: db-backup > Run workflow, then db-migrate-prod dry run, then apply.
+4. Approve the waiting Deploy to Cloud Run run. Migrations go first, because new code may need the new tables.
+5. Run `scripts/smoke-test.sh` against production.
+
+### Rollback
+
+- **App:** Cloud Run > `ai-academy-web` > Revisions > send 100% of traffic to the previous revision, or
+  `gcloud run services update-traffic ai-academy-web --region asia-south1 --to-revisions REVISION=100`. A failed
+  health check during deploy already leaves the old revision serving.
+- **Database:** migrations only go forward and are written to be re-runnable; there are no down migrations. A bad
+  migration is fixed with a new migration. If data was damaged, restore the backup taken just before (step 3 above)
+  into a new empty project with `supabase/scripts/restore-backup.sh` and switch the variables to it.
+- **Emails:** pause the Cloud Scheduler job `ai-academy-notify-drain`; queued emails wait in the database.
+
+### What blocks D1 and D2
+
+| Blocker | Blocks | Owner |
+|---|---|---|
+| `DEV_DATABASE_URL` secret (test DB 11 migrations behind) | D0, so D1 | R |
+| Google Cloud billing and setup script | D1 | R |
+| GitHub environments with a required reviewer and `PROD_DATABASE_URL` | D1 | R |
+| Backup secrets | D1 invites | R |
+| Domain, Resend, support mailbox | D2 (and more than a handful of sign-ins) | R |
+| Business details: seller name, GST status, GSTIN, state, support contact | D2 (selling) | R |
+| Terms, privacy, refund and contact pages | D2 (selling) | C drafts after the business details, R reviews |
+| Sentry, load test, launch checklist | D2 | C |
+| Razorpay KYC and live-mode code | M4 | R, then C |
+| Supabase Pro for production before real money; dev and prod share one organization today, so moving dev to its own free organization keeps the bill to one project | M4 | R |
+
+## 3. Milestones
 
 ### M0. Merge what's open (this week)
 
 | # | Item | Owner | Depends on | Notes |
 |---|---|---|---|---|
 | 0.1 | Merge #24 (docs only) | R | none | **Done 2026-12-20.** #27 and #19 conflicted after it; main was merged into both branches the same morning and their conflicts fixed. |
-| 0.2 | Merge #27 (C2 video and Reels, now also C3 YouTube Shorts from #29) | R | 0.1 | Up to date with main and all checks green at `844b1c7`. Everything in it stays off until its setup. |
-| 0.3 | Merge #25 (Cloud Run deploy) | R | 0.2 | Merges cleanly after #27 (trial merge 2026-12-20). Stops the red `Deploy` run on every push. Deploys nothing until `GCP_PROJECT_ID` is set. |
+| 0.2 | Merge #27 (C2 video and Reels, now also C3 YouTube Shorts from #29) | R | 0.1 | **Done 2026-12-20.** Everything in it stays off until its setup. |
+| 0.3 | Merge #25 (Cloud Run deploy) | R | 0.2 | **Done 2026-12-20.** Deploys on every push to `main` once `GCP_PROJECT_ID` is set, so the `cloud-run` environment needs a required reviewer first (D1.3). |
 | 0.4 | Turn on Dependency graph (Settings > Code security) | R | none | Needed before #19's `dependency-review` check can pass. |
-| 0.5 | Update #19 again after #25: resolve `.gitignore` (README already done 2026-12-20), re-check its `deploy.yml` / `_deploy.yml` changes against #25's manual-only deploy | C | 0.3, 0.4 | After that, Rishi merges #19. It adds `ci-ok` as the single required check; set that in the ruleset only after it's green. |
+| 0.5 | Update #19 again after #25: resolve `.gitignore` (README already done 2026-12-20), re-check its `deploy.yml` / `_deploy.yml` changes against #25's deploy workflows | C | 0.3, 0.4 | After that, Rishi merges #19. It adds `ci-ok` as the single required check; set that in the ruleset only after it's green. |
 | 0.6 | C3 YouTube Shorts | done | none | **Done 2026-12-20:** #29 was merged into #27's branch, so it reaches main with #27. |
-| 0.7 | Merge this plan's PR | R | none | Docs only; touches one line of ROADMAP. |
+| 0.7 | Merge this plan's PR | R | none | **Done 2026-12-20** (#28). |
+| 0.8 | Merge the deployment-plan PR (`db-migrate-prod`, `scripts/smoke-test.sh`, a dry-run mode for `apply-migrations.sh`) | R | none | New files and docs; the dev workflow behaves as before. |
 
-Merge order: **#24 (done), #27, #25, then #19.**
+Merge order now: **the deployment-plan PR, #35 (docs), #36 when reviewed, then #19** once Dependency graph is on.
 
 ### M1. Test site fully working on `ai-academy-dev`
 
 | # | Item | Owner | Depends on | Notes |
 |---|---|---|---|---|
-| 1.1 | Point Vercel's two Supabase variables back at `ai-academy-dev` and redeploy | R | none | Or reconnect Claude's Vercel link as sagebold99 and Claude does it. |
-| 1.2 | Add repo secret `DEV_DATABASE_URL` (Session pooler string), then Actions > db-migrate-dev > Run workflow | R | none | Applies the 7 missing migrations (8 after #27). Steps in [phase-7.md](phase-7.md). |
+| 1.1 | Point Vercel's two Supabase variables back at `ai-academy-dev` and redeploy | C | none | Under way in another thread on 2026-12-20. |
+| 1.2 | Add repo secret `DEV_DATABASE_URL` (Session pooler string), then Actions > db-migrate-dev > Run workflow | R | none | Applies the 11 missing migrations. Steps in [phase-7.md](phase-7.md). |
 | 1.3 | Check the dev DB after the run: migration list, security and performance advisors, regenerate types if they drift | C | 1.2 | |
 | 1.4 | Fix whatever 1.3 or 1.5 finds, one PR per fix | C | 1.3 | |
 | 1.5 | Click through every phase on the test site with the checklists in [phase-2.md](phase-2.md) to [phase-6.md](phase-6.md): sign-up, build a course, enrol, quiz, exam, certificate, referral, manual UPI order, refund | R and C | 1.1, 1.2 | Claude's tools couldn't open the test site from their network on Dec 19, so Rishi's own click-through is the reliable one. |
@@ -64,8 +167,8 @@ Merge order: **#24 (done), #27, #25, then #19.**
 |---|---|---|---|---|
 | 2.1 | Check the name, buy the domain (`.in` and `.com`), move DNS to Cloudflare | R | none | [launch-costs-and-storage.md](launch-costs-and-storage.md) section 5. |
 | 2.2 | Google Cloud: link billing, create the budget alerts, run `scripts/gcp/setup-cloud-run.sh ai-acedemy` in Cloud Shell, add the GitHub variables it prints, add runtime secrets with `set-secret.sh` | R | 0.3 | Steps in `docs/cloud-run.md` (lands with #25). |
-| 2.3 | Workflow `db-migrate-prod`: manual run only, behind a GitHub environment that needs Rishi's approval, same script as dev | C | none | Not built yet. Needs a `PROD_DATABASE_URL` secret in that environment (R). |
-| 2.4 | Apply all migrations to `ai-academy-prod` with 2.3 | R approves, C runs | 2.3, M1 green | Only after the same set has passed on dev. |
+| 2.3 | Workflow `db-migrate-prod`: manual run only, behind a GitHub environment that needs Rishi's approval, same script as dev | C | none | **Built** in the deployment-plan PR, with a dry-run default. Needs the `production-database` environment and its `PROD_DATABASE_URL` secret (R, D1.3). |
+| 2.4 | Apply all migrations to `ai-academy-prod` with 2.3 | R runs and approves | 2.3, M1 green | Only after the same set has passed on dev. D1.6 and D1.7. |
 | 2.5 | `ai-academy-prod` Auth settings: Site URL and redirect URLs for the domain and the Cloud Run address, leaked-password check on | R | 2.1, 2.2 | Claude can list the exact values. |
 | 2.6 | Resend account, verify the domain, set it as Supabase Auth custom SMTP for prod; `RESEND_API_KEY` for the email service | R | 2.1 | Unlocks sign-in emails from the academy's domain and the code-style email template. |
 | 2.7 | Support mailbox on the domain (for example Zoho Mail Free) | R | 2.1 | Needed for the contact page and Razorpay. |
@@ -113,10 +216,10 @@ The test site on Vercel Hobby must never take real payments (Hobby is non-commer
 | 5.1 | C1 and branding agents setup: `content_app` database role, `CONTENT_DATABASE_URL`, LLM mode variables | R | 1.2 | Steps in `docs/content-engine/c1-news-in.md` and `branding-agents.md`. The scheduled runs skip until then. |
 | 5.2 | C2 setup: `SUPABASE_SECRET_KEY` in the web app for video previews, then "Make video" and a render run | R | 0.2, 5.1 | `docs/content-engine/c2-video.md`. |
 | 5.3 | Instagram: professional account, Meta app and long-lived token | R | 5.2 | Nothing posts without approval on the Videos page. |
-| 5.4 | C3 YouTube Shorts: finish, review, merge; YouTube OAuth app set to production in Google Cloud | C, then R | 0.6 | |
+| 5.4 | C3 YouTube Shorts: merged 2026-12-20; YouTube OAuth app set to production in Google Cloud | R | 0.6 | |
 | 5.5 | LinkedIn: personal profile or academy page | R decides | none | Open question. |
-| 5.6 | C4 insights and an "AI news" page; C5 worker onto production hosting | C | M2 | |
-| 5.7 | Agent team plan: orchestrator, one approval inbox, daily digest, then the other agents in stages S1 to S6 | C plans, R approves each stage | none | [automation/agent-team.md](automation/agent-team.md). Plan only; S1 waits on Rishi's yes. |
+| 5.6 | C4 insights and the AI news page merged 2026-12-20 (#33); C5 worker onto production hosting | C | M2 | |
+| 5.7 | Agent team plan: orchestrator, one approval inbox, daily digest, then the other agents in stages S1 to S6 | C plans, R approves each stage | none | [automation/agent-team.md](automation/agent-team.md). S1 is PR #36, open. |
 
 ### M6. After launch (v1.x backlog)
 
@@ -126,25 +229,24 @@ AI-graded assessments; shared question banks and hand-graded essay questions; fi
 (links today); drag and drop reordering; paid video hosting with signed links; WhatsApp reminders; profile photos;
 a production copy of the content worker; Supabase compute and email plan upgrades as learners grow.
 
-## 3. Rishi's steps, in order
+## 4. Rishi's steps, in order
 
-1. Merge #24, #27 and #25, in that order.
-2. Turn on Dependency graph (Settings > Code security), so #19 can be finished.
-3. Point the test site's Vercel variables back at `ai-academy-dev` and redeploy.
-4. Add `DEV_DATABASE_URL` and run db-migrate-dev, then click through the test site.
-5. Send the business details: seller name, GST status, GSTIN, state, support contact.
-6. Start Razorpay KYC, and add Razorpay test keys to Vercel when you want to try test payments.
-7. Buy the domain and move DNS to Cloudflare.
-8. Google Cloud billing and budget alerts, then the one setup script and the GitHub variables from `docs/cloud-run.md`.
-9. Resend and a support mailbox on the domain; Sentry and an uptime account.
-10. Approve the production migration run, then the backup secrets.
-11. Two-step sign-in everywhere, and the Supabase org invite for sagebold99.
-12. Publish the first real course.
+1. Add `DEV_DATABASE_URL` and run db-migrate-dev, then click through the test site (D0.2, D0.4).
+2. Merge the deployment-plan PR.
+3. Google Cloud billing and budget, then the setup script in Cloud Shell (D1.1, D1.2).
+4. GitHub environments `production-database` and `cloud-run` with yourself as required reviewer, and
+   `PROD_DATABASE_URL` in the first (D1.3). Then the GitHub variables, with prod's Supabase values and
+   `GCP_PROJECT_ID` last (D1.4).
+5. Backup secrets and one backup run; the prod migration dry run, then the real run (D1.5 to D1.7).
+6. Prod Auth URL settings and runtime secrets, then the first deploy and smoke test (D1.9 to D1.12).
+7. Sign up on prod, become admin, create a free course, invite a few people (D1.13 to D1.16).
+8. For D2: business details, domain and DNS on Cloudflare, Resend and a support mailbox, Sentry, Razorpay KYC.
+9. Turn on Dependency graph so #19 can be finished; two-step sign-in everywhere; the Supabase org invite for sagebold99.
 
-## 4. Claude's next steps
+## 5. Claude's next steps
 
-1. Finish #19 once Dependency graph is on (0.5).
-2. Build `db-migrate-prod` (2.3), the policy pages and consent line (3.3, 3.4) and Sentry wiring (3.5), each as its own PR.
-3. After the dev migrations run: check the database and fix what the click-through finds (1.3, 1.4).
-4. After the Google Cloud setup: first Cloud Run deploy, load test and launch checklist (2.8, 3.7, 3.10).
-5. After KYC: live-mode switch for the Razorpay adapter (4.3).
+1. After D0.2: check the dev database and fix what the click-through finds (D0.3, 1.4).
+2. After D1.7: read-only checks on prod (D1.8), then the admin step on Rishi's word (D1.13).
+3. Policy pages and consent line once the business details arrive (3.3, 3.4), Sentry wiring (3.5).
+4. After the domain: load test and launch checklist (3.7, 3.10).
+5. Finish #19 once Dependency graph is on (0.5); live-mode switch for Razorpay after KYC (4.3).

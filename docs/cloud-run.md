@@ -1,7 +1,7 @@
 # Deploy AI Academy to Google Cloud Run
 
 _How production gets onto Cloud Run in Mumbai (`asia-south1`). Why Cloud Run: [hosting-and-reliability.md](hosting-and-reliability.md).
-Last updated 2026-12-19._
+Last updated 2026-12-20._
 
 ## Google Cloud project
 
@@ -61,11 +61,23 @@ GitHub → repository **Settings → Secrets and variables → Actions → Varia
 | `GCP_WIF_PROVIDER` | `projects/395335161231/locations/global/workloadIdentityPools/github/providers/ai-academy` |
 | `GCP_DEPLOY_SA` | `ai-academy-deployer@ai-acedemy.iam.gserviceaccount.com` |
 | `NEXT_PUBLIC_SITE_URL` | `https://ai-academy-web-395335161231.asia-south1.run.app` now, your domain later |
-| `NEXT_PUBLIC_SUPABASE_URL` | same as in Vercel |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same as in Vercel (it is public by design) |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://svspqgjnfktwywpcgcta.supabase.co` (`ai-academy-prod`, **not** the value in Vercel, which is the test database) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `ai-academy-prod`'s publishable key (public by design) |
 | `EMAIL_FROM` (optional) | e.g. `AI Academy <hello@your-domain>` once Resend has your domain |
 
 These are variables, not secrets: none of them is secret.
+
+Add `GCP_PROJECT_ID` **last**, after step 3a: the moment it exists, every merge to `main` starts a deploy.
+
+### 3a. GitHub: environments with an approval
+
+GitHub → **Settings → Environments**:
+
+1. **New environment** `cloud-run` → tick **Required reviewers** and add yourself. Every deploy then waits for your
+   approval instead of going live on each merge.
+2. **New environment** `production-database` → **Required reviewers**: yourself. Add the environment secret
+   `PROD_DATABASE_URL`: the Session pooler connection string of `ai-academy-prod` (Supabase → Connect). The
+   `db-migrate-prod` workflow uses it; release steps are in [RELEASE-PLAN.md](RELEASE-PLAN.md), section 2.
 
 ### 4. Cloud Shell: runtime secrets
 
@@ -77,7 +89,7 @@ bash scripts/gcp/set-secret.sh supabase-secret-key
 
 | Name | Used by | Where to find it | Needed for |
 |---|---|---|---|
-| `supabase-secret-key` | web | Supabase → Project Settings → API Keys → secret key | admin and payment features |
+| `supabase-secret-key` | web | `ai-academy-prod` → Project Settings → API Keys → secret key | admin and payment features |
 | `razorpay-key-id` | web | Razorpay dashboard, **test mode** (`rzp_test_…` only) | Razorpay checkout |
 | `razorpay-key-secret` | web | same | Razorpay checkout |
 | `razorpay-webhook-secret` | web | the secret you type when adding the webhook | payment confirmations |
@@ -88,7 +100,8 @@ bash scripts/gcp/set-secret.sh supabase-secret-key
 The web app deploys with whichever of its secrets exist; features whose keys are missing stay off. The email
 sender deploys only once `notify-database-url` and `internal-hmac-secret` exist.
 
-**`notify-database-url`:** a database login that can only touch the email queue. In Supabase → SQL editor, once:
+**`notify-database-url`:** a database login that can only touch the email queue. In `ai-academy-prod` → SQL editor, once
+(after the production migrations, which create the `notifications_service` role):
 
 ```sql
 create role notifications_app login password '<a new long random password>' in role notifications_service;
@@ -101,17 +114,22 @@ Cloud Run's outbound traffic is IPv4.
 
 ### 5. Supabase: allow the new address for sign-in
 
-Supabase → Authentication → URL Configuration: add `https://ai-academy-web-395335161231.asia-south1.run.app/**`
-to the redirect URLs (and later your domain). Keep the Vercel address until you switch over.
+`ai-academy-prod` → Authentication → URL Configuration: set the Site URL to the address below and add `https://ai-academy-web-395335161231.asia-south1.run.app/**`
+to the redirect URLs (and later your domain). The Vercel test site keeps using `ai-academy-dev`, so its address
+does not belong here.
 
 ### 6. First deploy
 
-Actions → **Deploy to Cloud Run** → **Run workflow** on `main`. It builds both images, deploys, checks
-`/api/health`, and creates the email schedule. The run's summary links the site.
+First apply the migrations to `ai-academy-prod` (Actions → **db-migrate-prod**, dry run, then with "apply").
+Then Actions → **Deploy to Cloud Run** → **Run workflow** on `main` and approve it. It builds both images, deploys,
+checks `/api/health`, and creates the email schedule. The run's summary links the site. Then, in Cloud Shell:
+`bash scripts/smoke-test.sh https://ai-academy-web-395335161231.asia-south1.run.app`.
 
 ## Day to day
 
-- **Every merge to `main`** deploys. A failed health check fails the run; the previous revision keeps serving.
+- **Every merge to `main`** starts a deploy that waits for approval in the `cloud-run` environment. If the merge
+  added migration files, run db-migrate-prod before approving. A failed health check fails the run; the previous
+  revision keeps serving.
 - **Roll back:** Cloud Run → `ai-academy-web` → Revisions → send 100% of traffic to the previous revision.
 - **Change a secret:** run `set-secret.sh` again, then re-run the workflow (a new revision picks it up).
 - **Logs:** Cloud Run → service → Logs.
