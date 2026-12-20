@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseHashtagInput } from "@academy/shared/brand";
-import { REEL_LIMITS } from "@academy/shared/video";
+import { REEL_LIMITS, YOUTUBE_LIMITS } from "@academy/shared/video";
 
 export const VIDEO_VIEWS = ["review", "making", "scheduled", "published", "closed"] as const;
 export type VideoView = (typeof VIDEO_VIEWS)[number];
@@ -64,6 +64,43 @@ export const saveVideoSettingsSchema = z.object({
   cta: z.string().trim().min(5, "At least 5 characters").max(120),
   hashtags: hashtagList,
   instagramEnabled: checkbox,
+});
+
+// ---------------------------------------------------------------------------
+// Stage C3: YouTube Shorts
+// ---------------------------------------------------------------------------
+/** YouTube's own category ids (videoCategories.list for India): the few that fit AI news. */
+export const YOUTUBE_CATEGORIES = [
+  { id: "28", label: "Science & Technology" },
+  { id: "27", label: "Education" },
+  { id: "25", label: "News & Politics" },
+  { id: "22", label: "People & Blogs" },
+] as const;
+export const YOUTUBE_PRIVACY = [
+  { id: "public", label: "Public" },
+  { id: "unlisted", label: "Unlisted (only people with the link)" },
+  { id: "private", label: "Private (only you)" },
+] as const;
+
+const noAngles = (v: string) => !/[<>]/.test(v);
+
+export const updateYoutubeSchema = z.object({
+  videoId: z.uuid(),
+  title: z.string().trim().min(1, "Add a title").max(YOUTUBE_LIMITS.title, `Up to ${YOUTUBE_LIMITS.title} characters`)
+    .refine(noAngles, "YouTube doesn't allow < or >"),
+  description: z.string().trim().max(YOUTUBE_LIMITS.description, `Up to ${YOUTUBE_LIMITS.description} characters`)
+    .refine(noAngles, "YouTube doesn't allow < or >"),
+});
+
+export const retryYoutubeSchema = z.object({ videoId: z.uuid() });
+
+export const saveYoutubeSettingsSchema = z.object({
+  enabled: checkbox,
+  privacy: z.enum(["public", "unlisted", "private"]),
+  category: z.enum(YOUTUBE_CATEGORIES.map((c) => c.id) as [string, ...string[]]),
+  synthetic: checkbox,
+  link: z.string().trim().max(300).default("")
+    .refine((v) => v === "" || /^https:\/\/[^\s<>]+$/.test(v), "Use a full link starting with https://"),
 });
 
 /** "2026-12-21T19:00" typed in IST -> an ISO time with the +05:30 offset. */

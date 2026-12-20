@@ -2,8 +2,14 @@
 
 - Status: **C1 (news in) and CB (branding agents) merged to main** (PR #6, 2026-12-19); they stay off until the owner
   setup steps are done. **C2 (videos and Instagram Reels) in review** in PR #27 (branch `feature/content-c2-video`,
-  details in [c2-video.md](c2-video.md)). C3 onward planned. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
+  details in [c2-video.md](c2-video.md)). **C3 (YouTube Shorts) in review** in PR #29, stacked on #27 (branch
+  `feature/content-c3-youtube`, details in [c3-youtube.md](c3-youtube.md)). C4 planned. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
+  - 2026-12-20: Rishi said start YouTube Shorts (C3). Built: resumable YouTube uploads of the same video after the same
+    approval, its own title and description (clickable source links, academy link with tracking tags, AI voice note),
+    settings for privacy, category and the altered or synthetic content label, retry and guards so nothing posts
+    twice, and the YouTube parts of the Videos page. Section 5's open point is answered: unverified API projects are
+    not limited to private uploads (checked 2026-12-20). Details: `docs/content-engine/c3-youtube.md`.
   - 2026-12-20: Rishi said start C2. Built: Kokoro voice, faster-whisper word captions, five branded 9:16 cards,
     one FFmpeg encode inside the Reels spec, automatic quality check, review page with preview and caption editing,
     Instagram Reels publishing after approval, file clean-up, and a sample video in CI. Remotion is not used (SVG cards
@@ -220,14 +226,14 @@ Use the **YouTube Data API v3** `videos.insert` (resumable upload) from the same
   must be moved to **In production**. `youtube.upload` is a sensitive scope, so Google may ask for verification
   before production; check this during C0 setup.
 - Google's current `videos` reference says uploads from unverified API projects are **not** restricted to private
-  viewing. Re-check when building.
+  viewing. Re-checked 2026-12-20 for C3: still true.
 - Fields to set: `snippet.title`, `snippet.description`, `snippet.tags`, `snippet.categoryId`,
   `status.selfDeclaredMadeForKids=false`, and `status.containsSyntheticMedia` when the video contains realistic
   altered or synthetic content (YouTube's rule; decide per template, an AI voice reading news over cards is likely
   not "realistic" but check the current policy).
-- **Timing:** upload as `private`, then make it public at `scheduled_for` (either `status.publishAt` or a
-  `videos.update` from the publish job; confirm in the reference). Keeping uploads private until approval time also
-  lets YouTube finish processing first.
+- **Timing (as built in C3):** the upload starts at the video's posting time, in the same 15-minute run as Instagram,
+  with the privacy chosen in the settings. Uploading only at that time means moving a video back to review before its
+  time leaves nothing on YouTube. See [c3-youtube.md](c3-youtube.md).
 - A vertical video of 59 seconds or less is shown as a Short; no `#Shorts` tag is required.
 
 ## 6. Data model (new `content` schema)

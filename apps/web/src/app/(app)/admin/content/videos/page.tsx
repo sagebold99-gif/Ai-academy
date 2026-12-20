@@ -5,12 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { ContentVideo, VideoSettingsView, VideoStatus } from "@/lib/database.types";
+import type { ContentVideo, VideoSettingsView, VideoStatus, YoutubeInfo, YoutubeStatus } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { signedVideoLink } from "@/lib/supabase/video-links";
 import { cn, formatDateTime } from "@/lib/utils";
 import { VIDEO_VIEWS, videoViewSchema, type VideoView } from "@/lib/validation/video";
-import { DecideVideoButtons, EditCaptionForm, VideoSettingsForm } from "./forms";
+import { DecideVideoButtons, EditCaptionForm, EditYoutubeForm, RetryYoutubeButton, VideoSettingsForm, YoutubeSettingsForm } from "./forms";
 
 export const metadata: Metadata = { title: "Videos" };
 
@@ -24,6 +24,12 @@ const STATUS_LABEL: Record<VideoStatus, string> = {
   queued: "Waiting to be made", rendering: "Being made", review: "Waiting for you", approved: "Approved", publishing: "Posting now",
   published: "Posted", rejected: "Rejected", failed: "Failed",
 };
+
+const YT_LABEL: Record<YoutubeStatus, string> = {
+  pending: "YouTube: trying again soon", uploading: "YouTube: uploading", posted: "On YouTube", failed: "YouTube failed",
+};
+/** Only YouTube's own id format becomes a link. */
+const youtubeHref = (id: string | null) => (id && /^[A-Za-z0-9_-]{6,20}$/.test(id) ? `https://www.youtube.com/shorts/${id}` : undefined);
 
 const hostOf = (u: string) => {
   try {
@@ -55,6 +61,11 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
       links.set(v.id, { video: await signedVideoLink(v.video_path), cover: await signedVideoLink(v.cover_path) });
     }));
   }
+  const yt = new Map<string, YoutubeInfo>();
+  if (list.length > 0) {
+    const r = await supabase.rpc("content_admin_youtube_list", { _ids: list.map((v) => v.id) });
+    for (const row of (r.data ?? []) as YoutubeInfo[]) yt.set(row.video_id, row);
+  }
   const nextSlot = formatDateTime(s.next_slot);
   const slots = s.settings.slots.map((t) => t.slice(0, 5)).join(" and ");
 
@@ -66,7 +77,8 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
           <h1 className="text-2xl font-semibold tracking-tight">Videos</h1>
           <p className="text-sm text-muted-foreground">
             Picked stories become 30 to 50 second vertical videos with an AI voice, word captions and branded cards.
-            Nothing goes out until you approve it; approved videos post at {slots} IST.
+            Nothing goes out until you approve it; approved videos post at {slots} IST, to Instagram and YouTube
+            (whichever is on).
           </p>
         </div>
       </div>
@@ -81,6 +93,14 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
           </span>
         </div>
         {s.settings.last_error && <p className="text-destructive">{s.settings.last_error}</p>}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="font-medium">YouTube Shorts</span>
+          <Badge variant={s.settings.youtube_enabled ? "default" : "outline"}>{s.settings.youtube_enabled ? "On" : "Off"}</Badge>
+          {s.settings.youtube_last_posted_at && (
+            <span className="text-muted-foreground">Last Short {formatDateTime(s.settings.youtube_last_posted_at)}</span>
+          )}
+        </div>
+        {s.settings.youtube_last_error && <p className="text-destructive">{s.settings.youtube_last_error}</p>}
       </div>
 
       <nav className="flex flex-wrap gap-2" aria-label="Video status">
@@ -104,6 +124,9 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
         {list.map((v) => {
           const link = links.get(v.id);
           const editable = ["review", "approved", "rejected", "failed"].includes(v.status) && v.caption !== null;
+          const y = yt.get(v.id);
+          const ytLocked = y?.youtube_status === "uploading" || y?.youtube_status === "posted";
+          const ytEditable = !!y && !ytLocked && ["review", "approved", "publishing", "published", "failed"].includes(v.status);
           return (
             <Card key={v.id}>
               <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
@@ -116,6 +139,11 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
                     {v.duration_s !== null && <span>{formatDuration(Number(v.duration_s))}</span>}
                     {v.scheduled_for && <span>Posts {formatDateTime(v.scheduled_for)}</span>}
                     {v.published_at && <span>Posted {formatDateTime(v.published_at)}</span>}
+                    {y?.youtube_status && (
+                      <Badge variant={y.youtube_status === "failed" ? "destructive" : y.youtube_status === "posted" ? "default" : "secondary"}>
+                        {YT_LABEL[y.youtube_status]}
+                      </Badge>
+                    )}
                   </CardDescription>
                 </div>
                 <DecideVideoButtons video={v} nextSlot={nextSlot} />
@@ -163,9 +191,22 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
                       </li>
                     ))}
                   </ul>
-                  {v.permalink && (
-                    <a href={v.permalink} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Open on Instagram</a>
-                  )}
+                  {ytEditable && y ? (
+                    <details>
+                      <summary className="cursor-pointer text-muted-foreground">YouTube title and description</summary>
+                      <div className="mt-2"><EditYoutubeForm videoId={v.id} yt={y} bannedWords={bannedWords} /></div>
+                    </details>
+                  ) : y?.youtube_title ? <p className="text-muted-foreground">YouTube: {y.youtube_title}</p> : null}
+                  {y?.youtube_error && <p className="text-destructive">YouTube: {y.youtube_error}</p>}
+                  {y?.youtube_status === "failed" && <RetryYoutubeButton videoId={v.id} />}
+                  <div className="flex flex-wrap gap-4">
+                    {v.permalink && (
+                      <a href={v.permalink} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Open on Instagram</a>
+                    )}
+                    {youtubeHref(y?.youtube_id ?? null) && (
+                      <a href={youtubeHref(y?.youtube_id ?? null)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Open on YouTube</a>
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -179,6 +220,17 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
           <CardDescription>Brand colour, academy name and words to avoid come from Social posts → Brand and schedule.</CardDescription>
         </CardHeader>
         <CardContent><VideoSettingsForm settings={s.settings} /></CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">YouTube settings</CardTitle>
+          <CardDescription>
+            The same approved videos go up as Shorts. Each video&apos;s YouTube title and description can be edited above
+            until its upload starts.
+          </CardDescription>
+        </CardHeader>
+        <CardContent><YoutubeSettingsForm settings={s.settings} /></CardContent>
       </Card>
     </>
   );

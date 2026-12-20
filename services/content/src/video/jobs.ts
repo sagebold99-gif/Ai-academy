@@ -1,7 +1,15 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cardFooter } from "@academy/shared/brand";
-import { checkReelCaption, composeReelCaption } from "@academy/shared/video";
+import {
+  checkReelCaption,
+  checkYoutubeText,
+  composeReelCaption,
+  composeYoutubeDescription,
+  withUtm,
+  youtubeTags,
+  youtubeTitle,
+} from "@academy/shared/video";
 import type { LlmOptions } from "../llm.js";
 import {
   createInstagramReelContainer,
@@ -10,10 +18,18 @@ import {
   PublishError,
   type InstagramOptions,
 } from "../brand/networks.js";
-import type { DueVideo, VideoRepo } from "./db.js";
+import type { DueVideo, DueYoutube, VideoRepo, YoutubeRepo } from "./db.js";
 import { makePlan, type VideoStory } from "./plan.js";
 import { renderVideo, type RenderInput, type Rendered, type Toolchain } from "./render.js";
 import { coverPath, videoPath, type VideoStore } from "./storage.js";
+import {
+  googleAccessToken,
+  sendYoutubeBytes,
+  startYoutubeUpload,
+  youtubeUploadState,
+  type UploadState,
+  type YoutubeOptions,
+} from "./youtube.js";
 
 export type Log = (msg: string) => void;
 const errText = (e: unknown, max = 300) => (e instanceof Error ? e.message : String(e)).slice(0, max);
@@ -29,6 +45,8 @@ export type RenderDeps = {
   limit: number;
   log: Log;
   render?: (input: RenderInput, tools: Toolchain) => Promise<Rendered>;
+  /** Stage C3: also writes the YouTube title and description with each video. */
+  youtube?: YoutubeRepo;
 };
 export type RenderStats = { queued: number; rendered: number; failed: number };
 
@@ -47,6 +65,7 @@ export async function runVideoRender(d: RenderDeps): Promise<RenderStats> {
   }
   const brand = await repo.brand();
   const render = d.render ?? renderVideo;
+  const ytLink = d.youtube ? withUtm(await d.youtube.link()) : null;
 
   for (const job of jobs) {
     try {
@@ -78,6 +97,16 @@ export async function runVideoRender(d: RenderDeps): Promise<RenderStats> {
         voice: job.voice,
         model: plan.model ?? "plain-script",
       });
+      if (d.youtube) {
+        try {
+          await d.youtube.saveText(job.id, youtubeTitle(plan.headline), composeYoutubeDescription({
+            body: plan.caption, outlets: job.outlets, sourceUrls: job.source_urls, cta: job.cta, link: ytLink, hashtags: job.hashtags,
+          }));
+        } catch (e) {
+          // The admin can still write it on the review page.
+          log(`video ${job.id}: YouTube text not saved (${errText(e, 120)})`);
+        }
+      }
       stats.rendered++;
       log(`video ${job.id}: ready for review (${out.duration.toFixed(1)} s, ${(out.video.length / 1048576).toFixed(1)} MB)`);
     } catch (e) {
@@ -205,6 +234,138 @@ export async function runVideoPublish(d: VideoPublishDeps): Promise<VideoPublish
   }
   log(`video publish: ${stats.published} published, ${stats.waiting} processing, ${stats.failed} failed, ${stats.skipped} skipped`);
   return stats;
+}
+
+// ---------------------------------------------------------------------------
+// YouTube (stage C3): approved videos whose time has come go up as Shorts.
+// A run that stops part-way asks the stored upload session how far it got
+// before sending anything, so a video is never uploaded twice.
+// ---------------------------------------------------------------------------
+export type YoutubePublishDeps = {
+  repo: YoutubeRepo;
+  videos: Pick<VideoRepo, "brand">;
+  youtube: YoutubeOptions | null;
+  store: VideoStore | null;
+  log: Log;
+  now?: () => Date;
+};
+export type YoutubePublishStats = { due: number; posted: number; failed: number; skipped: number };
+
+/** Google keeps an upload session for about a week; past that, a lost session may hide a finished upload. */
+const SESSION_TRUST_MS = 6 * 24 * 60 * 60_000;
+
+export async function runYoutubePublish(d: YoutubePublishDeps): Promise<YoutubePublishStats> {
+  const { repo, log } = d;
+  const now = () => (d.now ? d.now() : new Date());
+  const stats: YoutubePublishStats = { due: 0, posted: 0, failed: 0, skipped: 0 };
+  const due = await repo.due(3);
+  if (due.length === 0) {
+    log("youtube publish: nothing due");
+    return stats;
+  }
+  if (!d.youtube || !d.store) {
+    await repo.channelError(d.youtube
+      ? "Not connected: set SUPABASE_URL and SUPABASE_SECRET_KEY so the video files can be read"
+      : "Not connected: set YT_CLIENT_ID, YT_CLIENT_SECRET and YT_REFRESH_TOKEN");
+    stats.skipped = due.length;
+    log("youtube publish: YouTube not connected");
+    return stats;
+  }
+  const yt = d.youtube;
+  const store = d.store;
+  let token: string;
+  try {
+    token = await googleAccessToken(yt);
+  } catch (e) {
+    const msg = e instanceof PublishError ? e.message : "Google sign-in failed";
+    await repo.channelError(msg);
+    stats.skipped = due.length;
+    log(`youtube publish: ${msg}`);
+    return stats;
+  }
+  const brand = await d.videos.brand();
+  let stop = false;
+
+  for (const v of due) {
+    stats.due++;
+    if (stop) {
+      stats.skipped++;
+      continue;
+    }
+    try {
+      const posted = await uploadOne(v, { repo, yt, store, token, banned: brand.banned_words, now: now() });
+      if (posted === null) {
+        stats.skipped++;
+      } else {
+        stats.posted++;
+        log(`video ${v.id}: on YouTube`);
+      }
+    } catch (e) {
+      const err = e instanceof PublishError ? e : new PublishError(errText(e, 200), true);
+      if (err.channelProblem) {
+        // The connection, not the video: the video stays due and resumes once it's fixed.
+        await repo.channelError(err.message);
+        stop = true;
+        stats.skipped++;
+        log(`youtube publish: stopped (${err.message.slice(0, 120)})`);
+        continue;
+      }
+      const status = await repo.failed(v.id, err.message, err.retryable);
+      stats.failed++;
+      log(`video ${v.id}: YouTube ${status} (${err.message.slice(0, 120)})`);
+    }
+  }
+  log(`youtube publish: ${stats.posted} posted, ${stats.failed} failed, ${stats.skipped} skipped`);
+  return stats;
+}
+
+async function uploadOne(
+  v: DueYoutube,
+  c: { repo: YoutubeRepo; yt: YoutubeOptions; store: VideoStore; token: string; banned: string[]; now: Date },
+): Promise<string | null> {
+  if (!v.video_path) throw new PublishError("the video file is missing: remake it", false);
+  const bytes = await c.store.get(v.video_path);
+  let state: UploadState | null = null;
+  let uri = v.upload_uri;
+  if (uri) {
+    state = await youtubeUploadState(uri, bytes.length, c.token, c.yt);
+    if (state.kind === "done") {
+      // Finished in an earlier run that stopped before recording it.
+      await c.repo.posted(v.id, state.videoId);
+      return state.videoId;
+    }
+    if (state.kind === "gone") {
+      const started = v.started_at ? new Date(v.started_at).getTime() : c.now.getTime();
+      if (c.now.getTime() - started > SESSION_TRUST_MS) {
+        throw new PublishError("the earlier upload link expired; check the channel for a copy before trying again", false);
+      }
+      uri = null;
+      state = null;
+    }
+  }
+  if (!uri) {
+    const title = (v.title ?? youtubeTitle(v.headline ?? "AI news")).trim();
+    const description = v.description ?? composeYoutubeDescription({
+      body: v.caption ?? "", outlets: [], cta: "", link: null, hashtags: v.hashtags,
+    });
+    const problems = checkYoutubeText(title, description, c.banned);
+    if (problems.length) throw new PublishError(problems.map((p) => p.message).join("; "), false);
+    uri = await startYoutubeUpload({
+      title, description, tags: youtubeTags(v.hashtags), categoryId: v.category, privacy: v.privacy, synthetic: v.synthetic,
+    }, bytes.length, c.token, c.yt);
+    if (!(await c.repo.begin(v.id, uri))) return null;
+  } else if (!(await c.repo.begin(v.id, null))) {
+    return null;
+  }
+
+  let result = await sendYoutubeBytes(uri, bytes, state?.kind === "partial" ? state.next : 0, c.token, c.yt);
+  if (result.kind === "partial") result = await youtubeUploadState(uri, bytes.length, c.token, c.yt);
+  if (result.kind === "done") {
+    await c.repo.posted(v.id, result.videoId);
+    return result.videoId;
+  }
+  if (result.kind === "gone") throw new PublishError("YouTube dropped the upload link part-way; it starts again next time", true);
+  throw new PublishError("the upload stopped part-way; it picks up where it stopped next time", true);
 }
 
 // ---------------------------------------------------------------------------

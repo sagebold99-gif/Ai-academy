@@ -83,6 +83,14 @@ type ContentFunctions = {
     };
     Returns: undefined;
   };
+  // Track C stage C3 (YouTube Shorts), migration 20261221100000_content_c3_youtube.sql
+  content_admin_youtube_list: { Args: { _ids: string[] }; Returns: YoutubeInfo[] };
+  content_admin_youtube_update: { Args: { _id: string; _title: string; _description: string }; Returns: undefined };
+  content_admin_youtube_retry: { Args: { _id: string }; Returns: undefined };
+  content_admin_youtube_save_settings: {
+    Args: { _enabled: boolean; _privacy: YoutubePrivacy; _category: string; _synthetic: boolean; _link: string | null };
+    Returns: undefined;
+  };
 };
 
 export type VideoStatus = "queued" | "rendering" | "review" | "approved" | "publishing" | "published" | "rejected" | "failed";
@@ -125,6 +133,25 @@ export type VideoSettings = {
   last_published_at: string | null;
   last_error: string | null;
   updated_at: string;
+  youtube_enabled: boolean;
+  youtube_enabled_at: string | null;
+  youtube_privacy: YoutubePrivacy;
+  youtube_category: string;
+  youtube_synthetic: boolean;
+  youtube_link: string | null;
+  youtube_last_posted_at: string | null;
+  youtube_last_error: string | null;
+};
+export type YoutubePrivacy = "public" | "unlisted" | "private";
+export type YoutubeStatus = "pending" | "uploading" | "posted" | "failed";
+export type YoutubeInfo = {
+  video_id: string;
+  youtube_title: string | null;
+  youtube_description: string | null;
+  youtube_status: YoutubeStatus | null;
+  youtube_id: string | null;
+  youtube_error: string | null;
+  youtube_posted_at: string | null;
 };
 export type VideoSettingsView = {
   settings: VideoSettings;

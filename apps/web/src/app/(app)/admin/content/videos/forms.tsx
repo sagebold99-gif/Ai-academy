@@ -1,13 +1,13 @@
 "use client";
 import { useActionState, useState } from "react";
 import { parseHashtagInput } from "@academy/shared/brand";
-import { checkReelCaption, REEL_LIMITS } from "@academy/shared/video";
+import { checkReelCaption, checkYoutubeText, REEL_LIMITS, YOUTUBE_LIMITS } from "@academy/shared/video";
 import { SubmitButton } from "@/components/submit-button";
 import { FieldError, Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
 import { idleState, type ActionState } from "@/lib/action-state";
-import type { ContentVideo, VideoSettings, VideoStatus } from "@/lib/database.types";
-import { VOICES } from "@/lib/validation/video";
-import { decideVideo, makeVideo, saveVideoSettings, updateVideo } from "./actions";
+import type { ContentVideo, VideoSettings, VideoStatus, YoutubeInfo } from "@/lib/database.types";
+import { VOICES, YOUTUBE_CATEGORIES, YOUTUBE_PRIVACY } from "@/lib/validation/video";
+import { decideVideo, makeVideo, retryYoutube, saveVideoSettings, saveYoutubeSettings, updateVideo, updateYoutube } from "./actions";
 
 function Status({ state }: { state: ActionState }) {
   if (state.status === "ok") return <p className="text-xs text-muted-foreground">{state.message}</p>;
@@ -185,6 +185,110 @@ export function VideoSettingsForm({ settings }: { settings: VideoSettings }) {
       </label>
       <div className="flex items-center gap-3">
         <SubmitButton size="sm" pendingText="Saving…">Save settings</SubmitButton>
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage C3: YouTube Shorts
+// ---------------------------------------------------------------------------
+export function EditYoutubeForm({ videoId, yt, bannedWords }: { videoId: string; yt: YoutubeInfo; bannedWords: string[] }) {
+  const [state, formAction] = useActionState(updateYoutube, idleState);
+  const [title, setTitle] = useState(yt.youtube_title ?? "");
+  const [description, setDescription] = useState(yt.youtube_description ?? "");
+  const errors = state.status === "error" ? state.fieldErrors : undefined;
+  const problems = checkYoutubeText(title, description, bannedWords);
+  const id = (f: string) => `yt-${f}-${videoId}`;
+  return (
+    <form action={formAction} className="grid gap-2">
+      <input type="hidden" name="videoId" value={videoId} />
+      <div className="grid gap-1">
+        <Label htmlFor={id("title")}>YouTube title</Label>
+        <Input id={id("title")} name="title" value={title} onChange={(e) => setTitle(e.target.value)}
+          maxLength={YOUTUBE_LIMITS.title} aria-invalid={!!errors?.title} />
+        <FieldError errors={errors?.title} />
+      </div>
+      <div className="grid gap-1">
+        <Label htmlFor={id("description")}>YouTube description</Label>
+        <Textarea id={id("description")} name="description" rows={7} value={description}
+          onChange={(e) => setDescription(e.target.value)} maxLength={YOUTUBE_LIMITS.description} aria-invalid={!!errors?.description} />
+        <p className={problems.length ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+          Title {title.length} of {YOUTUBE_LIMITS.title}, description {description.length} of {YOUTUBE_LIMITS.description} characters.
+          Links in the description are clickable on YouTube.
+          {problems.length ? ` ${problems.map((p) => p.message).join(". ")}.` : ""}
+        </p>
+        <FieldError errors={errors?.description} />
+      </div>
+      <div className="flex items-center gap-3">
+        <SubmitButton size="sm" variant="outline" pendingText="Saving…">Save YouTube text</SubmitButton>
+        {state.status === "ok" && <Status state={state} />}
+        {state.status === "error" && !errors && <Status state={state} />}
+      </div>
+    </form>
+  );
+}
+
+export function RetryYoutubeButton({ videoId }: { videoId: string }) {
+  const [state, formAction] = useActionState(retryYoutube, idleState);
+  return (
+    <form action={formAction} className="flex items-center gap-2">
+      <input type="hidden" name="videoId" value={videoId} />
+      <SubmitButton size="sm" variant="outline" pendingText="…">Try YouTube again</SubmitButton>
+      <Status state={state} />
+    </form>
+  );
+}
+
+export function YoutubeSettingsForm({ settings }: { settings: VideoSettings }) {
+  const [state, formAction] = useActionState(saveYoutubeSettings, idleState);
+  const e = state.status === "error" ? state.fieldErrors : undefined;
+  return (
+    <form action={formAction} className="grid gap-3 text-sm">
+      <label className="flex items-start gap-2">
+        <input type="checkbox" name="enabled" defaultChecked={settings.youtube_enabled} className="mt-1" />
+        <span>
+          <span className="font-medium">Upload approved videos to YouTube as Shorts, at the same time as Instagram.</span>{" "}
+          <span className="text-muted-foreground">
+            Needs the YouTube connection from the setup guide. Only videos due after you turn this on are sent.
+          </span>
+        </span>
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-1">
+          <Label htmlFor="yt-privacy">Who can see them</Label>
+          <NativeSelect id="yt-privacy" name="privacy" defaultValue={settings.youtube_privacy}>
+            {YOUTUBE_PRIVACY.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </NativeSelect>
+          <FieldError errors={e?.privacy} />
+        </div>
+        <div className="grid gap-1">
+          <Label htmlFor="yt-category">YouTube category</Label>
+          <NativeSelect id="yt-category" name="category" defaultValue={settings.youtube_category}>
+            {YOUTUBE_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </NativeSelect>
+          <FieldError errors={e?.category} />
+        </div>
+      </div>
+      <div className="grid gap-1">
+        <Label htmlFor="yt-link">Link in descriptions (empty: the website from Brand and schedule)</Label>
+        <Input id="yt-link" name="link" type="url" placeholder="https://" defaultValue={settings.youtube_link ?? ""} maxLength={300} />
+        <p className="text-xs text-muted-foreground">Tracking tags (utm_source=youtube) are added so you can see visits from Shorts.</p>
+        <FieldError errors={e?.link} />
+      </div>
+      <label className="flex items-start gap-2">
+        <input type="checkbox" name="synthetic" defaultChecked={settings.youtube_synthetic} className="mt-1" />
+        <span>
+          <span className="font-medium">Tell YouTube the videos contain altered or synthetic content.</span>{" "}
+          <span className="text-muted-foreground">
+            YouTube asks for this when content looks realistic. The voice is AI-made, so it starts on; YouTube&apos;s
+            help page on disclosing altered content says when it is needed.
+          </span>
+        </span>
+      </label>
+      <div className="flex items-center gap-3">
+        <SubmitButton size="sm" pendingText="Saving…">Save YouTube settings</SubmitButton>
         <Status state={state} />
       </div>
     </form>

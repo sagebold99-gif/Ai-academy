@@ -6,6 +6,8 @@ export interface VideoStore {
   /** A link Instagram can fetch; it expires after `seconds`. */
   signedUrl(path: string, seconds: number): Promise<string>;
   remove(paths: string[]): Promise<void>;
+  /** The file itself (stage C3: YouTube takes the bytes, not a link). */
+  get(path: string): Promise<Buffer>;
 }
 
 export const VIDEO_BUCKET = "content-videos";
@@ -36,6 +38,11 @@ export function supabaseVideoStore(url: string, secretKey: string): VideoStore {
       const signed = await sb.storage.from(VIDEO_BUCKET).createSignedUrl(path, seconds);
       if (signed.error || !signed.data?.signedUrl) throw new Error("could not sign the video link");
       return signed.data.signedUrl;
+    },
+    async get(path) {
+      const r = await sb.storage.from(VIDEO_BUCKET).download(path);
+      if (r.error || !r.data) throw new Error("could not read the video file");
+      return Buffer.from(await r.data.arrayBuffer());
     },
     async remove(paths) {
       if (paths.length === 0) return;

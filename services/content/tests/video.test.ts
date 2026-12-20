@@ -170,6 +170,7 @@ function fakeStore(): VideoStore & { puts: string[]; removed: string[] } {
     put: async (p) => { puts.push(p); },
     signedUrl: async (p) => `https://store.test/${p}?token=abc`,
     remove: async (ps) => { removed.push(...ps); },
+    get: async () => Buffer.from("mp4"),
   };
 }
 const job = (over: Partial<RenderJob> = {}): RenderJob => ({
