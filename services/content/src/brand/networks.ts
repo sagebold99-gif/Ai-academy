@@ -97,7 +97,7 @@ export type ContainerStatus = "IN_PROGRESS" | "FINISHED" | "PUBLISHED" | "ERROR"
 
 type GraphError = { error?: { code?: number; error_subcode?: number; message?: string } };
 
-async function graph(o: InstagramOptions, method: "GET" | "POST", path: string, params: Record<string, string>, createsPost: boolean) {
+export async function graph(o: InstagramOptions, method: "GET" | "POST", path: string, params: Record<string, string>, createsPost: boolean) {
   const doFetch = o.fetchImpl ?? fetch;
   const base = `https://graph.instagram.com/${o.version}/${path}`;
   const qs = new URLSearchParams(params).toString();
