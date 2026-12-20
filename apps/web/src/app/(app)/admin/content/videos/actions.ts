@@ -1,5 +1,6 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { NEWS_TAG } from "@/lib/news";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -8,6 +9,7 @@ import {
   makeVideoSchema,
   retryYoutubeSchema,
   saveVideoSettingsSchema,
+  saveNewsSettingsSchema,
   saveYoutubeSettingsSchema,
   updateVideoSchema,
   updateYoutubeSchema,
@@ -89,4 +91,14 @@ export const saveYoutubeSettings = action({ schema: saveYoutubeSettingsSchema, r
   if (error) return { status: "error", message: message(error) };
   revalidatePath("/admin/content/videos");
   return { status: "ok", message: "YouTube settings saved" };
+});
+
+// Stage C4: the public AI news page (/news).
+export const saveNewsSettings = action({ schema: saveNewsSettingsSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async ({ enabled }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("content_admin_news_save_settings", { _enabled: enabled });
+  if (error) return { status: "error", message: message(error) };
+  revalidatePath("/admin/content/videos");
+  updateTag(NEWS_TAG);
+  return { status: "ok", message: enabled ? "The AI news page is on" : "The AI news page is off" };
 });

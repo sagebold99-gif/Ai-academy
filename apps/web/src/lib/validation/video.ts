@@ -103,5 +103,8 @@ export const saveYoutubeSettingsSchema = z.object({
     .refine((v) => v === "" || /^https:\/\/[^\s<>]+$/.test(v), "Use a full link starting with https://"),
 });
 
+// Stage C4: the public AI news page.
+export const saveNewsSettingsSchema = z.object({ enabled: checkbox });
+
 /** "2026-12-21T19:00" typed in IST -> an ISO time with the +05:30 offset. */
 export const istToIso = (local: string) => new Date(`${local}:00+05:30`).toISOString();

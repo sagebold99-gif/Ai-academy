@@ -5,12 +5,20 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { ContentVideo, VideoSettingsView, VideoStatus, YoutubeInfo, YoutubeStatus } from "@/lib/database.types";
+import type { ContentVideo, VideoInsights, VideoMetric, VideoSettingsView, VideoStatus, YoutubeInfo, YoutubeStatus } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { signedVideoLink } from "@/lib/supabase/video-links";
 import { cn, formatDateTime } from "@/lib/utils";
 import { VIDEO_VIEWS, videoViewSchema, type VideoView } from "@/lib/validation/video";
-import { DecideVideoButtons, EditCaptionForm, EditYoutubeForm, RetryYoutubeButton, VideoSettingsForm, YoutubeSettingsForm } from "./forms";
+import {
+  DecideVideoButtons,
+  EditCaptionForm,
+  EditYoutubeForm,
+  NewsSettingsForm,
+  RetryYoutubeButton,
+  VideoSettingsForm,
+  YoutubeSettingsForm,
+} from "./forms";
 
 export const metadata: Metadata = { title: "Videos" };
 
@@ -31,6 +39,32 @@ const YT_LABEL: Record<YoutubeStatus, string> = {
 /** Only YouTube's own id format becomes a link. */
 const youtubeHref = (id: string | null) => (id && /^[A-Za-z0-9_-]{6,20}$/.test(id) ? `https://www.youtube.com/shorts/${id}` : undefined);
 
+const num = new Intl.NumberFormat("en-IN");
+const fmt = (n: number | null | undefined) => (n == null ? "–" : num.format(n));
+const NETWORK: Record<VideoMetric["platform"], string> = { instagram: "Instagram", youtube: "YouTube" };
+
+/** One line of numbers per network under a posted video. */
+function MetricLine({ m }: { m: VideoMetric }) {
+  if (m.views == null && m.reach == null && m.likes == null) {
+    return m.last_error ? <p className="text-xs text-destructive">{NETWORK[m.platform]} numbers: {m.last_error}</p> : null;
+  }
+  const parts = [
+    `${fmt(m.views)} views`,
+    m.reach != null ? `${fmt(m.reach)} reached` : null,
+    m.likes != null ? `${fmt(m.likes)} likes` : null,
+    m.comments != null ? `${fmt(m.comments)} comments` : null,
+    m.saves != null ? `${fmt(m.saves)} saves` : null,
+    m.shares != null ? `${fmt(m.shares)} shares` : null,
+    m.avg_watch_ms != null ? `${(m.avg_watch_ms / 1000).toFixed(1)} s average watch` : null,
+  ].filter(Boolean);
+  return (
+    <p className="text-xs text-muted-foreground">
+      <span className="font-medium text-foreground">{NETWORK[m.platform]}:</span> {parts.join(" · ")}
+      {" "}(as of {formatDateTime(m.measured_at)})
+    </p>
+  );
+}
+
 const hostOf = (u: string) => {
   try {
     return new URL(u).host.replace(/^www\./, "");
@@ -44,11 +78,13 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
   await requireRole(["admin"], "/admin/content/videos");
   const { view } = videoViewSchema.parse(await searchParams);
   const supabase = await createClient();
-  const [videos, settings, brand] = await Promise.all([
+  const [videos, settings, brand, insightsRes] = await Promise.all([
     supabase.rpc("content_admin_videos", { _view: view, _limit: 50 }),
     supabase.rpc("content_admin_video_settings"),
     supabase.rpc("content_admin_brand_settings"),
+    supabase.rpc("content_admin_video_insights", { _days: 30 }),
   ]);
+  const insights = (insightsRes.data ?? null) as VideoInsights | null;
   if (videos.error || settings.error) throw new Error("Failed to load videos");
   const list = (videos.data ?? []) as ContentVideo[];
   const s = settings.data as VideoSettingsView;
@@ -62,10 +98,18 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
     }));
   }
   const yt = new Map<string, YoutubeInfo>();
+  const metrics = new Map<string, VideoMetric[]>();
   if (list.length > 0) {
-    const r = await supabase.rpc("content_admin_youtube_list", { _ids: list.map((v) => v.id) });
+    const ids = list.map((v) => v.id);
+    const [r, m] = await Promise.all([
+      supabase.rpc("content_admin_youtube_list", { _ids: ids }),
+      supabase.rpc("content_admin_video_metrics", { _ids: ids }),
+    ]);
     for (const row of (r.data ?? []) as YoutubeInfo[]) yt.set(row.video_id, row);
+    for (const row of (m.data ?? []) as VideoMetric[]) metrics.set(row.video_id, [...(metrics.get(row.video_id) ?? []), row]);
   }
+  const hours = insights?.by_hour ?? [];
+  const bestHour = hours.length > 1 ? [...hours].sort((a, b) => b.avg_views - a.avg_views)[0] : null;
   const nextSlot = formatDateTime(s.next_slot);
   const slots = s.settings.slots.map((t) => t.slice(0, 5)).join(" and ");
 
@@ -102,6 +146,44 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
         </div>
         {s.settings.youtube_last_error && <p className="text-destructive">{s.settings.youtube_last_error}</p>}
       </div>
+
+      {insights && Object.keys(insights.totals).length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Last {insights.days} days</CardTitle>
+            <CardDescription>Numbers are read once a day; Instagram's can lag by up to 2 days.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3 text-sm">
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(["instagram", "youtube"] as const).map((p) => {
+                const t = insights.totals[p];
+                if (!t) return null;
+                return (
+                  <div key={p} className="rounded-md border p-3">
+                    <p className="font-medium">{NETWORK[p]}</p>
+                    <p className="text-muted-foreground">
+                      {fmt(t.videos)} videos · {fmt(t.views)} views{p === "instagram" ? ` · ${fmt(t.reach)} reached · ${fmt(t.saves)} saves` : ""}
+                      {" "}· {fmt(t.likes)} likes
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+            {hours.length > 0 && (
+              <p className="text-muted-foreground">
+                Average views by posting time (IST):{" "}
+                {hours.map((h) => `${String(h.hour).padStart(2, "0")}:00 ${fmt(h.avg_views)} (${h.videos})`).join(", ")}.
+                {bestHour && ` ${String(bestHour.hour).padStart(2, "0")}:00 does best so far; change the posting times in the video settings if it holds.`}
+              </p>
+            )}
+            {insights.top.length > 0 && (
+              <ol className="list-decimal pl-5 text-muted-foreground">
+                {insights.top.map((t) => <li key={t.video_id}>{t.headline}: {fmt(t.views)} views</li>)}
+              </ol>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <nav className="flex flex-wrap gap-2" aria-label="Video status">
         {VIDEO_VIEWS.map((v) => (
@@ -198,6 +280,7 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
                     </details>
                   ) : y?.youtube_title ? <p className="text-muted-foreground">YouTube: {y.youtube_title}</p> : null}
                   {y?.youtube_error && <p className="text-destructive">YouTube: {y.youtube_error}</p>}
+                  {(metrics.get(v.id) ?? []).map((m) => <MetricLine key={m.platform} m={m} />)}
                   {y?.youtube_status === "failed" && <RetryYoutubeButton videoId={v.id} />}
                   <div className="flex flex-wrap gap-4">
                     {v.permalink && (
@@ -231,6 +314,17 @@ export default async function VideosPage({ searchParams }: PageProps<"/admin/con
           </CardDescription>
         </CardHeader>
         <CardContent><YoutubeSettingsForm settings={s.settings} /></CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">AI news page</CardTitle>
+          <CardDescription>
+            A public page at <Link href="/news" className="underline underline-offset-2">/news</Link> with each posted story,
+            its sources and video links, and a link to the courses. Good as the link in your Instagram bio.
+          </CardDescription>
+        </CardHeader>
+        <CardContent><NewsSettingsForm enabled={s.settings.news_page_enabled ?? false} /></CardContent>
       </Card>
     </>
   );
