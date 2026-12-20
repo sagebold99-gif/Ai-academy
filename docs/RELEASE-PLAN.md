@@ -18,11 +18,11 @@ checks). Nothing in this plan spends money or signs up for anything by itself.
 
 | Area | State on 2026-12-20, 1:15 PM IST |
 |---|---|
-| `main` | `3ca085d`. Phases 1 to 6, Phase 7 groundwork, content engine C1 to C4 (news, videos, Reels, YouTube Shorts, insights, `/news` page), GitHub and LinkedIn sign-in (#32, hidden until switched on), the Cloud Run deploy workflow (#25), nightly backups and this plan are all merged. 16 migration files. |
-| Open PRs | #36 agent team S1 (orchestrator, approval inbox, daily digest). #35 docs for C4. #19 old repo's Dec 19 work: its `dependency-review` check fails until Dependency graph is turned on. The deployment-plan PR that adds `db-migrate-prod` and `scripts/smoke-test.sh`. |
+| `main` | `7e98f0a`. Phases 1 to 6, Phase 7 groundwork, content engine C1 to C4 (news, videos, Reels, YouTube Shorts, insights, `/news` page), GitHub and LinkedIn sign-in (#32, hidden until switched on), the Cloud Run deploy workflow (#25), agent team S1 (#36: Admin > Inbox, Agent team page, daily digest), nightly backups and this plan are all merged. 17 migration files. |
+| Open PRs | #35 docs for C4. #19 old repo's Dec 19 work: its `dependency-review` check fails until Dependency graph is turned on. The deployment-plan PR that adds `db-migrate-prod` and `scripts/smoke-test.sh`. |
 | Course price | ₹1,50,000 for the RAG course is set on branch `chore/rag-course-price-1-5-lakh`, in `supabase/seed.sql` only. The seed file never runs on the hosted databases, so on production the price is entered in the course builder when the course is created. |
 | Merges into `main` | The `protect-main` ruleset shows every PR as "blocked"; the owner can bypass it from the PR page. |
-| `ai-academy-dev` (test DB) | 5 of 16 migrations applied (000100 to 000500). 11 missing: 000600, 000700, 000800, 20261218090000, 20261219000900, 20261219001000, 20261219100000, 20261220100000, 20261221100000, 20261222000100, 20261222100000. `db-migrate-dev` ran on each merge today and skipped: `DEV_DATABASE_URL` is not set. |
+| `ai-academy-dev` (test DB) | 5 of 17 migrations applied (000100 to 000500). 12 missing: 000600, 000700, 000800, 20261218090000, 20261219000900, 20261219001000, 20261219100000, 20261220100000, 20261221100000, 20261222000100, 20261222100000, 20261222200000. `db-migrate-dev` ran on each merge today and skipped: `DEV_DATABASE_URL` is not set. |
 | `ai-academy-prod` | Exists (Mumbai), no migrations. Same Supabase organization as `ai-academy-dev`. |
 | Test site | Vercel Hobby, built from `main`. Being switched back to `ai-academy-dev` by another thread on Dec 20. Exams onward fail there until the 11 migrations are applied. |
 | `Deploy to Cloud Run` | Merged. Runs on **every push to `main`** and by hand; skipped until the variable `GCP_PROJECT_ID` is set. Once set, each merge deploys straight to production unless the `cloud-run` environment has a required reviewer (see D1.4). |
@@ -50,7 +50,7 @@ gate in M3 plus a domain.
 | Razorpay | **Off** | Do not put Razorpay test keys in production's Secret Manager: test payments would unlock real course access. Live mode is M4. |
 | Email sender service (`ai-academy-notify`) | On if its two secrets exist | Without `resend-api-key` it only logs emails; course emails start once Resend has the domain. |
 | Content engine C1 to C4, Reels, YouTube Shorts | Off | Scheduled runs skip until their setup (M5). The public `/news` page shows "No news yet". |
-| Agent team S1 | Not in D1 | PR #36 is still open. |
+| Agent team S1 (Admin > Inbox, Agent team page) | Pages **on**, daily digest off | Merged in #36. The digest stays off until turned on in Admin > Agent team, and its workflow points at the test database today. |
 | Nightly backups | **On (required)** | `BACKUP_DATABASE_URL` pointing at prod plus `BACKUP_PASSPHRASE`. Nobody is invited before one backup has run. |
 | Error monitoring and uptime checks | Uptime on, Sentry later | Sentry wiring is 3.5; an uptime check on `/api/health` is free and quick. |
 
@@ -73,8 +73,8 @@ in Secret Manager (`supabase-secret-key`, `notify-database-url`) also comes from
 | # | Step | Owner | Notes |
 |---|---|---|---|
 | D0.1 | Finish pointing the test site at `ai-academy-dev` and redeploy | C (another thread, under way) | |
-| D0.2 | Add repo secret `DEV_DATABASE_URL` (Supabase > Connect > Session pooler, `ai-academy-dev`), then Actions > db-migrate-dev > Run workflow | R | Applies the 11 missing migrations. |
-| D0.3 | Check the dev DB: migration list shows 16, security and performance advisors, fix anything new | C | |
+| D0.2 | Add repo secret `DEV_DATABASE_URL` (Supabase > Connect > Session pooler, `ai-academy-dev`), then Actions > db-migrate-dev > Run workflow | R | Applies the 12 missing migrations. |
+| D0.3 | Check the dev DB: migration list shows 17, security and performance advisors, fix anything new | C | |
 | D0.4 | Click through the test site with the checklists in `phase-2.md` to `phase-6.md` | R | Claude's network can't open the Vercel site, so this one is Rishi's. |
 | D0.5 | Merge the deployment-plan PR (adds `db-migrate-prod` and `scripts/smoke-test.sh`) | R | Docs and new files only. |
 
@@ -87,9 +87,9 @@ in Secret Manager (`supabase-secret-key`, `notify-database-url`) also comes from
 | D1.3 | GitHub > Settings > Environments: create `production-database` and `cloud-run`, each with Rishi as required reviewer; put `PROD_DATABASE_URL` (Session pooler string for `ai-academy-prod`) in `production-database` | R | Without the reviewer on `cloud-run`, every merge to `main` deploys to production at once. |
 | D1.4 | GitHub variables from the script's output, with **prod** Supabase URL and publishable key; set `GCP_PROJECT_ID` last | R | Setting `GCP_PROJECT_ID` turns on automatic deploys, so D1.3 comes first. |
 | D1.5 | Turn on backups: secrets `BACKUP_DATABASE_URL` (prod) and `BACKUP_PASSPHRASE`; Actions > db-backup > Run workflow once | R | The first dump of an empty database proves the setup. |
-| D1.6 | Actions > db-migrate-prod > Run workflow with "apply" unticked; check the list shows all 16 | R runs, C reads the log | Dry run, changes nothing. |
+| D1.6 | Actions > db-migrate-prod > Run workflow with "apply" unticked; check the list shows all 17 | R runs, C reads the log | Dry run, changes nothing. |
 | D1.7 | Same workflow with "apply" ticked, approve the environment prompt | R | Only the set that already passed on dev in D0. |
-| D1.8 | Check prod: 16 migrations, advisors, grants | C | Read-only checks through the Supabase connection. |
+| D1.8 | Check prod: 17 migrations, advisors, grants | C | Read-only checks through the Supabase connection. |
 | D1.9 | `ai-academy-prod` Auth > URL Configuration: Site URL and redirect URL `https://ai-academy-web-395335161231.asia-south1.run.app/**`; turn on the leaked-password check | R | |
 | D1.10 | Runtime secrets with `set-secret.sh`: `supabase-secret-key` (prod), `notify-database-url` (prod `notifications_app` role), `internal-hmac-secret`. No Razorpay secrets | R | `docs/cloud-run.md` step 4. |
 | D1.11 | Actions > Deploy to Cloud Run > Run workflow on `main`, approve | R | The workflow checks `/api/health` itself. |
@@ -121,7 +121,7 @@ in Secret Manager (`supabase-secret-key`, `notify-database-url`) also comes from
 
 | Blocker | Blocks | Owner |
 |---|---|---|
-| `DEV_DATABASE_URL` secret (test DB 11 migrations behind) | D0, so D1 | R |
+| `DEV_DATABASE_URL` secret (test DB 12 migrations behind) | D0, so D1 | R |
 | Google Cloud billing and setup script | D1 | R |
 | GitHub environments with a required reviewer and `PROD_DATABASE_URL` | D1 | R |
 | Backup secrets | D1 invites | R |
@@ -147,14 +147,14 @@ in Secret Manager (`supabase-secret-key`, `notify-database-url`) also comes from
 | 0.7 | Merge this plan's PR | R | none | **Done 2026-12-20** (#28). |
 | 0.8 | Merge the deployment-plan PR (`db-migrate-prod`, `scripts/smoke-test.sh`, a dry-run mode for `apply-migrations.sh`) | R | none | New files and docs; the dev workflow behaves as before. |
 
-Merge order now: **the deployment-plan PR, #35 (docs), #36 when reviewed, then #19** once Dependency graph is on.
+Merge order now: **the deployment-plan PR, #35 (docs), then #19** once Dependency graph is on.
 
 ### M1. Test site fully working on `ai-academy-dev`
 
 | # | Item | Owner | Depends on | Notes |
 |---|---|---|---|---|
 | 1.1 | Point Vercel's two Supabase variables back at `ai-academy-dev` and redeploy | C | none | Under way in another thread on 2026-12-20. |
-| 1.2 | Add repo secret `DEV_DATABASE_URL` (Session pooler string), then Actions > db-migrate-dev > Run workflow | R | none | Applies the 11 missing migrations. Steps in [phase-7.md](phase-7.md). |
+| 1.2 | Add repo secret `DEV_DATABASE_URL` (Session pooler string), then Actions > db-migrate-dev > Run workflow | R | none | Applies the 12 missing migrations. Steps in [phase-7.md](phase-7.md). |
 | 1.3 | Check the dev DB after the run: migration list, security and performance advisors, regenerate types if they drift | C | 1.2 | |
 | 1.4 | Fix whatever 1.3 or 1.5 finds, one PR per fix | C | 1.3 | |
 | 1.5 | Click through every phase on the test site with the checklists in [phase-2.md](phase-2.md) to [phase-6.md](phase-6.md): sign-up, build a course, enrol, quiz, exam, certificate, referral, manual UPI order, refund | R and C | 1.1, 1.2 | Claude's tools couldn't open the test site from their network on Dec 19, so Rishi's own click-through is the reliable one. |
@@ -219,7 +219,7 @@ The test site on Vercel Hobby must never take real payments (Hobby is non-commer
 | 5.4 | C3 YouTube Shorts: merged 2026-12-20; YouTube OAuth app set to production in Google Cloud | R | 0.6 | |
 | 5.5 | LinkedIn: personal profile or academy page | R decides | none | Open question. |
 | 5.6 | C4 insights and the AI news page merged 2026-12-20 (#33); C5 worker onto production hosting | C | M2 | |
-| 5.7 | Agent team plan: orchestrator, one approval inbox, daily digest, then the other agents in stages S1 to S6 | C plans, R approves each stage | none | [automation/agent-team.md](automation/agent-team.md). S1 is PR #36, open. |
+| 5.7 | Agent team plan: orchestrator, one approval inbox, daily digest, then the other agents in stages S1 to S6 | C plans, R approves each stage | none | [automation/agent-team.md](automation/agent-team.md). S1 (inbox, team page, digest) merged 2026-12-20 (#36), [automation/s1-orchestrator.md](automation/s1-orchestrator.md); S2 onwards on Rishi's word. |
 
 ### M6. After launch (v1.x backlog)
 

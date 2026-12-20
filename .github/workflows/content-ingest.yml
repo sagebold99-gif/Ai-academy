@@ -54,8 +54,8 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - if: steps.setup.outputs.ready == 'true'
         run: |
-          pnpm install --frozen-lockfile --filter @academy/content...
-          pnpm --filter @academy/content build
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
 
       # Local Llama: the official Ollama container on this runner. Nothing leaves GitHub except the model download.
       - name: Start Ollama

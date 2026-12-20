@@ -10,7 +10,7 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 _Next deployment (planned 2026-12-20): D0 refreshes the test site, D1 puts `main` on Cloud Run for a few invited
 people with free courses only. Steps, owners and what stays off: [RELEASE-PLAN.md](RELEASE-PLAN.md), section 2.
-On 2026-12-20 the test DB had 5 of 16 migrations and the prod DB none._
+On 2026-12-20 the test DB had 5 of 17 migrations and the prod DB none._
 
 _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 
