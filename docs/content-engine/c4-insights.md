@@ -1,6 +1,6 @@
 # Track C, stage C4: video insights and the AI news page
 
-- Status: **built, in review** in PR #33 (branch `feature/content-c4-insights`). Reads numbers only; nothing is posted. The AI
+- Status: **merged to main** in PR #33 (2026-12-20). Reads numbers only; nothing is posted. The AI
   news page stays off until an admin turns it on.
 - Asked for by Rishi on 2026-12-20: "Start C4", after C2 and C3 merged in PR #27.
 - Owner: Rishi. Keep this file, [instagram-reels-plan.md](instagram-reels-plan.md) and the roadmap's track C rows in
