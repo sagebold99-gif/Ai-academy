@@ -1,0 +1,19 @@
+// Cloudflare Worker that serves AI Academy on its own domain. Steps: docs/custom-domain.md.
+// Replace the example hosts with the domain you bought before deploying.
+{
+  "name": "ai-academy-domain",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "vars": {
+    "ORIGIN_URL": "https://ai-academy-web-395335161231.asia-south1.run.app",
+    "CANONICAL_HOST": "shipaiacademy.com"
+  },
+  "routes": [
+    { "pattern": "shipaiacademy.com", "custom_domain": true },
+    { "pattern": "www.shipaiacademy.com", "custom_domain": true }
+    // If you also own the .in and its DNS is on the same Cloudflare account, add:
+    // { "pattern": "shipaiacademy.in", "custom_domain": true },
+    // { "pattern": "www.shipaiacademy.in", "custom_domain": true }
+  ]
+}
