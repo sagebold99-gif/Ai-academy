@@ -139,3 +139,94 @@ export function formatDuration(seconds: number | null | undefined): string {
   const s = Math.round(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+// ---------------------------------------------------------------------------
+// Stage C3: YouTube Shorts. Same video; its own title and description.
+// https://developers.google.com/youtube/v3/docs/videos (title 100, description 5,000, no < or >)
+// ---------------------------------------------------------------------------
+export const YOUTUBE_LIMITS = { title: 100, description: 4900, tagChars: 500, tags: 15 } as const;
+
+const noAngles = (s: string) => s.replace(/[<>]/g, "");
+const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/** The headline as a YouTube title: one line, no < or >, cut at a word under 100 characters. */
+export function youtubeTitle(headline: string): string {
+  const t = oneLine(noAngles(headline));
+  if (t.length <= YOUTUBE_LIMITS.title) return t;
+  const cut = t.slice(0, YOUTUBE_LIMITS.title - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 60 ? cut.slice(0, space) : cut).trim()}…`;
+}
+
+/** Adds tracking tags so the academy can see visits from Shorts. Null for anything but an https link. */
+export function withUtm(link: string | null | undefined, campaign = "ai-news"): string | null {
+  if (!link) return null;
+  try {
+    const u = new URL(link.trim());
+    if (u.protocol !== "https:" || /[<>\s]/.test(link.trim())) return null;
+    u.searchParams.set("utm_source", "youtube");
+    u.searchParams.set("utm_medium", "shorts");
+    u.searchParams.set("utm_campaign", campaign);
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The description as it goes to YouTube: the text, the sources with their links (YouTube makes
+ * them clickable), the call to action with the academy link, the AI voice note, then up to three
+ * hashtags (YouTube shows those above the title).
+ */
+export function composeYoutubeDescription(input: {
+  body: string;
+  outlets: readonly string[];
+  sourceUrls?: readonly string[];
+  cta: string;
+  link: string | null;
+  hashtags: readonly string[];
+  aiVoice?: boolean;
+}): string {
+  const outlets = [...new Set(input.outlets.map((o) => o.trim()).filter((o) => o && o !== "manual"))].slice(0, 4);
+  const urls = [...new Set((input.sourceUrls ?? []).map((u) => u.trim()).filter((u) => /^https:\/\/[^\s<>]+$/.test(u)))].slice(0, 3);
+  // "Link in bio" is an Instagram habit; on YouTube the link sits right here.
+  const cta = oneLine(stripUrls(input.cta).replace(/\.?\s*link in (the )?bio\.?/i, "").trim());
+  const parts = [stripUrls(input.body).trim()];
+  if (outlets.length || urls.length) {
+    parts.push([outlets.length ? `Sources: ${outlets.join(", ")}` : "Sources:", ...urls].join("\n"));
+  }
+  if (cta || input.link) parts.push([cta ? `${cta.replace(/[.:]$/, "")}:` : "", input.link ?? ""].filter(Boolean).join(" "));
+  if (input.aiVoice ?? true) parts.push("Voice: AI-generated.");
+  const tags = cleanHashtags(input.hashtags, 3);
+  if (tags.length) parts.push(tags.map((t) => `#${t}`).join(" "));
+  return noAngles(parts.filter(Boolean).join("\n\n")).slice(0, YOUTUBE_LIMITS.description);
+}
+
+/** Tags for the upload: hashtags without #, no duplicates, 500 characters in all. */
+export function youtubeTags(hashtags: readonly string[]): string[] {
+  const out: string[] = [];
+  let used = 0;
+  for (const t of cleanHashtags(hashtags, YOUTUBE_LIMITS.tags)) {
+    if (t.length < 2 || out.some((o) => o.toLowerCase() === t.toLowerCase())) continue;
+    if (used + t.length + (out.length ? 1 : 0) > YOUTUBE_LIMITS.tagChars) break;
+    used += t.length + (out.length ? 1 : 0);
+    out.push(t);
+  }
+  return out;
+}
+
+/** Checks the YouTube text before upload. Empty list = fine. */
+export function checkYoutubeText(title: string, description: string, bannedWords: readonly string[] = []): CaptionProblem[] {
+  const problems: CaptionProblem[] = [];
+  const t = title.trim();
+  if (t.length < 1) problems.push({ message: "The YouTube title is empty" });
+  if (t.length > YOUTUBE_LIMITS.title) problems.push({ message: `The YouTube title is over ${YOUTUBE_LIMITS.title} characters` });
+  if (description.length > YOUTUBE_LIMITS.description) {
+    problems.push({ message: `The YouTube description is over ${YOUTUBE_LIMITS.description} characters` });
+  }
+  if (/[<>]/.test(title + description)) problems.push({ message: "YouTube doesn't allow < or > in the title or description" });
+  const lower = `${title}\n${description}`.toLowerCase();
+  const hit = bannedWords.map((w) => w.trim()).filter((w) => w && lower.includes(w.toLowerCase()));
+  if (hit.length) problems.push({ message: `Uses words the brand avoids: ${hit.join(", ")}` });
+  return problems;
+}

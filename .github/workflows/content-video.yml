@@ -1,13 +1,15 @@
-# Track C, stage C2: news videos and Instagram Reels.
+# Track C, stages C2 and C3: news videos, Instagram Reels and YouTube Shorts.
 #   video-render   every 4 hours (after content-ingest): queues picked stories when automatic videos are on, then
 #                  makes queued videos (voice, word captions, cards, 9:16 MP4) and sends them to review on
 #                  /admin/content/videos. Uses the same local Llama or free API as content-ingest for the script.
-#   video-publish  every 15 minutes: posts approved videos whose time has come to Instagram as Reels.
+#   video-publish  every 15 minutes: posts approved videos whose time has come to Instagram as Reels, then
+#                  uploads them to YouTube as Shorts (youtube-publish runs right after it in the same job).
 #   video-cleanup  daily: deletes files a week after posting (and after rejections), to stay on free storage.
 # Setup (owner only, never in the repo): docs/content-engine/c2-video.md
 #   Secret   CONTENT_DATABASE_URL           LOGIN user in content_service. Unset = this workflow does nothing.
 #   Secrets  SUPABASE_URL, SUPABASE_SECRET_KEY   video files (private bucket content-videos)
 #   Secrets  IG_ACCESS_TOKEN, IG_USER_ID         Instagram (same as the branding agents)
+#   Secrets  YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN   YouTube (docs/content-engine/c3-youtube.md)
 #   Variable CONTENT_LLM_MODE / CONTENT_LLM_MODEL / CONTENT_LLM_BASE_URL, secret CONTENT_LLM_API_KEY: as content-ingest.
 # This repo is public, so its Actions logs are public: the worker logs ids, counts and statuses only.
 name: content-video
@@ -19,10 +21,10 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "video-render, video-publish or video-cleanup"
+        description: "video-render, video-publish (Instagram then YouTube), youtube-publish or video-cleanup"
         default: video-render
         type: choice
-        options: [video-render, video-publish, video-cleanup]
+        options: [video-render, video-publish, youtube-publish, video-cleanup]
 
 concurrency:
   group: content-video-${{ inputs.job || github.event.schedule }}
@@ -80,7 +82,7 @@ jobs:
         run: echo "CONTENT_LLM_BASE_URL=$BASE_URL" >> "$GITHUB_ENV"
 
       - name: Run
-        if: steps.setup.outputs.ready == 'true'
+        if: steps.setup.outputs.ready == 'true' && env.JOB != 'youtube-publish'
         env:
           CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
           CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_MODE == 'ollama' && '240000' || '120000' }}
@@ -93,3 +95,14 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: node services/content/dist/index.js "$JOB"
+
+      # YouTube runs after Instagram on every publish run, even when the Instagram step failed.
+      - name: YouTube
+        if: always() && steps.setup.outputs.ready == 'true' && (env.JOB == 'video-publish' || env.JOB == 'youtube-publish')
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node services/content/dist/index.js youtube-publish

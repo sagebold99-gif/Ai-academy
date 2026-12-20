@@ -78,3 +78,54 @@ export function pgVideoRepo(pool: pg.Pool): VideoRepo {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Stage C3: YouTube, through content.yt_* functions only.
+// ---------------------------------------------------------------------------
+export type DueYoutube = {
+  id: string; status: string; yt_status: "pending" | "uploading" | null; upload_uri: string | null; attempts: number;
+  started_at: Date | null; title: string | null; description: string | null; hashtags: string[]; headline: string | null;
+  caption: string | null; video_path: string | null; size_bytes: number | null;
+  privacy: "public" | "unlisted" | "private"; category: string; synthetic: boolean;
+};
+
+export interface YoutubeRepo {
+  /** Where descriptions send viewers (settings, else the brand website). */
+  link(): Promise<string | null>;
+  saveText(id: string, title: string, description: string): Promise<void>;
+  due(limit: number): Promise<DueYoutube[]>;
+  /** Claims the upload and keeps a new session link (null = keep the one stored). */
+  begin(id: string, uploadUri: string | null): Promise<boolean>;
+  posted(id: string, youtubeId: string): Promise<void>;
+  failed(id: string, error: string, retryable: boolean): Promise<string>;
+  channelError(error: string): Promise<void>;
+}
+
+export function pgYoutubeRepo(pool: pg.Pool): YoutubeRepo {
+  const one = async <T extends pg.QueryResultRow>(sql: string, args: unknown[] = []) => (await pool.query<T>(sql, args)).rows[0] ?? null;
+  return {
+    async link() {
+      return (await one<{ l: string | null }>("select content.yt_link() as l"))?.l ?? null;
+    },
+    async saveText(id, title, description) {
+      await pool.query("select content.yt_save_text($1, $2, $3)", [id, title, description]);
+    },
+    async due(limit) {
+      return (await pool.query<DueYoutube>(
+        `select id, status, yt_status, upload_uri, attempts::int as attempts, started_at, title, description, hashtags, headline,
+                caption, video_path, size_bytes, privacy, category, synthetic from content.yt_due($1)`, [limit])).rows;
+    },
+    async begin(id, uploadUri) {
+      return (await one<{ ok: boolean }>("select content.yt_begin($1, $2) as ok", [id, uploadUri]))!.ok;
+    },
+    async posted(id, youtubeId) {
+      await pool.query("select content.yt_posted($1, $2)", [id, youtubeId]);
+    },
+    async failed(id, error, retryable) {
+      return (await one<{ s: string }>("select content.yt_failed($1, $2, $3) as s", [id, error, retryable]))!.s;
+    },
+    async channelError(error) {
+      await pool.query("select content.yt_channel_error($1)", [error]);
+    },
+  };
+}

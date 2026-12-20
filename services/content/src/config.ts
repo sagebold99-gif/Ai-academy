@@ -36,6 +36,12 @@ const schema = z.object({
   VIDEO_WHISPER_MODEL: z.enum(["tiny.en", "base.en", "small.en"]).default("base.en"),
   FFMPEG_PATH: z.string().min(1).default("ffmpeg"),
   FFPROBE_PATH: z.string().min(1).default("ffprobe"),
+
+  // YouTube (stage C3): an OAuth client the owner makes in Google Cloud, and a refresh token from signing in
+  // to the academy's channel once (docs/content-engine/c3-youtube.md). Unset = nothing goes to YouTube.
+  YT_CLIENT_ID: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/).optional()),
+  YT_CLIENT_SECRET: optionalText,
+  YT_REFRESH_TOKEN: optionalText,
 });
 export type Config = z.infer<typeof schema>;
 
