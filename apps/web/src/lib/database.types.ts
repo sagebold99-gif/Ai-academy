@@ -2,9 +2,10 @@
 // Regenerate with: supabase gen types typescript --local > apps/web/src/lib/database.generated.ts
 import type { Database as Generated, Tables, Enums } from "./database.generated";
 import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/shared/brand";
+import type { InboxKind, Squad } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -255,3 +256,24 @@ export type BrandSettings = {
   facts: BrandFact[];
   counts: Partial<Record<BrandPostStatus, number>> | null;
 };
+
+/** Agent team stage S1 (orchestrator), migration 20261222100000_ops_s1_orchestrator.sql. Typed by hand like ContentFunctions. */
+type OpsFunctions = {
+  ops_admin_inbox: { Args: Record<string, never>; Returns: InboxItem[] };
+  ops_admin_team: { Args: Record<string, never>; Returns: TeamAgent[] };
+  ops_admin_runs: { Args: { _agent?: string | null; _limit?: number }; Returns: AgentRun[] };
+  ops_admin_set_agent: { Args: { _key: string; _enabled: boolean }; Returns: undefined };
+  ops_admin_settings: { Args: Record<string, never>; Returns: OpsSettings[] };
+  ops_admin_save_settings: { Args: { _digest_enabled: boolean; _replace_review_mail: boolean }; Returns: undefined };
+};
+export type InboxItem = { key: string; kind: InboxKind; label: string; count: number; oldest_at: string | null; href: string };
+export type TeamAgent = {
+  key: string; name: string; squad: Squad; job: string; built: boolean; enabled: boolean; stopped_at: string | null;
+  consecutive_failures: number; last_run_at: string | null; last_ok_at: string | null; last_error: string | null;
+  runs_7d: number; failed_7d: number;
+};
+export type AgentRun = {
+  id: number; agent_key: string; job: string; started_at: string; finished_at: string | null; ok: boolean | null;
+  items: number | null; error: string | null;
+};
+export type OpsSettings = { digest_enabled: boolean; digest_replaces_review_mail: boolean; last_digest_on: string | null };
