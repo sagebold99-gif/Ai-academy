@@ -1,6 +1,6 @@
 # Agent team, stage S4: the learning team
 
-- Status: **built, in review** (branch `feature/ops-s4-learning`). Everything starts switched off: nothing reaches a
+- Status: **merged** to `main` on 2026-12-20 (PR #41). Everything starts switched off: nothing reaches a
   lesson or a learner until Rishi turns it on in Admin > Learning team, and drafts and tutor answers wait for his yes.
 - Asked for by Rishi on 2026-12-20 ("Learning team (S4)"), after S1 (PR #36) and S2 (PR #40) merged.
   Plan: [agent-team.md](agent-team.md), section 2.3.
@@ -53,7 +53,7 @@ Learners see only their own questions, and an answer only once it was sent. Ever
 
 ## 4. Rishi's steps
 
-1. Review and merge this pull request.
+1. Done: merged on 2026-12-20 (PR #41).
 2. The migration reaches `ai-academy-dev` with the next `db-migrate-dev` run (needs `DEV_DATABASE_URL`).
 3. Admin > Learning team: press "Draft notes" or "Draft quiz questions" on a lesson to try the course assistant. The
    hourly run needs `CONTENT_DATABASE_URL` and `CONTENT_LLM_MODE`, like the news writer. Or run
