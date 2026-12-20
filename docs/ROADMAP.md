@@ -13,6 +13,8 @@ after the owner approves the current one.
 
 _Last updated: 2026-12-19_
 
+Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
+
 ## Phases
 | Phase | Scope | Status |
 |---|---|---|
