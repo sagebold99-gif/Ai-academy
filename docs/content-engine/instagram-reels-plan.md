@@ -1,8 +1,13 @@
 # Content engine: AI news to YouTube Shorts and Instagram Reels (implementation plan)
 
 - Status: **C1 (news in) and CB (branding agents) merged to main** (PR #6, 2026-12-19); they stay off until the owner
-  setup steps are done. C2 onward planned. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
+  setup steps are done. **C2 (videos and Instagram Reels) in review** (branch `feature/content-c2-video`,
+  details in [c2-video.md](c2-video.md)). C3 onward planned. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
+  - 2026-12-20: Rishi said start C2. Built: Kokoro voice, faster-whisper word captions, five branded 9:16 cards,
+    one FFmpeg encode inside the Reels spec, automatic quality check, review page with preview and caption editing,
+    Instagram Reels publishing after approval, file clean-up, and a sample video in CI. Remotion is not used (SVG cards
+    and FFmpeg, so decision 5 needs no answer). English only for now. Details: `docs/content-engine/c2-video.md`.
   - 2026-12-19: PR #6 merged to main with C1 and CB. Next: owner setup (migrations, `content_app` login,
     `CONTENT_DATABASE_URL` secret, choice of local Llama or a free API), then C2 (vertical video) on Rishi's go.
   - 2026-12-19: Rishi merged PR #16 (CB) into PR #6's branch, so C1 and CB now merge together in PR #6. Main's
@@ -346,7 +351,9 @@ for each:
    Private: private logs and drafts, uses the free $12 monthly Actions credit.
 4. **Language, voice and cadence:** English, Hindi or Hinglish; how many videos a day and when (suggestion: up to 2,
    9:00 and 19:00 IST).
-5. **Remotion:** is Boldsage 3 people or fewer (free license)? If not, the FFmpeg template.
+5. ~~**Remotion:** is Boldsage 3 people or fewer (free license)? If not, the FFmpeg template.~~ **Not needed for C2
+   (2026-12-20):** the cards are SVG drawn with sharp and encoded with FFmpeg, so no license question. Revisit only
+   if animated templates are wanted later.
 
 ## 13. What Rishi sets up (Claude doesn't create accounts or apps)
 
