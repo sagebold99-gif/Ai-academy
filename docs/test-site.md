@@ -38,6 +38,9 @@ Redirect URLs in Supabase already allow `https://ai-academy-sepia.vercel.app/**`
 
 ## Which database the test site uses
 
+**Now (2026-12-20, 12:46 PM IST):** back on `ai-academy-dev`. Both Vercel variables were set to
+`ai-academy-dev` and `main` was redeployed. The history below explains the earlier switch.
+
 On 2026-12-20 at 2:17 AM IST, a sign-in on the test site sent its email from Supabase project
 `eavcyvnrwrgkcunjqaxx` (the old repo's "ai-academy-test", on another Supabase login), not `ai-academy-dev`.
 So the Vercel variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` now point there.
