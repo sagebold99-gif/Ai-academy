@@ -1,6 +1,6 @@
 # Track C, stage C2: news videos and Instagram Reels
 
-- Status: **built, in review** (branch `feature/content-c2-video`). Nothing is made automatically and nothing is
+- Status: **built, in review** in PR #27 (branch `feature/content-c2-video`). Nothing is made automatically and nothing is
   posted until the owner turns it on and approves each video.
 - Asked for by Rishi on 2026-12-20: "Start C2", after C1 (news in) and CB (branding agents) merged in PR #6.
 - Owner: Rishi. Keep this file, [instagram-reels-plan.md](instagram-reels-plan.md) and the roadmap's track C rows in
