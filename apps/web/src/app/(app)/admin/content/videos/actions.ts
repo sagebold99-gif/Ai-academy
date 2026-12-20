@@ -2,7 +2,16 @@
 import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
-import { decideVideoSchema, istToIso, makeVideoSchema, saveVideoSettingsSchema, updateVideoSchema } from "@/lib/validation/video";
+import {
+  decideVideoSchema,
+  istToIso,
+  makeVideoSchema,
+  retryYoutubeSchema,
+  saveVideoSettingsSchema,
+  saveYoutubeSettingsSchema,
+  updateVideoSchema,
+  updateYoutubeSchema,
+} from "@/lib/validation/video";
 
 // Every content_admin_video_* RPC re-checks has_role('admin') in SQL and writes the audit row in the same
 // transaction, so these checks are a second line, not the only one.
@@ -53,4 +62,31 @@ export const saveVideoSettings = action({ schema: saveVideoSettingsSchema, roles
   if (error) return { status: "error", message: message(error) };
   revalidatePath("/admin/content/videos");
   return { status: "ok", message: "Settings saved" };
+});
+
+// Stage C3: YouTube. content_admin_youtube_* re-check the admin role and write the audit row too.
+export const updateYoutube = action({ schema: updateYoutubeSchema, roles: ["admin"] }, async ({ videoId, title, description }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("content_admin_youtube_update", { _id: videoId, _title: title, _description: description });
+  if (error) return { status: "error", message: message(error) };
+  revalidatePath("/admin/content/videos");
+  return { status: "ok", message: "Saved" };
+});
+
+export const retryYoutube = action({ schema: retryYoutubeSchema, roles: ["admin"] }, async ({ videoId }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("content_admin_youtube_retry", { _id: videoId });
+  if (error) return { status: "error", message: message(error) };
+  revalidatePath("/admin/content/videos");
+  return { status: "ok", message: "It tries again on the next posting run." };
+});
+
+export const saveYoutubeSettings = action({ schema: saveYoutubeSettingsSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async (v) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("content_admin_youtube_save_settings", {
+    _enabled: v.enabled, _privacy: v.privacy, _category: v.category, _synthetic: v.synthetic, _link: v.link || null,
+  });
+  if (error) return { status: "error", message: message(error) };
+  revalidatePath("/admin/content/videos");
+  return { status: "ok", message: "YouTube settings saved" };
 });

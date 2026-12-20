@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { checkReelCaption, composeReelCaption, formatDuration, SAFE_AREA, slideSvg, VIDEO } from "../src/video.js";
+import {
+  checkReelCaption,
+  checkYoutubeText,
+  composeReelCaption,
+  composeYoutubeDescription,
+  formatDuration,
+  SAFE_AREA,
+  slideSvg,
+  VIDEO,
+  withUtm,
+  youtubeTags,
+  youtubeTitle,
+} from "../src/video.js";
 
 const brand = { academyName: "AI Academy", color: "#4F46E5", footer: "academy.example.in" };
 
@@ -55,5 +67,52 @@ describe("Reel captions", () => {
   it("formats durations", () => {
     expect(formatDuration(41.5)).toBe("0:42");
     expect(formatDuration(null)).toBe("");
+  });
+});
+
+describe("YouTube text", () => {
+  it("makes a one-line title under 100 characters without < or >", () => {
+    expect(youtubeTitle("  Open <model>   tops a test ")).toBe("Open model tops a test");
+    const long = youtubeTitle(`A headline ${"that keeps going ".repeat(10)}`);
+    expect(long.length).toBeLessThanOrEqual(100);
+    expect(long.endsWith("…")).toBe(true);
+  });
+
+  it("adds tracking tags to https links only", () => {
+    expect(withUtm("https://academy.example/learn?x=1")).toBe(
+      "https://academy.example/learn?x=1&utm_source=youtube&utm_medium=shorts&utm_campaign=ai-news");
+    expect(withUtm("http://academy.example")).toBeNull();
+    expect(withUtm("javascript:alert(1)")).toBeNull();
+    expect(withUtm(null)).toBeNull();
+  });
+
+  it("writes a description with clickable sources, the academy link and the AI voice note", () => {
+    const d = composeYoutubeDescription({
+      body: "Open model tops a test. More at https://x.example/z",
+      outlets: ["The Verge", "manual"],
+      sourceUrls: ["https://verge.example/a", "http://plain.example/b", "https://bad.example/<x>"],
+      cta: "Learn this at AI Academy. Link in bio.",
+      link: "https://academy.example/?utm_source=youtube",
+      hashtags: ["AI", "AINews", "LearnAI", "AIIndia"],
+    });
+    expect(d).toContain("Sources: The Verge\nhttps://verge.example/a");
+    expect(d).not.toContain("plain.example");
+    expect(d).not.toContain("x.example");
+    expect(d).toContain("Learn this at AI Academy: https://academy.example/?utm_source=youtube");
+    expect(d).not.toMatch(/link in bio/i);
+    expect(d).toContain("Voice: AI-generated.");
+    expect(d.trim().endsWith("#AI #AINews #LearnAI")).toBe(true);
+    expect(d).not.toMatch(/[<>]/);
+  });
+
+  it("keeps tags unique and short", () => {
+    expect(youtubeTags(["AI", "ai", "A", "#LearnAI"])).toEqual(["AI", "LearnAI"]);
+  });
+
+  it("checks title, description and banned words", () => {
+    expect(checkYoutubeText("Fine title", "Fine description.")).toEqual([]);
+    expect(checkYoutubeText("", "x").map((p) => p.message)).toContain("The YouTube title is empty");
+    expect(checkYoutubeText("A <b>", "").length).toBe(1);
+    expect(checkYoutubeText("Title", "A guaranteed job awaits", ["guaranteed job"])[0].message).toMatch(/guaranteed job/);
   });
 });
