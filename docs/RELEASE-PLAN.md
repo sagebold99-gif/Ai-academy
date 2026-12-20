@@ -36,15 +36,15 @@ checks). Nothing in this plan spends money or signs up for anything by itself.
 
 | # | Item | Owner | Depends on | Notes |
 |---|---|---|---|---|
-| 0.1 | Merge #24 (docs only) | R | none | First, it's tiny and touches the same ROADMAP lines as #27. |
-| 0.2 | Merge #27 (C2 video and Reels) | R | 0.1 | Merges cleanly after #24 (checked by a trial merge). Everything in it stays off until its setup. |
-| 0.3 | Merge #25 (Cloud Run deploy) | R | 0.2 | Clean after #24 and #27. Stops the red `Deploy` run on every push. Deploys nothing until `GCP_PROJECT_ID` is set. |
+| 0.1 | Merge #24 (docs only) | R | none | **Done 2026-12-20.** #27 and #19 conflicted after it; main was merged into both branches the same morning and their conflicts fixed. |
+| 0.2 | Merge #27 (C2 video and Reels, now also C3 YouTube Shorts from #29) | R | 0.1 | Up to date with main and all checks green at `844b1c7`. Everything in it stays off until its setup. |
+| 0.3 | Merge #25 (Cloud Run deploy) | R | 0.2 | Merges cleanly after #27 (trial merge 2026-12-20). Stops the red `Deploy` run on every push. Deploys nothing until `GCP_PROJECT_ID` is set. |
 | 0.4 | Turn on Dependency graph (Settings > Code security) | R | none | Needed before #19's `dependency-review` check can pass. |
-| 0.5 | Update #19: merge `main`, resolve `README.md` and `.gitignore`, re-check its `deploy.yml` / `_deploy.yml` changes against #25's manual-only deploy | C | 0.3, 0.4 | After that, Rishi merges #19. It adds `ci-ok` as the single required check; set that in the ruleset only after it's green. |
-| 0.6 | C3 YouTube Shorts PR: retarget from #27's branch to `main` once #27 is merged | C | 0.2 | Built in the content thread. |
+| 0.5 | Update #19 again after #25: resolve `.gitignore` (README already done 2026-12-20), re-check its `deploy.yml` / `_deploy.yml` changes against #25's manual-only deploy | C | 0.3, 0.4 | After that, Rishi merges #19. It adds `ci-ok` as the single required check; set that in the ruleset only after it's green. |
+| 0.6 | C3 YouTube Shorts | done | none | **Done 2026-12-20:** #29 was merged into #27's branch, so it reaches main with #27. |
 | 0.7 | Merge this plan's PR | R | none | Docs only; touches one line of ROADMAP. |
 
-Merge order: **#24, #27, #25, #19, then C3.**
+Merge order: **#24 (done), #27, #25, then #19.**
 
 ### M1. Test site fully working on `ai-academy-dev`
 
