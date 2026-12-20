@@ -30,6 +30,15 @@ def to_int16(samples: np.ndarray) -> bytes:
     return (clipped * 32767.0).astype("<i2").tobytes()
 
 
+def to_16k(samples: np.ndarray, rate: int) -> np.ndarray:
+    if rate == 16000:
+        return samples.astype(np.float32)
+    n = int(round(len(samples) * 16000 / rate))
+    src = np.arange(len(samples), dtype=np.float64) / rate
+    dst = np.arange(n, dtype=np.float64) / 16000
+    return np.interp(dst, src, samples).astype(np.float32)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="inp", required=True)
@@ -78,9 +87,10 @@ def main() -> int:
     rms = float(np.sqrt(np.mean(np.square(audio)))) if len(audio) else 0.0
     rms_db = 20 * math.log10(rms) if rms > 0 else -120.0
 
-    # Word timings from the audio we just made (more exact than spreading words evenly).
+    # Word timings from the audio we just made (more exact than spreading words evenly). Whisper takes 16 kHz
+    # samples; handing it the array directly skips its file decoder (PyAV), whose API changes between versions.
     model = WhisperModel(args.whisper_model, device="cpu", compute_type="int8")
-    found, _ = model.transcribe(args.out_wav, word_timestamps=True, language="en", vad_filter=False, beam_size=1)
+    found, _ = model.transcribe(to_16k(audio, rate), word_timestamps=True, language="en", vad_filter=False, beam_size=1)
     words = []
     for seg in found:
         for wd in seg.words or []:
