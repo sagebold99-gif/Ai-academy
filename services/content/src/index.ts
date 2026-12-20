@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, toolConfig } from "./config.js";
 import { pgRepo } from "./db.js";
 import { httpFetcher, runIngest, runSummaries } from "./jobs.js";
+import { llmForJob } from "./llm.js";
 import { pgBrandRepo } from "./brand/db.js";
 import { supabaseImageHost } from "./brand/image.js";
 import { runBrandDraft, runBrandPublish } from "./brand/jobs.js";
@@ -62,10 +63,10 @@ try {
     await as("ingest", () => runIngest(repo, httpFetcher({ timeoutMs: cfg.CONTENT_FETCH_TIMEOUT_MS, maxItems: cfg.CONTENT_MAX_ITEMS_PER_SOURCE }), log));
   }
   if (job === "summarise" || job === "all") {
-    await as("summarise", () => runSummaries(repo, llm, cfg.CONTENT_SUMMARY_BATCH, log));
+    await as("summarise", () => runSummaries(repo, llmForJob(llm, "summarise"), cfg.CONTENT_SUMMARY_BATCH, log));
   }
   if (job === "brand-draft") {
-    await as(job, () => runBrandDraft({ repo: pgBrandRepo(pool), llm, days: cfg.BRAND_DRAFT_DAYS, log }));
+    await as(job, () => runBrandDraft({ repo: pgBrandRepo(pool), llm: llmForJob(llm, job), days: cfg.BRAND_DRAFT_DAYS, log }));
   }
   if (job === "brand-publish") {
     await as(job, () => runBrandPublish({
@@ -83,7 +84,7 @@ try {
   const store = cfg.SUPABASE_URL && cfg.SUPABASE_SECRET_KEY ? supabaseVideoStore(cfg.SUPABASE_URL, cfg.SUPABASE_SECRET_KEY) : null;
   if (job === "video-render") {
     await as(job, () => runVideoRender({
-      repo: pgVideoRepo(pool), store, llm, tools: tools(cfg), limit: cfg.CONTENT_VIDEO_PER_RUN, log, youtube: pgYoutubeRepo(pool),
+      repo: pgVideoRepo(pool), store, llm: llmForJob(llm, job), tools: tools(cfg), limit: cfg.CONTENT_VIDEO_PER_RUN, log, youtube: pgYoutubeRepo(pool),
     }));
   }
   if (job === "video-publish") {
@@ -115,10 +116,10 @@ try {
   }
   // Stage S4 (learning team).
   if (job === "course-draft") {
-    await as(job, () => runCourseDrafts({ repo: pgLearnRepo(pool), llm, limit: 3, log }));
+    await as(job, () => runCourseDrafts({ repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit: 3, log }));
   }
   if (job === "tutor-answer") {
-    await as(job, () => runTutor({ repo: pgLearnRepo(pool), llm, limit: 10, log }));
+    await as(job, () => runTutor({ repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit: 10, log }));
   }
   if (job === "learner-nudges") {
     await as(job, () => runNudges(pgLearnRepo(pool), log));

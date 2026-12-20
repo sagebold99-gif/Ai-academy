@@ -18,8 +18,23 @@ export type LlmOptions = {
   model: string;
   apiKey?: string | undefined;
   timeoutMs: number;
+  /** Job tags for the LLM hub's usage report. Sent only to the hub: other endpoints may refuse unknown fields. */
+  tags?: string[] | undefined;
   fetchImpl?: typeof fetch;
 };
+
+/** True when the model is one of the LLM hub's job names (hub-fast, hub-json, ...): see docs/llm-hub.md. */
+export const isHubModel = (model: string): boolean => model.startsWith("hub-");
+
+/**
+ * The options for one job. On the LLM hub each call is tagged with its job, and course drafts use hub-long
+ * (long-context model) when the configured model is hub-json. Anything else (Ollama, a single free API) is unchanged.
+ */
+export function llmForJob(llm: LlmOptions | null, job: string): LlmOptions | null {
+  if (!llm || !isHubModel(llm.model)) return llm;
+  const model = job === "course-draft" && llm.model === "hub-json" ? "hub-long" : llm.model;
+  return { ...llm, model, tags: [job] };
+}
 
 export const SYSTEM_PROMPT = [
   "You write short AI news briefs for an Indian online academy that teaches AI to working professionals and students.",
@@ -70,6 +85,7 @@ export async function chatJson(system: string, user: string, opts: LlmOptions, t
         { role: "system", content: system },
         { role: "user", content: user },
       ],
+      ...(opts.tags?.length ? { metadata: { tags: opts.tags } } : {}),
     }),
   });
   if (!res.ok) {
