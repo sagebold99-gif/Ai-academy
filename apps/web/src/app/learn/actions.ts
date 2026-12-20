@@ -11,6 +11,7 @@ import {
   lessonViewSchema,
   quizSubmitSchema,
 } from "@/lib/validation/lms";
+import { askTutorSchema } from "@/lib/validation/ops";
 
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 
@@ -72,4 +73,16 @@ export const setCourseStatus = action({ schema: courseStatusSchema, roles: ["adm
   if (error) return { status: "error", message: dbErrorMessage(error) };
   updateTag(CATALOG_TAG);
   return { status: "ok", message: `Course ${input.status}` };
+});
+
+/** Agent team S4: a learner's question for the tutor. The RPC checks enrollment, the daily limit and that the tutor is on. */
+export const askTutor = action({ schema: askTutorSchema, rateLimit: LIMITS.submit }, async ({ lessonId, question }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("learn_ask", { _lesson: lessonId, _question: question });
+  if (error) {
+    const known = ["42501", "55000", "54000", "23514"].includes(error.code ?? "");
+    return { status: "error", message: known ? error.message : dbErrorMessage(error) };
+  }
+  refresh();
+  return { status: "ok", message: "Sent. You'll get an email when the answer is ready." };
 });

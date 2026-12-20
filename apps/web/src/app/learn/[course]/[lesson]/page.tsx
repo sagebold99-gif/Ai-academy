@@ -14,6 +14,7 @@ import { Markdown } from "@/components/markdown";
 import { LessonIcon } from "@/components/lms/lesson-icon";
 import { CompleteButton, KeyNav, VideoPlayer, ViewTracker } from "@/components/lms/player-client";
 import { QuizRunner } from "@/components/lms/quiz-runner";
+import { TutorBox } from "@/components/lms/tutor";
 import { requireUser } from "@/lib/auth/dal";
 import { getCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
 import { getCourseProgress, getLessonPayload } from "@/lib/lms/learner";
@@ -206,6 +207,11 @@ async function Player({ params }: { params: Params }) {
                 <Link href="/dashboard" className={buttonVariants()}>Course complete · back to dashboard</Link>
               ) : null}
             </div>
+            {enrolled && unlocked && (
+              <Suspense fallback={null}>
+                <TutorBox lessonId={lesson.id} />
+              </Suspense>
+            )}
           </article>
         </main>
       </div>

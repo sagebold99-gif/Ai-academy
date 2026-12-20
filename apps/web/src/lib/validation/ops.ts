@@ -33,3 +33,32 @@ export function istMondays(now = new Date()): { thisMonday: string; nextMonday: 
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   return { thisMonday: iso(m), nextMonday: iso(new Date(m.getTime() + 7 * 86_400_000)) };
 }
+
+// Stage S4 (learning team).
+export const saveLearnSettingsSchema = z.object({
+  tutorEnabled: checkbox,
+  tutorAutoAnswer: checkbox,
+  nudgeInactive: checkbox,
+  nudgeCertificate: checkbox,
+});
+export const requestDraftSchema = z.object({
+  lessonId: z.uuid(),
+  kind: z.enum(["notes", "quiz"]),
+  brief: z.string().trim().max(500, "Keep the brief to 500 characters").default(""),
+});
+export const decideDraftSchema = z
+  .object({
+    draftId: z.uuid(),
+    action: z.enum(["accept", "reject", "redo"]),
+    note: z.string().trim().max(300, "Keep the note to 300 characters").default(""),
+  })
+  .refine((v) => v.action !== "redo" || v.note.length > 0, { message: "Say what to change", path: ["note"] });
+export const answerQuestionSchema = z.object({
+  questionId: z.uuid(),
+  answer: z.string().trim().min(1, "Write the answer").max(4000, "Keep the answer to 4,000 characters"),
+});
+export const closeQuestionSchema = z.object({ questionId: z.uuid() });
+export const askTutorSchema = z.object({
+  lessonId: z.uuid(),
+  question: z.string().trim().min(5, "Ask in at least 5 characters").max(1000, "Keep the question to 1,000 characters"),
+});

@@ -5,7 +5,7 @@ import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/share
 import type { InboxKind, Squad } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -310,6 +310,43 @@ type OpsFunctions = {
   ops_admin_plan_make: { Args: { _week_start: string }; Returns: string };
   ops_admin_plan_decide: { Args: { _plan: string; _action: "approve" | "reopen" }; Returns: undefined };
   ops_admin_plan_item_update: { Args: { _item: number; _dropped: boolean; _brief: string | null }; Returns: undefined };
+};
+// Stage S4 (learning team), migration 20261222400000_ops_s4_learning.sql
+type LearnFunctions = {
+  learn_tutor_enabled: { Args: Record<string, never>; Returns: boolean };
+  learn_ask: { Args: { _lesson: string; _question: string }; Returns: string };
+  learn_my_questions: { Args: { _lesson: string }; Returns: MyQuestion[] };
+  learn_admin_settings: { Args: Record<string, never>; Returns: LearnSettings[] };
+  learn_admin_save_settings: {
+    Args: { _tutor_enabled: boolean; _tutor_auto_answer: boolean; _nudge_inactive: boolean; _nudge_certificate: boolean };
+    Returns: undefined;
+  };
+  learn_admin_lessons: { Args: Record<string, never>; Returns: LearnLesson[] };
+  learn_admin_request_draft: { Args: { _lesson: string; _kind: "notes" | "quiz"; _brief: string | null }; Returns: string };
+  learn_admin_drafts: { Args: { _status?: string; _limit?: number }; Returns: LessonDraft[] };
+  learn_admin_draft_decide: { Args: { _id: string; _action: "accept" | "reject" | "redo"; _note?: string | null }; Returns: undefined };
+  learn_admin_questions: { Args: { _status?: string; _limit?: number }; Returns: TutorQuestion[] };
+  learn_admin_question_answer: { Args: { _id: string; _answer: string }; Returns: undefined };
+  learn_admin_question_close: { Args: { _id: string }; Returns: undefined };
+};
+export type MyQuestion = {
+  id: string; question: string; status: "waiting" | "answered" | "closed"; answer: string | null; answered_by: "tutor" | "staff" | null;
+  created_at: string; answered_at: string | null;
+};
+export type LearnSettings = { tutor_enabled: boolean; tutor_auto_answer: boolean; nudge_inactive: boolean; nudge_certificate: boolean };
+export type LearnLesson = {
+  course_id: string; course_title: string; course_status: string; module_title: string; lesson_id: string; lesson_title: string;
+  lesson_kind: string; has_text: boolean; quiz_questions: number; open_draft: string | null;
+};
+export type DraftQuestion = { prompt: string; options: { id: string; text: string }[]; correct: string[]; explanation: string | null };
+export type LessonDraft = {
+  id: string; course_title: string; lesson_id: string; lesson_title: string; kind: "notes" | "quiz"; brief: string | null; status: string;
+  body_md: string | null; questions: DraftQuestion[] | null; last_error: string | null; attempts: number; created_at: string; updated_at: string;
+};
+export type TutorQuestion = {
+  id: string; learner_name: string | null; course_title: string; lesson_title: string | null; question: string; status: string;
+  answer: string | null; answered_by: string | null; confident: boolean; source_titles: string[] | null; created_at: string;
+  answered_at: string | null;
 };
 export type InboxItem = { key: string; kind: InboxKind; label: string; count: number; oldest_at: string | null; href: string };
 export type TeamAgent = {

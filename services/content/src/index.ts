@@ -12,10 +12,13 @@ import { runVideoCleanup, runVideoPublish, runVideoRender, runVideoSample, runYo
 import type { Toolchain } from "./video/render.js";
 import { supabaseVideoStore } from "./video/storage.js";
 import { asAgent, pgOpsRepo, runDigest, runPlanWeek } from "./ops.js";
+import { appendFileSync } from "node:fs";
+import { pgLearnRepo } from "./learn/db.js";
+import { runCourseDrafts, runLearnPending, runNudges, runTutor } from "./learn/jobs.js";
 
-// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest|plan-week]
+// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest|plan-week|course-draft|tutor-answer|learner-nudges|learn-pending]
 // (default: all). video-sample needs no database: it renders a built-in story to ./video-sample.
-const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week"] as const;
+const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending"] as const;
 const job = process.argv[2] ?? "all";
 if (!(JOBS as readonly string[]).includes(job)) {
   console.error(`usage: content [${JOBS.join("|")}]`);
@@ -109,6 +112,21 @@ try {
   }
   if (job === "plan-week") {
     await as(job, () => runPlanWeek(ops, log));
+  }
+  // Stage S4 (learning team).
+  if (job === "course-draft") {
+    await as(job, () => runCourseDrafts({ repo: pgLearnRepo(pool), llm, limit: 3, log }));
+  }
+  if (job === "tutor-answer") {
+    await as(job, () => runTutor({ repo: pgLearnRepo(pool), llm, limit: 10, log }));
+  }
+  if (job === "learner-nudges") {
+    await as(job, () => runNudges(pgLearnRepo(pool), log));
+  }
+  if (job === "learn-pending") {
+    // Not an agent's job: it only tells the workflow whether to start a model. Writes a count, nothing else.
+    const n = await runLearnPending(pgLearnRepo(pool), log);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `pending=${n}\n`);
   }
   if (job === "video-insights") {
     await as(job, () => runInsights({
