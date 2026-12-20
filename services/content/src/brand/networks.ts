@@ -153,3 +153,23 @@ export async function publishInstagramContainer(containerId: string, o: Instagra
   }
   return { externalId: r.id, permalink };
 }
+
+/**
+ * A Reel container (stage C2). Instagram fetches the video and cover from these links, so they
+ * must be reachable without a sign-in while it processes (signed links that expire later).
+ * https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+ */
+export async function createInstagramReelContainer(
+  r: { caption: string; videoUrl: string; coverUrl: string | null },
+  o: InstagramOptions,
+): Promise<string> {
+  const res = await graph(o, "POST", `${o.userId}/media`, {
+    media_type: "REELS",
+    video_url: r.videoUrl,
+    caption: r.caption,
+    share_to_feed: "true",
+    ...(r.coverUrl ? { cover_url: r.coverUrl } : {}),
+  }, false);
+  if (typeof res.id !== "string") throw new PublishError("Instagram gave no container id", true);
+  return res.id;
+}

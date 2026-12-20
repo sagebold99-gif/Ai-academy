@@ -13,6 +13,8 @@ after the owner approves the current one.
 
 _Last updated: 2026-12-19_
 
+Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
+
 ## Phases
 | Phase | Scope | Status |
 |---|---|---|
@@ -33,10 +35,10 @@ phase builds: [content-engine/instagram-reels-plan.md](content-engine/instagram-
 | Stage | Scope | Status |
 |---|---|---|
 | C0 | Rishi: Instagram professional account + Meta app, Google Cloud project with YouTube Data API (OAuth app in production); free AI key only if not running Llama locally | Plan proposed 2026-12-18; 4 decisions waiting |
-| C1 | News in: `content` schema, sources, fetch/de-duplicate/rank/summarise/script jobs, `/admin/content` story list | In review: PR #6 (2026-12-18), now also carries CB; owner setup in `docs/content-engine/c1-news-in.md` |
-| CB | Branding agents: LinkedIn and Instagram posts about the academy (facts, picked news, tips) on a weekly schedule, approval queue at `/admin/content/brand`, publisher every 15 minutes | In review in PR #6: PR #16 merged into it (2026-12-19); owner setup in `docs/content-engine/branding-agents.md` |
-| C2 | Video + Instagram: native render, quality gate, review and approval, Instagram publish, token refresh | Not started |
-| C3 | YouTube: upload the same video, scheduled publishing; old Shorts tool can retire | Not started |
+| C1 | News in: `content` schema, sources, fetch/de-duplicate/rank/summarise/script jobs, `/admin/content` story list | Merged: PR #6 (2026-12-19); off until owner setup in `docs/content-engine/c1-news-in.md` |
+| CB | Branding agents: LinkedIn and Instagram posts about the academy (facts, picked news, tips) on a weekly schedule, approval queue at `/admin/content/brand`, publisher every 15 minutes | Merged: PR #6 with C1 (2026-12-19); off until owner setup in `docs/content-engine/branding-agents.md` |
+| C2 | Video + Instagram: native render, quality gate, review and approval, Instagram publish, token reminder | In review: PR #27 (2026-12-20); owner setup in `docs/content-engine/c2-video.md` |
+| C3 | YouTube: upload the same video, scheduled publishing; old Shorts tool can retire | In review with C2 in PR #27 (PR #29 merged into it, 2026-12-20); owner setup in `docs/content-engine/c3-youtube.md` |
 | C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | Not started |
 | C5 | Worker moves to the production server with the other services | Not started (needs P7 hosting) |
 

@@ -120,6 +120,8 @@ describe("worker", () => {
     expect(render("welcome", { fullName: "<script>x" }, "https://x.in").html).not.toContain("<script>");
     expect(render("brand_review_ready", { count: 2 }, "https://x.in").subject).toBe("2 posts ready for your review");
     expect(render("brand_review_ready", { count: "<b>" }, "https://x.in").html).not.toContain("<b>");
+    expect(render("video_review_ready", { count: 1 }, "https://x.in").subject).toBe("1 video ready for your review");
+    expect(render("video_review_ready", { count: 3 }, "https://x.in").text).toContain("https://x.in/admin/content/videos");
     expect(() => render("unknown", {}, "")).toThrow(PermanentError);
   });
 });
