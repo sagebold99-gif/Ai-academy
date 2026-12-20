@@ -1,0 +1,6 @@
+{
+  "name": "ai-academy-domain-worker",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker for the custom domain. Not a pnpm workspace package; test with node --test deploy/cloudflare-worker/index.test.mjs"
+}
