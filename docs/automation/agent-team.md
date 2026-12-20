@@ -140,11 +140,7 @@ long renders.
 |---|---|---|---|
 | **S0** | Nothing new | Setup steps already written for C1, CB, C2, C3 (release plan M5) | News, posts, videos and Shorts start flowing with approval |
 | **S1 (first build)** | Orchestrator: `ops` schema, agent runs and switches, auto-stop, Admin > Inbox, daily digest email, team status page. **Merged 2026-12-20, PR #36** ([s1-orchestrator.md](s1-orchestrator.md)) | Review and merge | One place to approve everything, one email a day |
-<<<<<<< HEAD
-| **S2** | Planner (weekly calendar), `ops.work_items`, and Analyst with the AI news page and tracked links (C4) | Approve the week each Sunday | The pipeline plans itself and learns what works |
-=======
 | **S2** | Planner (weekly calendar), `ops.work_items`, and Analyst with the AI news page and tracked links (C4). **Merged 2026-12-20, PR #40** ([s2-planner.md](s2-planner.md)); C4 merged separately (PR #33) | Approve the week each Sunday | The pipeline plans itself and learns what works |
->>>>>>> origin/main
 | **S3** | Community manager, Email marketer, newsletter, carousels and Stories | Instagram comments permission, Resend account and domain | Replies, email list and nurture |
 | **S4** | Course builder assistant, Tutor, Learner success | Course outlines and recordings | Courses get made faster; learners get answers and nudges |
 | **S5** | Sales and finance clerk, weekly health check | Confirm money steps | Less admin each month |
