@@ -73,6 +73,8 @@ export function buildBrandMessage(input: {
   recentOpenings: string[];
   adminNote?: string | null;
   previousBody?: string | null;
+  /** The owner's note for this slot from the approved weekly plan (agent team S2). */
+  brief?: string | null;
 }): string {
   const { platform, profile, material } = input;
   return JSON.stringify({
@@ -94,6 +96,7 @@ export function buildBrandMessage(input: {
           : null,
     recent_openings: input.recentOpenings.slice(0, 8),
     ...(input.previousBody ? { rewrite_of: input.previousBody, reviewer_note: input.adminNote ?? "Write a fresh version." } : {}),
+    ...(input.brief ? { owner_brief: input.brief.slice(0, 300) } : {}),
   });
 }
 

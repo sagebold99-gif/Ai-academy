@@ -3,6 +3,7 @@ import { normalisePhone, profileUpdateSchema } from "@/lib/validation/profile";
 import { otpVerifySchema } from "@/lib/validation/auth";
 import { setRoleSchema, userSearchSchema } from "@/lib/validation/admin";
 import { formatINR } from "@/lib/utils";
+import { istMondays, makePlanSchema, updatePlanItemSchema } from "@/lib/validation/ops";
 
 const base = { full_name: "Asha Rao", headline: "", bio: "", avatar_url: "", phone_e164: "", state_code: "", gstin: "" };
 
@@ -54,5 +55,20 @@ describe("auth + admin schemas", () => {
 describe("en-IN currency", () => {
   it("formats paise as INR with lakh grouping", () => {
     expect(formatINR(12345678900)).toBe("₹12,34,56,789.00");
+  });
+});
+
+describe("weekly plan validation", () => {
+  it("finds this and next Monday in IST", () => {
+    // Sunday 20 Dec 2026, 22:00 IST
+    expect(istMondays(new Date("2026-12-20T16:30:00Z"))).toEqual({ thisMonday: "2026-12-14", nextMonday: "2026-12-21" });
+    // Monday 21 Dec 2026, 00:30 IST (still Sunday in UTC)
+    expect(istMondays(new Date("2026-12-20T19:00:00Z"))).toEqual({ thisMonday: "2026-12-21", nextMonday: "2026-12-28" });
+  });
+  it("accepts only Mondays and short briefs", () => {
+    expect(makePlanSchema.safeParse({ weekStart: "2026-12-21" }).success).toBe(true);
+    expect(makePlanSchema.safeParse({ weekStart: "2026-12-22" }).success).toBe(false);
+    expect(updatePlanItemSchema.safeParse({ itemId: "3", dropped: "on", brief: "x".repeat(301) }).success).toBe(false);
+    expect(updatePlanItemSchema.parse({ itemId: "3", brief: "  Mention the cohort " })).toEqual({ itemId: 3, dropped: false, brief: "Mention the cohort" });
   });
 });

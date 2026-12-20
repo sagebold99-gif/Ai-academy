@@ -7,6 +7,7 @@ describe("agent jobs", () => {
     expect(agentForJob("youtube-publish")?.agent).toBe("publisher");
     expect(agentForJob("ops-digest")?.agent).toBe("orchestrator");
     expect(agentForJob("video-insights")?.agent).toBe("analyst");
+    expect(agentForJob("plan-week")?.agent).toBe("planner");
     expect(agentForJob("video-sample")).toBeNull();
     expect(agentForJob("toString")).toBeNull();
   });
