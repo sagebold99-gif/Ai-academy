@@ -119,7 +119,8 @@ The test site on Vercel Hobby must never take real payments (Hobby is non-commer
 
 ### M6. After launch (v1.x backlog)
 
-Google sign-in (Rishi's OAuth client, steps in [test-site.md](test-site.md)); QR codes on certificates; coding and
+Google sign-in (Rishi's OAuth client, steps in [test-site.md](test-site.md)); GitHub and LinkedIn sign-in switched on
+(code ready, owner's OAuth apps and Supabase steps in [social-sign-in.md](social-sign-in.md)); QR codes on certificates; coding and
 AI-graded assessments; shared question banks and hand-graded essay questions; file uploads for assignments
 (links today); drag and drop reordering; paid video hosting with signed links; WhatsApp reminders; profile photos;
 a production copy of the content worker; Supabase compute and email plan upgrades as learners grow.

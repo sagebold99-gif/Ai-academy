@@ -33,7 +33,7 @@ flowchart TB
 
   ↓ _queries as the signed-in user, RLS checks rows_
 
-**Supabase ai-academy-dev (Mumbai)**: Auth (email code on, Google off); Identity tables (profiles, user_roles, audit_log); Admin functions (set role, suspend); notify.outbox (welcome emails queue); LMS tables (in PR #3, not applied) [PR #3]; File storage (no buckets yet) [missing]
+**Supabase ai-academy-dev (Mumbai)**: Auth (email code on; Google, GitHub and LinkedIn built but off); Identity tables (profiles, user_roles, audit_log); Admin functions (set role, suspend); notify.outbox (welcome emails queue); LMS tables (in PR #3, not applied) [PR #3]; File storage (no buckets yet) [missing]
 
   ↓ _worker polls the outbox (not running anywhere)_
 
@@ -114,7 +114,7 @@ flowchart TB
 
   ↓ _write data + event in one transaction_
 
-**Data (Supabase)**: Postgres schemas (public, lms, billing, exams…) [planned]; Event outbox (services react to events) [planned]; Auth (email code, Google); Storage (invoices, certificates) [planned]
+**Data (Supabase)**: Postgres schemas (public, lms, billing, exams…) [planned]; Event outbox (services react to events) [planned]; Auth (email code, Google, GitHub, LinkedIn); Storage (invoices, certificates) [planned]
 
   ↓ _outside providers_
 

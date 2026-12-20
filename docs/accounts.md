@@ -25,6 +25,8 @@ _Last checked: 2026-12-19._
 | Supabase Auth email sender | built-in sender today; Resend (custom SMTP) later | n/a | Create Resend under sagebold99 |
 | Google Cloud | project "AI ACEDEMY", id `ai-acedemy`, number `395335161231`; Cloud Run in `asia-south1` (docs/cloud-run.md) | created 2026-12-19 by Rishi; owning Google login not recorded here | Check: should be sagebold99 |
 | Google OAuth (Sign in with Google) | Google Cloud OAuth client | not created yet | Create under sagebold99 |
+| GitHub OAuth app (Sign in with GitHub) | OAuth app `AI Academy (test)`, callback on `ai-academy-dev` ([social-sign-in.md](social-sign-in.md)) | not created yet | Create under GitHub `sagebold99-gif` |
+| LinkedIn app (Sign in with LinkedIn) | LinkedIn developer app with "Sign In with LinkedIn using OpenID Connect"; needs a LinkedIn company Page | not created yet | Create with the sagebold99 LinkedIn login |
 | Razorpay | test keys, later live account (business KYC) | not created yet | Create under sagebold99 |
 | Content engine (YouTube, Instagram/Meta) | see the content engine plan | not created yet | Create under sagebold99 |
 
