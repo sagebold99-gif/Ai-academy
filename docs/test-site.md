@@ -1,6 +1,6 @@
 # Test site: sign-in and what to test
 
-_Last updated 2026-12-20, 2:20 AM IST._
+_Last updated 2026-12-20, 2:55 AM IST._
 
 Test site: https://ai-academy-sepia.vercel.app (Vercel Hobby, built from `main`). Test database: `ai-academy-dev`.
 
@@ -35,12 +35,26 @@ Since `fix/login-google-off-and-link-errors`, the login page:
 
 Redirect URLs in Supabase already allow `https://ai-academy-sepia.vercel.app/**`, so nothing else changes.
 
+## Which database the test site uses
+
+On 2026-12-20 at 2:17 AM IST, a sign-in on the test site sent its email from Supabase project
+`eavcyvnrwrgkcunjqaxx` (the old repo's "ai-academy-test", on another Supabase login), not `ai-academy-dev`.
+So the Vercel variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` now point there.
+That project isn't in the Boldsage org, so this repo's migrations, the admin accounts and the checks above don't
+reach it, and enrolling there fails. To go back to `ai-academy-dev` (the owner's choice on 2026-12-19):
+
+1. Vercel > ai-academy > Settings > Environment Variables: set `NEXT_PUBLIC_SUPABASE_URL` to
+   `https://dcqwtkahhvyiguhbsack.supabase.co` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to `ai-academy-dev`'s
+   publishable key (Supabase > ai-academy-dev > Project Settings > API Keys).
+2. Deployments > the latest production deployment > Redeploy (the values are built into the app).
+
 ## What's ready to test
 
-The dev database has 4 of its 10 updates (000100 to 000400). The other 6 (000500 to 001000) are applied by the
-`db-migrate-dev` workflow once the `DEV_DATABASE_URL` repo secret is set.
+`ai-academy-dev` has 5 of its 12 updates (000100 to 000500). The other 7 (000600 to 000800, the content
+migrations 20261218090000 and 20261219100000, 000900 and 001000) are applied by the `db-migrate-dev` workflow once
+the `DEV_DATABASE_URL` repo secret is set, or one by one through the Supabase approval prompt.
 
-Works now:
+Works now, on `ai-academy-dev`:
 
 - Sign-up, sign-in by email link, sign-out, profile page.
 - Admin area: users, roles, suspend (both test accounts are admins).
@@ -48,12 +62,13 @@ Works now:
 - Course builder: modules, lessons, quizzes, publishing.
 - Free enrolment, lessons, quizzes and progress.
 - Live sessions and assignments (submit, grade, return).
-
-Shows empty or fails until the 6 updates are applied:
-
 - Timed exams (000500).
+
+Shows empty or fails until the remaining updates are applied:
+
 - Scores and certificates, including certificate checks (000600).
 - Referrals, commissions and payouts (000700).
 - Checkout, coupons, GST invoices, manual UPI and refunds (000800). Razorpay also needs its test keys.
+- AI news and branding agents under /admin/content (content migrations).
 - Course leaderboards (000900).
 - Database rate limits and the refund webhook (001000). Until then, rate limits are skipped, not enforced.
