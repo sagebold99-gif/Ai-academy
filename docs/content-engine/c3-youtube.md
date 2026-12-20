@@ -1,6 +1,6 @@
 # Track C, stage C3: YouTube Shorts
 
-- Status: **built, in review** (branch `feature/content-c3-youtube`, stacked on C2's PR #27: merge #27 first).
+- Status: **built, in review** (branch `feature/content-c3-youtube`, stacked on C2's PR #27, in PR #29: merge #27 first).
   Nothing goes to YouTube until the owner connects the channel, turns YouTube on and approves each video.
 - Asked for by Rishi on 2026-12-20: "Start YouTube Shorts", after C2 (videos and Instagram Reels).
 - Owner: Rishi. Keep this file, [instagram-reels-plan.md](instagram-reels-plan.md) and the roadmap's track C rows in

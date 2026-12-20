@@ -2,7 +2,7 @@
 
 - Status: **C1 (news in) and CB (branding agents) merged to main** (PR #6, 2026-12-19); they stay off until the owner
   setup steps are done. **C2 (videos and Instagram Reels) in review** in PR #27 (branch `feature/content-c2-video`,
-  details in [c2-video.md](c2-video.md)). **C3 (YouTube Shorts) in review**, stacked on #27 (branch
+  details in [c2-video.md](c2-video.md)). **C3 (YouTube Shorts) in review** in PR #29, stacked on #27 (branch
   `feature/content-c3-youtube`, details in [c3-youtube.md](c3-youtube.md)). C4 planned. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
   - 2026-12-20: Rishi said start YouTube Shorts (C3). Built: resumable YouTube uploads of the same video after the same
