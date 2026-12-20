@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ContentRepo, PendingStory, Source } from "../src/db.js";
 import { parseFeed, parseHn, plainText } from "../src/feeds.js";
 import { runIngest, runSummaries } from "../src/jobs.js";
-import { extractJson, summarise } from "../src/llm.js";
+import { chatJson, extractJson, googleIdTokens, llmForJob, summarise } from "../src/llm.js";
 import { canonicalUrl } from "../src/url.js";
 
 describe("canonicalUrl", () => {
@@ -81,6 +81,58 @@ describe("llm", () => {
   it("sends the key only when one is set, and rejects bad replies", async () => {
     await expect(summarise(story, { baseUrl: "https://api.example.com/v1", model: "m", apiKey: "k", timeoutMs: 5000, fetchImpl: reply("{}") })).rejects.toThrow(/failed checks/);
     await expect(summarise(story, { baseUrl: "https://api.example.com/v1", model: "m", timeoutMs: 5000, fetchImpl: reply("", 429) })).rejects.toThrow(/HTTP 429/);
+  });
+  it("tags calls with their job only on the LLM hub", () => {
+    const hub = { baseUrl: "https://hub.example/v1", model: "hub-json", apiKey: "k", timeoutMs: 5000 };
+    expect(llmForJob(hub, "summarise")).toMatchObject({ model: "hub-json", tags: ["summarise"] });
+    expect(llmForJob(hub, "course-draft")).toMatchObject({ model: "hub-long", tags: ["course-draft"] });
+    expect(llmForJob({ ...hub, model: "hub-fast" }, "course-draft")).toMatchObject({ model: "hub-fast" });
+    const ollama = { baseUrl: "http://localhost:11434/v1", model: "llama3.2:3b", timeoutMs: 5000 };
+    expect(llmForJob(ollama, "summarise")).toBe(ollama);
+    expect(llmForJob(null, "summarise")).toBeNull();
+  });
+  it("sends metadata.tags only when tags are set", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] }));
+    }) as unknown as typeof fetch;
+    const base = { baseUrl: "https://hub.example/v1", model: "hub-json", timeoutMs: 5000, fetchImpl };
+    await chatJson("s", "u", { ...base, tags: ["tutor-answer"] });
+    await chatJson("s", "u", base);
+    expect(bodies[0]?.metadata).toEqual({ tags: ["tutor-answer"] });
+    expect(bodies[1]).not.toHaveProperty("metadata");
+  });
+  it("sends a Google ID token for the private hub and keeps the hub key in Authorization", async () => {
+    const seen: Record<string, string>[] = [];
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      seen.push(init.headers as Record<string, string>);
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] }));
+    }) as unknown as typeof fetch;
+    await chatJson("s", "u", { baseUrl: "https://hub.example/v1", model: "hub-json", apiKey: "sk-hub", timeoutMs: 5000, fetchImpl, idToken: async () => "gtoken" });
+    expect(seen[0]?.authorization).toBe("Bearer sk-hub");
+    expect(seen[0]?.["x-serverless-authorization"]).toBe("Bearer gtoken");
+    await chatJson("s", "u", { baseUrl: "http://localhost:11434/v1", model: "llama3.2:3b", timeoutMs: 5000, fetchImpl });
+    expect(seen[1]).not.toHaveProperty("x-serverless-authorization");
+  });
+  it("mints Google ID tokens as the hub identity and reuses them for 5 minutes", async () => {
+    let clock = 0;
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify({ token: `id-${calls.length}` }));
+    }) as unknown as typeof fetch;
+    const tokens = googleIdTokens({ serviceAccount: "hubc-academy-content@p.iam.gserviceaccount.com", accessToken: "ya29.x", audience: "https://hub.example", fetchImpl, now: () => clock });
+    expect(await tokens()).toBe("id-1");
+    clock = 4 * 60_000;
+    expect(await tokens()).toBe("id-1");
+    clock = 6 * 60_000;
+    expect(await tokens()).toBe("id-2");
+    expect(calls[0]?.url).toBe("https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/hubc-academy-content%40p.iam.gserviceaccount.com:generateIdToken");
+    expect((calls[0]?.init.headers as Record<string, string>).authorization).toBe("Bearer ya29.x");
+    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ audience: "https://hub.example", includeEmail: true });
+    const failing = googleIdTokens({ serviceAccount: "a@b.c", accessToken: "t", audience: "https://h", fetchImpl: (async () => new Response("no", { status: 403 })) as unknown as typeof fetch });
+    await expect(failing()).rejects.toThrow(/HTTP 403/);
   });
 });
 
