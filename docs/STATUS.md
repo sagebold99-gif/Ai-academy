@@ -46,8 +46,8 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 |---|---|---|
 | Free test deploy guide and roadmap | #1 | In review |
 | Architecture views and gaps | #2 | Draft |
-| Reels and Shorts content plan | #4 (base #1) | In review |
-| AI news collector and branding agents (#16 merged into it) | #6 | In review |
+| News videos and Instagram Reels (track C, stage C2) | #27 | In review; off until owner setup in `docs/content-engine/c2-video.md` |
+| YouTube Shorts (track C, stage C3) | #27 (PR #29 merged into it) | In review; off until owner setup in `docs/content-engine/c3-youtube.md` |
 | sagebold99 as account of record | #14 | In review; account steps are Rishi's |
 | GitHub secrets and Vercel variables list | #17 | In review |
 | Old repo's Dec 19 changes | #19 | One check waits on Dependency graph being turned on |

@@ -8,7 +8,8 @@
     "./roles": { "types": "./dist/roles.d.ts", "default": "./dist/roles.js" },
     "./events": { "types": "./dist/events.d.ts", "default": "./dist/events.js" },
     "./service-auth": { "types": "./dist/service-auth.d.ts", "default": "./dist/service-auth.js" },
-    "./brand": { "types": "./dist/brand.d.ts", "default": "./dist/brand.js" }
+    "./brand": { "types": "./dist/brand.d.ts", "default": "./dist/brand.js" },
+    "./video": { "types": "./dist/video.d.ts", "default": "./dist/video.js" }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

@@ -70,6 +70,93 @@ type ContentFunctions = {
     };
     Returns: number;
   };
+  // Track C stage C2 (videos and Instagram Reels), migration 20261220100000_content_c2_video.sql
+  content_admin_videos: { Args: { _view?: string; _limit?: number }; Returns: ContentVideo[] };
+  content_admin_video_make: { Args: { _story: string }; Returns: string };
+  content_admin_video_update: { Args: { _id: string; _caption: string; _hashtags: string[] }; Returns: undefined };
+  content_admin_video_decide: { Args: { _id: string; _action: string; _note?: string | null; _when?: string | null }; Returns: VideoStatus };
+  content_admin_video_settings: { Args: Record<string, never>; Returns: VideoSettingsView };
+  content_admin_video_save_settings: {
+    Args: {
+      _auto_render: boolean; _per_day: number; _slots: string[]; _language: string; _voice: string; _speed: number;
+      _cta: string; _hashtags: string[]; _instagram_enabled: boolean;
+    };
+    Returns: undefined;
+  };
+  // Track C stage C3 (YouTube Shorts), migration 20261221100000_content_c3_youtube.sql
+  content_admin_youtube_list: { Args: { _ids: string[] }; Returns: YoutubeInfo[] };
+  content_admin_youtube_update: { Args: { _id: string; _title: string; _description: string }; Returns: undefined };
+  content_admin_youtube_retry: { Args: { _id: string }; Returns: undefined };
+  content_admin_youtube_save_settings: {
+    Args: { _enabled: boolean; _privacy: YoutubePrivacy; _category: string; _synthetic: boolean; _link: string | null };
+    Returns: undefined;
+  };
+};
+
+export type VideoStatus = "queued" | "rendering" | "review" | "approved" | "publishing" | "published" | "rejected" | "failed";
+export type ContentVideo = {
+  id: string;
+  story_id: string;
+  story_title: string;
+  source_urls: string[];
+  status: VideoStatus;
+  headline: string | null;
+  points: string[];
+  narration: string | null;
+  caption: string | null;
+  hashtags: string[];
+  duration_s: number | null;
+  size_bytes: number | null;
+  video_path: string | null;
+  cover_path: string | null;
+  voice: string | null;
+  scheduled_for: string | null;
+  admin_note: string | null;
+  permalink: string | null;
+  attempts: number;
+  render_attempts: number;
+  last_error: string | null;
+  rendered_at: string | null;
+  published_at: string | null;
+  created_at: string;
+};
+export type VideoSettings = {
+  auto_render: boolean;
+  per_day: number;
+  slots: string[];
+  language: string;
+  voice: string;
+  speed: number;
+  cta: string;
+  hashtags: string[];
+  instagram_enabled: boolean;
+  last_published_at: string | null;
+  last_error: string | null;
+  updated_at: string;
+  youtube_enabled: boolean;
+  youtube_enabled_at: string | null;
+  youtube_privacy: YoutubePrivacy;
+  youtube_category: string;
+  youtube_synthetic: boolean;
+  youtube_link: string | null;
+  youtube_last_posted_at: string | null;
+  youtube_last_error: string | null;
+};
+export type YoutubePrivacy = "public" | "unlisted" | "private";
+export type YoutubeStatus = "pending" | "uploading" | "posted" | "failed";
+export type YoutubeInfo = {
+  video_id: string;
+  youtube_title: string | null;
+  youtube_description: string | null;
+  youtube_status: YoutubeStatus | null;
+  youtube_id: string | null;
+  youtube_error: string | null;
+  youtube_posted_at: string | null;
+};
+export type VideoSettingsView = {
+  settings: VideoSettings;
+  counts: Partial<Record<VideoStatus, number>> | null;
+  next_slot: string;
 };
 
 export type ContentStoryStatus = "candidate" | "picked" | "dropped";
