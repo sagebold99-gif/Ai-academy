@@ -1,6 +1,6 @@
 # Agent team, stage S2: the Planner and the weekly plan
 
-- Status: **built, in review** (branch `feature/ops-s2-planner`). Nothing changes until a week's plan is approved:
+- Status: **merged** to `main` on 2026-12-20 (PR #40). Nothing changes until a week's plan is approved:
   without an approved plan, the writer and the video maker work exactly as before.
 - Asked for by Rishi on 2026-12-20 ("Start S2"), after S1 (PR #36) merged. Plan: [agent-team.md](agent-team.md).
 - Owner: Rishi. Keep this page, [agent-team.md](agent-team.md), [ROADMAP.md](../ROADMAP.md) and

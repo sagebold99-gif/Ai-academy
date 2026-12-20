@@ -26,6 +26,9 @@ export const AGENT_JOBS = {
   "video-cleanup": { agent: "publisher", items: null },
   "ops-digest": { agent: "orchestrator", items: null },
   "plan-week": { agent: "planner", items: null },
+  "course-draft": { agent: "course-assistant", items: "drafted" },
+  "tutor-answer": { agent: "tutor", items: "answered" },
+  "learner-nudges": { agent: "learner-success", items: "queued" },
 } as const satisfies Record<string, { agent: string; items: string | null }>;
 export type AgentJob = keyof typeof AGENT_JOBS;
 

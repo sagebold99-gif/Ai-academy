@@ -136,4 +136,18 @@ describe("worker", () => {
     expect(render("ops_daily_digest", { items: "bad" }, "https://x.in").subject).toBe("Nothing waits for you today");
     expect(() => render("unknown", {}, "")).toThrow(PermanentError);
   });
+
+  it("renders the learning team emails with safe links", () => {
+    const answered = render("tutor_answered", { fullName: "Asha Rao", courseTitle: "RAG <b>basics</b>", courseSlug: "rag-basics", lessonSlug: "chunking" }, "https://x.in");
+    expect(answered.text).toContain("Hi Asha,");
+    expect(answered.text).toContain("https://x.in/learn/rag-basics/chunking");
+    expect(answered.html).not.toContain("<b>");
+    expect(render("tutor_answered", { courseSlug: "javascript:alert(1)" }, "https://x.in").text).toContain("https://x.in/dashboard");
+    const inactive = render("learner_inactive", { courseTitle: "RAG basics", courseSlug: "rag-basics" }, "https://x.in");
+    expect(inactive.subject).toBe("Pick up RAG basics where you left off");
+    expect(inactive.text).toContain("https://x.in/learn/rag-basics\n");
+    expect(render("certificate_congrats", { courseTitle: "RAG basics", code: "AIA-ABCD-EFGH-JKLM" }, "https://x.in").text)
+      .toContain("https://x.in/certificates/AIA-ABCD-EFGH-JKLM");
+    expect(render("certificate_congrats", { code: "../../evil" }, "https://x.in").text).toContain("https://x.in/dashboard/certificates");
+  });
 });

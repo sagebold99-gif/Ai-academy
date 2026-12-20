@@ -1,0 +1,172 @@
+import type { Metadata } from "next";
+import { Markdown } from "@/components/markdown";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireRole } from "@/lib/auth/dal";
+import type { LearnLesson, LearnSettings, LessonDraft, TutorQuestion } from "@/lib/database.types";
+import { createClient } from "@/lib/supabase/server";
+import { AnswerQuestionForm, DecideDraftForm, LearnSettingsForm, RequestDraftForm } from "./forms";
+
+export const metadata: Metadata = { title: "Learning team" };
+
+const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const OPEN: Record<string, string> = { queued: "Draft asked for", writing: "Being written", review: "Draft waiting below" };
+
+function DraftCard({ d }: { d: LessonDraft }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{d.kind === "quiz" ? "Quiz questions" : "Lesson notes"} for {d.lesson_title}</CardTitle>
+        <CardDescription>
+          {d.course_title}
+          {d.brief ? ` · You asked: ${d.brief}` : ""}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {d.kind === "notes" ? (
+          <div className="max-h-[32rem] overflow-auto rounded-md border p-4">
+            <Markdown>{d.body_md ?? ""}</Markdown>
+          </div>
+        ) : (
+          <ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
+            {(d.questions ?? []).map((q, i) => (
+              <li key={i}>
+                <p className="font-medium">{q.prompt}</p>
+                <ul className="mt-1 flex flex-col gap-0.5">
+                  {q.options.map((o) => (
+                    <li key={o.id} className={q.correct.includes(o.id) ? "font-medium text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}>
+                      {q.correct.includes(o.id) ? "✓ " : "· "}
+                      {o.text}
+                    </li>
+                  ))}
+                </ul>
+                {q.explanation && <p className="mt-1 text-xs text-muted-foreground">{q.explanation}</p>}
+              </li>
+            ))}
+          </ol>
+        )}
+        <DecideDraftForm draftId={d.id} />
+      </CardContent>
+    </Card>
+  );
+}
+
+function QuestionCard({ q }: { q: TutorQuestion }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{q.question}</CardTitle>
+        <CardDescription>
+          {q.learner_name ?? "A learner"} · {q.course_title}
+          {q.lesson_title ? ` · ${q.lesson_title}` : ""} · {when.format(new Date(q.created_at))}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {q.answer ? (
+          <p className="text-xs text-muted-foreground">
+            The tutor drafted this answer{q.confident ? "" : ", but wasn't sure"}
+            {q.source_titles?.length ? `, from: ${q.source_titles.join(", ")}` : ", without citing a lesson"}. Edit it before sending if needed.
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">The tutor couldn&apos;t answer this one. Write the answer yourself or close it.</p>
+        )}
+        <AnswerQuestionForm questionId={q.id} draft={q.answer} />
+      </CardContent>
+    </Card>
+  );
+}
+
+export default async function LearningPage() {
+  await requireRole(["admin"], "/admin/learning");
+  const supabase = await createClient();
+  const [settings, drafts, failed, questions, lessons] = await Promise.all([
+    supabase.rpc("learn_admin_settings"),
+    supabase.rpc("learn_admin_drafts", { _status: "review", _limit: 20 }),
+    supabase.rpc("learn_admin_drafts", { _status: "failed", _limit: 10 }),
+    supabase.rpc("learn_admin_questions", { _status: "review", _limit: 30 }),
+    supabase.rpc("learn_admin_lessons"),
+  ]);
+  if (settings.error || drafts.error || failed.error || questions.error || lessons.error) {
+    throw new Error("Failed to load the learning team");
+  }
+  const s = ((settings.data ?? []) as LearnSettings[])[0] ?? { tutor_enabled: false, tutor_auto_answer: false, nudge_inactive: false, nudge_certificate: false };
+  const draftList = (drafts.data ?? []) as LessonDraft[];
+  const failedList = (failed.data ?? []) as LessonDraft[];
+  const questionList = (questions.data ?? []) as TutorQuestion[];
+  const byCourse = new Map<string, LearnLesson[]>();
+  for (const l of (lessons.data ?? []) as LearnLesson[]) byCourse.set(l.course_title, [...(byCourse.get(l.course_title) ?? []), l]);
+
+  return (
+    <>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Learning team</h1>
+        <p className="text-sm text-muted-foreground">
+          The course assistant drafts lesson notes and quiz questions you ask for, the tutor answers learners from your course text,
+          and reminders keep learners going. Nothing reaches a lesson or a learner until you accept it, unless you switch that on below.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Settings</CardTitle>
+          <CardDescription>All of these start switched off.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <LearnSettingsForm settings={s} />
+        </CardContent>
+      </Card>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Tutor answers to check ({questionList.length})</h2>
+        {questionList.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No questions wait for you.</p>
+        ) : (
+          questionList.map((q) => <QuestionCard key={q.id} q={q} />)
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Drafts to review ({draftList.length})</h2>
+        {draftList.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No drafts wait for you. Ask for one from the lesson list below.</p>
+        ) : (
+          draftList.map((d) => <DraftCard key={d.id} d={d} />)
+        )}
+        {failedList.length > 0 && (
+          <p className="text-sm text-destructive">
+            {failedList.length === 1 ? "1 draft" : `${failedList.length} drafts`} failed after 3 tries:{" "}
+            {failedList.map((d) => d.lesson_title).join(", ")}. Ask again, perhaps with a clearer brief.
+          </p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Ask for a draft</h2>
+        {byCourse.size === 0 && <p className="text-sm text-muted-foreground">Add a course with lessons first.</p>}
+        {[...byCourse.entries()].map(([course, rows]) => (
+          <Card key={course}>
+            <CardHeader>
+              <CardTitle className="text-base">{course}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col divide-y">
+              {rows.map((l) => {
+                const kind = l.lesson_kind === "quiz" ? "quiz" : "notes";
+                return (
+                  <div key={l.lesson_id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">{l.lesson_title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {l.module_title} · {kind === "quiz" ? `${l.quiz_questions} questions` : l.has_text ? "has notes" : "no notes yet"}
+                      </p>
+                    </div>
+                    {l.open_draft ? <Badge variant="secondary">{OPEN[l.open_draft] ?? l.open_draft}</Badge> : <RequestDraftForm lessonId={l.lesson_id} kind={kind} />}
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+    </>
+  );
+}

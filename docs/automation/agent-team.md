@@ -3,7 +3,9 @@
 - Status: **plan**, written 2026-12-20. Stage S1 (orchestrator) was merged on 2026-12-20 (PR #36), see
   [s1-orchestrator.md](s1-orchestrator.md). Each later stage in section 7 starts only when Rishi says so, on its own
   branch, with docs and tests, and waits for Rishi's review and merge.
-  Stage S2 (Planner and weekly plan) is built and in review, see [s2-planner.md](s2-planner.md).
+  Stage S2 (Planner and weekly plan) was merged on 2026-12-20 (PR #40), see [s2-planner.md](s2-planner.md).
+  Stage S4 (learning team: course assistant, tutor, learner reminders) is built and in review, see
+  [s4-learning.md](s4-learning.md).
 - Asked for by Rishi on 2026-12-20: "This is one content generation and marketing pipeline, how about setting up this
   agentic team through available resources", then "Brainstorming and think of automating as much as work of academy".
 - Owner: Rishi. Update this page, [ROADMAP.md](../ROADMAP.md) and [RELEASE-PLAN.md](../RELEASE-PLAN.md) in every PR
@@ -52,9 +54,9 @@ Status: **built** = merged on `main` and switched off until its setup; **new** =
 
 | Agent | Job | Uses | Status |
 |---|---|---|---|
-| **Course builder assistant** | From Rishi's outline: lesson plan, lesson notes, slide text, quiz and exam question drafts, all saved as **drafts** in the course builder. From Rishi's recordings: captions, chapters, summaries | Course builder tables, local Llama or free API, faster-whisper | new |
-| **Tutor** | Answers learners' questions from the course material only, with the lesson it came from; hands anything it can't answer to Rishi | Supabase `pgvector` search over lessons, local Llama or free API | new |
-| **Learner success** | Reminders for quiet learners and upcoming exams, congratulations with a share card when a certificate is earned, short feedback survey after each course with a summary | Progress, exams and certificates tables (Phases 2 to 5), notifications outbox | new |
+| **Course builder assistant** | From Rishi's outline: lesson plan, lesson notes, slide text, quiz and exam question drafts, all saved as **drafts** in the course builder. From Rishi's recordings: captions, chapters, summaries | Course builder tables, local Llama or free API, faster-whisper | built in S4 (lesson notes and quiz drafts; recordings later) |
+| **Tutor** | Answers learners' questions from the course material only, with the lesson it came from; hands anything it can't answer to Rishi | Supabase `pgvector` search over lessons, local Llama or free API | built in S4 (full-text search for now) |
+| **Learner success** | Reminders for quiet learners and upcoming exams, congratulations with a share card when a certificate is earned, short feedback survey after each course with a summary | Progress, exams and certificates tables (Phases 2 to 5), notifications outbox | built in S4 (quiet-learner and certificate emails; exams and survey later) |
 
 ### 2.4 Business operations
 
@@ -140,9 +142,9 @@ long renders.
 |---|---|---|---|
 | **S0** | Nothing new | Setup steps already written for C1, CB, C2, C3 (release plan M5) | News, posts, videos and Shorts start flowing with approval |
 | **S1 (first build)** | Orchestrator: `ops` schema, agent runs and switches, auto-stop, Admin > Inbox, daily digest email, team status page. **Merged 2026-12-20, PR #36** ([s1-orchestrator.md](s1-orchestrator.md)) | Review and merge | One place to approve everything, one email a day |
-| **S2** | Planner (weekly calendar), `ops.work_items`, and Analyst with the AI news page and tracked links (C4). **Built, in review** ([s2-planner.md](s2-planner.md)); C4 merged separately (PR #33) | Approve the week each Sunday | The pipeline plans itself and learns what works |
+| **S2** | Planner (weekly calendar), `ops.work_items`, and Analyst with the AI news page and tracked links (C4). **Merged 2026-12-20, PR #40** ([s2-planner.md](s2-planner.md)); C4 merged separately (PR #33) | Approve the week each Sunday | The pipeline plans itself and learns what works |
 | **S3** | Community manager, Email marketer, newsletter, carousels and Stories | Instagram comments permission, Resend account and domain | Replies, email list and nurture |
-| **S4** | Course builder assistant, Tutor, Learner success | Course outlines and recordings | Courses get made faster; learners get answers and nudges |
+| **S4** | Course builder assistant, Tutor, Learner success. **Built, in review** ([s4-learning.md](s4-learning.md)) | Course outlines and recordings | Courses get made faster; learners get answers and nudges |
 | **S5** | Sales and finance clerk, weekly health check | Confirm money steps | Less admin each month |
 | **S6** | Move workers to Cloud Run; turn on auto-approve per type after a trial | Decide which types | Runs without GitHub Actions limits |
 
@@ -162,7 +164,7 @@ S0 can run beside S1. S4 can move ahead of S2 and S3 if the first course is the 
 1. LinkedIn: personal profile or an academy page (still open from the branding agents).
 2. Language and voice for videos and emails: English, Hindi or Hinglish.
 3. The old Shorts tool: retire it once C3 runs, or keep it feeding the Scout.
-4. Order after S1: marketing first (S2, S3) or the learning team first (S4).
+4. Order after S1: settled by Rishi on 2026-12-20: S2 first, then S4. S3, S5 and S6 start on his word.
 
 ## 10. Sources
 

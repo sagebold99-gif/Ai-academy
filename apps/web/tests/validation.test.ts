@@ -3,7 +3,9 @@ import { normalisePhone, profileUpdateSchema } from "@/lib/validation/profile";
 import { otpVerifySchema } from "@/lib/validation/auth";
 import { setRoleSchema, userSearchSchema } from "@/lib/validation/admin";
 import { formatINR } from "@/lib/utils";
-import { istMondays, makePlanSchema, updatePlanItemSchema } from "@/lib/validation/ops";
+import {
+  askTutorSchema, decideDraftSchema, istMondays, makePlanSchema, requestDraftSchema, saveLearnSettingsSchema, updatePlanItemSchema,
+} from "@/lib/validation/ops";
 
 const base = { full_name: "Asha Rao", headline: "", bio: "", avatar_url: "", phone_e164: "", state_code: "", gstin: "" };
 
@@ -70,5 +72,26 @@ describe("weekly plan validation", () => {
     expect(makePlanSchema.safeParse({ weekStart: "2026-12-22" }).success).toBe(false);
     expect(updatePlanItemSchema.safeParse({ itemId: "3", dropped: "on", brief: "x".repeat(301) }).success).toBe(false);
     expect(updatePlanItemSchema.parse({ itemId: "3", brief: "  Mention the cohort " })).toEqual({ itemId: 3, dropped: false, brief: "Mention the cohort" });
+  });
+});
+
+describe("learning team forms", () => {
+  const id = "a4200000-0000-4000-8000-000000000001";
+  it("reads settings checkboxes", () => {
+    expect(saveLearnSettingsSchema.parse({ tutorEnabled: "on" })).toEqual({
+      tutorEnabled: true, tutorAutoAnswer: false, nudgeInactive: false, nudgeCertificate: false,
+    });
+  });
+  it("checks draft requests and decisions", () => {
+    expect(requestDraftSchema.parse({ lessonId: id, kind: "quiz", brief: "  " })).toEqual({ lessonId: id, kind: "quiz", brief: "" });
+    expect(requestDraftSchema.safeParse({ lessonId: id, kind: "video" }).success).toBe(false);
+    expect(decideDraftSchema.safeParse({ draftId: id, action: "redo", note: " " }).success).toBe(false);
+    expect(decideDraftSchema.safeParse({ draftId: id, action: "redo", note: "Shorter please" }).success).toBe(true);
+    expect(decideDraftSchema.safeParse({ draftId: id, action: "accept" }).success).toBe(true);
+  });
+  it("checks a learner's question", () => {
+    expect(askTutorSchema.safeParse({ lessonId: id, question: "Hi" }).success).toBe(false);
+    expect(askTutorSchema.parse({ lessonId: id, question: "  How big is a chunk?  " }).question).toBe("How big is a chunk?");
+    expect(askTutorSchema.safeParse({ lessonId: id, question: "x".repeat(1001) }).success).toBe(false);
   });
 });
