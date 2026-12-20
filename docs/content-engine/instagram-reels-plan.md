@@ -3,7 +3,7 @@
 - Status: **C1 (news in) and CB (branding agents) merged to main** (PR #6, 2026-12-19); they stay off until the owner
   setup steps are done. **C2 (videos and Instagram Reels) and C3 (YouTube Shorts) merged to main** in PR #27 on
   2026-12-20 (details in [c2-video.md](c2-video.md) and [c3-youtube.md](c3-youtube.md)); they stay off until the
-  owner setup steps are done. **C4 (insights and the AI news page) in review** (branch
+  owner setup steps are done. **C4 (insights and the AI news page) in review** in PR #33 (branch
   `feature/content-c4-insights`, details in [c4-insights.md](c4-insights.md)). No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
   - 2026-12-20: Rishi said start C4. Built: a daily read of views, reach, likes, comments, saves and shares from
