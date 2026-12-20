@@ -297,4 +297,13 @@ describe("Instagram Reel container", () => {
     expect(body.get("share_to_feed")).toBe("true");
     expect(body.has("cover_url")).toBe(false);
   });
+
+  it("sends a trial Reel to non-followers first (stage C4)", async () => {
+    const { opts, fetchImpl } = ig([{ id: "c9" }]);
+    await createInstagramReelContainer({ caption: "Hi", videoUrl: "https://s/v.mp4", coverUrl: null, trial: "SS_PERFORMANCE" }, opts);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const body = new URLSearchParams(String(init.body));
+    expect(JSON.parse(body.get("trial_params") ?? "{}")).toEqual({ graduation_strategy: "SS_PERFORMANCE" });
+    expect(body.has("share_to_feed")).toBe(false);
+  });
 });

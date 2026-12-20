@@ -30,6 +30,8 @@ export interface VideoRepo {
   channelError(error: string): Promise<void>;
   filesToRemove(limit: number): Promise<{ id: string; video_path: string | null; cover_path: string | null }[]>;
   filesRemoved(id: string): Promise<void>;
+  /** Stage C4: post new Reels as trial Reels (null = normal Reels). */
+  reelsTrial?(): Promise<"MANUAL" | "SS_PERFORMANCE" | null>;
 }
 
 export function pgVideoRepo(pool: pg.Pool): VideoRepo {
@@ -75,6 +77,10 @@ export function pgVideoRepo(pool: pg.Pool): VideoRepo {
     filesToRemove: (limit) => all("select id, video_path, cover_path from content.video_files_to_remove($1)", [limit]),
     async filesRemoved(id) {
       await pool.query("select content.video_files_removed($1)", [id]);
+    },
+    async reelsTrial() {
+      const m = (await one<{ m: string | null }>("select content.reels_trial_mode() as m"))?.m ?? null;
+      return m === "MANUAL" || m === "SS_PERFORMANCE" ? m : null;
     },
   };
 }
