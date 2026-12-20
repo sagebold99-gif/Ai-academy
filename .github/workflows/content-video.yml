@@ -1,0 +1,95 @@
+# Track C, stage C2: news videos and Instagram Reels.
+#   video-render   every 4 hours (after content-ingest): queues picked stories when automatic videos are on, then
+#                  makes queued videos (voice, word captions, cards, 9:16 MP4) and sends them to review on
+#                  /admin/content/videos. Uses the same local Llama or free API as content-ingest for the script.
+#   video-publish  every 15 minutes: posts approved videos whose time has come to Instagram as Reels.
+#   video-cleanup  daily: deletes files a week after posting (and after rejections), to stay on free storage.
+# Setup (owner only, never in the repo): docs/content-engine/c2-video.md
+#   Secret   CONTENT_DATABASE_URL           LOGIN user in content_service. Unset = this workflow does nothing.
+#   Secrets  SUPABASE_URL, SUPABASE_SECRET_KEY   video files (private bucket content-videos)
+#   Secrets  IG_ACCESS_TOKEN, IG_USER_ID         Instagram (same as the branding agents)
+#   Variable CONTENT_LLM_MODE / CONTENT_LLM_MODEL / CONTENT_LLM_BASE_URL, secret CONTENT_LLM_API_KEY: as content-ingest.
+# This repo is public, so its Actions logs are public: the worker logs ids, counts and statuses only.
+name: content-video
+on:
+  schedule:
+    - cron: "50 */4 * * *"   # make videos
+    - cron: "*/15 * * * *"   # post due videos
+    - cron: "30 21 * * *"    # 03:00 IST clean-up
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "video-render, video-publish or video-cleanup"
+        default: video-render
+        type: choice
+        options: [video-render, video-publish, video-cleanup]
+
+concurrency:
+  group: content-video-${{ inputs.job || github.event.schedule }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      DATABASE_URL: ${{ secrets.CONTENT_DATABASE_URL }}
+      LLM_MODE: ${{ vars.CONTENT_LLM_MODE }}
+      CONTENT_LLM_MODEL: ${{ vars.CONTENT_LLM_MODEL || 'llama3.2:3b' }}
+      JOB: ${{ inputs.job || (github.event.schedule == '50 */4 * * *' && 'video-render' || github.event.schedule == '30 21 * * *' && 'video-cleanup' || 'video-publish') }}
+    steps:
+      - name: Check setup
+        id: setup
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "CONTENT_DATABASE_URL is not set; nothing to do (see docs/content-engine/c2-video.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - if: steps.setup.outputs.ready == 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
+
+      - name: Video tools
+        if: steps.setup.outputs.ready == 'true' && env.JOB == 'video-render'
+        uses: ./.github/actions/video-tools
+      - name: Start Ollama
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'ollama' && env.JOB == 'video-render'
+        run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version >/dev/null && break; sleep 2; done
+          docker exec ollama ollama pull "$CONTENT_LLM_MODEL"
+          echo "CONTENT_LLM_BASE_URL=http://127.0.0.1:11434/v1" >> "$GITHUB_ENV"
+      - name: Use free API
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'api' && env.JOB == 'video-render'
+        env:
+          BASE_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
+        run: echo "CONTENT_LLM_BASE_URL=$BASE_URL" >> "$GITHUB_ENV"
+
+      - name: Run
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
+          CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_MODE == 'ollama' && '240000' || '120000' }}
+          CONTENT_VIDEO_PER_RUN: ${{ vars.CONTENT_VIDEO_PER_RUN || '2' }}
+          VIDEO_MODEL_DIR: services/content/.models
+          VIDEO_PYTHON: python
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_API_VERSION: ${{ vars.IG_API_VERSION || 'v24.0' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node services/content/dist/index.js "$JOB"

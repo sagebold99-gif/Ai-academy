@@ -28,6 +28,17 @@ const schema = z.object({
   IG_ACCESS_TOKEN: optionalText,
   IG_USER_ID: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^\d+$/).optional()),
   IG_API_VERSION: z.string().regex(/^v\d+\.\d$/).default("v24.0"),
+
+  // Videos (stage C2): local, free tools. The workflow installs them (.github/workflows/content-video.yml).
+  CONTENT_VIDEO_PER_RUN: z.coerce.number().int().min(1).max(5).default(2),
+  VIDEO_MODEL_DIR: z.string().min(1).default("services/content/.models"),
+  VIDEO_PYTHON: z.string().min(1).default("python3"),
+  VIDEO_WHISPER_MODEL: z.enum(["tiny.en", "base.en", "small.en"]).default("base.en"),
+  FFMPEG_PATH: z.string().min(1).default("ffmpeg"),
+  FFPROBE_PATH: z.string().min(1).default("ffprobe"),
 });
 export type Config = z.infer<typeof schema>;
+
+/** The video tools alone, for the sample render that needs no database. */
+export const toolConfig = schema.pick({ VIDEO_MODEL_DIR: true, VIDEO_PYTHON: true, VIDEO_WHISPER_MODEL: true, FFMPEG_PATH: true, FFPROBE_PATH: true });
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => schema.parse(env);

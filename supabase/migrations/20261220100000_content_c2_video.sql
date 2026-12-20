@@ -21,7 +21,7 @@ create table if not exists content.video_settings (
   -- Posting times, IST. Approving a video takes the next free one.
   slots               time[] not null default '{09:00,19:00}'
                         check (cardinality(slots) between 1 and 6),
-  language            text not null default 'en' check (language in ('en', 'hi')),
+  language            text not null default 'en' check (language in ('en')),  -- Hindi voices come later
   voice               text not null default 'af_heart' check (voice ~ '^[a-z]{2}_[a-z]{2,20}$'),
   speed               real not null default 1.0 check (speed between 0.8 and 1.3),
   cta                 text not null default 'Learn this at AI Academy. Link in bio.'
