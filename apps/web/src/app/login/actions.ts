@@ -6,7 +6,7 @@ import { safeNextPath } from "@academy/shared/rbac";
 import { publicEnv } from "@/lib/env";
 import { oauthStartSchema, otpRequestSchema, otpVerifySchema } from "@/lib/validation/auth";
 import { oauthProviderEnabled } from "@/lib/auth/providers";
-import { LOGIN_ERRORS } from "@/lib/auth/sign-in";
+import { LOGIN_ERRORS, OAUTH_PROVIDER_LABELS } from "@/lib/auth/sign-in";
 
 // Brute force / email bombing is throttled by Supabase Auth rate limits (per-IP + per-email).
 // App-level limits (Upstash/Vercel KV) land in Phase 7.
@@ -33,12 +33,12 @@ export const verifyOtp = action({ schema: otpVerifySchema, roles: "public" }, as
 });
 
 export const signInWithOAuth = action({ schema: oauthStartSchema, roles: "public" }, async ({ provider, next }) => {
-  // The page hides the button when Google is off; this covers a page that was open before the setting changed.
-  if (!(await oauthProviderEnabled(provider))) return { status: "error", message: LOGIN_ERRORS.google_off };
+  // The page hides a provider's button while it is off; this covers a page that was open before the setting changed.
+  if (!(await oauthProviderEnabled(provider))) return { status: "error", message: LOGIN_ERRORS.provider_off };
   const supabase = await createClient();
   // Never derive the callback from request headers (host-header injection). Add each URL to Supabase's redirect allow-list.
   const redirectTo = `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(safeNextPath(next))}`;
   const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
-  if (error || !data.url) return { status: "error", message: "Could not start Google sign-in." };
+  if (error || !data.url) return { status: "error", message: `Could not start ${OAUTH_PROVIDER_LABELS[provider]} sign-in.` };
   redirect(data.url);
 });

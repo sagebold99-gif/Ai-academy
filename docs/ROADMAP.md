@@ -66,6 +66,8 @@ server path or a paid Vercel plan.
 - [x] Supabase Auth URL config for `ai-academy-dev` (Site URL, redirect URLs), done 2026-12-18. Email templates need custom SMTP; until then the default link email works via PR #3. See
       [deploy-vercel-test.md](deploy-vercel-test.md#supabase-settings-ai-academy-dev-dashboard).
 - [ ] Google OAuth client in Google Cloud, then enable the Google provider in Supabase.
+- [ ] Sign in with GitHub and LinkedIn: PR #32 (2026-12-20). Owner creates
+      the GitHub OAuth app and the LinkedIn app, then switches both on in Supabase: [social-sign-in.md](social-sign-in.md).
 - [ ] Custom SMTP (for example Resend free tier, needs a new account by the owner) for Supabase Auth emails: unlocks the code email template and higher email limits. Needed before inviting real users.
 - [ ] Invite `sagebold99@gmail.com` to the Supabase Boldsage org as Owner (org is under the `rushipanchal2` Supabase login today).
 - [x] Run `supabase/bootstrap_admin.sql` for the owner's account on `ai-academy-dev`: done 2026-12-19 with the owner's approval (roles: student, admin; audit row `role.granted`). Repeat on `ai-academy-prod` once it exists.
