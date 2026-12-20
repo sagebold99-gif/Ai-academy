@@ -2,9 +2,9 @@
 # The web image is built inside each environment job: NEXT_PUBLIC_* are inlined at build time,
 # so it is the same commit with that environment's public config.
 name: Deploy
+# Manual only: production now goes to Cloud Run (deploy-cloudrun.yml). This server (VPS) path stays
+# available for a self-hosted setup; run it from the Actions tab once its variables and secrets exist.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

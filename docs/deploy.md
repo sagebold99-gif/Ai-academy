@@ -1,5 +1,7 @@
 # Deployment
 
+> Production is planned on Google Cloud Run: see [cloud-run.md](cloud-run.md). This page covers the self-hosted server (VPS) path, which now runs only by hand.
+
 ## Flow
 ```
 feature/<name> ──push──▶ CI (lint, typecheck, tests, RLS suite, image builds)

@@ -1,6 +1,6 @@
 # Production hosting and reliability plan (Phase 7)
 
-_Status: plan for review. Last updated 2026-12-19. Limits checked on each provider's own page on 2026-12-19._
+_Status: agreed (PR #22); deploy built in docs/cloud-run.md. Last updated 2026-12-19. Limits checked on each provider's own page on 2026-12-19._
 _Nothing here has been signed up for or bought. Every account, card and paid plan is Rishi's step._
 
 Source of the approach: Rishi's "Zero-Cost AI & App Hosting Service Implementation Doc" (Google Doc, Dec 2026). That
@@ -10,13 +10,13 @@ state kept outside the containers) and maps them onto this app.
 
 ## 1. Recommendation
 
-**Move the web app from Vercel Hobby to Google Cloud Run in Mumbai, run the email worker as a scheduled Cloud Run
-job, keep Supabase as the database, and add nightly encrypted backups, error tracking and uptime checks.**
+**Move the web app from Vercel Hobby to Google Cloud Run in Mumbai, run the email worker as a private Cloud Run
+service that Cloud Scheduler wakes every minute, keep Supabase as the database, and add nightly encrypted backups, error tracking and uptime checks.**
 
 | | Today (test) | Stage A: launch on ₹0 | Stage B: when payments go live |
 |---|---|---|---|
 | Web app | Vercel Hobby (non-commercial only) | Cloud Run `asia-south1` (Mumbai), scale to zero, max 3 instances | same |
-| Email worker | not running | Cloud Run job, every minute (drain mode, built in this PR) | same |
+| Email worker | not running | private Cloud Run service, called every minute by Cloud Scheduler (`WORKER_MODE=request`) | same |
 | Database | Supabase Free `ai-academy-dev` | Supabase Free, separate `ai-academy-prod` | **Supabase Pro, $25 a month**: daily backups kept 7 days, never paused |
 | Backups | none | nightly encrypted dump (workflow in this PR) | same, plus Supabase's own daily backups |
 | Errors / uptime | none | Sentry Developer, Better Stack Free | same |
@@ -55,7 +55,7 @@ the VPS is the better fit for that worker, and the web app can still sit on Clou
 | Web / API | Cloud Run, `us-central1`, min 0, max 3 | **Cloud Run, `asia-south1`**, min 0, max 3, 512 MiB, 1 vCPU, 60 s timeout | Keeps compute next to the Mumbai database |
 | State | Firestore | **Supabase Postgres** (unchanged) | All data, row-level security and money logic already live there. A second database would split it. |
 | Files | Cloud Storage 5 GB | Supabase Storage when needed (none used today) | One place for data and files |
-| Background work | (not covered) | **Cloud Run job + Cloud Scheduler** for the email outbox | Runs for seconds a minute instead of a process that bills all day |
+| Background work | (not covered) | **Private Cloud Run service + Cloud Scheduler** for the email outbox | Bills only the second or so each call takes, instead of a process that bills all day |
 | GPU bursts | Modal Starter, $30 a month credit, hard cap | **Modal** for occasional AI clips or pictures for the content engine, with a $30 hard spend limit and no pinned region | Only when local models aren't enough |
 | Public AI demos | Hugging Face ZeroGPU Spaces | Optional marketing demo (a free AI tool linking to the academy) | 5 GPU minutes a day; never stores user data |
 | Training / batch | Kaggle, 30 GPU hours a week | **Kaggle** batch runs for narration (Kokoro) and image generation in the video pipeline | Free GPU without a server |
@@ -70,7 +70,7 @@ flowchart LR
   U[Learners, admins] -->|HTTPS| CF[Cloudflare DNS + CDN]
   CF --> CR[Cloud Run asia-south1<br/>Next.js web app<br/>min 0, max 3]
   CR -->|as the user, RLS| SB[(Supabase Postgres + Auth<br/>Mumbai)]
-  CS[Cloud Scheduler<br/>every minute] --> JOB[Cloud Run job<br/>notifications --drain]
+  CS[Cloud Scheduler<br/>every minute] --> JOB[Cloud Run service, private<br/>notifications, POST /v1/drain]
   JOB --> SB
   JOB --> RS[Resend email]
   RZ[Razorpay] -->|webhook| CR
@@ -85,7 +85,7 @@ flowchart LR
 | Workload | Runs on | Trigger | Free allowance it uses |
 |---|---|---|---|
 | Web pages, server actions, `/api/*` | Cloud Run service | requests | Cloud Run requests and vCPU-seconds |
-| Email outbox (welcome, invoices, payouts) | Cloud Run job, `WORKER_MODE=drain` | Cloud Scheduler, every minute | Cloud Run job seconds; Scheduler's free jobs |
+| Email outbox (welcome, invoices, payouts) | private Cloud Run service, `WORKER_MODE=request` | Cloud Scheduler, every minute | Cloud Run request seconds; 1 of Scheduler's 3 free jobs |
 | Sign-in emails | Supabase Auth through Resend SMTP | sign-in | Resend Free, 3,000 emails a month |
 | Database migrations | GitHub Actions `db-migrate-dev` (and a prod copy later) | merge to `main` | Actions minutes (free in a public repo) |
 | Backups | GitHub Actions `db-backup` | nightly, 02:00 IST | Actions minutes and artifact storage |
@@ -147,12 +147,20 @@ Optionally require a reviewer on the `backups` environment.
    then the app data with triggers off (so no welcome emails or audit rows fire twice), and prints row counts.
 4. Point the site at the new project (Supabase URL and publishable key), then set Auth settings as in `docs/deploy.md`.
 
-## 7. Email worker drain mode
+## 7. Email worker modes
 
-`services/notifications` now has `WORKER_MODE=drain`: it sends everything that is due (up to `DRAIN_MAX_BATCHES`
-batches) and exits, with no HTTP server. On Cloud Run it runs as a job started by Cloud Scheduler every minute, so it
-bills for a few seconds a minute instead of all day. `WORKER_MODE=loop` (the default) keeps the old always-on
-behaviour for a VPS. Sign-in emails don't go through this queue, so a minute's wait only affects welcome, receipt and
+`services/notifications` has three modes:
+
+- `WORKER_MODE=request` (Cloud Run): an HTTP server only. Cloud Scheduler calls the private `POST /v1/drain` every
+  minute with a Google-signed token; it sends everything due (up to `DRAIN_MAX_BATCHES` batches) and returns counts.
+  With request-based billing only the time spent answering is billed.
+- `WORKER_MODE=drain`: no server; send what is due and exit. For a cron job on a VM.
+- `WORKER_MODE=loop` (default): server plus a worker that polls forever. For an always-on VPS.
+
+Why not a Cloud Run *job* every minute: Cloud Run bills each job instance for at least 1 minute, so 43,200 runs a
+month would use about 2.6 million vCPU-seconds, more than ten times the free 240,000 (about $40 a month). A private
+service called every minute bills a second or so per call instead (checked on the Cloud Run pricing page,
+2026-12-19). Sign-in emails don't go through this queue, so a minute's wait only affects welcome, receipt and
 payout emails.
 
 ## 8. Order of steps
@@ -169,7 +177,7 @@ Rishi's steps (accounts, cards and settings):
 Claude's steps, once the Google project exists:
 
 1. A GitHub Actions workflow that builds the web image and deploys it to Cloud Run with keyless sign-in (Workload
-   Identity Federation), plus the email job and its schedule.
+   Identity Federation), plus the email service and its schedule. **Built: see [cloud-run.md](cloud-run.md).**
 2. Sentry in the web app and the worker; uptime monitors list; a prod copy of the migration workflow.
 3. A load test against a preview, then the switch of the domain from Vercel to Cloud Run.
 

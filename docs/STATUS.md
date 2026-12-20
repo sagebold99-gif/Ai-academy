@@ -1,6 +1,6 @@
 # AI Academy status
 
-_Last updated 2026-12-19, 11:35 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
+_Last updated 2026-12-20, 2:35 AM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
 
 Keep this page current: each build or docs thread updates it when a PR is opened, merged or blocked.
 
@@ -22,10 +22,13 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
   Actions > db-migrate-dev > Run workflow.
 - Production database `ai-academy-prod` exists and is empty (no migrations).
 - The server deploy (`Deploy` workflow, `test` and `production` jobs) fails on every `main` push: the web
-  image build has no `NEXT_PUBLIC_*` settings for that environment. It targets the Phase 7 server, which
-  does not exist yet, so this failure does not affect the Vercel test site.
-- There is no production site yet. Real users and real payments wait on Phase 7 hosting and a domain, and
-  Vercel Hobby is non-commercial.
+  image build has no `NEXT_PUBLIC_*` settings for that environment. PR #25 makes it run only by hand, since
+  production now goes to Cloud Run.
+- Production hosting chosen (Dec 20 IST): Google Cloud Run in Mumbai (`docs/hosting-and-reliability.md`, PR #22
+  merged). Google Cloud project created by Rishi: "AI ACEDEMY", id `ai-acedemy`, number `395335161231`.
+  The deploy workflow and one-time setup script are in PR #25 (`docs/cloud-run.md`).
+- There is no production site yet. It goes live once PR #25 is merged and the one-time Cloud Run setup is
+  done; real payments also wait on a domain and live Razorpay keys.
 
 ## Phases
 
@@ -38,7 +41,7 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 | 6 | Referrals, commissions, payouts | On `main`; needs 000700 |
 | 3 | Payments framework and Razorpay test mode | On `main`; needs 000800, Razorpay test keys off |
 | 7 | Free groundwork (rate limits, headers, grants, refund webhook, auto-migrations) | On `main`; needs 001000 |
-| 7 | Production hosting, domain, monitoring, backups, load test | Not started; waits on hosting and domain choice |
+| 7 | Production hosting, domain, monitoring, backups, load test | Cloud Run chosen; project `ai-acedemy` created; deploy in PR #25; nightly backups on `main`, off until their secrets are set; domain and monitoring not started |
 
 ## Other work (open PRs)
 
@@ -51,14 +54,17 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 | sagebold99 as account of record | #14 | In review; account steps are Rishi's |
 | GitHub secrets and Vercel variables list | #17 | In review |
 | Old repo's Dec 19 changes | #19 | One check waits on Dependency graph being turned on |
+| Cloud Run deploy, keyless GitHub sign-in, private email service | #25 | In review |
 
 ## Rishi's to-do, in order
 
 1. Add the repo secret `DEV_DATABASE_URL` (Supabase > Connect > Session pooler string for `ai-academy-dev`),
    then run Actions > db-migrate-dev > Run workflow.
 2. Test the whole flow on the test site (sign-up, course, exam, certificate, referral, manual UPI order).
-3. Choose production hosting and a domain (`docs/launch-costs-and-storage.md`), so Phase 7 can set up the
-   production site, apply migrations to `ai-academy-prod`, and fill the `Deploy` workflow settings.
+3. Cloud Run: link billing and set budget alerts on `ai-acedemy`, merge PR #25, run
+   `scripts/gcp/setup-cloud-run.sh ai-acedemy` in Cloud Shell, add the GitHub variables it prints and the
+   secrets (`docs/cloud-run.md`). Then choose a domain. Add `BACKUP_DATABASE_URL` and `BACKUP_PASSPHRASE`
+   to turn on nightly backups.
 4. Review the open PRs above. Add Razorpay test keys in Vercel when test payments are wanted.
 5. Answer open questions: LinkedIn personal profile or academy page; business name, GST registration,
    GSTIN and state for invoices.
@@ -66,4 +72,5 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 ## Next
 
 - After the dev migrations: check the dev database and every phase on the test site, and fix what breaks.
-- After the hosting and domain choice: production setup, monitoring and backups (Phase 7).
+- After the Cloud Run setup: first deploy, Sentry and uptime checks, migrations on `ai-academy-prod`, then a
+  load test and the domain switch (Phase 7).
