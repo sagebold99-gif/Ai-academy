@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Sample content: one learning path ("Applied LLM Engineering") with two courses.
 --   * "Intro to LLM Engineering"  free,  4 modules, 13 lessons (video, article, lab, quiz)
---   * "Shipping RAG to Production" paid (₹4,999 + GST), 2 modules, 5 lessons, 2 free previews
+--   * "Shipping RAG to Production" paid (₹1,50,000 + GST), 2 modules, 5 lessons, 2 free previews
 -- Deterministic UUIDs + upserts => re-runnable without touching learner progress.
 -- Local: `supabase db reset` runs this automatically. Hosted: paste into SQL editor.
 -- =============================================================================
@@ -34,7 +34,7 @@ insert into public.courses (id, slug, title, subtitle, description, level, accen
  'The follow-on to Intro to LLM Engineering. We take the toy RAG from the intro course and harden it: document parsing, chunking strategies, hybrid BM25 + vector search on Postgres (pgvector), cross-encoder reranking, offline and online evals, and cost controls. Live weekend sessions included.',
  'intermediate', 'emerald', array['RAG','pgvector','Evals','MLOps'],
  array['Pick a chunking strategy with evidence','Run hybrid search on Postgres','Add reranking without blowing latency','Track retrieval quality in production'],
- 'Rishi Panchal', 499900, 'published', now())
+ 'Rishi Panchal', 15000000, 'published', now())
 on conflict (id) do update set slug = excluded.slug, title = excluded.title, subtitle = excluded.subtitle,
   description = excluded.description, level = excluded.level, accent = excluded.accent, tags = excluded.tags,
   outcomes = excluded.outcomes, instructor_name = excluded.instructor_name, price_paise = excluded.price_paise,

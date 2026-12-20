@@ -21,6 +21,9 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
   is not set. It runs again only when a migration file changes, so after adding the secret run it by hand:
   Actions > db-migrate-dev > Run workflow.
 - Production database `ai-academy-prod` exists and is empty (no migrations).
+- Course price (Dec 20, 12:41 PM IST, Rishi's ask): *Shipping RAG to Production* is now ₹1,50,000 + 18% GST
+  (₹1,77,000 total), was ₹4,999. Set on `ai-academy-dev` directly and in `supabase/seed.sql`. It is the only
+  paid course. Checkout, GST and invoices read `courses.price_paise`, so nothing else holds a price.
 - The server deploy (`Deploy` workflow, `test` and `production` jobs) fails on every `main` push: the web
   image build has no `NEXT_PUBLIC_*` settings for that environment. PR #25 makes it run only by hand, since
   production now goes to Cloud Run.

@@ -32,7 +32,7 @@ Sign in with any email; the 6-digit code arrives in Mailpit (http://127.0.0.1:54
 
 **Sample content** (`supabase/seed.sql`, deterministic UUIDs + upserts, re-runnable without touching progress):
 path *Applied LLM Engineering* → *Intro to LLM Engineering* (free; 4 modules, 13 lessons: video, reading, lab, 5
-auto-graded quizzes) → *Shipping RAG to Production* (₹4,999 + GST; 2 free previews, rest locked until Phase 3 checkout).
+auto-graded quizzes) → *Shipping RAG to Production* (₹1,50,000 + GST; 2 free previews, rest locked until Phase 3 checkout).
 
 ## Phase 2 (LMS v1) scope
 - Catalog: learning paths, courses, modules, lessons. Published metadata is public (anon) and read through a bare
