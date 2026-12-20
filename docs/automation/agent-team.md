@@ -1,6 +1,6 @@
 # The AI Academy agent team
 
-- Status: **plan**, written 2026-12-20. Stage S1 (orchestrator) is built and in review, see
+- Status: **plan**, written 2026-12-20. Stage S1 (orchestrator) was merged on 2026-12-20 (PR #36), see
   [s1-orchestrator.md](s1-orchestrator.md). Each later stage in section 7 starts only when Rishi says so, on its own
   branch, with docs and tests, and waits for Rishi's review and merge.
 - Asked for by Rishi on 2026-12-20: "This is one content generation and marketing pipeline, how about setting up this
@@ -138,7 +138,7 @@ long renders.
 | Stage | What gets built | What Rishi does | Result |
 |---|---|---|---|
 | **S0** | Nothing new | Setup steps already written for C1, CB, C2, C3 (release plan M5) | News, posts, videos and Shorts start flowing with approval |
-| **S1 (first build)** | Orchestrator: `ops` schema, agent runs and switches, auto-stop, Admin > Inbox, daily digest email, team status page. **Built, in review** ([s1-orchestrator.md](s1-orchestrator.md)) | Review and merge | One place to approve everything, one email a day |
+| **S1 (first build)** | Orchestrator: `ops` schema, agent runs and switches, auto-stop, Admin > Inbox, daily digest email, team status page. **Merged 2026-12-20, PR #36** ([s1-orchestrator.md](s1-orchestrator.md)) | Review and merge | One place to approve everything, one email a day |
 | **S2** | Planner (weekly calendar), `ops.work_items`, and Analyst with the AI news page and tracked links (C4) | Approve the week each Sunday | The pipeline plans itself and learns what works |
 | **S3** | Community manager, Email marketer, newsletter, carousels and Stories | Instagram comments permission, Resend account and domain | Replies, email list and nurture |
 | **S4** | Course builder assistant, Tutor, Learner success | Course outlines and recordings | Courses get made faster; learners get answers and nudges |
