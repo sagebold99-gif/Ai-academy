@@ -24,6 +24,9 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 - Course price (Dec 20, 12:41 PM IST, Rishi's ask): *Shipping RAG to Production* is now ₹1,50,000 + 18% GST
   (₹1,77,000 total), was ₹4,999. Set on `ai-academy-dev` directly and in `supabase/seed.sql`. It is the only
   paid course. Checkout, GST and invoices read `courses.price_paise`, so nothing else holds a price.
+- Test site database (Dec 20, 12:46 PM IST, Rishi's choice): Vercel's two Supabase settings point at
+  `ai-academy-dev` again (they had been switched to another project) and `main` was redeployed. The new
+  price shows on /courses.
 - The server deploy (`Deploy` workflow, `test` and `production` jobs) fails on every `main` push: the web
   image build has no `NEXT_PUBLIC_*` settings for that environment. PR #25 makes it run only by hand, since
   production now goes to Cloud Run.
