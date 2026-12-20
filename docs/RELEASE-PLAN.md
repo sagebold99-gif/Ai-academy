@@ -116,6 +116,7 @@ The test site on Vercel Hobby must never take real payments (Hobby is non-commer
 | 5.4 | C3 YouTube Shorts: finish, review, merge; YouTube OAuth app set to production in Google Cloud | C, then R | 0.6 | |
 | 5.5 | LinkedIn: personal profile or academy page | R decides | none | Open question. |
 | 5.6 | C4 insights and an "AI news" page; C5 worker onto production hosting | C | M2 | |
+| 5.7 | Agent team plan: orchestrator, one approval inbox, daily digest, then the other agents in stages S1 to S6 | C plans, R approves each stage | none | [automation/agent-team.md](automation/agent-team.md). Plan only; S1 waits on Rishi's yes. |
 
 ### M6. After launch (v1.x backlog)
 
