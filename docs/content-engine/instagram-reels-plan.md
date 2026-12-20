@@ -1,10 +1,12 @@
 # Content engine: AI news to YouTube Shorts and Instagram Reels (implementation plan)
 
 - Status: **C1 (news in) and CB (branding agents) merged to main** (PR #6, 2026-12-19); they stay off until the owner
-  setup steps are done. **C2 (videos and Instagram Reels) in review** in PR #27 (branch `feature/content-c2-video`,
-  details in [c2-video.md](c2-video.md)). **C3 (YouTube Shorts)** was merged into C2's branch on
-  2026-12-20 (PR #29), so it is in review in PR #27 too (details in [c3-youtube.md](c3-youtube.md)). C4 planned. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
+  setup steps are done. **C2 (videos and Instagram Reels) and C3 (YouTube Shorts) merged to main** in PR #27 on
+  2026-12-20 (details in [c2-video.md](c2-video.md) and [c3-youtube.md](c3-youtube.md)); they stay off until the
+  owner setup steps are done. C4 planned. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
+  - 2026-12-20: Rishi merged PR #27 (C2 and C3) to main. Next: owner setup (C2 and C3 guides), then C4 (insights and
+    an AI news page) on Rishi's go.
   - 2026-12-20: Rishi said start YouTube Shorts (C3). Built: resumable YouTube uploads of the same video after the same
     approval, its own title and description (clickable source links, academy link with tracking tags, AI voice note),
     settings for privacy, category and the altered or synthetic content label, retry and guards so nothing posts
