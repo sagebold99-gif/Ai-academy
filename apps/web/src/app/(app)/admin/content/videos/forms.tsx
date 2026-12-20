@@ -5,9 +5,19 @@ import { checkReelCaption, checkYoutubeText, REEL_LIMITS, YOUTUBE_LIMITS } from 
 import { SubmitButton } from "@/components/submit-button";
 import { FieldError, Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
 import { idleState, type ActionState } from "@/lib/action-state";
-import type { ContentVideo, VideoSettings, VideoStatus, YoutubeInfo } from "@/lib/database.types";
-import { VOICES, YOUTUBE_CATEGORIES, YOUTUBE_PRIVACY } from "@/lib/validation/video";
-import { decideVideo, makeVideo, retryYoutube, saveVideoSettings, saveYoutubeSettings, updateVideo, updateYoutube } from "./actions";
+import type { ContentVideo, ReelsTrial, VideoSettings, VideoStatus, YoutubeInfo } from "@/lib/database.types";
+import { REELS_TRIAL, VOICES, YOUTUBE_CATEGORIES, YOUTUBE_PRIVACY } from "@/lib/validation/video";
+import {
+  decideVideo,
+  makeVideo,
+  retryYoutube,
+  saveNewsSettings,
+  saveReelsTrial,
+  saveVideoSettings,
+  saveYoutubeSettings,
+  updateVideo,
+  updateYoutube,
+} from "./actions";
 
 function Status({ state }: { state: ActionState }) {
   if (state.status === "ok") return <p className="text-xs text-muted-foreground">{state.message}</p>;
@@ -289,6 +299,45 @@ export function YoutubeSettingsForm({ settings }: { settings: VideoSettings }) {
       </label>
       <div className="flex items-center gap-3">
         <SubmitButton size="sm" pendingText="Saving…">Save YouTube settings</SubmitButton>
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}
+
+// Stage C4: the public AI news page.
+export function NewsSettingsForm({ enabled }: { enabled: boolean }) {
+  const [state, formAction] = useActionState(saveNewsSettings, idleState);
+  return (
+    <form action={formAction} className="grid gap-3 text-sm">
+      <label className="flex items-start gap-2">
+        <input type="checkbox" name="enabled" defaultChecked={enabled} className="mt-1" />
+        <span>
+          <span className="font-medium">Show posted stories on the public AI news page (/news).</span>{" "}
+          <span className="text-muted-foreground">
+            Only stories whose video already went out publicly appear, with the summary, sources and video links. Off: the
+            page says there is no news yet.
+          </span>
+        </span>
+      </label>
+      <div className="flex items-center gap-3">
+        <SubmitButton size="sm" pendingText="Saving…">Save</SubmitButton>
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function ReelsTrialForm({ mode }: { mode: ReelsTrial | null }) {
+  const [state, formAction] = useActionState(saveReelsTrial, idleState);
+  return (
+    <form action={formAction} className="grid gap-2 text-sm">
+      <Label htmlFor="reels-trial">Trial Reels (shown to people who don&apos;t follow you first)</Label>
+      <NativeSelect id="reels-trial" name="mode" defaultValue={mode ?? ""}>
+        {REELS_TRIAL.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+      </NativeSelect>
+      <div className="flex items-center gap-3">
+        <SubmitButton size="sm" variant="outline" pendingText="Saving…">Save</SubmitButton>
         <Status state={state} />
       </div>
     </form>

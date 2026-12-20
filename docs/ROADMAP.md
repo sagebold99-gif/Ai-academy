@@ -43,7 +43,7 @@ phase builds: [content-engine/instagram-reels-plan.md](content-engine/instagram-
 | CB | Branding agents: LinkedIn and Instagram posts about the academy (facts, picked news, tips) on a weekly schedule, approval queue at `/admin/content/brand`, publisher every 15 minutes | Merged: PR #6 with C1 (2026-12-19); off until owner setup in `docs/content-engine/branding-agents.md` |
 | C2 | Video + Instagram: native render, quality gate, review and approval, Instagram publish, token reminder | Merged in PR #27 (2026-12-20); off until owner setup in `docs/content-engine/c2-video.md` |
 | C3 | YouTube: upload the same video, scheduled publishing; old Shorts tool can retire | Merged with C2 in PR #27 (2026-12-20); off until owner setup in `docs/content-engine/c3-youtube.md` |
-| C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | Not started |
+| C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | In review: PR #33 (2026-12-20): insights, posting-time view, trial Reels and the AI news page; owner setup in `docs/content-engine/c4-insights.md` |
 | C5 | Worker moves to the production server with the other services | Not started (needs P7 hosting) |
 
 ## Environments
@@ -67,6 +67,8 @@ server path or a paid Vercel plan.
 - [x] Supabase Auth URL config for `ai-academy-dev` (Site URL, redirect URLs), done 2026-12-18. Email templates need custom SMTP; until then the default link email works via PR #3. See
       [deploy-vercel-test.md](deploy-vercel-test.md#supabase-settings-ai-academy-dev-dashboard).
 - [ ] Google OAuth client in Google Cloud, then enable the Google provider in Supabase.
+- [ ] Sign in with GitHub and LinkedIn: code merged in PR #32 (2026-12-20). Owner creates
+      the GitHub OAuth app and the LinkedIn app, then switches both on in Supabase: [social-sign-in.md](social-sign-in.md).
 - [ ] Custom SMTP (for example Resend free tier, needs a new account by the owner) for Supabase Auth emails: unlocks the code email template and higher email limits. Needed before inviting real users.
 - [ ] Invite `sagebold99@gmail.com` to the Supabase Boldsage org as Owner (org is under the `rushipanchal2` Supabase login today).
 - [x] Run `supabase/bootstrap_admin.sql` for the owner's account on `ai-academy-dev`: done 2026-12-19 with the owner's approval (roles: student, admin; audit row `role.granted`). Repeat on `ai-academy-prod` once it exists.

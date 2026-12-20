@@ -4,6 +4,8 @@
 #                  /admin/content/videos. Uses the same local Llama or free API as content-ingest for the script.
 #   video-publish  every 15 minutes: posts approved videos whose time has come to Instagram as Reels, then
 #                  uploads them to YouTube as Shorts (youtube-publish runs right after it in the same job).
+#   video-insights daily: reads views, reach, likes, comments, saves and shares of videos posted in the last
+#                  30 days from Instagram and YouTube for the Videos page (stage C4). Reads only.
 #   video-cleanup  daily: deletes files a week after posting (and after rejections), to stay on free storage.
 # Setup (owner only, never in the repo): docs/content-engine/c2-video.md
 #   Secret   CONTENT_DATABASE_URL           LOGIN user in content_service. Unset = this workflow does nothing.
@@ -18,13 +20,14 @@ on:
     - cron: "50 */4 * * *"   # make videos
     - cron: "*/15 * * * *"   # post due videos
     - cron: "30 21 * * *"    # 03:00 IST clean-up
+    - cron: "40 0 * * *"     # 06:10 IST insights
   workflow_dispatch:
     inputs:
       job:
-        description: "video-render, video-publish (Instagram then YouTube), youtube-publish or video-cleanup"
+        description: "video-render, video-publish (Instagram then YouTube), youtube-publish, video-insights or video-cleanup"
         default: video-render
         type: choice
-        options: [video-render, video-publish, youtube-publish, video-cleanup]
+        options: [video-render, video-publish, youtube-publish, video-insights, video-cleanup]
 
 concurrency:
   group: content-video-${{ inputs.job || github.event.schedule }}
@@ -42,7 +45,7 @@ jobs:
       DATABASE_URL: ${{ secrets.CONTENT_DATABASE_URL }}
       LLM_MODE: ${{ vars.CONTENT_LLM_MODE }}
       CONTENT_LLM_MODEL: ${{ vars.CONTENT_LLM_MODEL || 'llama3.2:3b' }}
-      JOB: ${{ inputs.job || (github.event.schedule == '50 */4 * * *' && 'video-render' || github.event.schedule == '30 21 * * *' && 'video-cleanup' || 'video-publish') }}
+      JOB: ${{ inputs.job || (github.event.schedule == '50 */4 * * *' && 'video-render' || github.event.schedule == '30 21 * * *' && 'video-cleanup' || github.event.schedule == '40 0 * * *' && 'video-insights' || 'video-publish') }}
     steps:
       - name: Check setup
         id: setup
@@ -94,6 +97,9 @@ jobs:
           IG_API_VERSION: ${{ vars.IG_API_VERSION || 'v24.0' }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          YT_CLIENT_ID: ${{ env.JOB == 'video-insights' && secrets.YT_CLIENT_ID || '' }}
+          YT_CLIENT_SECRET: ${{ env.JOB == 'video-insights' && secrets.YT_CLIENT_SECRET || '' }}
+          YT_REFRESH_TOKEN: ${{ env.JOB == 'video-insights' && secrets.YT_REFRESH_TOKEN || '' }}
         run: node services/content/dist/index.js "$JOB"
 
       # YouTube runs after Instagram on every publish run, even when the Instagram step failed.

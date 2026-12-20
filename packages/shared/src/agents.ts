@@ -1,5 +1,5 @@
 // Agent team (docs/automation/agent-team.md), stage S1. Keys match ops.agents in
-// supabase/migrations/20261222100000_ops_s1_orchestrator.sql.
+// supabase/migrations/20261222200000_ops_s1_orchestrator.sql.
 
 export const SQUADS = ["control", "marketing", "learning", "business"] as const;
 export type Squad = (typeof SQUADS)[number];
@@ -22,6 +22,7 @@ export const AGENT_JOBS = {
   "video-render": { agent: "video-producer", items: "rendered" },
   "video-publish": { agent: "publisher", items: "published" },
   "youtube-publish": { agent: "publisher", items: "posted" },
+  "video-insights": { agent: "analyst", items: "measured" },
   "video-cleanup": { agent: "publisher", items: null },
   "ops-digest": { agent: "orchestrator", items: null },
 } as const satisfies Record<string, { agent: string; items: string | null }>;

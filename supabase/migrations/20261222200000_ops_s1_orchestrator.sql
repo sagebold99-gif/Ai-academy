@@ -75,7 +75,7 @@ insert into ops.agents (key, name, squad, job, built, position) values
   ('video-producer',   'Video producer',          'marketing', 'Makes 9:16 news videos with AI voice, captions and a quality check.', true, 60),
   ('publisher',        'Publisher',               'marketing', 'Posts approved items to LinkedIn, Instagram and YouTube at their time.', true, 70),
   ('community',        'Community manager',       'marketing', 'Sorts comments and drafts replies for approval.', false, 80),
-  ('analyst',          'Analyst',                 'marketing', 'Daily numbers per post, sign-ups from tracked links, weekly report.', false, 90),
+  ('analyst',          'Analyst',                 'marketing', 'Reads views and reach of posted videos every morning (C4); later sign-ups from tracked links and a weekly report.', true, 90),
   ('email-marketer',   'Email marketer',          'marketing', 'Welcome, nurture and reminder emails, newsletter.', false, 100),
   ('course-assistant', 'Course builder assistant','learning',  'Turns an outline into lesson, slide and quiz drafts; captions recordings.', false, 110),
   ('tutor',            'Tutor',                   'learning',  'Answers learners from course material and hands the rest to the owner.', false, 120),

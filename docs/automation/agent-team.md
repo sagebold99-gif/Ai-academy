@@ -44,7 +44,7 @@ Status: **built** = merged on `main` and switched off until its setup; **new** =
 | **Video producer** | 9:16 news videos: AI voice, word captions, render, quality check. Later: weekly 16:9 roundup, promo clips cut from course videos | C2: Kokoro, faster-whisper, FFmpeg | built (9:16); new (16:9, promo clips) |
 | **Publisher** | Posts what Rishi approved, when it's due, with retries and no double posts | CB and C2/C3 publishers: LinkedIn, Instagram posts and Reels, YouTube Shorts | built; new (carousels, Stories, newsletter, news page) |
 | **Community manager** | Pulls comments every 30 minutes, sorts questions, praise and spam, drafts replies, hides spam | YouTube Data API, Instagram comments permission | new |
-| **Analyst** | Daily numbers per post and channel, tracked links to sign-ups and sales, weekly report; feeds best topics and times back to Scout and Planner | YouTube Analytics, Instagram insights, UTM links, the academy database | new (C4) |
+| **Analyst** | Daily numbers per post and channel, tracked links to sign-ups and sales, weekly report; feeds best topics and times back to Scout and Planner | YouTube Analytics, Instagram insights, UTM links, the academy database | built (video views and reach, C4); new (rest) |
 | **Email marketer** | Sign-up form on the news page, welcome and nurture emails, workshop reminders, newsletter, win-back for quiet learners | Notifications outbox, Resend free plan | new |
 
 ### 2.3 Learning team

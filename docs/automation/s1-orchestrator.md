@@ -12,7 +12,7 @@
 |---|---|
 | **Admin > Inbox** (`/admin/inbox`) | One list of everything that waits for you: posts and videos to approve, affiliate payout requests, assignments to grade, posts, videos and YouTube uploads that failed, channels reporting an error, channel sign-ins ending within 7 days, agents that stopped. Each line links to the page where you act. The admin overview shows the total. |
 | **Admin > Agent team** (`/admin/team`) | The whole team from the plan (15 agents), grouped by squad. Built agents show their last run, last good run, runs and failures in the last 7 days, the last error, and a Pause / Turn on button. Agents of later stages show as "Later stage". The last 15 runs are listed at the bottom. |
-| **Runs and switches** | Every content worker job now runs as its agent (`packages/shared/src/agents.ts`): news collection is the Scout, summaries and posts the Writer, videos the Video producer, posting and clean-up the Publisher. A paused agent's runs are skipped. |
+| **Runs and switches** | Every content worker job now runs as its agent (`packages/shared/src/agents.ts`): news collection is the Scout, summaries and posts the Writer, videos the Video producer, posting and clean-up the Publisher, and the morning video numbers (C4) the Analyst. A paused agent's runs are skipped. |
 | **Auto-stop** | An agent that fails 3 runs in a row stops itself, shows in the inbox and the digest, and runs again once you press "Turn back on". This keeps, for example, an expired Instagram sign-in from failing every 15 minutes. |
 | **Daily digest** | One email to every admin at about 08:00 IST (workflow `ops-digest`) with the inbox lines and any stopped agents. It goes through the notifications outbox, like the other emails. Off until you turn it on. |
 | **One email instead of three** | While the digest is on, the separate "posts ready" and "videos ready" emails are skipped (a setting on the Agent team page; on by default). |
@@ -24,7 +24,7 @@ agents, counts what waits and emails admins.
 
 | Piece | Path |
 |---|---|
-| Tables `ops.settings`, `ops.agents`, `ops.agent_runs`; worker functions `ops.run_start`, `ops.run_finish`, `ops.send_digest`; inbox `ops.inbox_items`; admin functions `public.ops_admin_*` | `supabase/migrations/20261222100000_ops_s1_orchestrator.sql` |
+| Tables `ops.settings`, `ops.agents`, `ops.agent_runs`; worker functions `ops.run_start`, `ops.run_finish`, `ops.send_digest`; inbox `ops.inbox_items`; admin functions `public.ops_admin_*` | `supabase/migrations/20261222200000_ops_s1_orchestrator.sql` |
 | SQL tests (runs, auto-stop, inbox, digest, review-email hand-over, access) | `supabase/tests/44_ops_test.sql` |
 | Job to agent map, inbox labels, safe error text | `packages/shared/src/agents.ts` |
 | Worker wrapper and digest job | `services/content/src/ops.ts`, `services/content/src/index.ts` |

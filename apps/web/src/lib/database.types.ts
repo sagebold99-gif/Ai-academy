@@ -92,6 +92,12 @@ type ContentFunctions = {
     Args: { _enabled: boolean; _privacy: YoutubePrivacy; _category: string; _synthetic: boolean; _link: string | null };
     Returns: undefined;
   };
+  // Track C stage C4 (insights and the AI news page), migration 20261222100000_content_c4_insights.sql
+  content_admin_video_metrics: { Args: { _ids: string[] }; Returns: VideoMetric[] };
+  content_admin_video_insights: { Args: { _days?: number }; Returns: VideoInsights };
+  content_admin_news_save_settings: { Args: { _enabled: boolean }; Returns: undefined };
+  content_admin_reels_trial_save: { Args: { _mode: ReelsTrial | null }; Returns: undefined };
+  news_feed: { Args: { _limit?: number; _before?: string | null }; Returns: NewsFeedItem[] };
 };
 
 export type VideoStatus = "queued" | "rendering" | "review" | "approved" | "publishing" | "published" | "rejected" | "failed";
@@ -142,6 +148,39 @@ export type VideoSettings = {
   youtube_link: string | null;
   youtube_last_posted_at: string | null;
   youtube_last_error: string | null;
+  news_page_enabled: boolean;
+  reels_trial: ReelsTrial | null;
+};
+export type ReelsTrial = "MANUAL" | "SS_PERFORMANCE";
+export type VideoMetric = {
+  video_id: string;
+  platform: "instagram" | "youtube";
+  views: number | null;
+  reach: number | null;
+  likes: number | null;
+  comments: number | null;
+  saves: number | null;
+  shares: number | null;
+  avg_watch_ms: number | null;
+  measured_at: string;
+  last_error: string | null;
+};
+export type InsightTotals = { videos: number; views: number; reach: number; likes: number; comments: number; saves: number; shares: number };
+export type VideoInsights = {
+  days: number;
+  totals: Partial<Record<"instagram" | "youtube", InsightTotals>>;
+  by_hour: { hour: number; videos: number; avg_views: number }[];
+  top: { video_id: string; headline: string; posted_at: string; views: number }[];
+};
+export type NewsFeedItem = {
+  id: string;
+  headline: string;
+  summary: string;
+  outlets: string[];
+  source_urls: string[];
+  posted_at: string;
+  youtube_id: string | null;
+  instagram_url: string | null;
 };
 export type YoutubePrivacy = "public" | "unlisted" | "private";
 export type YoutubeStatus = "pending" | "uploading" | "posted" | "failed";
@@ -257,7 +296,7 @@ export type BrandSettings = {
   counts: Partial<Record<BrandPostStatus, number>> | null;
 };
 
-/** Agent team stage S1 (orchestrator), migration 20261222100000_ops_s1_orchestrator.sql. Typed by hand like ContentFunctions. */
+/** Agent team stage S1 (orchestrator), migration 20261222200000_ops_s1_orchestrator.sql. Typed by hand like ContentFunctions. */
 type OpsFunctions = {
   ops_admin_inbox: { Args: Record<string, never>; Returns: InboxItem[] };
   ops_admin_team: { Args: Record<string, never>; Returns: TeamAgent[] };

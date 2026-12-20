@@ -87,7 +87,8 @@ Posting as a **personal profile** works the same day. Posting as a **company pag
 ### 3.3 Instagram
 1. An Instagram **professional** account (Business or Creator) for the academy.
 2. A Meta developer app (Business type) with the Instagram product set up for **Instagram business login**, the
-   academy account added, permissions `instagram_business_basic` and `instagram_business_content_publish`.
+   academy account added, permissions `instagram_business_basic` and `instagram_business_content_publish`, plus
+   `instagram_business_manage_insights` so the Videos page can show each Reel's views and reach (stage C4).
    Standard access is enough because the app only posts to an account you own. No Facebook Page needed.
 3. Generate the long-lived token in the app dashboard (valid **60 days**). Find the account id with
    `GET https://graph.instagram.com/v24.0/me?fields=user_id,username`.

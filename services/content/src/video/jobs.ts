@@ -161,6 +161,7 @@ export async function runVideoPublish(d: VideoPublishDeps): Promise<VideoPublish
   const ig = d.instagram;
   const store = d.store;
   const brand = await repo.brand();
+  const trial = repo.reelsTrial ? await repo.reelsTrial() : null;
   let stop = false;
 
   const fail = async (v: DueVideo, e: unknown) => {
@@ -201,7 +202,7 @@ export async function runVideoPublish(d: VideoPublishDeps): Promise<VideoPublish
         }
         const videoUrl = await store.signedUrl(v.video_path, LINK_SECONDS);
         const coverUrl = v.cover_path ? await store.signedUrl(v.cover_path, LINK_SECONDS) : null;
-        container = await createInstagramReelContainer({ caption: v.caption ?? "", videoUrl, coverUrl }, ig);
+        container = await createInstagramReelContainer({ caption: v.caption ?? "", videoUrl, coverUrl, trial }, ig);
         await repo.markPublishing(v.id, container);
       }
       let status = await instagramContainerStatus(container, ig);

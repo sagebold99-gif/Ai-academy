@@ -103,5 +103,14 @@ export const saveYoutubeSettingsSchema = z.object({
     .refine((v) => v === "" || /^https:\/\/[^\s<>]+$/.test(v), "Use a full link starting with https://"),
 });
 
+// Stage C4: the public AI news page.
+export const saveNewsSettingsSchema = z.object({ enabled: checkbox });
+export const REELS_TRIAL = [
+  { id: "", label: "Off: normal Reels, shown to followers" },
+  { id: "SS_PERFORMANCE", label: "Trial first; Instagram shares it to followers if it does well" },
+  { id: "MANUAL", label: "Trial first; you share it to followers in the Instagram app" },
+] as const;
+export const saveReelsTrialSchema = z.object({ mode: z.enum(["", "SS_PERFORMANCE", "MANUAL"]) });
+
 /** "2026-12-21T19:00" typed in IST -> an ISO time with the +05:30 offset. */
 export const istToIso = (local: string) => new Date(`${local}:00+05:30`).toISOString();

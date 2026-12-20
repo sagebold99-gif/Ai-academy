@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { LOGIN_ERRORS, linkErrorKey, loginErrorMessage, providerEnabledFromSettings } from "@/lib/auth/sign-in";
+import {
+  LOGIN_ERRORS,
+  OAUTH_PROVIDERS,
+  linkErrorKey,
+  loginErrorMessage,
+  providerEnabledFromSettings,
+  providersFromSettings,
+  signInIntro,
+} from "@/lib/auth/sign-in";
+import { oauthStartSchema } from "@/lib/validation/auth";
 
 describe("providerEnabledFromSettings", () => {
   it("reads the provider flag from Supabase's public settings", () => {
@@ -14,7 +23,47 @@ describe("providerEnabledFromSettings", () => {
   });
 });
 
+describe("providersFromSettings", () => {
+  it("reads Google, GitHub and LinkedIn by Supabase's provider names", () => {
+    expect(providersFromSettings({ external: { google: false, github: true, linkedin_oidc: true, linkedin: false } })).toEqual({
+      google: false,
+      github: true,
+      linkedin_oidc: true,
+    });
+  });
+  it("leaves a provider the answer doesn't mention as null", () => {
+    expect(providersFromSettings({ external: { github: false } })).toEqual({ google: null, github: false, linkedin_oidc: null });
+    expect(providersFromSettings("nope")).toEqual({ google: null, github: null, linkedin_oidc: null });
+  });
+});
+
+describe("signInIntro", () => {
+  it("names each switched-on provider", () => {
+    expect(signInIntro([])).toBe("We email you a sign-in link.");
+    expect(signInIntro(["github"])).toBe("Continue with GitHub, or get an email sign-in link.");
+    expect(signInIntro(["github", "linkedin_oidc"])).toBe("Continue with GitHub or LinkedIn, or get an email sign-in link.");
+    expect(signInIntro([...OAUTH_PROVIDERS])).toBe("Continue with Google, GitHub or LinkedIn, or get an email sign-in link.");
+  });
+});
+
+describe("oauthStartSchema", () => {
+  it("accepts only the supported providers", () => {
+    for (const provider of OAUTH_PROVIDERS) expect(oauthStartSchema.safeParse({ provider }).success).toBe(true);
+    expect(oauthStartSchema.safeParse({ provider: "linkedin" }).success).toBe(false);
+    expect(oauthStartSchema.safeParse({ provider: "facebook" }).success).toBe(false);
+  });
+});
+
 describe("linkErrorKey", () => {
+  it("spots a cancelled GitHub or LinkedIn sign-in", () => {
+    expect(linkErrorKey({ error: "access_denied", message: "The user has denied your application access." })).toBe("cancelled");
+    expect(linkErrorKey({ errorCode: "access_denied" })).toBe("cancelled");
+    expect(linkErrorKey({ message: "user cancelled the authorization" })).toBe("cancelled");
+  });
+  it("spots an account with no verified email", () => {
+    expect(linkErrorKey({ error: "server_error", message: "Error getting user email from external provider" })).toBe("no_email");
+    expect(linkErrorKey({ errorCode: "provider_email_needs_verification" })).toBe("no_email");
+  });
   it("spots expired or used links", () => {
     expect(linkErrorKey({ errorCode: "otp_expired" })).toBe("expired");
     expect(linkErrorKey({ message: "Email link is invalid or has expired" })).toBe("expired");

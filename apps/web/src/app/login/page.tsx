@@ -5,8 +5,8 @@ import { Logo } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme";
 import { safeNextPath } from "@academy/shared/rbac";
 import { LoginForm } from "./login-form";
-import { oauthProviderEnabled } from "@/lib/auth/providers";
-import { loginErrorMessage } from "@/lib/auth/sign-in";
+import { enabledOAuthProviders } from "@/lib/auth/providers";
+import { loginErrorMessage, signInIntro } from "@/lib/auth/sign-in";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -14,13 +14,11 @@ async function LoginContent({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const next = safeNextPath(typeof sp.next === "string" ? sp.next : undefined);
   const err = loginErrorMessage(sp.error);
-  const googleEnabled = await oauthProviderEnabled("google");
+  const providers = await enabledOAuthProviders();
   return (
     <>
-      <p className="mb-4 text-sm text-muted-foreground">
-        {googleEnabled ? "Google or an email sign-in link." : "We email you a sign-in link."} No passwords.
-      </p>
-      <LoginForm next={next} error={err} googleEnabled={googleEnabled} />
+      <p className="mb-4 text-sm text-muted-foreground">{signInIntro(providers)} No passwords.</p>
+      <LoginForm next={next} error={err} providers={providers} />
     </>
   );
 }

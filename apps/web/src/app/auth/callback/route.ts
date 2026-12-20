@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const parsed = query.safeParse(Object.fromEntries(request.nextUrl.searchParams));
   if (!parsed.success) {
     const sp = request.nextUrl.searchParams;
-    return NextResponse.redirect(`${origin}/login?error=${linkErrorKey({ errorCode: sp.get("error_code"), message: sp.get("error_description") })}`);
+    return NextResponse.redirect(`${origin}/login?error=${linkErrorKey({ error: sp.get("error"), errorCode: sp.get("error_code"), message: sp.get("error_description") })}`);
   }
 
   const supabase = await createClient();

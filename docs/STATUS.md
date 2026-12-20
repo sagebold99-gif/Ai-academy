@@ -1,6 +1,6 @@
 # AI Academy status
 
-_Last updated 2026-12-20, 2:35 AM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
+_Last updated 2026-12-20, 12:45 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
 
 Keep this page current: each build or docs thread updates it when a PR is opened, merged or blocked.
 
@@ -51,10 +51,12 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 | Architecture views and gaps | #2 | Draft |
 | News videos and Instagram Reels (track C, stage C2) | #27 | Merged 2026-12-20; off until owner setup in `docs/content-engine/c2-video.md` |
 | YouTube Shorts (track C, stage C3) | #27 (with #29) | Merged 2026-12-20; off until owner setup in `docs/content-engine/c3-youtube.md` |
+| Video insights and the AI news page (track C, stage C4) | #33 | In review; off until owner setup in `docs/content-engine/c4-insights.md` |
 | sagebold99 as account of record | #14 | In review; account steps are Rishi's |
 | GitHub secrets and Vercel variables list | #17 | In review |
 | Old repo's Dec 19 changes | #19 | One check waits on Dependency graph being turned on |
-| Cloud Run deploy, keyless GitHub sign-in, private email service | #25 | In review |
+| Cloud Run deploy, keyless GitHub sign-in, private email service | #25 | Merged 2026-12-20 |
+| Sign in with GitHub and LinkedIn | #32 | Merged 2026-12-20; buttons stay hidden until the owner switches each provider on (`docs/social-sign-in.md`) |
 
 ## Rishi's to-do, in order
 
@@ -66,6 +68,8 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
    secrets (`docs/cloud-run.md`). Then choose a domain. Add `BACKUP_DATABASE_URL` and `BACKUP_PASSPHRASE`
    to turn on nightly backups.
 4. Review the open PRs above. Add Razorpay test keys in Vercel when test payments are wanted.
+   For GitHub and LinkedIn sign-in: create the two OAuth apps and switch both on in Supabase
+   (`docs/social-sign-in.md`, steps 1 to 3).
 5. Answer open questions: LinkedIn personal profile or academy page; business name, GST registration,
    GSTIN and state for invoices.
 

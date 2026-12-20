@@ -7,14 +7,15 @@ import { pgBrandRepo } from "./brand/db.js";
 import { supabaseImageHost } from "./brand/image.js";
 import { runBrandDraft, runBrandPublish } from "./brand/jobs.js";
 import { pgVideoRepo, pgYoutubeRepo } from "./video/db.js";
+import { pgInsightsRepo, runInsights } from "./video/insights.js";
 import { runVideoCleanup, runVideoPublish, runVideoRender, runVideoSample, runYoutubePublish } from "./video/jobs.js";
 import type { Toolchain } from "./video/render.js";
 import { supabaseVideoStore } from "./video/storage.js";
 import { asAgent, pgOpsRepo, runDigest } from "./ops.js";
 
-// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-cleanup|video-sample|ops-digest]
+// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest]
 // (default: all). video-sample needs no database: it renders a built-in story to ./video-sample.
-const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-cleanup", "video-sample", "ops-digest"] as const;
+const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest"] as const;
 const job = process.argv[2] ?? "all";
 if (!(JOBS as readonly string[]).includes(job)) {
   console.error(`usage: content [${JOBS.join("|")}]`);
@@ -105,6 +106,18 @@ try {
   }
   if (job === "ops-digest") {
     await as(job, () => runDigest(ops, log));
+  }
+  if (job === "video-insights") {
+    await as(job, () => runInsights({
+      repo: pgInsightsRepo(pool),
+      instagram: cfg.IG_ACCESS_TOKEN && cfg.IG_USER_ID
+        ? { token: cfg.IG_ACCESS_TOKEN, userId: cfg.IG_USER_ID, version: cfg.IG_API_VERSION }
+        : null,
+      youtube: cfg.YT_CLIENT_ID && cfg.YT_CLIENT_SECRET && cfg.YT_REFRESH_TOKEN
+        ? { clientId: cfg.YT_CLIENT_ID, clientSecret: cfg.YT_CLIENT_SECRET, refreshToken: cfg.YT_REFRESH_TOKEN }
+        : null,
+      log,
+    }));
   }
   if (job === "video-cleanup") {
     await as(job, () => runVideoCleanup({ repo: pgVideoRepo(pool), store, log }));
