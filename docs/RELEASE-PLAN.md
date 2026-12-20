@@ -116,7 +116,7 @@ The test site on Vercel Hobby must never take real payments (Hobby is non-commer
 | 5.4 | C3 YouTube Shorts: finish, review, merge; YouTube OAuth app set to production in Google Cloud | C, then R | 0.6 | |
 | 5.5 | LinkedIn: personal profile or academy page | R decides | none | Open question. |
 | 5.6 | C4 insights and an "AI news" page; C5 worker onto production hosting | C | M2 | |
-| 5.7 | Agent team plan: orchestrator, one approval inbox, daily digest, then the other agents in stages S1 to S6 | C plans, R approves each stage | none | [automation/agent-team.md](automation/agent-team.md). S1 (inbox, team page, digest) merged 2026-12-20 (PR #36), S2 (weekly plan) merged 2026-12-20 (PR #40) ([automation/s2-planner.md](automation/s2-planner.md)), S4 (learning team) in review ([automation/s4-learning.md](automation/s4-learning.md)), [automation/s1-orchestrator.md](automation/s1-orchestrator.md); S3, S5 and S6 on Rishi's word. |
+| 5.7 | Agent team plan: orchestrator, one approval inbox, daily digest, then the other agents in stages S1 to S6 | C plans, R approves each stage | none | [automation/agent-team.md](automation/agent-team.md). S1 (inbox, team page, digest) merged 2026-12-20 (PR #36), S2 (weekly plan) merged 2026-12-20 (PR #40) ([automation/s2-planner.md](automation/s2-planner.md)), S4 (learning team) merged 2026-12-20 (PR #41) ([automation/s4-learning.md](automation/s4-learning.md)), [automation/s1-orchestrator.md](automation/s1-orchestrator.md); S3, S5 and S6 on Rishi's word. |
 
 ### M6. After launch (v1.x backlog)
 

@@ -19,7 +19,7 @@ Agent team that runs content, marketing, learner support and admin work, with on
 [automation/agent-team.md](automation/agent-team.md). Stages S0 to S6 there; each starts only on the owner's word.
 S1 (orchestrator: Admin > Inbox, Admin > Agent team, daily digest) was merged on 2026-12-20 (PR #36): [automation/s1-orchestrator.md](automation/s1-orchestrator.md).
 S2 (Planner: weekly plan you approve once, which the writer and video maker follow) was merged on 2026-12-20 (PR #40): [automation/s2-planner.md](automation/s2-planner.md).
-S4 (learning team: lesson and quiz drafts you accept, a tutor that answers learners from the course, reminder emails; all off until switched on) is built and in review: [automation/s4-learning.md](automation/s4-learning.md).
+S4 (learning team: lesson and quiz drafts you accept, a tutor that answers learners from the course, reminder emails; all off until switched on) was merged on 2026-12-20 (PR #41): [automation/s4-learning.md](automation/s4-learning.md).
 
 ## Phases
 | Phase | Scope | Status |

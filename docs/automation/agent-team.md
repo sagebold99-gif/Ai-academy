@@ -4,7 +4,7 @@
   [s1-orchestrator.md](s1-orchestrator.md). Each later stage in section 7 starts only when Rishi says so, on its own
   branch, with docs and tests, and waits for Rishi's review and merge.
   Stage S2 (Planner and weekly plan) was merged on 2026-12-20 (PR #40), see [s2-planner.md](s2-planner.md).
-  Stage S4 (learning team: course assistant, tutor, learner reminders) is built and in review, see
+  Stage S4 (learning team: course assistant, tutor, learner reminders) was merged on 2026-12-20 (PR #41), see
   [s4-learning.md](s4-learning.md).
 - Asked for by Rishi on 2026-12-20: "This is one content generation and marketing pipeline, how about setting up this
   agentic team through available resources", then "Brainstorming and think of automating as much as work of academy".
@@ -144,7 +144,7 @@ long renders.
 | **S1 (first build)** | Orchestrator: `ops` schema, agent runs and switches, auto-stop, Admin > Inbox, daily digest email, team status page. **Merged 2026-12-20, PR #36** ([s1-orchestrator.md](s1-orchestrator.md)) | Review and merge | One place to approve everything, one email a day |
 | **S2** | Planner (weekly calendar), `ops.work_items`, and Analyst with the AI news page and tracked links (C4). **Merged 2026-12-20, PR #40** ([s2-planner.md](s2-planner.md)); C4 merged separately (PR #33) | Approve the week each Sunday | The pipeline plans itself and learns what works |
 | **S3** | Community manager, Email marketer, newsletter, carousels and Stories | Instagram comments permission, Resend account and domain | Replies, email list and nurture |
-| **S4** | Course builder assistant, Tutor, Learner success. **Built, in review** ([s4-learning.md](s4-learning.md)) | Course outlines and recordings | Courses get made faster; learners get answers and nudges |
+| **S4** | Course builder assistant, Tutor, Learner success. **Merged 2026-12-20, PR #41** ([s4-learning.md](s4-learning.md)) | Course outlines and recordings | Courses get made faster; learners get answers and nudges |
 | **S5** | Sales and finance clerk, weekly health check | Confirm money steps | Less admin each month |
 | **S6** | Move workers to Cloud Run; turn on auto-approve per type after a trial | Decide which types | Runs without GitHub Actions limits |
 
