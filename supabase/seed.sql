@@ -1,10 +1,11 @@
 -- =============================================================================
 -- Sample content: one learning path ("Applied LLM Engineering") with two published courses,
--- plus one draft course.
+-- plus two draft courses.
 --   * "Intro to LLM Engineering"  free,  4 modules, 13 lessons (video, article, lab, quiz)
 --   * "Shipping RAG to Production" paid (₹1,50,000 + GST), 6 modules, 20 lessons, 2 free previews
 --   * "Agentic System Design"      paid (₹1,50,000 + GST), DRAFT, 6 modules, 19 lessons, not in a path
--- Plus one DRAFT final exam per course (20 questions, 15 per attempt); see the end of this file.
+--   * "AI Systems Architecture"    paid (₹1,50,000 + GST), DRAFT, 6 modules, 21 lessons, not in a path
+-- Plus one DRAFT final exam for each of the first three courses (20 questions, 15 per attempt); see the end of this file.
 -- Deterministic UUIDs + upserts => re-runnable without touching learner progress.
 -- Local: `supabase db reset` runs this automatically. Hosted: paste into SQL editor.
 -- =============================================================================
@@ -1486,6 +1487,622 @@ on conflict (id) do update set lesson_id = excluded.lesson_id, position = exclud
   explanation = excluded.explanation;
 
 commit;
+
+-- =============================================================================
+-- AI Systems Architecture (added 2026-12-21, for AI architects). DRAFT: not published,
+-- not in a learning path. Price ₹1,50,000 + GST (Rishi confirmed 2026-12-22). Own insert so re-running the seed never changes
+-- status/published_at once the course is published from the admin pages.
+-- IDs: course ...0004, modules 401-406, lessons 401-421, questions 0000000{lesson}{nn}.
+-- =============================================================================
+insert into public.courses (id, slug, title, subtitle, description, level, accent, tags, outcomes, instructor_name, price_paise, status, published_at) values
+('20000000-0000-4000-8000-000000000004', 'ai-systems-architecture', 'AI Systems Architecture',
+ 'For AI architects: design, govern and defend production AI systems end to end.',
+ 'For senior engineers, tech leads and solution architects who own the design of AI systems across a product or a company. The RAG and agent courses go deep on one kind of system; this course is about the whole estate. We start with the AI architect''s job and a reference architecture, then make the big decisions with evidence: which models and how to host them, a shared LLM gateway, data and knowledge architecture, integration patterns, reliability targets for non-deterministic systems, unit economics and capacity, threat modelling, governance and regulation (EU AI Act, India''s DPDP Act), and evals as a release gate. You will write architecture decision records and finish with a full architecture design review of a real system. Live weekend sessions included.',
+ 'advanced', 'sky', array['Architecture','LLM platform','Governance','Security','Cost','Evals'],
+ array['Draw and explain a reference architecture for production AI','Choose models and hosting with a written decision framework','Design a shared LLM gateway with routing, fallbacks and budgets','Set SLOs and degradation paths for non-deterministic systems','Model cost per task and self-hosting break-even','Threat-model an AI system and map it to governance and regulation','Write ADRs and lead an AI architecture design review'],
+ 'Rishi Panchal', 15000000, 'draft', null)
+on conflict (id) do update set slug = excluded.slug, title = excluded.title, subtitle = excluded.subtitle,
+  description = excluded.description, level = excluded.level, accent = excluded.accent, tags = excluded.tags,
+  outcomes = excluded.outcomes, instructor_name = excluded.instructor_name, price_paise = excluded.price_paise;
+
+insert into public.course_modules (id, course_id, position, title, summary) values
+('30000000-0000-4000-8000-000000000401', '20000000-0000-4000-8000-000000000004', 1, 'The AI architect''s job', 'What an AI architect owns, and the reference architecture every production AI system grows into.'),
+('30000000-0000-4000-8000-000000000402', '20000000-0000-4000-8000-000000000004', 2, 'Models and the platform layer', 'Choosing models and hosting with a framework, and the shared LLM gateway that keeps teams fast and safe.'),
+('30000000-0000-4000-8000-000000000403', '20000000-0000-4000-8000-000000000004', 3, 'Data, knowledge and integration', 'Where AI systems get their facts, how permissions follow the data, and how AI fits into existing systems.'),
+('30000000-0000-4000-8000-000000000404', '20000000-0000-4000-8000-000000000004', 4, 'Reliability, cost and capacity', 'SLOs, fallbacks and graceful degradation, and the unit economics that decide whether a system survives.'),
+('30000000-0000-4000-8000-000000000405', '20000000-0000-4000-8000-000000000004', 5, 'Security, governance and compliance', 'Threat modelling AI systems, and turning regulation and policy into concrete architecture.'),
+('30000000-0000-4000-8000-000000000406', '20000000-0000-4000-8000-000000000004', 6, 'Evals, decisions and the capstone', 'Evals as a release gate, architecture decision records, and a design review of your own system.')
+on conflict (id) do update set course_id = excluded.course_id, position = excluded.position, title = excluded.title, summary = excluded.summary;
+
+insert into public.lessons (id, course_id, module_id, position, slug, title, kind, duration_minutes, is_preview, pass_pct) values
+-- course 4 / module 1
+('40000000-0000-4000-8000-000000000401', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000401', 1, 'what-an-ai-architect-does', 'What an AI architect does', 'article', 12, true, 70),
+('40000000-0000-4000-8000-000000000402', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000401', 2, 'reference-architecture-production-ai', 'A reference architecture for production AI', 'article', 20, true, 70),
+('40000000-0000-4000-8000-000000000403', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000401', 3, 'checkpoint-ai-architect-job', 'Checkpoint: the AI architect''s job', 'quiz', 6, false, 70),
+-- course 4 / module 2
+('40000000-0000-4000-8000-000000000404', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000402', 1, 'choosing-models-and-hosting', 'Choosing models and hosting: a decision framework', 'article', 20, false, 70),
+('40000000-0000-4000-8000-000000000405', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000402', 2, 'llm-gateway-platform-layer', 'The LLM gateway: one platform layer for every team', 'article', 18, false, 70),
+('40000000-0000-4000-8000-000000000406', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000402', 3, 'lab-minimal-llm-gateway', 'Lab: a minimal LLM gateway with fallbacks and budgets', 'lab', 75, false, 70),
+('40000000-0000-4000-8000-000000000407', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000402', 4, 'checkpoint-models-and-platform', 'Checkpoint: models and the platform layer', 'quiz', 8, false, 70),
+-- course 4 / module 3
+('40000000-0000-4000-8000-000000000408', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000403', 1, 'data-and-knowledge-architecture', 'Data and knowledge architecture for AI', 'article', 20, false, 70),
+('40000000-0000-4000-8000-000000000409', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000403', 2, 'integration-patterns-for-ai', 'Integration patterns: sync, async, batch and tools', 'article', 18, false, 70),
+('40000000-0000-4000-8000-000000000410', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000403', 3, 'checkpoint-data-and-integration', 'Checkpoint: data, knowledge and integration', 'quiz', 6, false, 70),
+-- course 4 / module 4
+('40000000-0000-4000-8000-000000000411', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000404', 1, 'reliability-slos-non-deterministic', 'Reliability: SLOs, fallbacks and graceful degradation', 'article', 18, false, 70),
+('40000000-0000-4000-8000-000000000412', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000404', 2, 'unit-economics-and-capacity', 'Unit economics, capacity and the self-hosting break-even', 'article', 20, false, 70),
+('40000000-0000-4000-8000-000000000413', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000404', 3, 'lab-cost-and-capacity-model', 'Lab: a cost and capacity model for a real workload', 'lab', 60, false, 70),
+('40000000-0000-4000-8000-000000000414', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000404', 4, 'checkpoint-reliability-and-cost', 'Checkpoint: reliability, cost and capacity', 'quiz', 8, false, 70),
+-- course 4 / module 5
+('40000000-0000-4000-8000-000000000415', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000405', 1, 'threat-modelling-ai-systems', 'Threat modelling AI systems', 'article', 20, false, 70),
+('40000000-0000-4000-8000-000000000416', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000405', 2, 'governance-regulation-architecture', 'Governance and regulation as architecture', 'article', 20, false, 70),
+('40000000-0000-4000-8000-000000000417', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000405', 3, 'checkpoint-security-and-governance', 'Checkpoint: security, governance and compliance', 'quiz', 6, false, 70),
+-- course 4 / module 6
+('40000000-0000-4000-8000-000000000418', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000406', 1, 'evals-as-architecture', 'Evals as architecture: gates, monitoring and releases', 'article', 18, false, 70),
+('40000000-0000-4000-8000-000000000419', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000406', 2, 'adrs-and-design-reviews', 'Architecture decision records and design reviews for AI', 'article', 15, false, 70),
+('40000000-0000-4000-8000-000000000420', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000406', 3, 'capstone-ai-architecture-review', 'Capstone: architecture design review of a real AI system', 'lab', 150, false, 70),
+('40000000-0000-4000-8000-000000000421', '20000000-0000-4000-8000-000000000004', '30000000-0000-4000-8000-000000000406', 4, 'final-assessment-ai-architecture', 'Final assessment: AI Systems Architecture', 'quiz', 12, false, 70)
+on conflict (id) do update set course_id = excluded.course_id, module_id = excluded.module_id, position = excluded.position,
+  slug = excluded.slug, title = excluded.title, kind = excluded.kind, duration_minutes = excluded.duration_minutes,
+  is_preview = excluded.is_preview, pass_pct = excluded.pass_pct;
+
+insert into public.lesson_content (lesson_id, video_provider, video_ref, body_md, resources) values
+('40000000-0000-4000-8000-000000000401', null, null, $md$
+Most AI projects do not fail because the model is weak. They fail because nobody owned the decisions around the model: which data it may see, what happens when it is slow or wrong, who pays for it, and how anyone would know it got worse. That ownership is the AI architect's job.
+
+### What you own
+- **The shape of the system**: the components, where the model sits, what is deterministic code and what is model-driven.
+- **The big decisions**: model and hosting choices, build versus buy, shared platform versus per-team stacks. Each one written down with its trade-offs.
+- **The non-functional requirements**: latency, availability, cost per task, data residency, privacy, safety. These decide more designs than accuracy does.
+- **The evidence**: eval sets, budgets and dashboards that show whether the design is working, before and after launch.
+- **The guardrails across teams**: a platform layer and a few rules so ten teams do not build ten insecure gateways.
+
+### What you do not own
+You do not hand-tune every prompt or pick every chunk size. Teams own their features. You own the interfaces, the defaults and the review that keeps them consistent.
+
+### How the role differs from a classic solution architect
+| Classic system | AI system |
+|---|---|
+| Same input, same output | Same input, different outputs; quality is a distribution |
+| Tests pass or fail | Evals give a score with variance |
+| Cost scales with traffic | Cost scales with traffic **and** context length, model choice and retries |
+| Threats come through code paths | Threats also come through **content**: documents, web pages, user text |
+| Vendors change slowly | Models and prices change every few months |
+
+### The habit this course builds
+Every lesson ends in a decision you could defend in a design review: the options, the evidence, the choice, and what would make you change it. By the capstone you will have written several architecture decision records and a full design for a real system.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000402', null, null, $md$
+Production AI systems look different on the surface, but most grow into the same six layers. Use this as your map: when a design review stalls, ask which layer the question belongs to.
+
+```text
+ 1. Experience        web, mobile, chat, API clients, internal tools
+ 2. Orchestration     workflows, agents, prompts and templates, guardrails in code
+ 3. Model access      LLM gateway: routing, fallbacks, quotas, caching, logging
+ 4. Knowledge & data  search, vector stores, feature data, document pipelines, permissions
+ 5. Evals & ops       eval sets, tracing, dashboards, alerts, cost tracking
+ 6. Governance        policies, approvals, audit, model inventory, risk register
+```
+
+### What lives in each layer
+1. **Experience**: shows uncertainty honestly (citations, "I am not sure"), collects feedback, and asks for approval on risky actions.
+2. **Orchestration**: the code that decides steps. Prompts are versioned like code. Checks between steps are deterministic.
+3. **Model access**: one gateway that every team calls instead of calling providers directly. Lesson 2 of module 2 covers it.
+4. **Knowledge and data**: where facts come from. Freshness, access control and lineage live here, not in the prompt.
+5. **Evals and ops**: the evidence layer. Offline evals gate releases; online signals catch drift.
+6. **Governance**: who may ship what, which uses are high risk, and the audit trail a regulator or customer would ask for.
+
+### Cross-cutting concerns
+- **Identity** flows from the user through every layer, so retrieval and tools act with the user's permissions, not a super-user's.
+- **Observability**: one trace id from the experience layer to the model call and back.
+- **Configuration**: model names, prompts and thresholds are config, so you can change them without a deploy.
+
+### A worked example
+This academy's own platform maps cleanly: the Next.js app is layer 1; the course assistant, tutor and planner workflows are layer 2; a shared LLM hub is layer 3; Postgres with pgvector is layer 4; tracing and the eval harness are layer 5; and the rule that every post and send waits for a human approval is layer 6.
+
+### Exercise
+Draw your current or next AI system on these six layers. Mark every place where a team calls a model provider directly, where identity is lost, and where you have no evidence of quality. Those marks are your architecture backlog.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000404', null, null, $md$
+Model choice is the decision teams argue about most and document least. Make it a framework, not a debate.
+
+### The options
+| Option | Strengths | Costs and risks |
+|---|---|---|
+| **Hosted frontier model** (API) | Best quality on hard reasoning, no infra, fast to start | Per-token cost, data leaves your boundary, provider changes versions and prices |
+| **Hosted smaller or cheaper tier** | Much cheaper and faster for routine steps | Lower ceiling on hard tasks |
+| **Open-weight model, managed hosting** | Control over version, possible residency, often cheaper at scale | You own evals for every upgrade; less capable on the hardest tasks |
+| **Open-weight model, self-hosted** | Full control, data stays inside, predictable cost at high steady load | GPUs, on-call, capacity planning, security patching |
+| **Fine-tuned small model** | Very cheap and fast for one narrow task | Needs labelled data, a retraining pipeline and drift monitoring |
+
+### The questions that decide it
+1. **Task difficulty**: on your own eval set, which is the cheapest option that clears the quality bar? Never decide from public leaderboards alone.
+2. **Data constraints**: may this data leave your network or country? Check contracts, sector rules and the provider's data-use and retention terms.
+3. **Volume and shape of traffic**: spiky and low volume favours APIs; steady and high volume can favour self-hosting (module 4 does the maths).
+4. **Latency budget**: time to first token and total time at your p95, under load, from your region.
+5. **Change tolerance**: how often can you re-run evals and re-certify a new model version?
+6. **Exit cost**: how hard would it be to switch? Keep prompts and tool schemas provider-neutral where you can.
+
+### The usual answer: a portfolio
+Mature systems rarely use one model. A common pattern: a frontier model for planning and hard reasoning, a small cheap model for classification, extraction and routing, an embedding model chosen on your own retrieval benchmark, and a fallback from a second provider. The gateway (next lesson) is what makes a portfolio manageable.
+
+### Write it down
+Record each choice as an ADR: context, options, eval evidence, decision, and the trigger to revisit (for example "a new model version", "monthly spend above ₹2 lakh" or "p95 latency above 4 s"). Model names change every few months, so the ADR should name the criteria, not only the model.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000405', null, null, $md$
+When every team calls model providers directly, you get scattered API keys, no spending limits, no common logging, and a week of work for each team when a provider has an outage. An **LLM gateway** is one service between your applications and every model.
+
+### What a gateway does
+- **Single API**: one request format for every provider and self-hosted model. Teams ask for a *capability* ("fast-cheap", "reasoning", "embed-multilingual"), and the gateway maps it to a model.
+- **Routing and fallbacks**: on timeout, rate limit or provider error, retry once, then fall back to the next model in the route.
+- **Keys and secrets**: provider keys live only in the gateway. Teams get their own gateway keys you can revoke.
+- **Quotas and budgets**: per team and per feature, in tokens and in rupees, with alerts at 80% and a hard stop or downgrade at 100%.
+- **Caching**: exact-match caching of responses, and provider prompt caching for long shared prefixes.
+- **Logging and tracing**: model, version, tokens, latency, cost and outcome for every call, with personal data redacted.
+- **Policy**: which teams may use which models, and which data classes may go to which providers.
+
+### Design decisions
+| Decision | Options | Guidance |
+|---|---|---|
+| Build or adopt | Open-source gateway, cloud provider gateway, your own thin service | Adopt first; build only the parts your policy needs |
+| Deployment | Central service or sidecar library | Central service for keys, budgets and audit; library only for latency-critical paths |
+| Streaming | Pass-through or buffered | Pass streams through; count tokens as they arrive |
+| Failure mode | Fail open or fail closed | Fail closed on policy checks, fail over on provider errors |
+
+### Pitfalls
+- The gateway becomes a single point of failure: run at least two instances, keep it stateless, and set its own SLO.
+- Silent model swaps: a fallback that changes quality without anyone knowing. Log which model actually answered and include it in eval dashboards.
+- Hidden cost: retries and fallbacks multiply spend. Count them in the budget.
+
+This academy's planned shared LLM hub follows the same idea: one place for keys, routing and spend across every app.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000406', null, null, $md$
+In this lab you build a small but real LLM gateway in Python. It runs on a free Colab or Kaggle notebook, or locally.
+
+### What you will build
+1. **One endpoint** `POST /v1/complete` that accepts `{capability, messages, max_tokens, team_key}`.
+2. **A route table** in a YAML file, mapping capabilities to an ordered list of models across two providers (use one hosted API with a free tier and one open-weight model served locally or through a free endpoint).
+3. **Fallbacks**: a 10-second timeout and one retry with backoff, then the next model in the route. Simulate an outage with a flag that makes the first provider fail.
+4. **Budgets**: a per-team monthly budget in rupees, using a price table per model. Reject or downgrade to the cheapest route when a team passes 100%.
+5. **Logging**: one JSON line per call with team, capability, model that answered, tokens in and out, latency, cost and whether a fallback happened. Redact email addresses and phone numbers before logging.
+6. **Exact-match cache** keyed on a hash of capability plus messages, with a TTL.
+
+### Tests to pass
+- With the outage flag on, 100% of requests still succeed and the log shows the fallback model.
+- A team that exceeds its budget gets a clear error (or the downgraded model, if you chose that policy).
+- Repeating the same request returns from cache with zero cost.
+- No provider key appears in any log line.
+
+### Write-up (one page)
+- Your route table and why each fallback is acceptable on quality.
+- What breaks if the gateway itself goes down, and how you would run it in production (instances, health checks, SLO).
+- Which parts you would replace with an off-the-shelf gateway, and why.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000408', null, null, $md$
+Models know the world up to their training cutoff. Your system needs *your* facts: today's prices, this customer's contract, last night's policy change. The knowledge layer decides where those facts come from, how fresh they are, and who may see them.
+
+### Four sources of knowledge
+| Source | Use it for | Watch out for |
+|---|---|---|
+| **Systems of record** via APIs or tools | Live, exact facts: balances, orders, schedules | Latency, rate limits, permissions per user |
+| **Search and vector indexes** | Unstructured documents: policies, manuals, tickets | Freshness, chunk quality, leaking restricted documents |
+| **Structured analytics** (warehouse, SQL) | Aggregates and trends | Generated SQL must be read-only and scoped |
+| **Model weights** (fine-tuning) | Style, format, narrow skills | Not for facts that change; cannot be deleted per record |
+
+### Permissions-aware retrieval
+The most common serious bug in enterprise AI: the index was built with a service account that can read everything, so the assistant answers from documents the user may not open. Design rules:
+- Store access control with every chunk (owner, groups, classification) and **filter at query time** with the user's identity.
+- Re-sync permissions as often as content; a revoked share must disappear from answers.
+- Keep restricted data classes out of the index entirely when filtering cannot be guaranteed.
+
+### Freshness and lineage
+- Decide a freshness target per source ("policies within 1 hour", "tickets within 5 minutes") and monitor index lag against it.
+- Keep lineage: every chunk points to its source document and version, so answers can cite it and deletions can propagate.
+- Handle deletion requests end to end: source, index, caches, logs and eval sets. Privacy law expects it.
+
+### Choosing the store
+For most teams the first answer is the database you already run: Postgres with pgvector, or the search engine you already operate with vector support. Move to a dedicated vector database only when evidence shows scale or features you need. Fewer stores means fewer permission models to keep in sync.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000409', null, null, $md$
+AI features rarely live alone. They sit inside order flows, support desks and back offices. The integration pattern decides latency, cost and what happens when the model fails.
+
+### Four patterns
+| Pattern | When to use | Example |
+|---|---|---|
+| **Synchronous request** | A user is waiting and the answer is short | Chat reply, inline suggestion |
+| **Asynchronous job** (queue + worker) | Work takes seconds to minutes, or must survive restarts | Summarise a 200-page contract, generate a course draft |
+| **Batch** | Large volumes with no one waiting | Tag 1 million tickets overnight; often much cheaper with provider batch APIs |
+| **Event-driven** | React to changes in other systems | New support ticket triggers triage and a draft reply |
+
+### Tools and MCP as integration
+When an agent or assistant needs to act in other systems, expose those systems as **tools** with narrow, typed interfaces. The Model Context Protocol (MCP) standardises how tools and data sources are described and called, so one integration serves many AI clients. Architectural rules:
+- One tool per business action, with the user's identity passed through, not a shared admin token.
+- Read tools and write tools separated; write tools idempotent and, where risky, behind human approval.
+- Tool outputs treated as untrusted data, never as instructions.
+
+### Contracts between AI and the rest of the system
+- **Structured outputs**: downstream systems consume JSON that matches a schema, validated in code. Never parse free text in a payment flow.
+- **Confidence and abstention**: the contract includes "I could not decide", and the caller has a path for it (a human queue, a default).
+- **Timeouts everywhere**: every model call has a timeout shorter than the caller's, and a defined fallback.
+
+### Exercise
+Take one AI feature and write its integration contract: pattern, input schema, output schema, timeout, fallback, and who handles "could not decide".
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000411', null, null, $md$
+Classic reliability asks "is it up?". AI reliability also asks "is it still good?" and "is it fast enough at p95?". Set targets for all three.
+
+### SLOs for AI features
+| Signal | Example SLO |
+|---|---|
+| Availability | 99.5% of requests return a valid response (including a graceful fallback) |
+| Latency | p95 time to first token under 1.5 s; p95 total under 6 s |
+| Quality | Eval score on the weekly sample at or above 0.85; thumbs-down rate under 5% |
+| Safety | Zero policy-violating outputs in the sampled review set |
+| Cost | Cost per successful task under ₹4 |
+
+Quality SLOs are measured on samples, so define the sample size and review cadence along with the target.
+
+### Failure modes specific to AI
+- **Provider outage or rate limit**: fall back to another model or provider through the gateway.
+- **Slow tail**: long outputs and reasoning models produce long p99s. Cap output tokens, stream, and set timeouts.
+- **Silent quality drift**: a provider updates a model, or your data changes. Only evals catch this.
+- **Runaway loops**: agents and retries that never stop. Hard limits on steps, tokens and money per request.
+- **Bad structured output**: invalid JSON or missing fields. Validate, repair once, then fall back.
+
+### Graceful degradation ladder
+Design what the user gets at each level of failure, from best to worst:
+1. Primary model, full context.
+2. Fallback model, same contract.
+3. Reduced feature: search results without a generated answer, or a cached answer with its date.
+4. Clear message and a human path ("We have passed this to the team").
+
+The ladder is an architecture artifact: write it, test it with fault injection, and show it in the design review.
+
+### Exercise
+For one feature, write its SLOs and its degradation ladder. Then break the primary provider on purpose in staging and check that the ladder works and the alert fires.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000412', null, null, $md$
+An AI feature that is loved but loses money on every request does not survive the next budget review. The architect makes the economics visible early.
+
+### Cost per task, not cost per token
+Users do tasks, not tokens. Model the full task:
+
+```text
+cost per task = sum over model calls of (input tokens x input price + output tokens x output price)
+              + retries and fallbacks
+              + embedding and reranking
+              + tool and search calls
+              + infrastructure share (gateway, vector store, workers)
+```
+
+Then compare it with the value of the task: support minutes saved, revenue per conversion, or the price the user pays.
+
+### The levers, in the order they usually pay
+1. **Smaller context**: retrieve fewer, better chunks; trim tool outputs; summarise history.
+2. **Routing**: send easy steps to a small model and keep the large model for hard steps.
+3. **Caching**: provider prompt caching for long shared prefixes, and response caching for repeated questions.
+4. **Batch APIs** for anything that is not interactive.
+5. **Output limits**: shorter answers, structured outputs, fewer reasoning tokens where quality allows.
+6. **Self-hosting** at high, steady volume.
+
+### Capacity and the self-hosting break-even
+Self-hosting swaps a per-token price for a fixed monthly cost. A rough break-even:
+
+```text
+monthly API cost       = monthly tokens x blended API price per token
+monthly self-host cost = GPU instances x hours x hourly price + engineering and on-call time
+break-even when monthly API cost > monthly self-host cost, at the quality you need
+```
+
+Two details change the answer: GPU **utilisation** (idle GPUs at night still cost money) and **throughput per GPU** at your latency target, which you must measure with your own prompts and batch sizes. Include the people cost; one engineer's time often outweighs the GPUs.
+
+### Make it visible
+Show cost per task by feature and team on the same dashboard as quality, and put a budget with an owner on every feature. Prices change often, so the model should read prices from a table you update, not from constants in code.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000413', null, null, $md$
+In this lab you build a cost and capacity model for a real workload, as a spreadsheet or a notebook, that you could put in front of a finance lead.
+
+### The workload
+Pick one: (a) a support assistant handling 20,000 conversations a month, (b) a document review service processing 5,000 contracts a month, or (c) a system of your own with real numbers.
+
+### Steps
+1. **Measure a task.** Run 30 real or realistic tasks through your current design and record tokens in and out per model call, number of calls, retries, and latency. Use the gateway log from the module 2 lab if you have it.
+2. **Price it.** Build a price table (input, output and cached-input prices per million tokens for each model you use) from the providers' current pricing pages, with the date you read them.
+3. **Cost per task.** Compute mean and p95 cost per task, including embeddings, retries and an infrastructure share.
+4. **Monthly cost** at today's volume and at 3x and 10x volume.
+5. **Apply three levers** from the lesson (for example routing, context trimming and caching) and re-run your 30 tasks. Report the new cost **and** the new eval score. A saving that breaks quality is not a saving.
+6. **Self-hosting break-even.** Using one open-weight model that met your quality bar, estimate GPU count from measured or published throughput at your latency target, then the monthly cost including on-call time. Find the volume at which it beats the API.
+
+### Deliverable
+- The model (sheet or notebook) with inputs clearly separated from formulas.
+- A one-page summary: cost per task today, after optimisation, the break-even volume, and your recommendation with the trigger that would change it.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000415', null, null, $md$
+AI systems inherit every classic security risk and add a new one: **content can carry instructions**. A document, web page, email or user message can try to steer the model. Threat modelling makes these paths explicit before attackers find them.
+
+### Start from the data flow
+Draw the system from the reference architecture and mark:
+- **Trust boundaries**: user input, retrieved documents, web content, tool outputs, third-party models.
+- **Assets**: personal data, secrets, internal documents, money-moving actions, the system prompt and the model itself.
+- **Actions**: everything the system can do in the world (send, pay, delete, publish).
+
+### The OWASP Top 10 for LLM applications (2025) as a checklist
+1. Prompt injection, direct and indirect.
+2. Sensitive information disclosure.
+3. Supply chain (models, datasets, plugins, packages).
+4. Data and model poisoning.
+5. Improper output handling (model output used unsafely by downstream code).
+6. Excessive agency (too many tools or permissions).
+7. System prompt leakage.
+8. Vector and embedding weaknesses (including retrieval across permission boundaries).
+9. Misinformation.
+10. Unbounded consumption (cost and denial of service).
+
+Walk each item against your data flow and write the control or the accepted risk.
+
+### Controls that work at the architecture level
+- **Least privilege**: tools act with the user's permissions; no shared admin tokens.
+- **Break the lethal trifecta**: a system that has private data, reads untrusted content and can send data out can be made to leak. Remove at least one of the three for each flow, or put a human approval on the outbound step.
+- **Treat model output as untrusted input**: encode before rendering, parameterise before SQL, validate before calling APIs.
+- **Allow-lists** for recipients, domains and actions, enforced in code, not in the prompt.
+- **Rate and spend limits** per user and per key at the gateway.
+- **Red-team evals**: a growing set of injection and abuse cases run in CI.
+
+A system prompt is not a security boundary. Anything it protects must also be protected in code.
+$md$, '[{"label":"OWASP Top 10 for LLM Applications","url":"https://genai.owasp.org/llm-top-10/"}]'),
+
+('40000000-0000-4000-8000-000000000416', null, null, $md$
+Governance sounds like paperwork. For an architect it is a list of requirements that change the design: what must be logged, who must approve, which data may go where, and what must be explainable later.
+
+### Frameworks worth knowing
+- **NIST AI Risk Management Framework**: four functions, Govern, Map, Measure and Manage. A good backbone for an internal AI policy.
+- **ISO/IEC 42001**: a certifiable management-system standard for AI, useful when enterprise customers ask for proof.
+- **EU AI Act**: a risk-based law. Some practices are banned outright; **high-risk** uses (for example hiring, credit, education access and essential services) carry duties such as risk management, data governance, logging, human oversight, accuracy and robustness, and technical documentation; generative AI has transparency duties such as labelling AI-generated content; general-purpose model providers have their own duties. The Digital Omnibus amendments moved the high-risk dates later (Annex III uses from 2 December 2027 and Annex I product uses from 2 August 2028). Check the current timeline before you plan around it.
+- **India's Digital Personal Data Protection (DPDP) Act, 2023** and the DPDP Rules notified on 14 November 2025, phased in over 12 to 18 months: notice and consent, purpose limitation, security safeguards, breach notification, and rights to access, correction and erasure. Check which phases are in force for your launch date.
+
+This lesson is architecture guidance, not legal advice. Involve counsel for any high-risk or regulated use.
+
+### Turning rules into architecture
+| Requirement | Architecture response |
+|---|---|
+| Know which AI systems you run | A **model and use-case inventory**, generated from the gateway's routes and owners |
+| Human oversight | Approval steps in the workflow, with the exact action shown, and an override path |
+| Record keeping | Immutable audit logs of inputs, outputs, model versions and approvals, with retention rules |
+| Data minimisation and purpose | Data classes tagged at source; the gateway blocks restricted classes from unapproved providers |
+| Right to erasure | Deletion that propagates through source, index, caches, logs and eval sets |
+| Transparency | Users told when they deal with AI; AI-generated content labelled where required |
+| Accuracy and robustness | Eval gates, red-team sets and monitoring, with results kept as evidence |
+
+### A lightweight review process
+Classify each new AI use as low, medium or high risk with five questions (does it affect people's rights or money, does it act without approval, does it use personal or sensitive data, is it customer-facing, could it break a law if wrong). Low risk ships with the standard checklist; high risk needs a design review, a documented risk assessment and sign-off.
+$md$, '[{"label":"NIST AI Risk Management Framework","url":"https://www.nist.gov/itl/ai-risk-management-framework"}]'),
+
+('40000000-0000-4000-8000-000000000418', null, null, $md$
+In classic systems, tests gate releases. In AI systems, **evals** play that role, and they need to be designed into the architecture from the start, not bolted on after the first incident.
+
+### Three layers of evaluation
+1. **Offline evals before release**: a versioned eval set per feature (typical cases, hard cases, abuse cases), scored automatically where possible and by an LLM judge calibrated against human labels where not.
+2. **Release gates in CI**: any change to a prompt, model, retrieval setting or tool runs the eval set. The change ships only if quality, safety and cost stay within thresholds.
+3. **Online monitoring after release**: sampled production traffic scored by judges and humans, user feedback, and business signals, with alerts on drift.
+
+### What the architecture needs
+- **Everything versioned**: prompts, model routes, retrieval configs and eval sets, so a score can be traced to exact versions.
+- **Shadow and canary releases**: run a new model on copied traffic, or on 5% of users, and compare before switching.
+- **A feedback loop**: production failures become new eval cases within a week.
+- **One dashboard** with quality, safety, latency and cost side by side. A quality gain that triples cost is a product decision, not an automatic win.
+
+### Model upgrades as a process
+Providers update and retire models on their own schedule. Keep a written upgrade runbook: run the eval set on the new version, compare cost and latency, canary, then switch the route in the gateway. With this in place, a model upgrade is a routine change instead of a fire drill.
+
+### Exercise
+For one feature, define the eval set (size and mix), the CI thresholds, the canary plan and the three online signals you would alert on.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000419', null, null, $md$
+AI architecture changes quickly: new models, new prices, new rules. Teams that write their decisions down can revisit them calmly. Teams that do not repeat the same debate every quarter.
+
+### The ADR format
+An **architecture decision record** is a short document, one per decision, kept in the repository:
+
+```text
+Title:      Use a central LLM gateway for all model calls
+Status:     Accepted (2026-12-21)
+Context:    Five teams call three providers directly; no budgets or common logs.
+Options:    1. Keep direct calls  2. Shared client library  3. Central gateway service
+Decision:   3, adopting an open-source gateway with our policy layer on top.
+Evidence:   Gateway lab results; incident review of last outage; cost of duplicated work.
+Consequences: New SLO to own; one extra network hop (~20 ms p95); budgets per team.
+Revisit if: Gateway p95 overhead > 100 ms, or a provider offers equivalent controls natively.
+```
+
+The **revisit trigger** matters most in AI: it turns "we should look at this again sometime" into a condition someone can check.
+
+### Running an AI design review
+1. Send the design doc and ADRs two days before; reviewers comment in writing.
+2. The author presents in ten minutes: the problem, the six-layer diagram, the key decisions and the open risks.
+3. Reviewers go layer by layer with a checklist: model choice evidence, gateway use, data permissions, integration contracts, SLOs and degradation, cost per task, threat model, governance class, evals and release plan.
+4. Outcomes are recorded as **approve**, **approve with conditions** (each with an owner and date) or **revise**.
+
+### Good review habits
+- Ask for evidence, not opinions: "show me the eval result" beats "I think the bigger model is better".
+- Separate reversible decisions (prompt wording) from hard-to-reverse ones (data residency, vendor contracts) and spend review time on the second kind.
+- Review the failure paths as carefully as the happy path.
+$md$, '[]'),
+
+('40000000-0000-4000-8000-000000000420', null, null, $md$
+The capstone pulls the course together. You design, partly build and defend the architecture of a real AI system.
+
+### Choose a system
+Your own product at work, a system you plan to build, or one of these briefs:
+- A multilingual (English, Hindi and Hinglish) customer support platform for a lender, with retrieval over policies and actions in the loan system.
+- An internal knowledge assistant for a 2,000-person company with strict document permissions.
+- An AI learning platform (like this academy) with a course assistant, a tutor and automated content, serving 50,000 learners.
+
+### Deliverables
+- A **design document** (8 to 12 pages):
+  - Problem, users, success metrics and non-functional requirements.
+  - The six-layer reference architecture for your system, with the data flow.
+  - Model portfolio and hosting, with eval evidence.
+  - Gateway design: routes, fallbacks, budgets and policy.
+  - Knowledge and data: sources, permissions-aware retrieval, freshness and deletion.
+  - Integration contracts for the main flows.
+  - SLOs and the degradation ladder.
+  - Cost per task and monthly cost at 1x, 3x and 10x volume, with the self-hosting break-even.
+  - Threat model against the OWASP LLM Top 10, and the governance risk class with its controls.
+  - Eval and release plan, including the model upgrade runbook.
+- At least **five ADRs** for your hardest decisions, each with a revisit trigger.
+- A **working slice**: the gateway from module 2 serving one real flow, with logging, a budget and one fallback, plus 20 eval cases running in CI.
+- A 15-minute **design review** in the live weekend session.
+
+### How it is assessed
+Clear decisions backed by evidence, honest risks, and a design that degrades safely. There is no single right architecture; there are defensible and indefensible ones.
+
+Passing the final assessment and the design review completes the course.
+$md$, '[]')
+on conflict (lesson_id) do update set video_provider = excluded.video_provider, video_ref = excluded.video_ref,
+  body_md = excluded.body_md, resources = excluded.resources;
+
+insert into public.lesson_content (lesson_id, body_md) values
+('40000000-0000-4000-8000-000000000403', 'Four questions on the AI architect''s role and the reference architecture. Pass mark 70%.'),
+('40000000-0000-4000-8000-000000000407', 'Four questions on model choice and the LLM gateway. Pass mark 70%.'),
+('40000000-0000-4000-8000-000000000410', 'Four questions on knowledge architecture and integration patterns. Pass mark 70%.'),
+('40000000-0000-4000-8000-000000000414', 'Four questions on SLOs, degradation and unit economics. Pass mark 70%.'),
+('40000000-0000-4000-8000-000000000417', 'Four questions on threat modelling and governance. Pass mark 70%.'),
+('40000000-0000-4000-8000-000000000421', 'Eight questions across the whole course. Pass mark 70%.')
+on conflict (lesson_id) do update set body_md = excluded.body_md;
+
+insert into public.quiz_questions (id, lesson_id, position, prompt, multi, options, correct_option_ids, explanation) values
+-- Checkpoint: the AI architect's job
+('50000000-0000-4000-8000-000000040301', '40000000-0000-4000-8000-000000000403', 1,
+ 'Which of these does an AI architect typically own? (select all that apply)', true,
+ '[{"id":"a","text":"Model and hosting decisions, written down with trade-offs"},{"id":"b","text":"Non-functional requirements such as latency, cost and data residency"},{"id":"c","text":"The exact wording of every prompt in every team"},{"id":"d","text":"Shared interfaces and defaults such as the model gateway"}]',
+ array['a','b','d'], 'Teams own their features; the architect owns interfaces, defaults and the big decisions.'),
+('50000000-0000-4000-8000-000000040302', '40000000-0000-4000-8000-000000000403', 2,
+ 'In the reference architecture, where do routing, fallbacks and quotas belong?', false,
+ '[{"id":"a","text":"Experience layer"},{"id":"b","text":"Model access layer (the LLM gateway)"},{"id":"c","text":"Knowledge and data layer"},{"id":"d","text":"Inside each prompt"}]',
+ array['b'], 'One gateway handles model access for every team.'),
+('50000000-0000-4000-8000-000000040303', '40000000-0000-4000-8000-000000000403', 3,
+ 'Why should identity flow through every layer of an AI system?', false,
+ '[{"id":"a","text":"So retrieval and tools act with the user''s permissions, not a super-user''s"},{"id":"b","text":"It makes responses faster"},{"id":"c","text":"Providers require a user id"},{"id":"d","text":"It reduces token cost"}]',
+ array['a'], 'Lost identity is how assistants leak documents users may not open.'),
+('50000000-0000-4000-8000-000000040304', '40000000-0000-4000-8000-000000000403', 4,
+ 'Compared with a classic system, quality in an AI system is best described as:', false,
+ '[{"id":"a","text":"Pass or fail, like a unit test"},{"id":"b","text":"A distribution you measure with evals and variance"},{"id":"c","text":"Fixed once the model is chosen"},{"id":"d","text":"Only measurable by users"}]',
+ array['b'], 'Same input, different outputs: measure it as a score with variance.'),
+-- Checkpoint: models and the platform layer
+('50000000-0000-4000-8000-000000040701', '40000000-0000-4000-8000-000000000407', 1,
+ 'What should decide which model a feature uses?', false,
+ '[{"id":"a","text":"Public leaderboard rank"},{"id":"b","text":"The cheapest option that clears the quality bar on your own eval set, within data and latency constraints"},{"id":"c","text":"Whatever the team used last time"},{"id":"d","text":"The newest model available"}]',
+ array['b'], 'Your eval set and constraints decide, not leaderboards.'),
+('50000000-0000-4000-8000-000000040702', '40000000-0000-4000-8000-000000000407', 2,
+ 'Which are core jobs of an LLM gateway? (select all that apply)', true,
+ '[{"id":"a","text":"Keep provider keys in one place"},{"id":"b","text":"Per-team budgets and quotas"},{"id":"c","text":"Fallbacks on provider errors"},{"id":"d","text":"Writing the product''s user interface"}]',
+ array['a','b','c'], 'Keys, budgets, routing, caching, logging and policy.'),
+('50000000-0000-4000-8000-000000040703', '40000000-0000-4000-8000-000000000407', 3,
+ 'A fallback model answered 30% of requests last week and nobody noticed. What was missing?', false,
+ '[{"id":"a","text":"A bigger primary model"},{"id":"b","text":"Logging which model actually answered, shown on the eval and quality dashboards"},{"id":"c","text":"More retries"},{"id":"d","text":"A longer system prompt"}]',
+ array['b'], 'Silent model swaps change quality without anyone knowing.'),
+('50000000-0000-4000-8000-000000040704', '40000000-0000-4000-8000-000000000407', 4,
+ 'A good revisit trigger in a model-choice ADR is:', false,
+ '[{"id":"a","text":"\"Look at this again sometime\""},{"id":"b","text":"\"Monthly spend above ₹2 lakh, or p95 latency above 4 s\""},{"id":"c","text":"\"Never\""},{"id":"d","text":"\"When the CEO asks\""}]',
+ array['b'], 'A trigger is a condition someone can check.'),
+-- Checkpoint: data, knowledge and integration
+('50000000-0000-4000-8000-000000041001', '40000000-0000-4000-8000-000000000410', 1,
+ 'An internal assistant answers from a document the user cannot open. The root cause is most likely:', false,
+ '[{"id":"a","text":"The model hallucinated"},{"id":"b","text":"The index was built and queried without per-user access filtering"},{"id":"c","text":"The chunk size was too small"},{"id":"d","text":"Streaming was enabled"}]',
+ array['b'], 'Store access control with chunks and filter at query time.'),
+('50000000-0000-4000-8000-000000041002', '40000000-0000-4000-8000-000000000410', 2,
+ 'Which source fits a live account balance best?', false,
+ '[{"id":"a","text":"Fine-tuned model weights"},{"id":"b","text":"A vector index rebuilt weekly"},{"id":"c","text":"A tool call to the system of record with the user''s identity"},{"id":"d","text":"The system prompt"}]',
+ array['c'], 'Live exact facts come from the system of record.'),
+('50000000-0000-4000-8000-000000041003', '40000000-0000-4000-8000-000000000410', 3,
+ 'Tagging one million old tickets overnight is best done as:', false,
+ '[{"id":"a","text":"Synchronous requests from the browser"},{"id":"b","text":"A batch job, using provider batch APIs where available"},{"id":"c","text":"An agent with no step limit"},{"id":"d","text":"Manual review"}]',
+ array['b'], 'No one is waiting, so batch is cheaper and simpler.'),
+('50000000-0000-4000-8000-000000041004', '40000000-0000-4000-8000-000000000410', 4,
+ 'Good integration contracts for AI features include: (select all that apply)', true,
+ '[{"id":"a","text":"A JSON schema validated in code"},{"id":"b","text":"A defined path for \"could not decide\""},{"id":"c","text":"Timeouts shorter than the caller''s, with a fallback"},{"id":"d","text":"Parsing free text in payment flows"}]',
+ array['a','b','c'], 'Structured, validated, with abstention and timeouts.'),
+-- Checkpoint: reliability, cost and capacity
+('50000000-0000-4000-8000-000000041401', '40000000-0000-4000-8000-000000000414', 1,
+ 'Which failure does only an eval or quality signal catch?', false,
+ '[{"id":"a","text":"Provider outage"},{"id":"b","text":"Silent quality drift after a provider updates a model"},{"id":"c","text":"Timeouts"},{"id":"d","text":"Invalid JSON"}]',
+ array['b'], 'Uptime checks cannot see a worse answer.'),
+('50000000-0000-4000-8000-000000041402', '40000000-0000-4000-8000-000000000414', 2,
+ 'The last step of a graceful degradation ladder should be:', false,
+ '[{"id":"a","text":"An error page with a stack trace"},{"id":"b","text":"A clear message and a human path"},{"id":"c","text":"Retrying forever"},{"id":"d","text":"Returning an empty response"}]',
+ array['b'], 'Fail safely and tell the user what happens next.'),
+('50000000-0000-4000-8000-000000041403', '40000000-0000-4000-8000-000000000414', 3,
+ 'Which levers usually cut cost per task first? (select all that apply)', true,
+ '[{"id":"a","text":"Smaller, better context"},{"id":"b","text":"Routing easy steps to a small model"},{"id":"c","text":"Caching long shared prefixes and repeated answers"},{"id":"d","text":"Adding more retries"}]',
+ array['a','b','c'], 'Context, routing and caching come before self-hosting.'),
+('50000000-0000-4000-8000-000000041404', '40000000-0000-4000-8000-000000000414', 4,
+ 'A self-hosting break-even estimate that ignores these is misleading: (select all that apply)', true,
+ '[{"id":"a","text":"GPU utilisation, including idle hours"},{"id":"b","text":"Measured throughput per GPU at your latency target"},{"id":"c","text":"Engineering and on-call time"},{"id":"d","text":"The colour of the dashboard"}]',
+ array['a','b','c'], 'Idle GPUs and people time often decide the answer.'),
+-- Checkpoint: security, governance and compliance
+('50000000-0000-4000-8000-000000041701', '40000000-0000-4000-8000-000000000417', 1,
+ 'Which statement about system prompts is true?', false,
+ '[{"id":"a","text":"A well-written system prompt is a security boundary"},{"id":"b","text":"Anything a system prompt protects must also be protected in code"},{"id":"c","text":"System prompts cannot leak"},{"id":"d","text":"System prompts replace access control"}]',
+ array['b'], 'Prompts guide; code enforces.'),
+('50000000-0000-4000-8000-000000041702', '40000000-0000-4000-8000-000000000417', 2,
+ 'Model output is inserted into a SQL query. Which OWASP LLM risk is this, and what is the control?', false,
+ '[{"id":"a","text":"Improper output handling; treat output as untrusted and parameterise"},{"id":"b","text":"Misinformation; use a bigger model"},{"id":"c","text":"Supply chain; pin package versions"},{"id":"d","text":"Not a risk"}]',
+ array['a'], 'Model output is untrusted input to downstream code.'),
+('50000000-0000-4000-8000-000000041703', '40000000-0000-4000-8000-000000000417', 3,
+ 'Which architecture responses support a right-to-erasure request? (select all that apply)', true,
+ '[{"id":"a","text":"Deletion that reaches the vector index and caches"},{"id":"b","text":"Removing the person from logs and eval sets under retention rules"},{"id":"c","text":"Lineage from every chunk to its source document"},{"id":"d","text":"Fine-tuning personal data into model weights"}]',
+ array['a','b','c'], 'Weights cannot forget one record; keep personal facts out of them.'),
+('50000000-0000-4000-8000-000000041704', '40000000-0000-4000-8000-000000000417', 4,
+ 'A hiring-screening assistant for EU candidates is most likely to be:', false,
+ '[{"id":"a","text":"Minimal risk with no duties"},{"id":"b","text":"A high-risk use under the EU AI Act, needing oversight, logging and documentation"},{"id":"c","text":"Banned in all cases"},{"id":"d","text":"Out of scope because it uses an API"}]',
+ array['b'], 'Employment uses are listed as high risk.'),
+-- Final assessment
+('50000000-0000-4000-8000-000000042101', '40000000-0000-4000-8000-000000000421', 1,
+ 'Five teams each call model providers directly with their own keys. Your first architectural move?', false,
+ '[{"id":"a","text":"Introduce a central LLM gateway with per-team keys, budgets and logging"},{"id":"b","text":"Ask each team to rotate keys monthly"},{"id":"c","text":"Pick one provider and ban the others"},{"id":"d","text":"Fine-tune a shared model"}]',
+ array['a'], 'Centralise keys, budgets, routing and logs.'),
+('50000000-0000-4000-8000-000000042102', '40000000-0000-4000-8000-000000000421', 2,
+ 'Which belong in an AI feature''s SLOs? (select all that apply)', true,
+ '[{"id":"a","text":"Availability including graceful fallbacks"},{"id":"b","text":"p95 latency"},{"id":"c","text":"A sampled quality score"},{"id":"d","text":"Cost per successful task"}]',
+ array['a','b','c','d'], 'Up, fast, good and affordable.'),
+('50000000-0000-4000-8000-000000042103', '40000000-0000-4000-8000-000000000421', 3,
+ 'An assistant has private data, reads web pages and can send email. The safest design change is:', false,
+ '[{"id":"a","text":"A stronger instruction not to leak data"},{"id":"b","text":"Remove one leg of the trifecta or put human approval and recipient allow-lists on sends"},{"id":"c","text":"Use a larger model"},{"id":"d","text":"Disable logging"}]',
+ array['b'], 'Break the lethal trifecta in code.'),
+('50000000-0000-4000-8000-000000042104', '40000000-0000-4000-8000-000000000421', 4,
+ 'Self-hosting an open-weight model usually beats an API when:', false,
+ '[{"id":"a","text":"Traffic is low and spiky"},{"id":"b","text":"Volume is high and steady, the model meets the quality bar, and people costs are counted"},{"id":"c","text":"You have no on-call team"},{"id":"d","text":"Always"}]',
+ array['b'], 'Steady load keeps GPUs busy enough to pay off.'),
+('50000000-0000-4000-8000-000000042105', '40000000-0000-4000-8000-000000000421', 5,
+ 'A prompt change raises quality by 1 point and doubles cost per task. In the release gate this is:', false,
+ '[{"id":"a","text":"An automatic pass"},{"id":"b","text":"A product decision that weighs quality against cost"},{"id":"c","text":"An automatic fail"},{"id":"d","text":"Irrelevant"}]',
+ array['b'], 'Show quality and cost side by side.'),
+('50000000-0000-4000-8000-000000042106', '40000000-0000-4000-8000-000000000421', 6,
+ 'Which should be versioned so an eval score can be traced? (select all that apply)', true,
+ '[{"id":"a","text":"Prompts"},{"id":"b","text":"Model routes"},{"id":"c","text":"Retrieval configuration"},{"id":"d","text":"Eval sets"}]',
+ array['a','b','c','d'], 'Every input to quality needs a version.'),
+('50000000-0000-4000-8000-000000042107', '40000000-0000-4000-8000-000000000421', 7,
+ 'In an AI design review, where should most discussion time go?', false,
+ '[{"id":"a","text":"Prompt wording"},{"id":"b","text":"Hard-to-reverse decisions such as data residency, vendor contracts and permissions"},{"id":"c","text":"Colour schemes"},{"id":"d","text":"Which IDE the team uses"}]',
+ array['b'], 'Spend time on decisions that are expensive to undo.'),
+('50000000-0000-4000-8000-000000042108', '40000000-0000-4000-8000-000000000421', 8,
+ 'A provider announces it will retire the model your feature uses. With good architecture this is:', false,
+ '[{"id":"a","text":"A rewrite of the feature"},{"id":"b","text":"A routine change: run evals on the replacement, canary, then switch the gateway route"},{"id":"c","text":"Ignored until it breaks"},{"id":"d","text":"A reason to stop using AI"}]',
+ array['b'], 'The gateway and eval gate make upgrades routine.')
+on conflict (id) do update set lesson_id = excluded.lesson_id, position = excluded.position, prompt = excluded.prompt,
+  multi = excluded.multi, options = excluded.options, correct_option_ids = excluded.correct_option_ids,
+  explanation = excluded.explanation;
 
 -- =============================================================================
 -- Final exams (drafted 2026-12-22 on Rishi's ask: "Draft the exams"). One per course, saved as

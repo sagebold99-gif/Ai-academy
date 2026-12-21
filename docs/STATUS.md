@@ -1,6 +1,6 @@
 # AI Academy status
 
-_Last updated 2026-12-21, 9:15 AM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
+_Last updated 2026-12-21, 6:40 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
 
 Keep this page current: each build or docs thread updates it when a PR is opened, merged or blocked.
 
@@ -44,6 +44,9 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
   choosing embedding, reranker and generator models, advanced retrieval, evals and observability, cost and a capstone.
   New course *Agentic System Design* at ₹1,50,000 + GST, seeded as a draft (not visible to learners, not in a path).
   Content is in `supabase/seed.sql`; no database has it until the seed is applied there. See `docs/courses.md`.
+- New course (Dec 21, 6:10 PM IST, Rishi's ask "for AI architects"): *AI Systems Architecture*, 6 modules, 21
+  lessons, seeded as a draft (PR open). Price ₹1,50,000 + GST (Rishi confirmed
+  Dec 22). Not loaded into any database yet.
 - Course price (Dec 20, 12:41 PM IST, Rishi's ask): *Shipping RAG to Production* is now ₹1,50,000 + 18% GST
   (₹1,77,000 total), was ₹4,999. Set on `ai-academy-dev` directly and in `supabase/seed.sql`. It is the only
   paid course. Checkout, GST and invoices read `courses.price_paise`, so nothing else holds a price.
