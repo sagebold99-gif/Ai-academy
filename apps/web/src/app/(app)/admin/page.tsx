@@ -18,7 +18,12 @@ export default async function AdminOverview() {
     ...ROLES.map((r) => count(supabase.from("user_roles").select("user_id", { count: "exact", head: true }).eq("role", r))),
   ]);
 
+  // Agent team inbox (stage S1). Left out quietly if its migration isn't applied yet.
+  const inbox = await supabase.rpc("ops_admin_inbox");
+  const waiting = inbox.error ? null : (inbox.data ?? []).reduce((sum, i) => sum + i.count, 0);
+
   const tiles = [
+    ...(waiting === null ? [] : [{ label: "In your inbox", value: waiting, href: "/admin/inbox" }]),
     { label: "Total users", value: total, href: "/admin/users" },
     ...ROLES.map((r, i) => ({ label: ROLE_LABEL[r], value: byRole[i], href: `/admin/users?role=${r}` })),
     { label: "Suspended", value: suspended, href: "/admin/users" },

@@ -1,39 +1,88 @@
 import pg from "pg";
-import { loadConfig } from "./config.js";
+import { fileURLToPath } from "node:url";
+import { loadConfig, toolConfig } from "./config.js";
 import { pgRepo } from "./db.js";
 import { httpFetcher, runIngest, runSummaries } from "./jobs.js";
+import { googleIdTokens, llmForJob } from "./llm.js";
 import { pgBrandRepo } from "./brand/db.js";
 import { supabaseImageHost } from "./brand/image.js";
 import { runBrandDraft, runBrandPublish } from "./brand/jobs.js";
+import { pgVideoRepo, pgYoutubeRepo } from "./video/db.js";
+import { pgInsightsRepo, runInsights } from "./video/insights.js";
+import { runVideoCleanup, runVideoPublish, runVideoRender, runVideoSample, runYoutubePublish } from "./video/jobs.js";
+import type { Toolchain } from "./video/render.js";
+import { supabaseVideoStore } from "./video/storage.js";
+import { asAgent, pgOpsRepo, runDigest, runPlanWeek } from "./ops.js";
+import { appendFileSync } from "node:fs";
+import { pgLearnRepo } from "./learn/db.js";
+import { runCourseDrafts, runLearnPending, runNudges, runTutor } from "./learn/jobs.js";
 
-// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish]   (default: all)
-const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish"] as const;
+// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest|plan-week|course-draft|tutor-answer|learner-nudges|learn-pending]
+// (default: all). video-sample needs no database: it renders a built-in story to ./video-sample.
+const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending"] as const;
 const job = process.argv[2] ?? "all";
 if (!(JOBS as readonly string[]).includes(job)) {
   console.error(`usage: content [${JOBS.join("|")}]`);
   process.exit(2);
 }
+const log = (m: string) => console.log(`[content] ${m}`);
+
+function tools(c: { VIDEO_MODEL_DIR: string; VIDEO_PYTHON: string; VIDEO_WHISPER_MODEL: string; FFMPEG_PATH: string; FFPROBE_PATH: string }): Toolchain {
+  return {
+    python: c.VIDEO_PYTHON,
+    narrateScript: fileURLToPath(new URL("../py/narrate.py", import.meta.url)),
+    modelDir: c.VIDEO_MODEL_DIR,
+    whisperModel: c.VIDEO_WHISPER_MODEL,
+    ffmpeg: c.FFMPEG_PATH,
+    ffprobe: c.FFPROBE_PATH,
+  };
+}
+
+if (job === "video-sample") {
+  try {
+    await runVideoSample({ tools: tools(toolConfig.parse(process.env)), outDir: "video-sample", voice: process.env.VIDEO_VOICE || "af_heart", log });
+  } catch (e) {
+    console.error(`[content] video-sample failed: ${e instanceof Error ? e.message : String(e)}`);
+    process.exitCode = 1;
+  }
+  process.exit();
+}
 
 const cfg = loadConfig();
 const pool = new pg.Pool({ connectionString: cfg.DATABASE_URL, max: 2 });
 const repo = pgRepo(pool);
-const log = (m: string) => console.log(`[content] ${m}`);
+// Stage S1 (agent team): each job runs as its agent, which the owner can switch off on Admin > Agent team.
+const ops = pgOpsRepo(pool);
+const as = <T>(name: string, fn: () => Promise<T>) => asAgent(ops, name, fn, log);
 const llm = cfg.CONTENT_LLM_BASE_URL
-  ? { baseUrl: cfg.CONTENT_LLM_BASE_URL, model: cfg.CONTENT_LLM_MODEL, apiKey: cfg.CONTENT_LLM_API_KEY, timeoutMs: cfg.CONTENT_LLM_TIMEOUT_MS }
+  ? {
+      baseUrl: cfg.CONTENT_LLM_BASE_URL,
+      model: cfg.CONTENT_LLM_MODEL,
+      apiKey: cfg.CONTENT_LLM_API_KEY,
+      timeoutMs: cfg.CONTENT_LLM_TIMEOUT_MS,
+      // Private LLM hub: a Google ID token for the hub's address (its origin, without /v1) on every call.
+      idToken: cfg.CONTENT_LLM_HUB_SA && cfg.CONTENT_LLM_GOOGLE_ACCESS_TOKEN
+        ? googleIdTokens({
+            serviceAccount: cfg.CONTENT_LLM_HUB_SA,
+            accessToken: cfg.CONTENT_LLM_GOOGLE_ACCESS_TOKEN,
+            audience: new URL(cfg.CONTENT_LLM_BASE_URL).origin,
+          })
+        : undefined,
+    }
   : null;
 
 try {
   if (job === "ingest" || job === "all") {
-    await runIngest(repo, httpFetcher({ timeoutMs: cfg.CONTENT_FETCH_TIMEOUT_MS, maxItems: cfg.CONTENT_MAX_ITEMS_PER_SOURCE }), log);
+    await as("ingest", () => runIngest(repo, httpFetcher({ timeoutMs: cfg.CONTENT_FETCH_TIMEOUT_MS, maxItems: cfg.CONTENT_MAX_ITEMS_PER_SOURCE }), log));
   }
   if (job === "summarise" || job === "all") {
-    await runSummaries(repo, llm, cfg.CONTENT_SUMMARY_BATCH, log);
+    await as("summarise", () => runSummaries(repo, llmForJob(llm, "summarise"), cfg.CONTENT_SUMMARY_BATCH, log));
   }
   if (job === "brand-draft") {
-    await runBrandDraft({ repo: pgBrandRepo(pool), llm, days: cfg.BRAND_DRAFT_DAYS, log });
+    await as(job, () => runBrandDraft({ repo: pgBrandRepo(pool), llm: llmForJob(llm, job), days: cfg.BRAND_DRAFT_DAYS, log }));
   }
   if (job === "brand-publish") {
-    await runBrandPublish({
+    await as(job, () => runBrandPublish({
       repo: pgBrandRepo(pool),
       linkedin: cfg.LINKEDIN_ACCESS_TOKEN && cfg.LINKEDIN_AUTHOR_URN
         ? { token: cfg.LINKEDIN_ACCESS_TOKEN, author: cfg.LINKEDIN_AUTHOR_URN, version: cfg.LINKEDIN_API_VERSION }
@@ -43,7 +92,70 @@ try {
         : null,
       images: cfg.SUPABASE_URL && cfg.SUPABASE_SECRET_KEY ? supabaseImageHost(cfg.SUPABASE_URL, cfg.SUPABASE_SECRET_KEY) : null,
       log,
-    });
+    }));
+  }
+  const store = cfg.SUPABASE_URL && cfg.SUPABASE_SECRET_KEY ? supabaseVideoStore(cfg.SUPABASE_URL, cfg.SUPABASE_SECRET_KEY) : null;
+  if (job === "video-render") {
+    await as(job, () => runVideoRender({
+      repo: pgVideoRepo(pool), store, llm: llmForJob(llm, job), tools: tools(cfg), limit: cfg.CONTENT_VIDEO_PER_RUN, log, youtube: pgYoutubeRepo(pool),
+    }));
+  }
+  if (job === "video-publish") {
+    await as(job, () => runVideoPublish({
+      repo: pgVideoRepo(pool),
+      instagram: cfg.IG_ACCESS_TOKEN && cfg.IG_USER_ID
+        ? { token: cfg.IG_ACCESS_TOKEN, userId: cfg.IG_USER_ID, version: cfg.IG_API_VERSION }
+        : null,
+      store,
+      log,
+    }));
+  }
+  if (job === "youtube-publish") {
+    await as(job, () => runYoutubePublish({
+      repo: pgYoutubeRepo(pool),
+      videos: pgVideoRepo(pool),
+      youtube: cfg.YT_CLIENT_ID && cfg.YT_CLIENT_SECRET && cfg.YT_REFRESH_TOKEN
+        ? { clientId: cfg.YT_CLIENT_ID, clientSecret: cfg.YT_CLIENT_SECRET, refreshToken: cfg.YT_REFRESH_TOKEN }
+        : null,
+      store,
+      log,
+    }));
+  }
+  if (job === "ops-digest") {
+    await as(job, () => runDigest(ops, log));
+  }
+  if (job === "plan-week") {
+    await as(job, () => runPlanWeek(ops, log));
+  }
+  // Stage S4 (learning team).
+  if (job === "course-draft") {
+    await as(job, () => runCourseDrafts({ repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit: 3, log }));
+  }
+  if (job === "tutor-answer") {
+    await as(job, () => runTutor({ repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit: 10, log }));
+  }
+  if (job === "learner-nudges") {
+    await as(job, () => runNudges(pgLearnRepo(pool), log));
+  }
+  if (job === "learn-pending") {
+    // Not an agent's job: it only tells the workflow whether to start a model. Writes a count, nothing else.
+    const n = await runLearnPending(pgLearnRepo(pool), log);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `pending=${n}\n`);
+  }
+  if (job === "video-insights") {
+    await as(job, () => runInsights({
+      repo: pgInsightsRepo(pool),
+      instagram: cfg.IG_ACCESS_TOKEN && cfg.IG_USER_ID
+        ? { token: cfg.IG_ACCESS_TOKEN, userId: cfg.IG_USER_ID, version: cfg.IG_API_VERSION }
+        : null,
+      youtube: cfg.YT_CLIENT_ID && cfg.YT_CLIENT_SECRET && cfg.YT_REFRESH_TOKEN
+        ? { clientId: cfg.YT_CLIENT_ID, clientSecret: cfg.YT_CLIENT_SECRET, refreshToken: cfg.YT_REFRESH_TOKEN }
+        : null,
+      log,
+    }));
+  }
+  if (job === "video-cleanup") {
+    await as(job, () => runVideoCleanup({ repo: pgVideoRepo(pool), store, log }));
   }
 } catch (e) {
   // Message only, never the connection string, tokens or headers.

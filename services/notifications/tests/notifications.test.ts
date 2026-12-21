@@ -48,6 +48,35 @@ describe("POST /v1/send", () => {
   });
 });
 
+describe("POST /v1/drain (WORKER_MODE=request)", () => {
+  it("is not served unless request mode wires a drain", async () => {
+    const app = createApp({ repo: memRepo().repo, hmacSecret: secret, ready: async () => true });
+    expect((await app.request("/v1/drain", { method: "POST" })).status).toBe(404);
+  });
+  it("drains and reports counts", async () => {
+    const app = createApp({
+      repo: memRepo().repo, hmacSecret: secret, ready: async () => true,
+      drain: async () => ({ sent: 2, failed: 1, batches: 2 }),
+    });
+    const res = await app.request("/v1/drain", { method: "POST" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, sent: 2, failed: 1, batches: 2 });
+  });
+  it("skips a second drain while one is running", async () => {
+    let release!: () => void;
+    const app = createApp({
+      repo: memRepo().repo, hmacSecret: secret, ready: async () => true,
+      drain: () => new Promise((r) => { release = () => r({ sent: 0, failed: 0, batches: 1 }); }),
+    });
+    const first = app.request("/v1/drain", { method: "POST" });
+    await new Promise((r) => setTimeout(r, 0));
+    const second = await app.request("/v1/drain", { method: "POST" });
+    expect(second.status).toBe(202);
+    release();
+    expect((await first).status).toBe(200);
+  });
+});
+
 describe("worker", () => {
   const row = (id: number, over: Partial<OutboxRow> = {}): OutboxRow => ({
     id, idempotency_key: `k${id}xxxxxx`, channel: "email", recipient: "a@b.in", template: "welcome", payload: {}, attempts: 1, ...over,
@@ -91,6 +120,34 @@ describe("worker", () => {
     expect(render("welcome", { fullName: "<script>x" }, "https://x.in").html).not.toContain("<script>");
     expect(render("brand_review_ready", { count: 2 }, "https://x.in").subject).toBe("2 posts ready for your review");
     expect(render("brand_review_ready", { count: "<b>" }, "https://x.in").html).not.toContain("<b>");
+    expect(render("video_review_ready", { count: 1 }, "https://x.in").subject).toBe("1 video ready for your review");
+    expect(render("video_review_ready", { count: 3 }, "https://x.in").text).toContain("https://x.in/admin/content/videos");
+    const digest = render("ops_daily_digest", {
+      items: [{ kind: "approve", label: "Posts to approve", count: 2 }, { kind: "problem", label: "<script>x</script>", count: 1 }, { label: "zero", count: 0 }],
+      stopped: ["Publisher"],
+    }, "https://x.in");
+    expect(digest.subject).toBe("3 things wait for you today");
+    expect(digest.text).toContain("- Posts to approve: 2");
+    expect(digest.text).not.toContain("zero");
+    expect(digest.text).toContain("Stopped after failing: Publisher");
+    expect(digest.html).not.toContain("<script>");
+    expect(digest.html).toContain("https://x.in/admin/inbox");
+    expect(render("ops_daily_digest", { items: [] }, "https://x.in").subject).toBe("Nothing waits for you today");
+    expect(render("ops_daily_digest", { items: "bad" }, "https://x.in").subject).toBe("Nothing waits for you today");
     expect(() => render("unknown", {}, "")).toThrow(PermanentError);
+  });
+
+  it("renders the learning team emails with safe links", () => {
+    const answered = render("tutor_answered", { fullName: "Asha Rao", courseTitle: "RAG <b>basics</b>", courseSlug: "rag-basics", lessonSlug: "chunking" }, "https://x.in");
+    expect(answered.text).toContain("Hi Asha,");
+    expect(answered.text).toContain("https://x.in/learn/rag-basics/chunking");
+    expect(answered.html).not.toContain("<b>");
+    expect(render("tutor_answered", { courseSlug: "javascript:alert(1)" }, "https://x.in").text).toContain("https://x.in/dashboard");
+    const inactive = render("learner_inactive", { courseTitle: "RAG basics", courseSlug: "rag-basics" }, "https://x.in");
+    expect(inactive.subject).toBe("Pick up RAG basics where you left off");
+    expect(inactive.text).toContain("https://x.in/learn/rag-basics\n");
+    expect(render("certificate_congrats", { courseTitle: "RAG basics", code: "AIA-ABCD-EFGH-JKLM" }, "https://x.in").text)
+      .toContain("https://x.in/certificates/AIA-ABCD-EFGH-JKLM");
+    expect(render("certificate_congrats", { code: "../../evil" }, "https://x.in").text).toContain("https://x.in/dashboard/certificates");
   });
 });

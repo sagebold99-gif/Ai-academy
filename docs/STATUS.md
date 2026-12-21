@@ -1,12 +1,16 @@
 # AI Academy status
 
-_Last updated 2026-12-19, 11:35 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
+_Last updated 2026-12-21, 9:15 AM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
 
 Keep this page current: each build or docs thread updates it when a PR is opened, merged or blocked.
 
 ![Status snapshot](status/2026-12-19.png)
 
 ## Summary
+
+_Next deployment (planned 2026-12-20): D0 refreshes the test site, D1 puts `main` on Cloud Run for a few invited
+people with free courses only. Steps, owners and what stays off: [RELEASE-PLAN.md](RELEASE-PLAN.md), section 2.
+On 2026-12-20 the test DB had 5 of 17 migrations and the prod DB none._
 
 _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 
@@ -21,11 +25,24 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
   is not set. It runs again only when a migration file changes, so after adding the secret run it by hand:
   Actions > db-migrate-dev > Run workflow.
 - Production database `ai-academy-prod` exists and is empty (no migrations).
+- Courses (Dec 21 IST, Rishi's ask, PR open): *Shipping RAG to Production* expanded from 2 to 6 modules (20 lessons):
+  choosing embedding, reranker and generator models, advanced retrieval, evals and observability, cost and a capstone.
+  New course *Agentic System Design* at ₹1,50,000 + GST, seeded as a draft (not visible to learners, not in a path).
+  Content is in `supabase/seed.sql`; no database has it until the seed is applied there. See `docs/courses.md`.
+- Course price (Dec 20, 12:41 PM IST, Rishi's ask): *Shipping RAG to Production* is now ₹1,50,000 + 18% GST
+  (₹1,77,000 total), was ₹4,999. Set on `ai-academy-dev` directly and in `supabase/seed.sql`. It is the only
+  paid course. Checkout, GST and invoices read `courses.price_paise`, so nothing else holds a price.
+- Test site database (Dec 20, 12:46 PM IST, Rishi's choice): Vercel's two Supabase settings point at
+  `ai-academy-dev` again (they had been switched to another project) and `main` was redeployed. The new
+  price shows on /courses.
 - The server deploy (`Deploy` workflow, `test` and `production` jobs) fails on every `main` push: the web
-  image build has no `NEXT_PUBLIC_*` settings for that environment. It targets the Phase 7 server, which
-  does not exist yet, so this failure does not affect the Vercel test site.
-- There is no production site yet. Real users and real payments wait on Phase 7 hosting and a domain, and
-  Vercel Hobby is non-commercial.
+  image build has no `NEXT_PUBLIC_*` settings for that environment. PR #25 makes it run only by hand, since
+  production now goes to Cloud Run.
+- Production hosting chosen (Dec 20 IST): Google Cloud Run in Mumbai (`docs/hosting-and-reliability.md`, PR #22
+  merged). Google Cloud project created by Rishi: "AI ACEDEMY", id `ai-acedemy`, number `395335161231`.
+  The deploy workflow and one-time setup script are in PR #25 (`docs/cloud-run.md`).
+- There is no production site yet. It goes live once PR #25 is merged and the one-time Cloud Run setup is
+  done; real payments also wait on a domain and live Razorpay keys.
 
 ## Phases
 
@@ -38,7 +55,7 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 | 6 | Referrals, commissions, payouts | On `main`; needs 000700 |
 | 3 | Payments framework and Razorpay test mode | On `main`; needs 000800, Razorpay test keys off |
 | 7 | Free groundwork (rate limits, headers, grants, refund webhook, auto-migrations) | On `main`; needs 001000 |
-| 7 | Production hosting, domain, monitoring, backups, load test | Not started; waits on hosting and domain choice |
+| 7 | Production hosting, domain, monitoring, backups, load test | Cloud Run chosen; project `ai-acedemy` created; deploy in PR #25; nightly backups on `main`, off until their secrets are set; domain and monitoring not started |
 
 ## Other work (open PRs)
 
@@ -46,24 +63,32 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 |---|---|---|
 | Free test deploy guide and roadmap | #1 | In review |
 | Architecture views and gaps | #2 | Draft |
-| Reels and Shorts content plan | #4 (base #1) | In review |
-| AI news collector and branding agents (#16 merged into it) | #6 | In review |
+| News videos and Instagram Reels (track C, stage C2) | #27 | Merged 2026-12-20; off until owner setup in `docs/content-engine/c2-video.md` |
+| YouTube Shorts (track C, stage C3) | #27 (with #29) | Merged 2026-12-20; off until owner setup in `docs/content-engine/c3-youtube.md` |
+| Video insights and the AI news page (track C, stage C4) | #33 | Merged 2026-12-20; off until owner setup in `docs/content-engine/c4-insights.md` |
 | sagebold99 as account of record | #14 | In review; account steps are Rishi's |
 | GitHub secrets and Vercel variables list | #17 | In review |
 | Old repo's Dec 19 changes | #19 | One check waits on Dependency graph being turned on |
+| Cloud Run deploy, keyless GitHub sign-in, private email service | #25 | Merged 2026-12-20 |
+| Sign in with GitHub and LinkedIn | #32 | Merged 2026-12-20; buttons stay hidden until the owner switches each provider on (`docs/social-sign-in.md`) |
 
 ## Rishi's to-do, in order
 
 1. Add the repo secret `DEV_DATABASE_URL` (Supabase > Connect > Session pooler string for `ai-academy-dev`),
    then run Actions > db-migrate-dev > Run workflow.
 2. Test the whole flow on the test site (sign-up, course, exam, certificate, referral, manual UPI order).
-3. Choose production hosting and a domain (`docs/launch-costs-and-storage.md`), so Phase 7 can set up the
-   production site, apply migrations to `ai-academy-prod`, and fill the `Deploy` workflow settings.
+3. Cloud Run: link billing and set budget alerts on `ai-acedemy`, merge PR #25, run
+   `scripts/gcp/setup-cloud-run.sh ai-acedemy` in Cloud Shell, add the GitHub variables it prints and the
+   secrets (`docs/cloud-run.md`). Then choose a domain. Add `BACKUP_DATABASE_URL` and `BACKUP_PASSPHRASE`
+   to turn on nightly backups.
 4. Review the open PRs above. Add Razorpay test keys in Vercel when test payments are wanted.
+   For GitHub and LinkedIn sign-in: create the two OAuth apps and switch both on in Supabase
+   (`docs/social-sign-in.md`, steps 1 to 3).
 5. Answer open questions: LinkedIn personal profile or academy page; business name, GST registration,
    GSTIN and state for invoices.
 
 ## Next
 
 - After the dev migrations: check the dev database and every phase on the test site, and fix what breaks.
-- After the hosting and domain choice: production setup, monitoring and backups (Phase 7).
+- After the Cloud Run setup: first deploy, Sentry and uptime checks, migrations on `ai-academy-prod`, then a
+  load test and the domain switch (Phase 7).

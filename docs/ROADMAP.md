@@ -11,7 +11,23 @@ in a later phase.
 Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
 after the owner approves the current one.
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-21_
+
+Course catalog (2026-12-21): *Shipping RAG to Production* grew to 6 modules / 20 lessons (model selection, advanced
+retrieval, evals, cost, capstone) and *Agentic System Design* (₹1,50,000 + GST) was added as a draft. Outlines and how
+to publish: [courses.md](courses.md).
+
+Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
+
+Agent team that runs content, marketing, learner support and admin work, with one approval inbox (plan, 2026-12-20):
+[automation/agent-team.md](automation/agent-team.md). Stages S0 to S6 there; each starts only on the owner's word.
+S1 (orchestrator: Admin > Inbox, Admin > Agent team, daily digest) was merged on 2026-12-20 (PR #36): [automation/s1-orchestrator.md](automation/s1-orchestrator.md).
+S2 (Planner: weekly plan you approve once, which the writer and video maker follow) was merged on 2026-12-20 (PR #40): [automation/s2-planner.md](automation/s2-planner.md).
+S4 (learning team: lesson and quiz drafts you accept, a tutor that answers learners from the course, reminder emails; all off until switched on) was merged on 2026-12-20 (PR #41): [automation/s4-learning.md](automation/s4-learning.md).
+
+AI models through the shared LLM hub (private repo `sagebold99-gif/llm-hub`; Rishi, 2026-12-20): the content and
+learning workers can call the hub instead of one free API or Ollama, with each call tagged by job. Switch-over steps:
+[llm-hub.md](llm-hub.md).
 
 ## Phases
 | Phase | Scope | Status |
@@ -35,9 +51,9 @@ phase builds: [content-engine/instagram-reels-plan.md](content-engine/instagram-
 | C0 | Rishi: Instagram professional account + Meta app, Google Cloud project with YouTube Data API (OAuth app in production); free AI key only if not running Llama locally | Plan proposed 2026-12-18; 4 decisions waiting |
 | C1 | News in: `content` schema, sources, fetch/de-duplicate/rank/summarise/script jobs, `/admin/content` story list | Merged: PR #6 (2026-12-19); off until owner setup in `docs/content-engine/c1-news-in.md` |
 | CB | Branding agents: LinkedIn and Instagram posts about the academy (facts, picked news, tips) on a weekly schedule, approval queue at `/admin/content/brand`, publisher every 15 minutes | Merged: PR #6 with C1 (2026-12-19); off until owner setup in `docs/content-engine/branding-agents.md` |
-| C2 | Video + Instagram: native render, quality gate, review and approval, Instagram publish, token refresh | Not started |
-| C3 | YouTube: upload the same video, scheduled publishing; old Shorts tool can retire | Not started |
-| C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | Not started |
+| C2 | Video + Instagram: native render, quality gate, review and approval, Instagram publish, token reminder | Merged in PR #27 (2026-12-20); off until owner setup in `docs/content-engine/c2-video.md` |
+| C3 | YouTube: upload the same video, scheduled publishing; old Shorts tool can retire | Merged with C2 in PR #27 (2026-12-20); off until owner setup in `docs/content-engine/c3-youtube.md` |
+| C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | Merged in PR #33 (2026-12-20): insights, posting-time view, trial Reels and the AI news page; off until owner setup in `docs/content-engine/c4-insights.md` |
 | C5 | Worker moves to the production server with the other services | Not started (needs P7 hosting) |
 
 ## Environments
@@ -61,6 +77,8 @@ server path or a paid Vercel plan.
 - [x] Supabase Auth URL config for `ai-academy-dev` (Site URL, redirect URLs), done 2026-12-18. Email templates need custom SMTP; until then the default link email works via PR #3. See
       [deploy-vercel-test.md](deploy-vercel-test.md#supabase-settings-ai-academy-dev-dashboard).
 - [ ] Google OAuth client in Google Cloud, then enable the Google provider in Supabase.
+- [ ] Sign in with GitHub and LinkedIn: code merged in PR #32 (2026-12-20). Owner creates
+      the GitHub OAuth app and the LinkedIn app, then switches both on in Supabase: [social-sign-in.md](social-sign-in.md).
 - [ ] Custom SMTP (for example Resend free tier, needs a new account by the owner) for Supabase Auth emails: unlocks the code email template and higher email limits. Needed before inviting real users.
 - [ ] Invite `sagebold99@gmail.com` to the Supabase Boldsage org as Owner (org is under the `rushipanchal2` Supabase login today).
 - [x] Run `supabase/bootstrap_admin.sql` for the owner's account on `ai-academy-dev`: done 2026-12-19 with the owner's approval (roles: student, admin; audit row `role.granted`). Repeat on `ai-academy-prod` once it exists.

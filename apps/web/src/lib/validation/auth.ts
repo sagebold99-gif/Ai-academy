@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { OAUTH_PROVIDERS } from "@/lib/auth/sign-in";
 
 // Normalise first: in Zod 4 the format check runs before chained trim/lowercase.
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
@@ -15,6 +16,6 @@ export const otpVerifySchema = z.object({
 });
 
 export const oauthStartSchema = z.object({
-  provider: z.literal("google"),
+  provider: z.enum(OAUTH_PROVIDERS),
   next: z.string().max(512).optional(),
 });

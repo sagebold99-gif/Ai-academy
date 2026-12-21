@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cn, formatDateTime } from "@/lib/utils";
 import { STORY_STATUSES, storyListSchema } from "@/lib/validation/content";
 import { AddStoryForm, StoryStatusButtons } from "./story-forms";
+import { MakeVideoButton } from "./videos/forms";
 
 export const metadata: Metadata = { title: "Content" };
 
@@ -38,10 +39,11 @@ export default async function ContentPage({ searchParams }: PageProps<"/admin/co
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Content</h1>
           <p className="text-sm text-muted-foreground">
-            AI news collected every 4 hours. Picked stories become videos in the next stage.
+            AI news collected every 4 hours. Picked stories can become videos: press Make video, or turn on automatic videos.
           </p>
         </div>
         <div className="flex gap-2">
+          <Link href="/admin/content/videos" className={buttonVariants({ variant: "outline", size: "sm" })}>Videos</Link>
           <Link href="/admin/content/brand" className={buttonVariants({ variant: "outline", size: "sm" })}>Social posts</Link>
           <Link href="/admin/content/sources" className={buttonVariants({ variant: "outline", size: "sm" })}>News sources</Link>
         </div>
@@ -75,7 +77,10 @@ export default async function ContentPage({ searchParams }: PageProps<"/admin/co
                   <span>{formatDateTime(s.first_published_at ?? s.created_at)}</span>
                 </CardDescription>
               </div>
-              <StoryStatusButtons storyId={s.id} status={s.status} />
+              <div className="flex flex-col items-end gap-2">
+                <StoryStatusButtons storyId={s.id} status={s.status} />
+                {s.status === "picked" && s.summary && s.script && <MakeVideoButton storyId={s.id} />}
+              </div>
             </CardHeader>
             <CardContent className="grid gap-3 text-sm">
               {s.summary ? <p>{s.summary}</p> : (

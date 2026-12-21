@@ -1,8 +1,30 @@
 # Content engine: AI news to YouTube Shorts and Instagram Reels (implementation plan)
 
 - Status: **C1 (news in) and CB (branding agents) merged to main** (PR #6, 2026-12-19); they stay off until the owner
-  setup steps are done. C2 onward planned. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
+  setup steps are done. **C2 (videos and Instagram Reels) and C3 (YouTube Shorts) merged to main** in PR #27 on
+  2026-12-20 (details in [c2-video.md](c2-video.md) and [c3-youtube.md](c3-youtube.md)); they stay off until the
+  owner setup steps are done. **C4 (insights, trial Reels and the AI news page) merged** in PR #33
+  on 2026-12-20 (details in [c4-insights.md](c4-insights.md)). All planned track C stages are on main; next is the
+  owner setup in each stage's guide. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
+  - 2026-12-20: Rishi merged PR #33 (C4). Track C's planned stages (C1 to C4 and CB) are all on main and off until
+    the owner setup steps in c1-news-in.md, branding-agents.md, c2-video.md, c3-youtube.md and c4-insights.md.
+  - 2026-12-20: Rishi said start C4. Built: a daily read of views, reach, likes, comments, saves and shares from
+    Instagram and YouTube for videos posted in the last 30 days, totals and average views by posting hour on the Videos
+    page, and a public AI news page (`/news`, off until switched on) with each posted story, its sources, video links
+    and a link to the courses, plus a trial Reels setting (shown to non-followers first). Details:
+    `docs/content-engine/c4-insights.md`.
+  - 2026-12-20: Rishi merged PR #27 (C2 and C3) to main. Next: owner setup (C2 and C3 guides), then C4 (insights and
+    an AI news page) on Rishi's go.
+  - 2026-12-20: Rishi said start YouTube Shorts (C3). Built: resumable YouTube uploads of the same video after the same
+    approval, its own title and description (clickable source links, academy link with tracking tags, AI voice note),
+    settings for privacy, category and the altered or synthetic content label, retry and guards so nothing posts
+    twice, and the YouTube parts of the Videos page. Section 5's open point is answered: unverified API projects are
+    not limited to private uploads (checked 2026-12-20). Details: `docs/content-engine/c3-youtube.md`.
+  - 2026-12-20: Rishi said start C2. Built: Kokoro voice, faster-whisper word captions, five branded 9:16 cards,
+    one FFmpeg encode inside the Reels spec, automatic quality check, review page with preview and caption editing,
+    Instagram Reels publishing after approval, file clean-up, and a sample video in CI. Remotion is not used (SVG cards
+    and FFmpeg, so decision 5 needs no answer). English only for now. Details: `docs/content-engine/c2-video.md`.
   - 2026-12-19: PR #6 merged to main with C1 and CB. Next: owner setup (migrations, `content_app` login,
     `CONTENT_DATABASE_URL` secret, choice of local Llama or a free API), then C2 (vertical video) on Rishi's go.
   - 2026-12-19: Rishi merged PR #16 (CB) into PR #6's branch, so C1 and CB now merge together in PR #6. Main's
@@ -215,14 +237,14 @@ Use the **YouTube Data API v3** `videos.insert` (resumable upload) from the same
   must be moved to **In production**. `youtube.upload` is a sensitive scope, so Google may ask for verification
   before production; check this during C0 setup.
 - Google's current `videos` reference says uploads from unverified API projects are **not** restricted to private
-  viewing. Re-check when building.
+  viewing. Re-checked 2026-12-20 for C3: still true.
 - Fields to set: `snippet.title`, `snippet.description`, `snippet.tags`, `snippet.categoryId`,
   `status.selfDeclaredMadeForKids=false`, and `status.containsSyntheticMedia` when the video contains realistic
   altered or synthetic content (YouTube's rule; decide per template, an AI voice reading news over cards is likely
   not "realistic" but check the current policy).
-- **Timing:** upload as `private`, then make it public at `scheduled_for` (either `status.publishAt` or a
-  `videos.update` from the publish job; confirm in the reference). Keeping uploads private until approval time also
-  lets YouTube finish processing first.
+- **Timing (as built in C3):** the upload starts at the video's posting time, in the same 15-minute run as Instagram,
+  with the privacy chosen in the settings. Uploading only at that time means moving a video back to review before its
+  time leaves nothing on YouTube. See [c3-youtube.md](c3-youtube.md).
 - A vertical video of 59 seconds or less is shown as a Short; no `#Shorts` tag is required.
 
 ## 6. Data model (new `content` schema)
@@ -346,7 +368,9 @@ for each:
    Private: private logs and drafts, uses the free $12 monthly Actions credit.
 4. **Language, voice and cadence:** English, Hindi or Hinglish; how many videos a day and when (suggestion: up to 2,
    9:00 and 19:00 IST).
-5. **Remotion:** is Boldsage 3 people or fewer (free license)? If not, the FFmpeg template.
+5. ~~**Remotion:** is Boldsage 3 people or fewer (free license)? If not, the FFmpeg template.~~ **Not needed for C2
+   (2026-12-20):** the cards are SVG drawn with sharp and encoded with FFmpeg, so no license question. Revisit only
+   if animated templates are wanted later.
 
 ## 13. What Rishi sets up (Claude doesn't create accounts or apps)
 

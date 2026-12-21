@@ -1,0 +1,50 @@
+# Track C, stage C2: makes one sample video from a built-in story (no database, model or upload) whenever the
+# video code changes, runs the automatic quality check on it, and keeps the file as a run artifact to watch.
+name: content-video-sample
+on:
+  pull_request:
+    paths:
+      - "services/content/src/video/**"
+      - "services/content/py/**"
+      - "packages/shared/src/video.ts"
+      - ".github/actions/video-tools/**"
+      - ".github/workflows/content-video*.yml"
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: "Kokoro voice, for example af_heart, af_bella, am_michael"
+        default: af_heart
+
+concurrency:
+  group: content-video-sample-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: |
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
+      - uses: ./.github/actions/video-tools
+      - name: Make the sample video
+        env:
+          VIDEO_MODEL_DIR: services/content/.models
+          VIDEO_PYTHON: python
+          VIDEO_VOICE: ${{ inputs.voice || 'af_heart' }}
+        run: node services/content/dist/index.js video-sample
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-sample
+          path: video-sample/
+          retention-days: 14

@@ -97,7 +97,7 @@ export type ContainerStatus = "IN_PROGRESS" | "FINISHED" | "PUBLISHED" | "ERROR"
 
 type GraphError = { error?: { code?: number; error_subcode?: number; message?: string } };
 
-async function graph(o: InstagramOptions, method: "GET" | "POST", path: string, params: Record<string, string>, createsPost: boolean) {
+export async function graph(o: InstagramOptions, method: "GET" | "POST", path: string, params: Record<string, string>, createsPost: boolean) {
   const doFetch = o.fetchImpl ?? fetch;
   const base = `https://graph.instagram.com/${o.version}/${path}`;
   const qs = new URLSearchParams(params).toString();
@@ -152,4 +152,25 @@ export async function publishInstagramContainer(containerId: string, o: Instagra
     // The post is live; a missing link is not worth failing over.
   }
   return { externalId: r.id, permalink };
+}
+
+/**
+ * A Reel container (stage C2). Instagram fetches the video and cover from these links, so they
+ * must be reachable without a sign-in while it processes (signed links that expire later).
+ * https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media
+ */
+export async function createInstagramReelContainer(
+  r: { caption: string; videoUrl: string; coverUrl: string | null; trial?: "MANUAL" | "SS_PERFORMANCE" | null },
+  o: InstagramOptions,
+): Promise<string> {
+  const res = await graph(o, "POST", `${o.userId}/media`, {
+    media_type: "REELS",
+    video_url: r.videoUrl,
+    caption: r.caption,
+    // Stage C4: a trial Reel is shown to non-followers first; it isn't shared to the feed at posting time.
+    ...(r.trial ? { trial_params: JSON.stringify({ graduation_strategy: r.trial }) } : { share_to_feed: "true" }),
+    ...(r.coverUrl ? { cover_url: r.coverUrl } : {}),
+  }, false);
+  if (typeof res.id !== "string") throw new PublishError("Instagram gave no container id", true);
+  return res.id;
 }

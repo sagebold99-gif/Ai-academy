@@ -1,0 +1,56 @@
+name: db-migrate-prod
+# Applies supabase/migrations to the production database (ai-academy-prod). Manual only: never runs on a push.
+# Runs in the GitHub environment "production-database"; give that environment a required reviewer (Rishi), so every
+# run waits for an approval, and keep the secret PROD_DATABASE_URL there (Supabase > Connect > Session pooler string
+# for ai-academy-prod). Without the secret the run applies nothing.
+# Run it first with "apply" unticked: it lists what would change and changes nothing. Then run it again with "apply"
+# ticked. Release order and checks: docs/RELEASE-PLAN.md, section "Deployment plan".
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply the migrations (leave unticked for a dry run that only lists them)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: db-migrate-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production-database
+    env:
+      DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stop when no database is configured
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::PROD_DATABASE_URL is not set in the production-database environment, so nothing was applied."
+            exit 1
+          fi
+      - name: List pending migrations (dry run)
+        env:
+          DRY_RUN: "1"
+          PGOPTIONS: -c client_min_messages=warning
+        run: bash supabase/scripts/apply-migrations.sh | tee "$RUNNER_TEMP/plan.txt"
+      - name: Apply migrations not yet recorded
+        if: inputs.apply
+        env:
+          PGOPTIONS: -c client_min_messages=warning
+        run: bash supabase/scripts/apply-migrations.sh
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Production migrations (${{ inputs.apply && 'applied' || 'dry run' }})"
+            echo '```'
+            cat "$RUNNER_TEMP/plan.txt" 2>/dev/null || echo "no plan"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

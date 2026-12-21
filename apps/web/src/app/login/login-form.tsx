@@ -3,9 +3,10 @@ import { useActionState, useState } from "react";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import { SubmitButton } from "@/components/submit-button";
 import { idleState } from "@/lib/action-state";
+import { OAUTH_PROVIDER_LABELS, type OAuthProvider } from "@/lib/auth/sign-in";
 import { requestOtp, signInWithOAuth, verifyOtp } from "./actions";
 
-export function LoginForm({ next, error, googleEnabled }: { next: string; error?: string; googleEnabled: boolean }) {
+export function LoginForm({ next, error, providers }: { next: string; error?: string; providers: readonly OAuthProvider[] }) {
   const [sent, sendAction] = useActionState(requestOtp, idleState);
   const [verified, verifyAction] = useActionState(verifyOtp, idleState);
   const [oauth, oauthAction] = useActionState(signInWithOAuth, idleState);
@@ -16,16 +17,21 @@ export function LoginForm({ next, error, googleEnabled }: { next: string; error?
     <div className="flex flex-col gap-6">
       {error && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
 
-      {googleEnabled && (
+      {providers.length > 0 && (
         <>
-          <form action={oauthAction}>
-            <input type="hidden" name="provider" value="google" />
-            <input type="hidden" name="next" value={next} />
-            <SubmitButton variant="outline" className="w-full" pendingText="Redirecting…">
-              Continue with Google
-            </SubmitButton>
-            {oauth.status === "error" && <p className="mt-2 text-xs text-destructive">{oauth.message}</p>}
-          </form>
+          {/* One form per provider: each button posts its own provider, and only switched-on providers are listed. */}
+          <div className="flex flex-col gap-2">
+            {providers.map((provider) => (
+              <form key={provider} action={oauthAction}>
+                <input type="hidden" name="provider" value={provider} />
+                <input type="hidden" name="next" value={next} />
+                <SubmitButton variant="outline" className="w-full" pendingText="Redirecting…">
+                  Continue with {OAUTH_PROVIDER_LABELS[provider]}
+                </SubmitButton>
+              </form>
+            ))}
+            {oauth.status === "error" && <p className="text-xs text-destructive">{oauth.message}</p>}
+          </div>
 
           <div className="flex items-center gap-3 text-xs uppercase text-muted-foreground">
             <span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" />

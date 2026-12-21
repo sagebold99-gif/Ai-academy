@@ -9,6 +9,7 @@ Test site: https://ai-academy-sepia.vercel.app (Vercel Hobby, built from `main`)
 | Way in | Works? | Notes |
 |---|---|---|
 | Email sign-in link | Yes | Last checked in the auth logs on Dec 19 (sagebold99@gmail.com signed in at 7:18 PM IST). Open the link in the same browser where you asked for it. |
+| Continue with GitHub / LinkedIn | No | Buttons are on `main` (PR #32) and stay hidden until each provider is switched on in Supabase. Steps in [social-sign-in.md](social-sign-in.md). |
 | Continue with Google | No | Google is switched off in Supabase for `ai-academy-dev`. Supabase answered every Google try on Dec 19 with "provider is not enabled". |
 
 Why the email link has to be opened in the same browser: without a custom email sender, Supabase sends its default
@@ -36,6 +37,9 @@ Since `fix/login-google-off-and-link-errors`, the login page:
 Redirect URLs in Supabase already allow `https://ai-academy-sepia.vercel.app/**`, so nothing else changes.
 
 ## Which database the test site uses
+
+**Now (2026-12-20, 12:46 PM IST):** back on `ai-academy-dev`. Both Vercel variables were set to
+`ai-academy-dev` and `main` was redeployed. The history below explains the earlier switch.
 
 On 2026-12-20 at 2:17 AM IST, a sign-in on the test site sent its email from Supabase project
 `eavcyvnrwrgkcunjqaxx` (the old repo's "ai-academy-test", on another Supabase login), not `ai-academy-dev`.

@@ -11,6 +11,10 @@ const schema = z.object({
   CONTENT_LLM_MODEL: z.string().min(1).default("llama3.2:3b"),
   CONTENT_LLM_API_KEY: optionalText,
   CONTENT_LLM_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(120_000),
+  // Private LLM hub (docs/llm-hub.md): the academy's hub identity and the Google access token the workflow's
+  // Google sign-in gives. Both set = every model call carries a Google ID token. Unset = no Google sign-in.
+  CONTENT_LLM_HUB_SA: z.preprocess((v) => (v === "" ? undefined : v), z.email().optional()),
+  CONTENT_LLM_GOOGLE_ACCESS_TOKEN: optionalText,
   CONTENT_MAX_ITEMS_PER_SOURCE: z.coerce.number().int().min(1).max(200).default(30),
   CONTENT_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(15_000),
   CONTENT_SUMMARY_BATCH: z.coerce.number().int().min(1).max(50).default(10),
@@ -28,6 +32,23 @@ const schema = z.object({
   IG_ACCESS_TOKEN: optionalText,
   IG_USER_ID: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^\d+$/).optional()),
   IG_API_VERSION: z.string().regex(/^v\d+\.\d$/).default("v24.0"),
+
+  // Videos (stage C2): local, free tools. The workflow installs them (.github/workflows/content-video.yml).
+  CONTENT_VIDEO_PER_RUN: z.coerce.number().int().min(1).max(5).default(2),
+  VIDEO_MODEL_DIR: z.string().min(1).default("services/content/.models"),
+  VIDEO_PYTHON: z.string().min(1).default("python3"),
+  VIDEO_WHISPER_MODEL: z.enum(["tiny.en", "base.en", "small.en"]).default("base.en"),
+  FFMPEG_PATH: z.string().min(1).default("ffmpeg"),
+  FFPROBE_PATH: z.string().min(1).default("ffprobe"),
+
+  // YouTube (stage C3): an OAuth client the owner makes in Google Cloud, and a refresh token from signing in
+  // to the academy's channel once (docs/content-engine/c3-youtube.md). Unset = nothing goes to YouTube.
+  YT_CLIENT_ID: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/).optional()),
+  YT_CLIENT_SECRET: optionalText,
+  YT_REFRESH_TOKEN: optionalText,
 });
 export type Config = z.infer<typeof schema>;
+
+/** The video tools alone, for the sample render that needs no database. */
+export const toolConfig = schema.pick({ VIDEO_MODEL_DIR: true, VIDEO_PYTHON: true, VIDEO_WHISPER_MODEL: true, FFMPEG_PATH: true, FFPROBE_PATH: true });
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => schema.parse(env);

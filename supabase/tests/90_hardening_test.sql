@@ -39,9 +39,10 @@ grant all on t to authenticated, anon, service_role;
 insert into t select 'anon_fns', coalesce(jsonb_agg(p.proname order by p.proname), '[]')
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
-   and p.proname not in ('is_staff', 'verify_certificate');
+   -- news_feed: the public AI news page (track C stage C4); it returns only posts that already went out publicly.
+   and p.proname not in ('is_staff', 'verify_certificate', 'news_feed');
 select pg_temp.expect((select v = '[]'::jsonb from t where k = 'anon_fns'),
-  'anonymous visitors can run only is_staff and verify_certificate: ' || (select v::text from t where k = 'anon_fns'));
+  'anonymous visitors can run only is_staff, verify_certificate and news_feed: ' || (select v::text from t where k = 'anon_fns'));
 
 insert into t select 'internal', coalesce(jsonb_agg(p.proname order by p.proname), '[]')
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace

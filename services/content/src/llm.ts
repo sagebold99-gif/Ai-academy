@@ -18,8 +18,58 @@ export type LlmOptions = {
   model: string;
   apiKey?: string | undefined;
   timeoutMs: number;
+  /** Job tags for the LLM hub's usage report. Sent only to the hub: other endpoints may refuse unknown fields. */
+  tags?: string[] | undefined;
+  /** Google ID token for the private LLM hub (Cloud Run checks it in X-Serverless-Authorization). */
+  idToken?: (() => Promise<string>) | undefined;
   fetchImpl?: typeof fetch;
 };
+
+/**
+ * Google ID tokens for the private LLM hub, minted as the academy's hub identity with the IAM Credentials API and
+ * kept for 5 minutes (they are valid for an hour). accessToken is the hour-long Google access token the workflow's
+ * Google sign-in gives (GitHub's own ID tokens last only 10 minutes, shorter than some jobs).
+ */
+export function googleIdTokens(opts: {
+  serviceAccount: string;
+  accessToken: string;
+  audience: string;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}): () => Promise<string> {
+  const doFetch = opts.fetchImpl ?? fetch;
+  const now = opts.now ?? Date.now;
+  let cached: { token: string; at: number } | null = null;
+  return async () => {
+    if (cached && now() - cached.at < 5 * 60_000) return cached.token;
+    const url = `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(opts.serviceAccount)}:generateIdToken`;
+    const res = await doFetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${opts.accessToken}` },
+      body: JSON.stringify({ audience: opts.audience, includeEmail: true }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    // Status only: never log the body, which could echo credentials.
+    if (!res.ok) throw new Error(`Google sign-in for the LLM hub failed: HTTP ${res.status}`);
+    const body = (await res.json()) as { token?: string };
+    if (!body.token) throw new Error("Google sign-in for the LLM hub returned no token");
+    cached = { token: body.token, at: now() };
+    return body.token;
+  };
+}
+
+/** True when the model is one of the LLM hub's job names (hub-fast, hub-json, ...): see docs/llm-hub.md. */
+export const isHubModel = (model: string): boolean => model.startsWith("hub-");
+
+/**
+ * The options for one job. On the LLM hub each call is tagged with its job, and course drafts use hub-long
+ * (long-context model) when the configured model is hub-json. Anything else (Ollama, a single free API) is unchanged.
+ */
+export function llmForJob(llm: LlmOptions | null, job: string): LlmOptions | null {
+  if (!llm || !isHubModel(llm.model)) return llm;
+  const model = job === "course-draft" && llm.model === "hub-json" ? "hub-long" : llm.model;
+  return { ...llm, model, tags: [job] };
+}
 
 export const SYSTEM_PROMPT = [
   "You write short AI news briefs for an Indian online academy that teaches AI to working professionals and students.",
@@ -58,6 +108,8 @@ export async function chatJson(system: string, user: string, opts: LlmOptions, t
   const doFetch = opts.fetchImpl ?? fetch;
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (opts.apiKey) headers.authorization = `Bearer ${opts.apiKey}`;
+  // The private hub: Cloud Run checks the Google token here, so Authorization stays free for the hub key.
+  if (opts.idToken) headers["x-serverless-authorization"] = `Bearer ${await opts.idToken()}`;
   const res = await doFetch(`${opts.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
     headers,
@@ -70,6 +122,7 @@ export async function chatJson(system: string, user: string, opts: LlmOptions, t
         { role: "system", content: system },
         { role: "user", content: user },
       ],
+      ...(opts.tags?.length ? { metadata: { tags: opts.tags } } : {}),
     }),
   });
   if (!res.ok) {

@@ -2,9 +2,10 @@
 // Regenerate with: supabase gen types typescript --local > apps/web/src/lib/database.generated.ts
 import type { Database as Generated, Tables, Enums } from "./database.generated";
 import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/shared/brand";
+import type { InboxKind, Squad } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -70,6 +71,132 @@ type ContentFunctions = {
     };
     Returns: number;
   };
+  // Track C stage C2 (videos and Instagram Reels), migration 20261220100000_content_c2_video.sql
+  content_admin_videos: { Args: { _view?: string; _limit?: number }; Returns: ContentVideo[] };
+  content_admin_video_make: { Args: { _story: string }; Returns: string };
+  content_admin_video_update: { Args: { _id: string; _caption: string; _hashtags: string[] }; Returns: undefined };
+  content_admin_video_decide: { Args: { _id: string; _action: string; _note?: string | null; _when?: string | null }; Returns: VideoStatus };
+  content_admin_video_settings: { Args: Record<string, never>; Returns: VideoSettingsView };
+  content_admin_video_save_settings: {
+    Args: {
+      _auto_render: boolean; _per_day: number; _slots: string[]; _language: string; _voice: string; _speed: number;
+      _cta: string; _hashtags: string[]; _instagram_enabled: boolean;
+    };
+    Returns: undefined;
+  };
+  // Track C stage C3 (YouTube Shorts), migration 20261221100000_content_c3_youtube.sql
+  content_admin_youtube_list: { Args: { _ids: string[] }; Returns: YoutubeInfo[] };
+  content_admin_youtube_update: { Args: { _id: string; _title: string; _description: string }; Returns: undefined };
+  content_admin_youtube_retry: { Args: { _id: string }; Returns: undefined };
+  content_admin_youtube_save_settings: {
+    Args: { _enabled: boolean; _privacy: YoutubePrivacy; _category: string; _synthetic: boolean; _link: string | null };
+    Returns: undefined;
+  };
+  // Track C stage C4 (insights and the AI news page), migration 20261222100000_content_c4_insights.sql
+  content_admin_video_metrics: { Args: { _ids: string[] }; Returns: VideoMetric[] };
+  content_admin_video_insights: { Args: { _days?: number }; Returns: VideoInsights };
+  content_admin_news_save_settings: { Args: { _enabled: boolean }; Returns: undefined };
+  content_admin_reels_trial_save: { Args: { _mode: ReelsTrial | null }; Returns: undefined };
+  news_feed: { Args: { _limit?: number; _before?: string | null }; Returns: NewsFeedItem[] };
+};
+
+export type VideoStatus = "queued" | "rendering" | "review" | "approved" | "publishing" | "published" | "rejected" | "failed";
+export type ContentVideo = {
+  id: string;
+  story_id: string;
+  story_title: string;
+  source_urls: string[];
+  status: VideoStatus;
+  headline: string | null;
+  points: string[];
+  narration: string | null;
+  caption: string | null;
+  hashtags: string[];
+  duration_s: number | null;
+  size_bytes: number | null;
+  video_path: string | null;
+  cover_path: string | null;
+  voice: string | null;
+  scheduled_for: string | null;
+  admin_note: string | null;
+  permalink: string | null;
+  attempts: number;
+  render_attempts: number;
+  last_error: string | null;
+  rendered_at: string | null;
+  published_at: string | null;
+  created_at: string;
+};
+export type VideoSettings = {
+  auto_render: boolean;
+  per_day: number;
+  slots: string[];
+  language: string;
+  voice: string;
+  speed: number;
+  cta: string;
+  hashtags: string[];
+  instagram_enabled: boolean;
+  last_published_at: string | null;
+  last_error: string | null;
+  updated_at: string;
+  youtube_enabled: boolean;
+  youtube_enabled_at: string | null;
+  youtube_privacy: YoutubePrivacy;
+  youtube_category: string;
+  youtube_synthetic: boolean;
+  youtube_link: string | null;
+  youtube_last_posted_at: string | null;
+  youtube_last_error: string | null;
+  news_page_enabled: boolean;
+  reels_trial: ReelsTrial | null;
+};
+export type ReelsTrial = "MANUAL" | "SS_PERFORMANCE";
+export type VideoMetric = {
+  video_id: string;
+  platform: "instagram" | "youtube";
+  views: number | null;
+  reach: number | null;
+  likes: number | null;
+  comments: number | null;
+  saves: number | null;
+  shares: number | null;
+  avg_watch_ms: number | null;
+  measured_at: string;
+  last_error: string | null;
+};
+export type InsightTotals = { videos: number; views: number; reach: number; likes: number; comments: number; saves: number; shares: number };
+export type VideoInsights = {
+  days: number;
+  totals: Partial<Record<"instagram" | "youtube", InsightTotals>>;
+  by_hour: { hour: number; videos: number; avg_views: number }[];
+  top: { video_id: string; headline: string; posted_at: string; views: number }[];
+};
+export type NewsFeedItem = {
+  id: string;
+  headline: string;
+  summary: string;
+  outlets: string[];
+  source_urls: string[];
+  posted_at: string;
+  youtube_id: string | null;
+  instagram_url: string | null;
+};
+export type YoutubePrivacy = "public" | "unlisted" | "private";
+export type YoutubeStatus = "pending" | "uploading" | "posted" | "failed";
+export type YoutubeInfo = {
+  video_id: string;
+  youtube_title: string | null;
+  youtube_description: string | null;
+  youtube_status: YoutubeStatus | null;
+  youtube_id: string | null;
+  youtube_error: string | null;
+  youtube_posted_at: string | null;
+};
+export type VideoSettingsView = {
+  settings: VideoSettings;
+  counts: Partial<Record<VideoStatus, number>> | null;
+  next_slot: string;
 };
 
 export type ContentStoryStatus = "candidate" | "picked" | "dropped";
@@ -167,4 +294,80 @@ export type BrandSettings = {
   channels: BrandChannel[];
   facts: BrandFact[];
   counts: Partial<Record<BrandPostStatus, number>> | null;
+};
+
+/** Agent team stage S1 (orchestrator), migration 20261222200000_ops_s1_orchestrator.sql. Typed by hand like ContentFunctions. */
+type OpsFunctions = {
+  ops_admin_inbox: { Args: Record<string, never>; Returns: InboxItem[] };
+  ops_admin_team: { Args: Record<string, never>; Returns: TeamAgent[] };
+  ops_admin_runs: { Args: { _agent?: string | null; _limit?: number }; Returns: AgentRun[] };
+  ops_admin_set_agent: { Args: { _key: string; _enabled: boolean }; Returns: undefined };
+  ops_admin_settings: { Args: Record<string, never>; Returns: OpsSettings[] };
+  ops_admin_save_settings: { Args: { _digest_enabled: boolean; _replace_review_mail: boolean }; Returns: undefined };
+  // Stage S2 (Planner), migration 20261222300000_ops_s2_planner.sql
+  ops_admin_plans: { Args: { _limit?: number }; Returns: WeekPlan[] };
+  ops_admin_plan_items: { Args: { _plan: string }; Returns: PlanItem[] };
+  ops_admin_plan_make: { Args: { _week_start: string }; Returns: string };
+  ops_admin_plan_decide: { Args: { _plan: string; _action: "approve" | "reopen" }; Returns: undefined };
+  ops_admin_plan_item_update: { Args: { _item: number; _dropped: boolean; _brief: string | null }; Returns: undefined };
+};
+// Stage S4 (learning team), migration 20261222400000_ops_s4_learning.sql
+type LearnFunctions = {
+  learn_tutor_enabled: { Args: Record<string, never>; Returns: boolean };
+  learn_ask: { Args: { _lesson: string; _question: string }; Returns: string };
+  learn_my_questions: { Args: { _lesson: string }; Returns: MyQuestion[] };
+  learn_admin_settings: { Args: Record<string, never>; Returns: LearnSettings[] };
+  learn_admin_save_settings: {
+    Args: { _tutor_enabled: boolean; _tutor_auto_answer: boolean; _nudge_inactive: boolean; _nudge_certificate: boolean };
+    Returns: undefined;
+  };
+  learn_admin_lessons: { Args: Record<string, never>; Returns: LearnLesson[] };
+  learn_admin_request_draft: { Args: { _lesson: string; _kind: "notes" | "quiz"; _brief: string | null }; Returns: string };
+  learn_admin_drafts: { Args: { _status?: string; _limit?: number }; Returns: LessonDraft[] };
+  learn_admin_draft_decide: { Args: { _id: string; _action: "accept" | "reject" | "redo"; _note?: string | null }; Returns: undefined };
+  learn_admin_questions: { Args: { _status?: string; _limit?: number }; Returns: TutorQuestion[] };
+  learn_admin_question_answer: { Args: { _id: string; _answer: string }; Returns: undefined };
+  learn_admin_question_close: { Args: { _id: string }; Returns: undefined };
+};
+export type MyQuestion = {
+  id: string; question: string; status: "waiting" | "answered" | "closed"; answer: string | null; answered_by: "tutor" | "staff" | null;
+  created_at: string; answered_at: string | null;
+};
+export type LearnSettings = { tutor_enabled: boolean; tutor_auto_answer: boolean; nudge_inactive: boolean; nudge_certificate: boolean };
+export type LearnLesson = {
+  course_id: string; course_title: string; course_status: string; module_title: string; lesson_id: string; lesson_title: string;
+  lesson_kind: string; has_text: boolean; quiz_questions: number; open_draft: string | null;
+};
+export type DraftQuestion = { prompt: string; options: { id: string; text: string }[]; correct: string[]; explanation: string | null };
+export type LessonDraft = {
+  id: string; course_title: string; lesson_id: string; lesson_title: string; kind: "notes" | "quiz"; brief: string | null; status: string;
+  body_md: string | null; questions: DraftQuestion[] | null; last_error: string | null; attempts: number; created_at: string; updated_at: string;
+};
+export type TutorQuestion = {
+  id: string; learner_name: string | null; course_title: string; lesson_title: string | null; question: string; status: string;
+  answer: string | null; answered_by: string | null; confident: boolean; source_titles: string[] | null; created_at: string;
+  answered_at: string | null;
+};
+export type InboxItem = { key: string; kind: InboxKind; label: string; count: number; oldest_at: string | null; href: string };
+export type TeamAgent = {
+  key: string; name: string; squad: Squad; job: string; built: boolean; enabled: boolean; stopped_at: string | null;
+  consecutive_failures: number; last_run_at: string | null; last_ok_at: string | null; last_error: string | null;
+  runs_7d: number; failed_7d: number;
+};
+export type AgentRun = {
+  id: number; agent_key: string; job: string; started_at: string; finished_at: string | null; ok: boolean | null;
+  items: number | null; error: string | null;
+};
+export type OpsSettings = { digest_enabled: boolean; digest_replaces_review_mail: boolean; last_digest_on: string | null };
+export type WeekReport = {
+  from?: string; linkedin_posts?: number; instagram_posts?: number; videos?: number; video_views?: number;
+  top_video?: { headline: string; views: number } | null; best_hour_ist?: number | null;
+};
+export type WeekPlan = {
+  id: string; week_start: string; status: "review" | "approved"; items: number; dropped: number; report: WeekReport;
+  decided_at: string | null; created_at: string;
+};
+export type PlanItem = {
+  id: number; channel: "linkedin" | "instagram" | "video"; slot_at: string; kind: "fact" | "news" | "tip" | "video";
+  fact_id: number | null; fact_title: string | null; brief: string | null; dropped: boolean; live_status: string | null;
 };
