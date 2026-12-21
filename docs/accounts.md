@@ -15,7 +15,7 @@ _Last checked: 2026-12-21, 9:50 PM IST (Rishi, 2026-12-21: "I want all stuff of 
 |---|---|---|---|
 | GitHub | repo `sagebold99-gif/Ai-academy` (public, default `main`) | owner `sagebold99-gif` | Yes |
 | GitHub Actions / GHCR | CI, image registry `ghcr.io/<owner>/ai-academy-*` | follows the repo owner (`GITHUB_REPOSITORY_OWNER`) | Yes |
-| Vercel | project `ai-academy`, Hobby, https://ai-academy-sepia.vercel.app | `sagebold99-3558`, linked to GitHub `sagebold99-gif` | Yes |
+| Vercel | projects `ai-academy` (test, https://ai-academy-sepia.vercel.app) and `ai-academy-prod` (production, https://ai-academy-prod.vercel.app, created 2026-12-21), Hobby | `sagebold99-3558`, linked to GitHub `sagebold99-gif` | Yes |
 | Supabase | org "Boldsage Private Limited" (Free): `ai-academy-dev`, `ai-academy-prod` | Supabase login made with GitHub `rushipanchal2` | **No**: step 1 |
 | Supabase `eavcyvnrwrgkcunjqaxx` ("ai-academy-test") | named as the test database only in the old repo (Dec 19); this repo still tests on `ai-academy-dev` | another Supabase login, not in the Boldsage org | Not used: on 2026-12-19 the owner chose to keep `ai-academy-dev` as the test database |
 | Claude's GitHub link | pushes branches and opens PRs | `rushipanchal2`, added as a collaborator | **No**: step 2 |

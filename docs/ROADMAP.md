@@ -61,6 +61,7 @@ phase builds: [content-engine/instagram-reels-plan.md](content-engine/instagram-
 |---|---|---|---|
 | Local | `pnpm dev` | any Supabase project | see README |
 | Free test | Vercel Hobby, https://ai-academy-sepia.vercel.app, see [deploy-vercel-test.md](deploy-vercel-test.md) | `ai-academy-dev` | live from `main` (2026-12-18); email sign-up and sign-in by link tested and working 2026-12-19 (PR #3 merged) |
+| Production | Vercel Hobby project `ai-academy-prod`, https://ai-academy-prod.vercel.app, see [deploy-vercel-prod.md](deploy-vercel-prod.md) | `ai-academy-prod` | set up 2026-12-21; first deploy waits for Rishi's yes, later builds wait to be promoted |
 | Server test / production | Docker + Caddy over SSH, see [deploy.md](deploy.md) | `ai-academy-dev` / `ai-academy-prod` | not set up (needs a server, domain and GitHub environment secrets) |
 
 Vercel Hobby is for non-commercial use. Before Razorpay goes live (P3 in production), move the web app to the
@@ -98,6 +99,7 @@ server path or a paid Vercel plan.
 - 2026-12-18: Repo moved from `rushipanchal2/Ai-academy-` to `sagebold99-gif/Ai-academy` with all branches and full
   history (heads identical). Old repo left untouched. Old PRs #3 (P2) and #4 (`docs/status.md`) exist only as branches
   here (`claude/project-thread-c2emeb`, `feature/docs-project-status`); reopen them as PRs when needed.
+- 2026-12-21: Production on Vercel Hobby (project `ai-academy-prod`, staged deploys promoted by hand) because Google Cloud billing failed; Cloud Run parked.
 - 2026-12-18: Vercel project `ai-academy` on Hobby, function region `bom1` (Mumbai) to sit next to `ai-academy-dev`.
 - 2026-12-18: P1 kept from PR #1 (monorepo, `audit_log`); the parallel P1 branch was not merged.
 - 2026-12-18: Free test environment on Vercel Hobby against `ai-academy-dev` until a server and domain exist.
