@@ -39,7 +39,7 @@ checks). Nothing in this plan spends money or signs up for anything by itself.
 | `Deploy to Cloud Run` | Merged. Runs on **every push to `main`** and by hand; skipped until the variable `GCP_PROJECT_ID` is set. Once set, each merge deploys straight to production unless the `cloud-run` environment has a required reviewer (see D1.4). |
 | Old `Deploy` workflow | Manual only since #25; its last automatic run failed before #25 landed. |
 | Razorpay | Test-mode adapter only; the code refuses any key not starting `rzp_test_`. |
-| Production | Nothing deployed. 2026-12-21: Vercel project `ai-academy-prod` created with its settings and site address; its Supabase values point at `ai-academy-prod`; it builds nothing until Rishi says yes to the first deploy. Google Cloud billing failed, so Cloud Run is parked. |
+| Production | **Live since 2026-12-21, 10:49 PM IST** at https://ai-academy-prod.vercel.app (Vercel project `ai-academy-prod`, database `ai-academy-prod`, `main` at `13cd352`). Later `main` builds wait to be promoted. Sign-in emails wait on the Auth URL step (D1.4). Google Cloud billing failed, so Cloud Run is parked. |
 
 ## 2. Next deployment: D0 test refresh, then D1 production soft launch
 
@@ -99,8 +99,8 @@ Steps and owners are in [deploy-vercel-prod.md](deploy-vercel-prod.md#steps-to-t
 | D1.2 | All migrations and the seed in the `ai-academy-prod` database; paid courses stay drafts | C | **Done 2026-12-21.** |
 | D1.3 | Supabase values into the Vercel project | C | **Done 2026-12-21.** |
 | D1.4 | `ai-academy-prod` Auth: Site URL and redirect `https://ai-academy-prod.vercel.app/**`; sign-ups off and invites for invite-only; leaked-password check on | R | |
-| D1.5 | Clear the Ignored Build Step, first production build and **Promote** | C on Rishi's yes, R promotes or says so | |
-| D1.6 | Smoke test and `/api/health` | C or R | `scripts/smoke-test.sh https://ai-academy-prod.vercel.app` |
+| D1.5 | Clear the Ignored Build Step, first production build and **Promote** | C on Rishi's yes | **Done 2026-12-21, 10:49 PM IST** (Rishi: "Deploy now"). |
+| D1.6 | Smoke test and `/api/health` | C or R | **Done for health, sign-in redirect and course list 2026-12-21.** Sign-in emails need D1.4 first. |
 | D1.7 | Rishi's account, then `bootstrap_admin.sql`; click through the free course | R, C runs the SQL on R's word | |
 | D1.8 | Backups: `BACKUP_DATABASE_URL` (production database) and `BACKUP_PASSPHRASE`; one db-backup run | R | Before inviting anyone. |
 | D1.9 | Invite the first few people | R | |
@@ -237,17 +237,16 @@ a production copy of the content worker; Supabase compute and email plan upgrade
 
 1. Add `DEV_DATABASE_URL` and run db-migrate-dev, then click through the test site (D0.2, D0.4).
 2. Production Auth settings in `ai-academy-prod`: Site URL, redirect, sign-ups off for invite-only (D1.4).
-3. Say yes to the first production deploy, then Promote it (D1.5).
-4. Sign up on production, become admin, click through the free course (D1.7).
-5. Backup secrets and one backup run, then invite a few people (D1.8, D1.9).
-6. For D2: business details, domain, Resend and a support mailbox, Sentry. Before any real payment: a paid host,
+3. Sign up on production, become admin, click through the free course (D1.7).
+4. Backup secrets and one backup run, then invite a few people (D1.8, D1.9).
+5. For D2: business details, domain, Resend and a support mailbox, Sentry. Before any real payment: a paid host,
    because Vercel Hobby is non-commercial.
-7. Two-step sign-in everywhere.
+6. Two-step sign-in everywhere.
 
 ## 5. Claude's next steps
 
 1. After D0.2: check the dev database and fix what the click-through finds (D0.3, 1.4).
-2. On Rishi's yes: the first production build (D1.5), smoke test (D1.6) and the admin step on Rishi's word (D1.7).
+2. After Rishi's Auth URL step: the admin step on Rishi's word (D1.7).
 3. Policy pages and consent line once the business details arrive (3.3, 3.4), Sentry wiring (3.5).
 4. After the domain: load test and launch checklist (3.7, 3.10).
 5. Finish #19 once Dependency graph is on (0.5); live-mode switch for Razorpay after KYC (4.3).

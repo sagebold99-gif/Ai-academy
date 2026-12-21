@@ -68,7 +68,7 @@ phase builds: [content-engine/instagram-reels-plan.md](content-engine/instagram-
 |---|---|---|---|
 | Local | `pnpm dev` | any Supabase project | see README |
 | Free test | Vercel Hobby, https://ai-academy-sepia.vercel.app, see [deploy-vercel-test.md](deploy-vercel-test.md) | `ai-academy-dev` | live from `main` (2026-12-18); email sign-up and sign-in by link tested and working 2026-12-19 (PR #3 merged) |
-| Production | Vercel Hobby project `ai-academy-prod`, https://ai-academy-prod.vercel.app, see [deploy-vercel-prod.md](deploy-vercel-prod.md) | `ai-academy-prod` | set up 2026-12-21; first deploy waits for Rishi's yes, later builds wait to be promoted |
+| Production | Vercel Hobby project `ai-academy-prod`, https://ai-academy-prod.vercel.app, see [deploy-vercel-prod.md](deploy-vercel-prod.md) | `ai-academy-prod` | live 2026-12-21, 10:49 PM IST; later builds wait to be promoted |
 | Server test / production | Docker + Caddy over SSH, see [deploy.md](deploy.md) | `ai-academy-dev` / `ai-academy-prod` | not set up (needs a server, domain and GitHub environment secrets) |
 
 Vercel Hobby is for non-commercial use. Before Razorpay goes live (P3 in production), move the web app to the
