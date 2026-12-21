@@ -126,7 +126,6 @@ Steps and owners are in [deploy-vercel-prod.md](deploy-vercel-prod.md#steps-to-t
 | Blocker | Blocks | Owner |
 |---|---|---|
 | `DEV_DATABASE_URL` secret (test DB now current; secret keeps it current) | later migrations on test | R |
-| Rishi's yes for the first production deploy | D1 | R |
 | `PROD_DATABASE_URL` in GitHub environment `production-database` (for db-migrate-prod later) | later migrations on prod | R |
 | Backup secrets | D1 invites | R |
 | Domain, Resend, support mailbox | D2 (and more than a handful of sign-ins) | R |
