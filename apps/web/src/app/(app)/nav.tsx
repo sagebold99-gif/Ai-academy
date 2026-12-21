@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Award, BookOpen, Bot, CalendarDays, Compass, GraduationCap, IndianRupee, Inbox, LayoutDashboard, LibraryBig, Menu, Newspaper, Receipt, School, ScrollText, Share2, ShieldCheck, UserRound, Users, Wallet, X } from "lucide-react";
+import { Award, BookOpen, Bot, Brain, CalendarDays, CircleHelp, ClipboardCheck, Compass, GraduationCap, IndianRupee, Inbox, LayoutDashboard, LibraryBig, Menu, Newspaper, Receipt, School, ScrollText, Share2, ShieldCheck, UserRound, Users, Wallet, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -20,13 +20,21 @@ const SECTIONS = [
   },
   { label: "Teach", items: [{ href: "/instructor", label: "Course builder", icon: GraduationCap }] },
   { label: "Earn", items: [{ href: "/affiliate", label: "Affiliate", icon: Share2 }] },
-  { label: "Account", items: [{ href: "/profile", label: "Profile", icon: UserRound }] },
+  {
+    label: "Account",
+    items: [
+      { href: "/profile", label: "Profile", icon: UserRound },
+      { href: "/dashboard/help", label: "Help", icon: CircleHelp },
+    ],
+  },
   {
     label: "Admin",
     items: [
       { href: "/admin", label: "Overview", icon: ShieldCheck, exact: true },
       { href: "/admin/inbox", label: "Inbox", icon: Inbox },
+      { href: "/admin/approvals", label: "Approvals", icon: ClipboardCheck },
       { href: "/admin/team", label: "Agent team", icon: Bot },
+      { href: "/admin/memory", label: "Agent memory", icon: Brain },
       { href: "/admin/plan", label: "Weekly plan", icon: CalendarDays },
       { href: "/admin/learning", label: "Learning team", icon: School },
       { href: "/admin/courses", label: "Courses", icon: LibraryBig },

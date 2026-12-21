@@ -4,7 +4,8 @@ import { otpVerifySchema } from "@/lib/validation/auth";
 import { setRoleSchema, userSearchSchema } from "@/lib/validation/admin";
 import { formatINR } from "@/lib/utils";
 import {
-  askTutorSchema, decideDraftSchema, istMondays, makePlanSchema, requestDraftSchema, saveLearnSettingsSchema, updatePlanItemSchema,
+  askTutorSchema, decideDraftSchema, decideTaskSchema, helpTicketSchema, istMondays, makePlanSchema, requestDraftSchema,
+  saveLearnSettingsSchema, saveMemorySchema, updatePlanItemSchema,
 } from "@/lib/validation/ops";
 
 const base = { full_name: "Asha Rao", headline: "", bio: "", avatar_url: "", phone_e164: "", state_code: "", gstin: "" };
@@ -93,5 +94,24 @@ describe("learning team forms", () => {
     expect(askTutorSchema.safeParse({ lessonId: id, question: "Hi" }).success).toBe(false);
     expect(askTutorSchema.parse({ lessonId: id, question: "  How big is a chunk?  " }).question).toBe("How big is a chunk?");
     expect(askTutorSchema.safeParse({ lessonId: id, question: "x".repeat(1001) }).success).toBe(false);
+  });
+});
+
+describe("agent team v2 forms", () => {
+  it("checks help tickets", () => {
+    expect(helpTicketSchema.safeParse({ subject: "Video", body: "The lesson video does not load." }).success).toBe(true);
+    expect(helpTicketSchema.safeParse({ subject: "Hi", body: "short" }).success).toBe(false);
+  });
+  it("needs a note to send work back, and a valid name to save a help note", () => {
+    expect(decideTaskSchema.safeParse({ taskId: "4", decision: "approve", reply: "Hi there" }).success).toBe(true);
+    expect(decideTaskSchema.safeParse({ taskId: "4", decision: "send_back", note: "" }).success).toBe(false);
+    expect(decideTaskSchema.safeParse({ taskId: "4", decision: "send_back", note: "Shorter please" }).success).toBe(true);
+    expect(decideTaskSchema.safeParse({ taskId: "4", decision: "approve", saveNote: "on", noteKey: "Bad Name" }).success).toBe(false);
+    expect(decideTaskSchema.safeParse({ taskId: "4", decision: "approve", saveNote: "on", noteKey: "help.video" }).success).toBe(true);
+    expect(decideTaskSchema.safeParse({ taskId: "4", decision: "delete" }).success).toBe(false);
+  });
+  it("keeps memory to the team, departments and agents", () => {
+    expect(saveMemorySchema.safeParse({ scope: "dept:student-success", key: "help.refunds", text: "Refunds are decided by Rishi." }).success).toBe(true);
+    expect(saveMemorySchema.safeParse({ scope: "learner:00000000-0000-0000-0000-000000000000", key: "x", text: "nope" }).success).toBe(false);
   });
 });

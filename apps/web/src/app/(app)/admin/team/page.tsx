@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SQUAD_LABEL, SQUADS } from "@academy/shared/agents";
+import { DEPARTMENT_LABEL } from "@academy/shared/agents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { AgentRun, OpsSettings, TeamAgent } from "@/lib/database.types";
+import type { AgentRun, AuditResult, DeptAgent, DepartmentRow, OpsSettings, Superadmin, TeamAgent } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
-import { AgentSwitch, DigestSettingsForm } from "./forms";
+import { AgentSwitch, ClaimSuperadminForm, DigestSettingsForm } from "./forms";
 
 export const metadata: Metadata = { title: "Agent team" };
 
@@ -22,13 +22,19 @@ function state(a: TeamAgent): { label: string; variant: "default" | "secondary" 
 export default async function TeamPage() {
   await requireRole(["admin"], "/admin/team");
   const supabase = await createClient();
-  const [team, runs, settings] = await Promise.all([
-    supabase.rpc("ops_admin_team"),
+  const [team, runs, settings, depts, owner, audit] = await Promise.all([
+    supabase.rpc("ops_admin_agents"),
     supabase.rpc("ops_admin_runs", { _agent: null, _limit: 15 }),
     supabase.rpc("ops_admin_settings"),
+    supabase.rpc("ops_admin_departments"),
+    supabase.rpc("ops_superadmin"),
+    supabase.rpc("ops_admin_audit"),
   ]);
-  if (team.error || runs.error || settings.error) throw new Error("Failed to load the agent team");
-  const agents = (team.data ?? []) as TeamAgent[];
+  if (team.error || runs.error || settings.error || depts.error || owner.error || audit.error) throw new Error("Failed to load the agent team");
+  const agents = (team.data ?? []) as DeptAgent[];
+  const departments = (depts.data ?? []) as DepartmentRow[];
+  const sa = ((owner.data ?? []) as Superadmin[])[0] ?? null;
+  const lastAudit = ((audit.data ?? []) as AuditResult[])[0] ?? { last_audit: null, last_audit_at: null };
   const recent = (runs.data ?? []) as AgentRun[];
   const s = ((settings.data ?? []) as OpsSettings[])[0] ?? { digest_enabled: false, digest_replaces_review_mail: true, last_digest_on: null };
   const names = new Map(agents.map((a) => [a.key, a.name]));
@@ -38,11 +44,36 @@ export default async function TeamPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Agent team</h1>
         <p className="text-sm text-muted-foreground">
-          Each agent does one job on a schedule. Anything public, personal or money-related waits in the{" "}
-          <Link href="/admin/inbox" className="underline">inbox</Link> for you. An agent that fails 3 runs in a row stops itself.
-          Plan: <code>docs/automation/agent-team.md</code>.
+          Seven departments, each agent doing one job. Anything outward, public or money-related waits for the superadmin in the{" "}
+          <Link href="/admin/inbox" className="underline">inbox</Link> and on <Link href="/admin/approvals" className="underline">Approvals</Link>.
+          An agent that fails 3 runs in a row stops itself. Plan: <code>docs/automation/departments.md</code>.
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Superadmin</CardTitle>
+          <CardDescription>The one person who approves agent work. Other admins can look but not approve.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2 text-sm">
+          {sa ? (
+            <p>{sa.full_name ?? sa.email}{sa.is_me ? " (you)" : ""} · {sa.email}</p>
+          ) : (
+            <>
+              <p className="text-destructive">Nobody is the superadmin yet, so agent work can&apos;t be approved.</p>
+              <ClaimSuperadminForm />
+            </>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Auditor: {lastAudit.last_audit_at
+              ? `${lastAudit.last_audit?.problems ? `${lastAudit.last_audit.problems} problem(s)` : "no problems"} at ${formatDateTime(lastAudit.last_audit_at)}`
+              : "not run yet"}
+            {lastAudit.last_audit && lastAudit.last_audit.problems
+              ? ` (${Object.entries(lastAudit.last_audit).filter(([k, v]) => k !== "problems" && v > 0).map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`).join(", ")})`
+              : ""}
+          </p>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -56,13 +87,18 @@ export default async function TeamPage() {
         </CardContent>
       </Card>
 
-      {SQUADS.map((squad) => {
-        const list = agents.filter((a) => a.squad === squad);
+      {departments.map((d) => {
+        const list = agents.filter((a) => a.department === d.key);
         if (list.length === 0) return null;
         return (
-          <Card key={squad}>
+          <Card key={d.key}>
             <CardHeader>
-              <CardTitle className="text-base">{SQUAD_LABEL[squad]}</CardTitle>
+              <CardTitle className="text-base">{DEPARTMENT_LABEL[d.key] ?? d.name}</CardTitle>
+              <CardDescription>
+                {d.mission} {d.built} of {d.agents} agents built
+                {d.open_tasks > 0 ? ` · ${d.open_tasks} task(s) in progress` : ""}
+                {d.waiting > 0 ? ` · ${d.waiting} waiting for approval` : ""}
+              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col divide-y">
               {list.map((a) => {
@@ -73,6 +109,7 @@ export default async function TeamPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{a.name}</span>
                         <Badge variant={st.variant}>{st.label}</Badge>
+                        {a.route && <span className="text-xs text-muted-foreground">model: {a.route}</span>}
                       </div>
                       <p className="text-sm text-muted-foreground">{a.job}</p>
                       {a.built && (

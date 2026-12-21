@@ -2,10 +2,10 @@
 // Regenerate with: supabase gen types typescript --local > apps/web/src/lib/database.generated.ts
 import type { Database as Generated, Tables, Enums } from "./database.generated";
 import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/shared/brand";
-import type { InboxKind, Squad } from "@academy/shared/agents";
+import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -371,3 +371,40 @@ export type PlanItem = {
   id: number; channel: "linkedin" | "instagram" | "video"; slot_at: string; kind: "fact" | "news" | "tip" | "video";
   fact_id: number | null; fact_title: string | null; brief: string | null; dropped: boolean; live_status: string | null;
 };
+
+// Agent team version 2 (runtime), migration 20261223100000_ops_v2_runtime.sql
+type RuntimeFunctions = {
+  is_superadmin: { Args: { _uid?: string }; Returns: boolean };
+  help_submit: { Args: { _subject: string; _body: string }; Returns: string };
+  help_my_tickets: { Args: Record<string, never>; Returns: HelpTicket[] };
+  ops_owner_decide: {
+    Args: { _task: number; _decision: "approve" | "reject" | "send_back" | "retry"; _note?: string | null; _edited?: Record<string, unknown> | null };
+    Returns: string;
+  };
+  ops_superadmin: { Args: Record<string, never>; Returns: Superadmin[] };
+  ops_admin_claim_superadmin: { Args: Record<string, never>; Returns: undefined };
+  ops_owner_hand_superadmin: { Args: { _to: string }; Returns: undefined };
+  ops_admin_tasks: { Args: { _view?: "waiting" | "failed" | "open" | "recent"; _limit?: number }; Returns: AgentTask[] };
+  ops_admin_task_events: { Args: { _root: number }; Returns: TaskEvent[] };
+  ops_admin_memory: { Args: Record<string, never>; Returns: MemoryNote[] };
+  ops_owner_save_memory: { Args: { _scope: string; _key: string; _text: string }; Returns: number };
+  ops_owner_delete_memory: { Args: { _scope: string; _key: string }; Returns: undefined };
+  ops_admin_departments: { Args: Record<string, never>; Returns: DepartmentRow[] };
+  ops_admin_audit: { Args: Record<string, never>; Returns: AuditResult[] };
+  ops_admin_agents: { Args: Record<string, never>; Returns: DeptAgent[] };
+};
+export type HelpTicket = {
+  id: string; subject: string; body: string; status: "open" | "answered" | "closed"; answer: string | null; answered_at: string | null;
+  created_at: string;
+};
+export type Superadmin = { user_id: string; email: string; full_name: string | null; is_me: boolean };
+export type AgentTask = {
+  id: number; type: string; state: TaskState; department: Department; agent: string | null; outward: boolean;
+  input: Record<string, unknown>; output: Record<string, unknown> | null; attempts: number; error: string | null;
+  owner_note: string | null; parent_id: number | null; root_id: number; decided_at: string | null; created_at: string; updated_at: string;
+};
+export type TaskEvent = { id: number; task_id: number | null; kind: string; from_state: string | null; to_state: string | null; actor: string; at: string };
+export type MemoryNote = { scope: string; key: string; value: unknown; version: number; written_by: string; source_task: number | null; updated_at: string };
+export type DepartmentRow = { key: Department; name: string; mission: string; agents: number; built: number; open_tasks: number; waiting: number };
+export type AuditResult = { last_audit: Record<string, number> | null; last_audit_at: string | null };
+export type DeptAgent = TeamAgent & { department: Department; route: string | null };

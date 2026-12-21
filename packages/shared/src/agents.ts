@@ -10,6 +10,46 @@ export const SQUAD_LABEL: Record<Squad, string> = {
   business: "Business operations",
 };
 
+/** Agent team version 2 (docs/automation/departments.md). Keys match ops.departments. */
+export const DEPARTMENTS = [
+  "executive", "academics", "student-success", "instructor-relations", "marketing", "finance", "platform-ops",
+] as const;
+export type Department = (typeof DEPARTMENTS)[number];
+export const DEPARTMENT_LABEL: Record<Department, string> = {
+  executive: "Executive office",
+  academics: "Academics",
+  "student-success": "Student success",
+  "instructor-relations": "Instructor relations",
+  marketing: "Marketing and growth",
+  finance: "Finance and compliance",
+  "platform-ops": "Platform operations",
+};
+
+/** Task states of the v2 runtime (ops.tasks), and the words the admin pages use for them. */
+export const TASK_STATES = [
+  "queued", "running", "done", "failed", "cancelled", "awaiting_owner", "approved", "rejected", "sent_back",
+] as const;
+export type TaskState = (typeof TASK_STATES)[number];
+export const TASK_STATE_LABEL: Record<TaskState, string> = {
+  queued: "Waiting for its agent",
+  running: "Being worked on",
+  done: "Done",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  awaiting_owner: "Waiting for you",
+  approved: "Approved and carried out",
+  rejected: "Rejected",
+  sent_back: "Sent back",
+};
+
+/** What each task type is, in words, for Admin > Approvals. Keys match ops.task_types. */
+export const TASK_TYPE_LABEL: Record<string, string> = {
+  "intake.help": "New help ticket",
+  "support.reply": "Help desk reply draft",
+  "quality.check": "Quality check",
+  "support.send": "Help reply to send",
+};
+
 /**
  * Which agent each worker job belongs to, and which number in the job's result counts as "items done".
  * A job missing here runs without the orchestrator (for example video-sample, which needs no database).
@@ -29,6 +69,11 @@ export const AGENT_JOBS = {
   "course-draft": { agent: "course-assistant", items: "drafted" },
   "tutor-answer": { agent: "tutor", items: "answered" },
   "learner-nudges": { agent: "learner-success", items: "queued" },
+  // Version 2 runtime (docs/automation/v2-runtime.md).
+  dispatch: { agent: "dispatcher", items: "done" },
+  "support-reply": { agent: "support-desk", items: "done" },
+  "quality-check": { agent: "quality-gate", items: "done" },
+  audit: { agent: "auditor", items: null },
 } as const satisfies Record<string, { agent: string; items: string | null }>;
 export type AgentJob = keyof typeof AGENT_JOBS;
 

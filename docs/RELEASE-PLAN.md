@@ -62,6 +62,7 @@ gate in M3 plus a domain.
 | Email sender service (`ai-academy-notify`) | On if its two secrets exist | Without `resend-api-key` it only logs emails; course emails start once Resend has the domain. |
 | Content engine C1 to C4, Reels, YouTube Shorts | Off | Scheduled runs skip until their setup (M5). The public `/news` page shows "No news yet". |
 | Agent team S1 (Admin > Inbox, Agent team page) | Pages **on**, daily digest off | Merged in #36. The digest stays off until turned on in Admin > Agent team, and its workflow points at the test database today. |
+| Agent team v2 (departments, Approvals, Agent memory, Help page) | Pages on once its migration is applied; agents **paused** | Step R2 ([automation/v2-runtime.md](automation/v2-runtime.md)). Its migration on prod and the build promotion wait for Rishi's yes. Every help reply waits for the superadmin. |
 | Nightly backups | **On (required)** | `BACKUP_DATABASE_URL` pointing at prod plus `BACKUP_PASSPHRASE`. Nobody is invited before one backup has run. |
 | Error monitoring and uptime checks | Uptime on, Sentry later | Sentry wiring is 3.5; an uptime check on `/api/health` is free and quick. |
 
@@ -222,7 +223,7 @@ The test site on Vercel Hobby must never take real payments (Hobby is non-commer
 | 5.4 | C3 YouTube Shorts: merged 2026-12-20; YouTube OAuth app set to production in Google Cloud | R | 0.6 | |
 | 5.5 | LinkedIn: personal profile or academy page | R decides | none | Open question. |
 | 5.6 | C4 insights and the AI news page merged 2026-12-20 (#33); C5 worker onto production hosting | C | M2 | |
-| 5.7 | Agent team plan: orchestrator, one approval inbox, daily digest, then the other agents in stages S1 to S6 | C plans, R approves each stage | none | [automation/agent-team.md](automation/agent-team.md). S1 (inbox, team page, digest) merged 2026-12-20 (PR #36), S2 (weekly plan) merged 2026-12-20 (PR #40) ([automation/s2-planner.md](automation/s2-planner.md)), S4 (learning team) merged 2026-12-20 (PR #41) ([automation/s4-learning.md](automation/s4-learning.md)), [automation/s1-orchestrator.md](automation/s1-orchestrator.md); S3, S5 and S6 on Rishi's word. |
+| 5.7 | Agent team plan: orchestrator, one approval inbox, daily digest, then the other agents in stages S1 to S6 | C plans, R approves each stage | none | [automation/agent-team.md](automation/agent-team.md). S1 (inbox, team page, digest) merged 2026-12-20 (PR #36), S2 (weekly plan) merged 2026-12-20 (PR #40) ([automation/s2-planner.md](automation/s2-planner.md)), S4 (learning team) merged 2026-12-20 (PR #41) ([automation/s4-learning.md](automation/s4-learning.md)), [automation/s1-orchestrator.md](automation/s1-orchestrator.md); S3, S5 and S6 on Rishi's word. Version 2 (departments, task runtime, approval desk): [automation/departments.md](automation/departments.md), step R2 in [automation/v2-runtime.md](automation/v2-runtime.md). |
 
 ### M6. After launch (v1.x backlog)
 

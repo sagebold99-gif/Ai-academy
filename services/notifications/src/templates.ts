@@ -81,6 +81,16 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
         html: `<p>Hi ${esc(name)},</p><p>Your question in ${esc(course)} has an answer.</p><p><a href="${esc(link)}">Read the answer</a></p>`,
       };
     }
+    case "help_answered": {
+      // Agent team v2: the superadmin approved a reply to a help ticket. The answer itself stays on the site.
+      const subject = String(data.subject ?? "your help request").slice(0, 120);
+      const link = `${siteUrl}/dashboard/help`;
+      return {
+        subject: "We've answered your help request",
+        text: `Hi ${name},\n\nWe've answered your help request "${subject}". Read the answer here:\n${link}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>We've answered your help request &ldquo;${esc(subject)}&rdquo;.</p><p><a href="${esc(link)}">Read the answer</a></p>`,
+      };
+    }
     case "learner_inactive": {
       const course = String(data.courseTitle ?? "your course").slice(0, 160);
       const link = `${siteUrl}${slugPath(data.courseSlug)}`;

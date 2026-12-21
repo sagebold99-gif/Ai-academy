@@ -137,6 +137,13 @@ describe("worker", () => {
     expect(() => render("unknown", {}, "")).toThrow(PermanentError);
   });
 
+  it("renders the help desk email without the answer itself", () => {
+    const r = render("help_answered", { fullName: "Asha Rao", subject: "Video <b>won't</b> play" }, "https://x.in");
+    expect(r.text).toContain("Hi Asha,");
+    expect(r.text).toContain("https://x.in/dashboard/help");
+    expect(r.html).not.toContain("<b>");
+  });
+
   it("renders the learning team emails with safe links", () => {
     const answered = render("tutor_answered", { fullName: "Asha Rao", courseTitle: "RAG <b>basics</b>", courseSlug: "rag-basics", lessonSlug: "chunking" }, "https://x.in");
     expect(answered.text).toContain("Hi Asha,");

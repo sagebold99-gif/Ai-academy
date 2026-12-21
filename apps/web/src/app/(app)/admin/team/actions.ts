@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
-import { saveOpsSettingsSchema, setAgentSchema } from "@/lib/validation/ops";
+import { claimSuperadminSchema, saveOpsSettingsSchema, setAgentSchema } from "@/lib/validation/ops";
 
 // ops_admin_* re-check has_role('admin') in SQL and write the audit row in the same transaction.
 const message = (err: { code?: string; message?: string }) =>
@@ -27,3 +27,13 @@ export const saveOpsSettings = action(
     return { status: "ok", message: "Saved" };
   },
 );
+
+// Version 2: the first admin who asks becomes the superadmin while there is none (ops_admin_claim_superadmin re-checks).
+export const claimSuperadmin = action({ schema: claimSuperadminSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async () => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ops_admin_claim_superadmin");
+  if (error) return { status: "error", message: message(error) };
+  revalidatePath("/admin/team");
+  revalidatePath("/admin/approvals");
+  return { status: "ok", message: "You are the superadmin. Agent work now waits for your approval on Approvals." };
+});

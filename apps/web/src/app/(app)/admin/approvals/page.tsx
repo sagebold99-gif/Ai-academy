@@ -1,0 +1,138 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { TASK_STATE_LABEL, TASK_TYPE_LABEL } from "@academy/shared/agents";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireRole } from "@/lib/auth/dal";
+import type { AgentTask, Superadmin } from "@/lib/database.types";
+import { createClient } from "@/lib/supabase/server";
+import { formatDateTime } from "@/lib/utils";
+import { DecideForm, RetryForm } from "./forms";
+
+export const metadata: Metadata = { title: "Approvals" };
+
+const text = (v: unknown, max = 4000) => (typeof v === "string" ? v.slice(0, max) : "");
+const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 20) : []);
+const RISK: Record<string, "default" | "secondary" | "destructive"> = { low: "secondary", medium: "default", high: "destructive" };
+
+export default async function ApprovalsPage() {
+  await requireRole(["admin"], "/admin/approvals");
+  const supabase = await createClient();
+  const [waiting, failed, open, owner] = await Promise.all([
+    supabase.rpc("ops_admin_tasks", { _view: "waiting", _limit: 50 }),
+    supabase.rpc("ops_admin_tasks", { _view: "failed", _limit: 20 }),
+    supabase.rpc("ops_admin_tasks", { _view: "open", _limit: 20 }),
+    supabase.rpc("ops_superadmin"),
+  ]);
+  if (waiting.error || failed.error || open.error || owner.error) throw new Error("Failed to load approvals");
+  const sa = ((owner.data ?? []) as Superadmin[])[0] ?? null;
+  const canDecide = sa?.is_me === true;
+  const tasks = (waiting.data ?? []) as AgentTask[];
+  const failures = (failed.data ?? []) as AgentTask[];
+  const working = (open.data ?? []) as AgentTask[];
+
+  return (
+    <>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Approvals</h1>
+        <p className="text-sm text-muted-foreground">
+          Agent work that reaches someone outside the team waits here. Only the superadmin can approve it; approving carries it out at once.
+          Plan: <code>docs/automation/departments.md</code>.
+        </p>
+        {!canDecide && (
+          <p className="mt-2 text-sm text-destructive">
+            {sa ? `Only ${sa.full_name ?? sa.email} (the superadmin) can decide. You can look.` : "Nobody is the superadmin yet."}{" "}
+            <Link href="/admin/team" className="underline">Agent team</Link> shows who it is.
+          </p>
+        )}
+      </div>
+
+      {tasks.length === 0 && (
+        <Card>
+          <CardContent className="py-6 text-sm text-muted-foreground">Nothing waits for your approval.</CardContent>
+        </Card>
+      )}
+      {tasks.map((t) => {
+        const brief = (t.input.owner_brief ?? {}) as Record<string, unknown>;
+        const findings = list(t.input.findings);
+        return (
+          <Card key={t.id}>
+            <CardHeader>
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-base">{text(brief.title, 120) || TASK_TYPE_LABEL[t.type] || t.type}</CardTitle>
+                <Badge variant={RISK[text(brief.risk)] ?? "secondary"}>{text(brief.risk) || "?"} risk</Badge>
+                {t.input.urgent === true && <Badge variant="destructive">urgent</Badge>}
+              </div>
+              <CardDescription>
+                {TASK_TYPE_LABEL[t.type] ?? t.type} · task {t.id} · waiting since {formatDateTime(t.created_at)}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4 text-sm">
+              <p>{text(brief.summary, 600)}</p>
+              <div className="rounded-md border p-3">
+                <p className="text-xs font-medium text-muted-foreground">They wrote: {text(t.input.subject, 120)}</p>
+                <p className="mt-1 whitespace-pre-wrap">{text(t.input.body, 2000)}</p>
+              </div>
+              {findings.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">Quality gate findings</p>
+                  <ul className="list-disc pl-5">{findings.map((f, i) => <li key={i}>{f}</li>)}</ul>
+                </div>
+              )}
+              {canDecide ? (
+                <DecideForm taskId={t.id} reply={text(t.input.reply)} subject={text(t.input.subject, 120)} />
+              ) : (
+                <div className="rounded-md border p-3">
+                  <p className="text-xs font-medium text-muted-foreground">Draft reply</p>
+                  <p className="mt-1 whitespace-pre-wrap">{text(t.input.reply)}</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
+
+      {failures.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Failed tasks</CardTitle>
+            <CardDescription>Tasks whose agent ran out of attempts. Try again once the cause is fixed.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col divide-y text-sm">
+            {failures.map((t) => (
+              <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <span className="flex flex-col">
+                  <span>{TASK_TYPE_LABEL[t.type] ?? t.type} · task {t.id} · {t.attempts} attempts</span>
+                  {t.error && <span className="text-xs text-destructive">{t.error}</span>}
+                </span>
+                {canDecide && <RetryForm taskId={t.id} />}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">In progress</CardTitle>
+          <CardDescription>Tasks waiting for their agent or being worked on now.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {working.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nothing in progress.</p>
+          ) : (
+            <ul className="flex flex-col gap-1 text-sm">
+              {working.map((t) => (
+                <li key={t.id} className="flex flex-wrap gap-x-2">
+                  <span className="tabular-nums text-muted-foreground">{formatDateTime(t.updated_at)}</span>
+                  <span>{TASK_TYPE_LABEL[t.type] ?? t.type}</span>
+                  <span className="text-muted-foreground">{TASK_STATE_LABEL[t.state]}{t.attempts > 1 ? `, attempt ${t.attempts}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </>
+  );
+}

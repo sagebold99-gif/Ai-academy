@@ -1,0 +1,125 @@
+import type pg from "pg";
+import { safeRunError } from "@academy/shared/agents";
+
+/**
+ * The v2 agent runtime (docs/automation/departments.md section 4). An agent claims its queued tasks oldest first,
+ * gets each task's context (its chain and the memory its type reads), runs its handler, and finishes the task with
+ * its output, hand-offs and memory writes in one database call. A handler error puts the task back in the queue
+ * until its attempts run out. Everything goes through ops.* functions; the database enforces the state machine and
+ * the hand-off contracts, so a bug here cannot skip a step.
+ */
+
+export type ClaimedTask = { id: number; type: string; input: Record<string, unknown>; attempts: number; parent_id: number | null; root_id: number };
+export type ChainLink = { id: number; type: string; output: Record<string, unknown> | null; owner_note: string | null };
+export type MemoryItem = { scope: string; key: string; value: unknown; version: number };
+export type TaskContext = { chain: ChainLink[]; memory: MemoryItem[] };
+
+export type Handoff = { type: string; input: Record<string, unknown>; key?: string };
+export type MemoryWrite = { scope: string; key: string; value: unknown };
+export type HandlerResult = { output: Record<string, unknown>; handoffs?: Handoff[]; memory?: MemoryWrite[] };
+export type Handler = (task: ClaimedTask, ctx: TaskContext) => Promise<HandlerResult>;
+
+export interface TaskRepo {
+  /** False while the v2 migration isn't applied: the agent jobs then do nothing. */
+  available(): Promise<boolean>;
+  claim(agent: string, limit: number): Promise<ClaimedTask[]>;
+  context(task: number): Promise<TaskContext>;
+  finish(task: number, result: HandlerResult): Promise<number[]>;
+  fail(task: number, error: string): Promise<string | null>;
+  pending(): Promise<Record<string, number>>;
+  audit(): Promise<number>;
+}
+
+export function pgTaskRepo(pool: pg.Pool): TaskRepo {
+  let ready: boolean | undefined;
+  return {
+    async available() {
+      if (ready === undefined) {
+        const r = await pool.query<{ ok: boolean }>("select to_regprocedure('ops.task_claim(text,integer)') is not null as ok");
+        ready = r.rows[0]?.ok === true;
+      }
+      return ready;
+    },
+    async claim(agent, limit) {
+      const r = await pool.query<{ id: string; type: string; input: Record<string, unknown>; attempts: number; parent_id: string | null; root_id: string }>(
+        "select id, type, input, attempts, parent_id, root_id from ops.task_claim($1, $2)", [agent, limit]);
+      return r.rows.map((t) => ({
+        id: Number(t.id), type: t.type, input: t.input, attempts: t.attempts,
+        parent_id: t.parent_id === null ? null : Number(t.parent_id), root_id: Number(t.root_id),
+      }));
+    },
+    async context(task) {
+      const r = await pool.query<{ ctx: TaskContext }>("select ops.task_context($1) as ctx", [task]);
+      const ctx = r.rows[0]?.ctx;
+      return { chain: ctx?.chain ?? [], memory: ctx?.memory ?? [] };
+    },
+    async finish(task, result) {
+      const r = await pool.query<{ ids: string[] }>("select ops.task_finish($1, $2, $3, $4) as ids", [
+        task, JSON.stringify(result.output), JSON.stringify(result.handoffs ?? []), JSON.stringify(result.memory ?? []),
+      ]);
+      return (r.rows[0]?.ids ?? []).map(Number);
+    },
+    async fail(task, error) {
+      const r = await pool.query<{ state: string | null }>("select ops.task_fail($1, $2) as state", [task, error]);
+      return r.rows[0]?.state ?? null;
+    },
+    async pending() {
+      const r = await pool.query<{ agent: string; queued: number }>("select agent, queued from ops.tasks_pending()");
+      return Object.fromEntries(r.rows.map((x) => [x.agent, x.queued]));
+    },
+    async audit() {
+      const r = await pool.query<{ n: number }>("select ops.audit_run() as n");
+      return r.rows[0]?.n ?? 0;
+    },
+  };
+}
+
+/**
+ * Works through the agent's queue, one task at a time in claim order (oldest first), so runs repeat the same way.
+ * Logs ids, types and states only: the public Actions logs never see what people wrote.
+ */
+export async function runAgent(opts: {
+  agent: string;
+  repo: TaskRepo;
+  handler: Handler;
+  limit: number;
+  log: (m: string) => void;
+}): Promise<{ done: number; failed: number }> {
+  const { agent, repo, handler, limit, log } = opts;
+  if (!(await repo.available())) {
+    log(`${agent}: the v2 runtime migration isn't applied yet; nothing to do`);
+    return { done: 0, failed: 0 };
+  }
+  const tasks = await repo.claim(agent, limit);
+  let done = 0;
+  let failed = 0;
+  for (const task of tasks) {
+    try {
+      const ctx = await repo.context(task.id);
+      const result = await handler(task, ctx);
+      const ids = await repo.finish(task.id, result);
+      done++;
+      log(`${agent}: task ${task.id} (${task.type}) done${ids.length ? `, handed off as ${ids.join(", ")}` : ""}`);
+    } catch (e) {
+      failed++;
+      const state = await repo.fail(task.id, safeRunError(e));
+      log(`${agent}: task ${task.id} (${task.type}) attempt ${task.attempts} failed (${safeRunError(e)}); now ${state ?? "unchanged"}`);
+    }
+  }
+  if (tasks.length === 0) log(`${agent}: nothing queued`);
+  // A run where every task failed counts as a failed run (three in a row stop the agent, as in S1).
+  if (tasks.length > 0 && done === 0) throw new Error(`all ${failed} task(s) failed`);
+  return { done, failed };
+}
+
+/** Values of memory items as plain text notes (help notes are {"text": "..."}). */
+export function memoryNotes(memory: MemoryItem[], scope?: string): { key: string; text: string }[] {
+  return memory
+    .filter((m) => (scope ? m.scope === scope : true))
+    .map((m) => {
+      const v = m.value as { text?: unknown } | null;
+      const text = v && typeof v === "object" && typeof v.text === "string" ? v.text : typeof m.value === "string" ? m.value : "";
+      return { key: m.key, text: text.slice(0, 2000) };
+    })
+    .filter((n) => n.text.length > 0);
+}

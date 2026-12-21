@@ -23,7 +23,16 @@ replaces picking one free API or running Ollama on every runner.
   stays in `Authorization`). The workflows gain `id-token: write` for that sign-in. GitHub's own Google ID tokens last
   10 minutes, so the worker mints its own from an hour-long access token as it runs (`googleIdTokens` in `llm.ts`).
 
-## Switching the academy to the hub (after the hub is deployed)
+## On Cloudflare's AI Gateway (the hub today, 2026-12-22)
+
+The hub now runs on Cloudflare's free AI Gateway (gateways `llm-hub` and `llm-hub-private`). The worker speaks that
+form when `CONTENT_LLM_GATEWAY` is set: it calls the route as `dynamic/hub-json`, sends the Cloudflare token, the
+gateway name and the job tag as headers, asks Cloudflare not to keep prompt text, and uses the answer cache only where
+a call asks for it. Learners' and help-ticket text goes only to `llm-hub-private` (`CONTENT_LLM_PRIVATE_GATEWAY`).
+The settings are in [automation/v2-runtime.md](automation/v2-runtime.md) section 5; no Google sign-in is needed, so
+leave `CONTENT_LLM_HUB_SA` empty.
+
+## Switching the academy to the self-hosted hub (Cloud Run, later)
 
 GitHub → this repo → Settings → Secrets and variables → Actions:
 

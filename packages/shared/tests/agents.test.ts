@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { agentForJob, itemsDone, safeRunError } from "../src/agents.js";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { AGENT_JOBS, DEPARTMENTS, TASK_TYPE_LABEL, agentForJob, itemsDone, safeRunError } from "../src/agents.js";
 
 describe("agent jobs", () => {
   it("maps worker jobs to agents", () => {
@@ -31,5 +33,21 @@ describe("agent jobs", () => {
     expect(msg).toBe("401 from [link] token [hidden] expired");
     expect(safeRunError("y ".repeat(400)).length).toBeLessThanOrEqual(300);
     expect(safeRunError(new Error(""))).toBe("failed");
+  });
+});
+
+
+describe("agents and the migrations stay in step", () => {
+  const dir = fileURLToPath(new URL("../../../supabase/migrations/", import.meta.url));
+  const sql = readdirSync(dir).filter((f) => f.endsWith(".sql")).map((f) => readFileSync(dir + f, "utf8")).join("\n");
+
+  it("every job's agent is in ops.agents", () => {
+    for (const { agent } of Object.values(AGENT_JOBS)) expect(sql).toContain(`('${agent}',`);
+  });
+  it("every department is in ops.departments", () => {
+    for (const d of DEPARTMENTS) expect(sql).toContain(`('${d}',`);
+  });
+  it("every labelled task type is in ops.task_types", () => {
+    for (const t of Object.keys(TASK_TYPE_LABEL)) expect(sql).toContain(`('${t}',`);
   });
 });

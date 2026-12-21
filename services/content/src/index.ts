@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, toolConfig } from "./config.js";
 import { pgRepo } from "./db.js";
 import { httpFetcher, runIngest, runSummaries } from "./jobs.js";
-import { googleIdTokens, llmForJob } from "./llm.js";
+import { googleIdTokens, llmForJob, llmForRoute } from "./llm.js";
 import { pgBrandRepo } from "./brand/db.js";
 import { supabaseImageHost } from "./brand/image.js";
 import { runBrandDraft, runBrandPublish } from "./brand/jobs.js";
@@ -16,10 +16,14 @@ import { asAgent, pgOpsRepo, runDigest, runPlanWeek } from "./ops.js";
 import { appendFileSync } from "node:fs";
 import { pgLearnRepo } from "./learn/db.js";
 import { runCourseDrafts, runLearnPending, runNudges, runTutor } from "./learn/jobs.js";
+import { pgTaskRepo, runAgent } from "./agents/runtime.js";
+import { dispatchHandler } from "./agents/dispatcher.js";
+import { supportHandler } from "./agents/support.js";
+import { qualityHandler } from "./agents/quality.js";
 
-// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest|plan-week|course-draft|tutor-answer|learner-nudges|learn-pending]
+// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest|plan-week|course-draft|tutor-answer|learner-nudges|learn-pending|agents|agents-pending|audit]
 // (default: all). video-sample needs no database: it renders a built-in story to ./video-sample.
-const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending"] as const;
+const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending", "agents", "agents-pending", "audit"] as const;
 const job = process.argv[2] ?? "all";
 if (!(JOBS as readonly string[]).includes(job)) {
   console.error(`usage: content [${JOBS.join("|")}]`);
@@ -68,6 +72,8 @@ const llm = cfg.CONTENT_LLM_BASE_URL
             audience: new URL(cfg.CONTENT_LLM_BASE_URL).origin,
           })
         : undefined,
+      gateway: cfg.CONTENT_LLM_GATEWAY,
+      privateGateway: cfg.CONTENT_LLM_PRIVATE_GATEWAY,
     }
   : null;
 
@@ -141,6 +147,41 @@ try {
     // Not an agent's job: it only tells the workflow whether to start a model. Writes a count, nothing else.
     const n = await runLearnPending(pgLearnRepo(pool), log);
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `pending=${n}\n`);
+  }
+  // Agent team version 2 (docs/automation/v2-runtime.md): the help-ticket chain, in hand-off order.
+  if (job === "agents") {
+    const tasks = pgTaskRepo(pool);
+    const limit = cfg.AGENT_TASKS_PER_RUN;
+    const site = cfg.ACADEMY_SITE_URL ? new URL(cfg.ACADEMY_SITE_URL).host : null;
+    // Help tickets hold people's own words: these agents use the private gateway only (no model = rules only, or wait).
+    await as("dispatch", () => runAgent({ agent: "dispatcher", repo: tasks, handler: dispatchHandler(llmForRoute(llm, "hub-private", "dispatch")), limit, log }));
+    const supportLlm = llmForRoute(llm, "hub-private", "support-reply");
+    if (supportLlm) {
+      await as("support-reply", () => runAgent({ agent: "support-desk", repo: tasks, handler: supportHandler(supportLlm), limit, log }));
+    } else {
+      log("support-reply: no private LLM hub gateway is set (CONTENT_LLM_PRIVATE_GATEWAY); drafts wait");
+    }
+    await as("quality-check", () => runAgent({ agent: "quality-gate", repo: tasks, handler: qualityHandler(llmForRoute(llm, "hub-private", "quality-check"), site), limit, log }));
+  }
+  if (job === "agents-pending") {
+    // Not an agent's job: tells the workflow whether anything waits. Writes a count, nothing else.
+    const tasks = pgTaskRepo(pool);
+    const pending = (await tasks.available()) ? await tasks.pending() : {};
+    const n = Object.values(pending).reduce((a, b) => a + b, 0);
+    log(`agents-pending: ${n} task(s) waiting`);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `pending=${n}\n`);
+  }
+  if (job === "audit") {
+    await as(job, async () => {
+      const tasks = pgTaskRepo(pool);
+      if (!(await tasks.available())) {
+        log("audit: the v2 runtime migration isn't applied yet; nothing to do");
+        return 0;
+      }
+      const n = await tasks.audit();
+      log(n === 0 ? "audit: no problems" : `audit: ${n} problem(s); see Admin > Agent team`);
+      return n;
+    });
   }
   if (job === "video-insights") {
     await as(job, () => runInsights({
