@@ -6,6 +6,10 @@ requests and the `main` workflow runs on GitHub, and the migration lists of both
 Keep this page current: each build or docs thread ticks its items here when a PR is opened, merged or blocked, the
 same way it updates [STATUS.md](STATUS.md) and [ROADMAP.md](ROADMAP.md).
 
+> **2026-12-22, 1:00 AM IST: production tested.** Results, bugs fixed (PR #51), gaps and the order for everything
+> still off (sign-in, backups, invoices, exams, content engine, AI Shorts, agents S3/S5/S6, payments):
+> [NEXT-STEPS.md](NEXT-STEPS.md).
+
 > **2026-12-21, 10:40 PM IST: production moves to Vercel's free plan.** Rishi: "Vercel's free plan is only choice for
 > now", because Google Cloud billing could not be set up; everything is private and non-commercial. Production is the
 > Vercel project `ai-academy-prod` (https://ai-academy-prod.vercel.app) on the Supabase project `ai-academy-prod`
