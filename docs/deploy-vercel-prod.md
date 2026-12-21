@@ -39,7 +39,7 @@ built from the same repo. The two never share settings, variables or a database.
 | Function region | `bom1` (Mumbai) |
 | Preview deployments | off (the test project already builds previews) |
 | Auto-assign Custom Production Domains | off (staged deploys, promote by hand) |
-| Ignored Build Step | `exit 0` **until Rishi says yes to the first production deploy**, so nothing builds before then. Claude clears it then. |
+| Ignored Build Step | none (cleared 2026-12-21 after Rishi's "Deploy now"); every `main` push builds a staged deployment |
 | Deployment Protection | Vercel's default: the production address is public, per-deployment addresses ask for a Vercel login |
 
 ### Environment variables (Production only)
@@ -62,7 +62,7 @@ belong to the email service, which has no host here). Never point production at 
 | 2 | Production database ready: all migrations and the seed in `ai-academy-prod`, paid courses drafts | C | **Done 2026-12-21** (morning, checked again 10:45 PM IST). |
 | 3 | Put the two Supabase values above into the Vercel project | C | **Done 2026-12-21.** |
 | 4 | `ai-academy-prod` > Authentication > URL Configuration: Site URL `https://ai-academy-prod.vercel.app`, redirect URLs `https://ai-academy-prod.vercel.app/**`. For invite-only: Sign In / Providers > turn off "Allow new users to sign up", then invite people from Authentication > Users > Invite user. Turn on the leaked-password check. | R | Claude has no tool for Auth settings. |
-| 5 | First production build: Claude clears the Ignored Build Step and starts a build of `main`, then **Promote** | C on Rishi's yes, R promotes or says "promote" | Reaches other people, so it waits for Rishi's word. |
+| 5 | First production build of `main` and **Promote** | C on Rishi's yes | **Done 2026-12-21, 10:49 PM IST** (Rishi: "Deploy now"): `main` at `13cd352` live; `/api/health` ok, `/dashboard` sends to sign-in, `/courses` lists only the free intro course. |
 | 6 | Smoke test: `bash scripts/smoke-test.sh https://ai-academy-prod.vercel.app` and `/api/health` | C if reachable, else R | |
 | 7 | Rishi signs up (or sends an invite to their own email), then `supabase/bootstrap_admin.sql` with that email | R, C runs the SQL on R's word | |
 | 8 | Click through sign-in, enrol, lesson, quiz with the free course | R | |
