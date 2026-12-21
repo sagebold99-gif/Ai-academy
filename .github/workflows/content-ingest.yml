@@ -90,6 +90,9 @@ jobs:
         if: steps.setup.outputs.ready == 'true'
         env:
           CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
+          # LLM hub on Cloudflare's AI Gateway (docs/llm-hub.md): gateway names; unset = the earlier settings.
+          CONTENT_LLM_GATEWAY: ${{ vars.CONTENT_LLM_GATEWAY }}
+          CONTENT_LLM_PRIVATE_GATEWAY: ${{ vars.CONTENT_LLM_PRIVATE_GATEWAY }}
           CONTENT_LLM_HUB_SA: ${{ vars.CONTENT_LLM_HUB_SA }}
           CONTENT_LLM_GOOGLE_ACCESS_TOKEN: ${{ steps.hubauth.outputs.access_token }}
           # A CPU runner is slow with Llama: allow up to 4 minutes per story.

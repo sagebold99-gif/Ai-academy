@@ -62,3 +62,31 @@ export const askTutorSchema = z.object({
   lessonId: z.uuid(),
   question: z.string().trim().min(5, "Ask in at least 5 characters").max(1000, "Keep the question to 1,000 characters"),
 });
+
+// Agent team version 2 (runtime): help tickets, the approval desk, memory, superadmin.
+export const helpTicketSchema = z.object({
+  subject: z.string().trim().min(3, "Write a subject of at least 3 characters").max(120, "Keep the subject to 120 characters"),
+  body: z.string().trim().min(10, "Write at least 10 characters").max(2000, "Keep the message to 2,000 characters"),
+});
+export const decideTaskSchema = z
+  .object({
+    taskId: z.coerce.number().int().positive(),
+    decision: z.enum(["approve", "reject", "send_back", "retry"]),
+    note: z.string().trim().max(1000, "Keep the note to 1,000 characters").default(""),
+    reply: z.string().trim().max(4000, "Keep the reply to 4,000 characters").default(""),
+    saveNote: checkbox.default(false),
+    noteKey: z.string().trim().max(80).default(""),
+  })
+  .refine((v) => v.decision !== "send_back" || v.note.length > 0, { message: "Say what to change", path: ["note"] })
+  .refine((v) => !v.saveNote || /^[a-z0-9][a-z0-9._-]{0,79}$/.test(v.noteKey), {
+    message: "Name the help note with lower-case letters, digits, dots and dashes",
+    path: ["noteKey"],
+  });
+export const memoryScopeSchema = z.string().regex(/^(team|(dept|agent):[a-z][a-z0-9-]{1,39})$/, "Pick the team, a department or an agent");
+export const saveMemorySchema = z.object({
+  scope: memoryScopeSchema,
+  key: z.string().trim().regex(/^[a-z0-9][a-z0-9._-]{0,79}$/, "Use lower-case letters, digits, dots and dashes (up to 80)"),
+  text: z.string().trim().min(3, "Write at least 3 characters").max(2000, "Keep it to 2,000 characters"),
+});
+export const deleteMemorySchema = z.object({ scope: memoryScopeSchema, key: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,79}$/) });
+export const claimSuperadminSchema = z.object({});

@@ -1,0 +1,81 @@
+# Agent team version 2: the task runtime (docs/automation/v2-runtime.md).
+#   Every 15 minutes: if any task waits, the Dispatcher, Help desk and Quality gate work through their queues in
+#     hand-off order. Help replies then wait on Admin > Approvals for the superadmin; nothing is sent from here.
+#   Every day at 09:00 IST: the Auditor checks the rules held.
+# The agents start paused in Admin > Agent team; while they are paused, their runs are skipped.
+#   Secret   CONTENT_DATABASE_URL        the content worker's LOGIN user (member of content_service). Unset = nothing to do.
+#   Variable CONTENT_LLM_BASE_URL        the llm-hub gateway's address (docs/llm-hub.md)
+#   Variable CONTENT_LLM_PRIVATE_GATEWAY llm-hub-private (help tickets use only this one)
+#   Secret   CONTENT_LLM_API_KEY         the academy's Cloudflare token for the hub
+#   Variable ACADEMY_SITE_URL            the academy's address (links to it are allowed in replies)
+# This repo is public, so its Actions logs are public: the worker logs ids, types and counts only, never what people wrote.
+name: ops-agents
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+    - cron: "30 3 * * *" # 09:00 IST
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "What to run"
+        type: choice
+        options: [agents, audit]
+        default: agents
+
+concurrency:
+  group: ops-agents
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      DATABASE_URL: ${{ secrets.CONTENT_DATABASE_URL }}
+      JOB: ${{ inputs.job || (github.event.schedule == '30 3 * * *' && 'audit' || 'agents') }}
+    steps:
+      - name: Check setup
+        id: setup
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "CONTENT_DATABASE_URL is not set; nothing to do (see docs/automation/v2-runtime.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - if: steps.setup.outputs.ready == 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
+
+      - name: Audit
+        if: steps.setup.outputs.ready == 'true' && env.JOB == 'audit'
+        run: node services/content/dist/index.js audit
+
+      - name: Anything waiting?
+        id: pending
+        if: steps.setup.outputs.ready == 'true' && env.JOB == 'agents'
+        run: node services/content/dist/index.js agents-pending
+
+      - name: Run the agents
+        if: steps.pending.outputs.pending != '' && steps.pending.outputs.pending != '0'
+        env:
+          CONTENT_LLM_BASE_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
+          CONTENT_LLM_MODEL: ${{ vars.CONTENT_LLM_MODEL || 'hub-json' }}
+          CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
+          CONTENT_LLM_GATEWAY: ${{ vars.CONTENT_LLM_GATEWAY }}
+          CONTENT_LLM_PRIVATE_GATEWAY: ${{ vars.CONTENT_LLM_PRIVATE_GATEWAY }}
+          CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_TIMEOUT_MS || '120000' }}
+          ACADEMY_SITE_URL: ${{ vars.ACADEMY_SITE_URL }}
+        run: node services/content/dist/index.js agents

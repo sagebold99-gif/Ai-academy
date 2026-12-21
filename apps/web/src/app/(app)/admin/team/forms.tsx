@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { idleState, type ActionState } from "@/lib/action-state";
 import type { OpsSettings } from "@/lib/database.types";
-import { saveOpsSettings, setAgent } from "./actions";
+import { claimSuperadmin, saveOpsSettings, setAgent } from "./actions";
 
 function Status({ state }: { state: ActionState }) {
   if (state.status === "ok") return <p className="text-xs text-muted-foreground">{state.message}</p>;
@@ -49,6 +49,16 @@ export function DigestSettingsForm({ settings }: { settings: OpsSettings }) {
         <SubmitButton size="sm" pendingText="Saving…">Save</SubmitButton>
         <Status state={state} />
       </div>
+    </form>
+  );
+}
+
+export function ClaimSuperadminForm() {
+  const [state, formAction] = useActionState(claimSuperadmin, idleState);
+  return (
+    <form action={formAction} className="flex items-center gap-3">
+      <SubmitButton size="sm" pendingText="…">Make me the superadmin</SubmitButton>
+      <Status state={state} />
     </form>
   );
 }

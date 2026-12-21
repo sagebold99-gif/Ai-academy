@@ -27,6 +27,7 @@ Agent team that runs content, marketing, learner support and admin work, with on
 S1 (orchestrator: Admin > Inbox, Admin > Agent team, daily digest) was merged on 2026-12-20 (PR #36): [automation/s1-orchestrator.md](automation/s1-orchestrator.md).
 S2 (Planner: weekly plan you approve once, which the writer and video maker follow) was merged on 2026-12-20 (PR #40): [automation/s2-planner.md](automation/s2-planner.md).
 S4 (learning team: lesson and quiz drafts you accept, a tutor that answers learners from the course, reminder emails; all off until switched on) was merged on 2026-12-20 (PR #41): [automation/s4-learning.md](automation/s4-learning.md).
+Version 2 (Rishi, 2026-12-22): 7 departments, a deterministic task runtime with typed hand-offs, scoped memory and one approval desk for the superadmin, on the LLM hub. Design: [automation/departments.md](automation/departments.md). Step R2 (runtime, help-ticket chain, Approvals, Agent memory, Help page; new agents paused): [automation/v2-runtime.md](automation/v2-runtime.md). R3 (earlier agents onto the task table) and R4 (later agents by department) on Rishi's word.
 
 AI models through the shared LLM hub (repo `rushipanchal2/LLM-hub` (public today; moving it to `sagebold99-gif` and making it private is in [accounts.md](accounts.md)); Rishi, 2026-12-20): the content and
 learning workers can call the hub instead of one free API or Ollama, with each call tagged by job. Switch-over steps:

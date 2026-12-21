@@ -1,0 +1,61 @@
+import { CATEGORIES, dispatchAnswer, intakeHelpInput, type Category } from "./contracts.js";
+import { askModel, DATA_RULE } from "./model.js";
+import type { Handler } from "./runtime.js";
+import type { LlmOptions } from "../llm.js";
+
+export const DISPATCH_PROMPT = "dispatch@1";
+
+/**
+ * Fixed rules, checked in this order; the first match decides. Money comes first so a billing question is never
+ * filed as something else. The model is asked only when no rule matches, and only picks a label from the list.
+ */
+export const CATEGORY_RULES: { category: Category; pattern: RegExp }[] = [
+  { category: "billing", pattern: /\b(refund|invoice|gst|payment|paid|pay|charged|charge|upi|price|receipt|razorpay|money)\b/i },
+  { category: "account", pattern: /\b(password|sign[ -]?in|log[ -]?in|otp|magic link|email address|delete my account|account)\b/i },
+  { category: "instructor", pattern: /\b(instructor|teach|my students|publish my course|course builder)\b/i },
+  { category: "technical", pattern: /\b(error|bug|crash|blank|not load(ing)?|doesn'?t load|does not load|broken|404|500|stuck|freez)/i },
+  { category: "course", pattern: /\b(lesson|quiz|exam|certificate|module|course|assignment|tutor)\b/i },
+];
+
+export const URGENT_PATTERN = /\b(urgent|asap|immediately|exam (is )?today|charged twice|double charged|locked out|can'?t access)\b/i;
+
+export function ruleCategory(text: string): Category | null {
+  return CATEGORY_RULES.find((r) => r.pattern.test(text))?.category ?? null;
+}
+
+export const DISPATCH_SYSTEM = [
+  "You sort help requests for an online AI academy into one category.",
+  DATA_RULE,
+  `Categories: ${CATEGORIES.join(", ")}.`,
+  "account: signing in, email, profile. course: lessons, quizzes, exams, certificates. billing: payments, invoices,",
+  "refunds. technical: something on the site does not work. instructor: teaching or building a course. other: anything else.",
+  'Reply with one JSON object and nothing else: {"category": one of the categories, "urgent": true or false}.',
+  "urgent is true only when the person cannot use something they need today.",
+].join("\n");
+
+/**
+ * The Dispatcher (executive office): screens a new help ticket and routes it to the Help desk with its category.
+ * With no model available it still routes, by rules alone (unmatched tickets become "other").
+ */
+export function dispatchHandler(llm: LlmOptions | null): Handler {
+  return async (task) => {
+    const t = intakeHelpInput.parse(task.input);
+    const text = `${t.subject}\n${t.body}`;
+    let category = ruleCategory(text);
+    let urgent = URGENT_PATTERN.test(text);
+    let method: "rule" | "model" | "default" = category ? "rule" : "default";
+    let model: string | null = null;
+    if (!category && llm) {
+      const a = await askModel({ llm, system: DISPATCH_SYSTEM, user: JSON.stringify({ subject: t.subject, message: t.body }), schema: dispatchAnswer });
+      category = a.value.category;
+      urgent = urgent || a.value.urgent;
+      model = a.model;
+      method = "model";
+    }
+    const final: Category = category ?? "other";
+    return {
+      output: { category: final, urgent, method, _meta: { prompt: DISPATCH_PROMPT, route: method === "model" ? llm?.model ?? null : null, model } },
+      handoffs: [{ type: "support.reply", input: { ...t, category: final, urgent } }],
+    };
+  };
+}

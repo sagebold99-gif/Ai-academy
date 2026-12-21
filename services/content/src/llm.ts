@@ -22,6 +22,17 @@ export type LlmOptions = {
   tags?: string[] | undefined;
   /** Google ID token for the private LLM hub (Cloud Run checks it in X-Serverless-Authorization). */
   idToken?: (() => Promise<string>) | undefined;
+  /**
+   * The gateway's name, for Cloudflare's account API address (https://api.cloudflare.com/client/v4/accounts/<id>/ai/v1),
+   * where it goes in cf-aig-gateway-id. Not needed on the gateway's own address, which already names it.
+   */
+  gateway?: string | undefined;
+  /** The gateway for personal data (llm-hub-private: no Gemini, no log, no cache), used for route hub-private. */
+  privateGateway?: string | undefined;
+  /** Use the gateway's answer cache (a repeat of the same call gets the stored answer). Never on the private gateway. */
+  cache?: boolean | undefined;
+  /** Sent as the request's seed, for providers that support it (agent calls use a fixed one). */
+  seed?: number | undefined;
   fetchImpl?: typeof fetch;
 };
 
@@ -74,10 +85,25 @@ export const isCloudflareGateway = (baseUrl: string): boolean => {
   }
 };
 
+/** True when calls go to Cloudflare's AI Gateway: its own address, or the account API address with a gateway name. */
+export const onCloudflare = (opts: Pick<LlmOptions, "baseUrl" | "gateway">): boolean =>
+  isCloudflareGateway(opts.baseUrl) || Boolean(opts.gateway);
+
 /** The model name to send: hub job names become Cloudflare routes (dynamic/hub-json) on the gateway. */
-export function modelFor(opts: Pick<LlmOptions, "baseUrl" | "model">): string {
-  if (!isCloudflareGateway(opts.baseUrl) || !isHubModel(opts.model)) return opts.model;
+export function modelFor(opts: Pick<LlmOptions, "baseUrl" | "model" | "gateway">): string {
+  if (!onCloudflare(opts) || !isHubModel(opts.model)) return opts.model;
   return opts.model.startsWith("dynamic/") ? opts.model : `dynamic/${opts.model}`;
+}
+
+/**
+ * The same options pointed at another gateway: on the gateway's own address the name is a path segment
+ * (.../<account>/<gateway>/compat); on the account API address it is the cf-aig-gateway-id header.
+ */
+export function onGateway(llm: LlmOptions, gateway: string): LlmOptions {
+  if (isCloudflareGateway(llm.baseUrl)) {
+    return { ...llm, baseUrl: llm.baseUrl.replace(/\/[^/]+\/compat\/?$/, `/${gateway}/compat`) };
+  }
+  return { ...llm, gateway };
 }
 
 /**
@@ -86,9 +112,33 @@ export function modelFor(opts: Pick<LlmOptions, "baseUrl" | "model">): string {
  */
 export function llmForJob(llm: LlmOptions | null, job: string): LlmOptions | null {
   if (!llm || !isHubModel(llm.model)) return llm;
+  // Learners' own words go only to the private gateway when there is one (docs/automation/departments.md section 9).
+  if (job === "tutor-answer" && onCloudflare(llm) && llm.privateGateway) {
+    return { ...onGateway(llm, llm.privateGateway), model: "hub-private", cache: false, tags: [job] };
+  }
   const name = llm.model.replace(/^dynamic\//, "");
   const model = job === "course-draft" && name === "hub-json" ? "hub-long" : name;
   return { ...llm, model, tags: [job] };
+}
+
+export const HUB_ROUTES = ["hub-fast", "hub-json", "hub-long", "hub-private"] as const;
+export type HubRoute = (typeof HUB_ROUTES)[number];
+
+/**
+ * The options for one agent of the v2 runtime: its fixed route, a fixed seed, and the answer cache on the shared
+ * gateway. hub-private needs the private gateway: without it the agent gets no model (null) rather than sending
+ * personal data elsewhere. Without the hub (Ollama or another single API), the configured model is used as it is.
+ */
+export function llmForRoute(llm: LlmOptions | null, route: HubRoute, tag: string): LlmOptions | null {
+  if (!llm) return null;
+  if (!onCloudflare(llm)) {
+    if (route === "hub-private") return null;
+    return isHubModel(llm.model) ? { ...llm, model: route, tags: [tag], seed: 7 } : { ...llm, seed: 7 };
+  }
+  if (route === "hub-private") {
+    return llm.privateGateway ? { ...onGateway(llm, llm.privateGateway), model: route, cache: false, seed: 7, tags: [tag] } : null;
+  }
+  return { ...llm, model: route, cache: true, seed: 7, tags: [tag] };
 }
 
 export const SYSTEM_PROMPT = [
@@ -123,46 +173,71 @@ export function buildUserMessage(story: StoryInput): string {
   return JSON.stringify({ story_title: story.title, items });
 }
 
-/** One chat call to an OpenAI-compatible endpoint that must answer with a JSON object. */
-export async function chatJson(system: string, user: string, opts: LlmOptions, temperature = 0.3): Promise<unknown> {
-  const doFetch = opts.fetchImpl ?? fetch;
-  const cloudflare = isCloudflareGateway(opts.baseUrl);
+/**
+ * The request for one chat call. On Cloudflare's AI Gateway (its own address, or the account API address with a
+ * gateway name): the app token (cf-aig-authorization on the gateway's address, Authorization on the account API plus
+ * cf-aig-gateway-id), a named client (Cloudflare turns some default user agents away with error 1010), no prompt text
+ * kept in its logs, the job tags as metadata, and the answer cache only when asked. Elsewhere: plain OpenAI.
+ */
+export function chatRequest(system: string, user: string, opts: LlmOptions, temperature: number): { url: string; init: RequestInit } {
+  const cloudflare = onCloudflare(opts);
+  const compat = isCloudflareGateway(opts.baseUrl);
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (cloudflare) {
-    // Cloudflare's gateway: the app token, a named client (Cloudflare turns some default user agents away with
-    // error 1010), no prompt text kept in its logs, and the job tags as metadata.
-    if (opts.apiKey) headers["cf-aig-authorization"] = `Bearer ${opts.apiKey}`;
+    if (opts.apiKey) headers[compat ? "cf-aig-authorization" : "authorization"] = `Bearer ${opts.apiKey}`;
+    if (!compat && opts.gateway) headers["cf-aig-gateway-id"] = opts.gateway;
     headers["user-agent"] = "ai-academy-content/1.0";
     headers["cf-aig-collect-log-payload"] = "false";
     if (opts.tags?.length) headers["cf-aig-metadata"] = JSON.stringify({ tags: opts.tags.join(",") });
+    if (opts.cache) headers["cf-aig-cache-ttl"] = "3600";
+    else if (opts.cache === false) headers["cf-aig-skip-cache"] = "true";
   } else if (opts.apiKey) {
     headers.authorization = `Bearer ${opts.apiKey}`;
   }
+  return {
+    url: `${opts.baseUrl.replace(/\/+$/, "")}/chat/completions`,
+    init: {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: modelFor(opts),
+        temperature,
+        ...(opts.seed !== undefined ? { seed: opts.seed } : {}),
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+        ...(!cloudflare && opts.tags?.length ? { metadata: { tags: opts.tags } } : {}),
+      }),
+    },
+  };
+}
+
+/** One chat call to an OpenAI-compatible endpoint that must answer with a JSON object. */
+export async function chatJson(system: string, user: string, opts: LlmOptions, temperature = 0.3): Promise<unknown> {
+  return (await chatJsonWithModel(system, user, opts, temperature)).value;
+}
+
+/** chatJson, plus the provider model that answered (the hub reports it in the response's model field). */
+export async function chatJsonWithModel(
+  system: string, user: string, opts: LlmOptions, temperature = 0.3,
+): Promise<{ value: unknown; model: string | null }> {
+  const doFetch = opts.fetchImpl ?? fetch;
+  const { url, init } = chatRequest(system, user, opts, temperature);
+  const headers = init.headers as Record<string, string>;
   // The private hub: Cloud Run checks the Google token here, so Authorization stays free for the hub key.
   if (opts.idToken) headers["x-serverless-authorization"] = `Bearer ${await opts.idToken()}`;
-  const res = await doFetch(`${opts.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
-    method: "POST",
-    headers,
-    signal: AbortSignal.timeout(opts.timeoutMs),
-    body: JSON.stringify({
-      model: modelFor(opts),
-      temperature,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-      ...(!cloudflare && opts.tags?.length ? { metadata: { tags: opts.tags } } : {}),
-    }),
-  });
+  const res = await doFetch(url, { ...init, headers, signal: AbortSignal.timeout(opts.timeoutMs) });
   if (!res.ok) {
     // Status only: provider error bodies can echo request details.
     throw new Error(`model endpoint answered HTTP ${res.status}`);
   }
-  const body = (await res.json()) as { choices?: { message?: { content?: string | null } }[] };
+  const body = (await res.json()) as { model?: unknown; choices?: { message?: { content?: string | null } }[] };
   const content = body.choices?.[0]?.message?.content;
   if (!content) throw new Error("model reply was empty");
-  return extractJson(content);
+  const model = typeof body.model === "string" ? body.model.slice(0, 80) : null;
+  return { value: extractJson(content), model };
 }
 
 export async function summarise(story: StoryInput, opts: LlmOptions): Promise<Summary> {

@@ -15,6 +15,14 @@ const schema = z.object({
   // Google sign-in gives. Both set = every model call carries a Google ID token. Unset = no Google sign-in.
   CONTENT_LLM_HUB_SA: z.preprocess((v) => (v === "" ? undefined : v), z.email().optional()),
   CONTENT_LLM_GOOGLE_ACCESS_TOKEN: optionalText,
+  // The LLM hub on Cloudflare's AI Gateway (docs/llm-hub.md). CONTENT_LLM_GATEWAY is only for the account API address
+  // (https://api.cloudflare.com/client/v4/accounts/<id>/ai/v1); the gateway's own address already names its gateway.
+  // CONTENT_LLM_PRIVATE_GATEWAY (llm-hub-private) takes everything with people's own words.
+  CONTENT_LLM_GATEWAY: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/).optional()),
+  CONTENT_LLM_PRIVATE_GATEWAY: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/).optional()),
+  // The academy's own address; the quality gate allows links to it and no others.
+  ACADEMY_SITE_URL: optionalUrl,
+  AGENT_TASKS_PER_RUN: z.coerce.number().int().min(1).max(50).default(10),
   CONTENT_MAX_ITEMS_PER_SOURCE: z.coerce.number().int().min(1).max(200).default(30),
   CONTENT_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(15_000),
   CONTENT_SUMMARY_BATCH: z.coerce.number().int().min(1).max(50).default(10),

@@ -36,9 +36,12 @@ Leave `CONTENT_LLM_HUB_SA` unset: it is only for the Cloud Run hub below.
 The jobs also need the content database login (secret `CONTENT_DATABASE_URL`, [prod-setup.md](prod-setup.md)
 section 4); without it every AI workflow skips, hub or not.
 
-Privacy: learners' tutor questions go through `llm-hub`, which includes Gemini's free tier (it may use inputs for
-training outside the EU, UK and EEA). To keep them off Gemini, point the academy at `llm-hub-private` instead
-(replace `llm-hub` in the address) once that gateway has its Cerebras key.
+Privacy: set the variable `CONTENT_LLM_PRIVATE_GATEWAY` to `llm-hub-private`. Then learners' tutor questions and
+everything in the agent team's help-ticket chain (docs/automation/v2-runtime.md) go only through that gateway (no
+Gemini, no request log, no cache): the worker swaps the gateway name in the address. Without it, tutor questions go
+through `llm-hub`, which includes Gemini's free tier (it may use inputs for training outside the EU, UK and EEA), and
+the help desk agents don't use a model at all. The agent team's other calls use a fixed seed, temperature 0 and the
+gateway's answer cache.
 
 ## Earlier design: LiteLLM on Cloud Run (parked)
 
