@@ -46,16 +46,25 @@ describe("LLM hub on Cloudflare's gateway", () => {
     expect(h["cf-aig-collect-log-payload"]).toBe("false");
     expect(h["cf-aig-metadata"]).toBe(JSON.stringify({ tags: "dispatch" }));
     expect(h["cf-aig-cache-ttl"]).toBe("3600");
-    expect(h["user-agent"]).toMatch(/llm-hub-client/);
+    expect(h["user-agent"]).toMatch(/ai-academy/);
   });
 
   it("takes the token in cf-aig-authorization on the gateway's own address", () => {
-    const { init } = chatRequest("s", "u", { ...hub(), baseUrl: "https://gateway.ai.cloudflare.com/v1/acc/llm-hub/compat" }, 0);
+    const { init } = chatRequest("s", "u", { ...hub(), baseUrl: "https://gateway.ai.cloudflare.com/v1/acc/llm-hub/compat", cache: false }, 0);
     const h = init.headers as Record<string, string>;
     expect(h["cf-aig-authorization"]).toBe("Bearer cf-token");
     expect(h.authorization).toBeUndefined();
     expect(h["cf-aig-gateway-id"]).toBeUndefined();
     expect(h["cf-aig-skip-cache"]).toBe("true");
+  });
+
+  it("switches to the private gateway on the gateway's own address by its path", () => {
+    const llm = { ...hub(), baseUrl: "https://gateway.ai.cloudflare.com/v1/acc/llm-hub/compat", gateway: undefined };
+    expect(llmForRoute(llm, "hub-private", "x")).toMatchObject({
+      baseUrl: "https://gateway.ai.cloudflare.com/v1/acc/llm-hub-private/compat", model: "hub-private", cache: false,
+    });
+    expect(llmForRoute(llm, "hub-json", "x")).toMatchObject({ baseUrl: "https://gateway.ai.cloudflare.com/v1/acc/llm-hub/compat" });
+    expect(llmForJob(llm, "tutor-answer")).toMatchObject({ baseUrl: "https://gateway.ai.cloudflare.com/v1/acc/llm-hub-private/compat" });
   });
 
   it("leaves a plain OpenAI endpoint as it was", () => {

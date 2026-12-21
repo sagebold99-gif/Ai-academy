@@ -4,8 +4,7 @@
 #   Every day at 09:00 IST: the Auditor checks the rules held.
 # The agents start paused in Admin > Agent team; while they are paused, their runs are skipped.
 #   Secret   CONTENT_DATABASE_URL        the content worker's LOGIN user (member of content_service). Unset = nothing to do.
-#   Variable CONTENT_LLM_BASE_URL        https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1 (the LLM hub)
-#   Variable CONTENT_LLM_GATEWAY         llm-hub
+#   Variable CONTENT_LLM_BASE_URL        the llm-hub gateway's address (docs/llm-hub.md)
 #   Variable CONTENT_LLM_PRIVATE_GATEWAY llm-hub-private (help tickets use only this one)
 #   Secret   CONTENT_LLM_API_KEY         the academy's Cloudflare token for the hub
 #   Variable ACADEMY_SITE_URL            the academy's address (links to it are allowed in replies)

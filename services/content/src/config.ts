@@ -15,9 +15,9 @@ const schema = z.object({
   // Google sign-in gives. Both set = every model call carries a Google ID token. Unset = no Google sign-in.
   CONTENT_LLM_HUB_SA: z.preprocess((v) => (v === "" ? undefined : v), z.email().optional()),
   CONTENT_LLM_GOOGLE_ACCESS_TOKEN: optionalText,
-  // The LLM hub on Cloudflare's AI Gateway (docs/llm-hub.md): the gateway names. With CONTENT_LLM_GATEWAY set, the
-  // base URL is https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1, the model a hub route (hub-json) and
-  // CONTENT_LLM_API_KEY the academy's Cloudflare token. The private gateway takes everything with people's own words.
+  // The LLM hub on Cloudflare's AI Gateway (docs/llm-hub.md). CONTENT_LLM_GATEWAY is only for the account API address
+  // (https://api.cloudflare.com/client/v4/accounts/<id>/ai/v1); the gateway's own address already names its gateway.
+  // CONTENT_LLM_PRIVATE_GATEWAY (llm-hub-private) takes everything with people's own words.
   CONTENT_LLM_GATEWAY: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/).optional()),
   CONTENT_LLM_PRIVATE_GATEWAY: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/).optional()),
   // The academy's own address; the quality gate allows links to it and no others.

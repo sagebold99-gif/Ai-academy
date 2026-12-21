@@ -55,7 +55,7 @@ PR #51 goes live only after it is merged and the new `main` build is promoted in
 | G2 | **No live sessions or assignments** | Home page says "Live on weekends" and "New cohort" | R adds sessions in the course builder, or C changes the copy on Rishi's word |
 | G3 | **Paid checkout is open with 18% GST and no GSTIN** | Any signed-in person can place a ₹1,77,000 order, and an invoice would charge GST without a GST registration. Rishi chose to publish the paid courses with checkout | R: fill Admin > Billing (or GST rate 0 if not registered), see [prod-setup.md](prod-setup.md) section 2 (PR #50) |
 | G4 | **Sign-in links go to `localhost:3000`** | Nobody can sign in by email on production | R: Supabase > ai-academy-prod > Authentication > URL Configuration (prod-setup.md, section 3, step 0) |
-| G5 | **The free database pauses after about a week with little use** | Supabase pauses Free projects with low activity over 7 days (it emails a warning first; resume from the dashboard). With no users yet, production can go to sleep | R: turn on backups (they touch the database nightly) or approve a tiny daily keep-alive job (C builds it) |
+| G5 | **The free database pauses after about a week with little use** | Supabase pauses Free projects with low activity over 7 days (it emails a warning first; resume from the dashboard). With no users yet, production can go to sleep | Built 2026-12-22: daily `db-keepalive` workflow opens the live course list (PR #55); live once R merges it |
 | G6 | **Agentic System Design is in no learning path and has no exam** | Learners can't reach it from the path page | R decides the path; C adds it |
 | G7 | **The repo is public** | Rishi wants everything private. Making it private limits GitHub Actions to 2,000 free minutes a month, and the content engine's 15-minute and 4-hourly jobs plus video renders would use that up | R decides; C can slow the schedules first |
 
@@ -66,12 +66,12 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 
 | Order | Feature | State | What Rishi does | Then Claude |
 |---|---|---|---|---|
-| 1 | Email sign-in on production | Off in practice (G4) | Auth URL settings in Supabase; optionally sign-ups off for invite-only | Checks a sign-in link lands on the site |
+| 1 | Email sign-in on production | Works for Supabase team members only (built-in sender) | Custom SMTP sender + email template with the code, see [sign-in-email.md](sign-in-email.md); optionally sign-ups off for invite-only | Checks a link opened on a phone and a code both sign in |
 | 2 | Nightly backups | Off | GitHub secrets `BACKUP_DATABASE_URL`, `BACKUP_PASSPHRASE` | Runs `db-backup` once, checks the file |
 | 3 | Invoices | Defaults only (G3) | Admin > Billing: business name, GSTIN or GST 0, state, address | Checks the order preview and invoice |
 | 4 | Exams and certificates | Final exams drafted (G1, PR #53) | Read each exam in Instructor > course > Exams, edit anything, then publish it | Done: drafts loaded into `ai-academy-prod` |
 | 5 | Google, GitHub, LinkedIn sign-in | Off | 3 OAuth apps + switch each on in Supabase (prod-setup.md section 3) | Checks each button |
-| 6 | AI news and the agent team (C1, S1, S2, S4) | Off | `content_app` login + secret `CONTENT_DATABASE_URL` + variables `CONTENT_LLM_MODE`, `CONTENT_LLM_MODEL` (prod-setup.md section 4) | Runs `content-ingest`, checks Admin > Content and Inbox |
+| 6 | AI news and the agent team (C1, S1, S2, S4: news summaries, inbox, weekly plan, course assistant, tutor) | Off | `content_app` login + secret `CONTENT_DATABASE_URL` (prod-setup.md section 4); then the LLM hub settings in [llm-hub.md](llm-hub.md) (4 variables + secret `CONTENT_LLM_API_KEY`, the academy's Cloudflare token; the client speaks the Cloudflare gateway since PR #55); then the switches in Admin > Learning (tutor) and Admin > Content (news page) | Runs `content-ingest` and `ops-learning`, checks Admin > Content and Inbox, asks one tutor question |
 | 7 | **AI Shorts and Reels (C2 videos, C3 YouTube, Instagram)** | Code merged, off | After step 6: secrets `SUPABASE_URL`, `SUPABASE_SECRET_KEY`; for YouTube a Google OAuth client in project `ai-acedemy` and connecting the channel in Admin > Content > Videos ([c3-youtube.md](content-engine/c3-youtube.md)); for Instagram a professional account + Meta app + token ([branding-agents.md](content-engine/branding-agents.md)). Choose: existing Shorts channel or a new one; voice; posting times | Makes the first video by hand, checks the render, then Rishi approves the first post. Every post waits for Rishi's approval |
 | 8 | LinkedIn and Instagram brand posts (CB) | Off | LinkedIn: personal profile or academy page (still open); the app and token | First post as a draft for approval |
 | 9 | App emails (welcome, reminders, 8 AM digest) | Off: the email sender has no host on Vercel free | A domain + Resend free account | Moves sending into a Vercel function or GitHub job so no extra host is needed |
@@ -84,7 +84,7 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 
 | # | Improvement | Size |
 |---|---|---|
-| I1 | Daily keep-alive job so the free database doesn't pause (G5) | Small |
+| I1 | ~~Daily keep-alive job so the free database doesn't pause (G5)~~ Built 2026-12-22, PR #55 | Small |
 | I2 | ~~Exam drafts for all three courses (G1)~~ Done 2026-12-22, PR #53 | Medium |
 | I3 | Honest home page copy until live classes and cohorts exist (G2) | Small |
 | I4 | Add Agentic System Design to a learning path, or a second path "Agents in production" (G6) | Small |
@@ -96,7 +96,15 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 
 ## 7. Log
 
+- 2026-12-22, 2:15 AM IST: on Rishi's ask to switch on everything already built: every AI and agent job runs in
+  GitHub Actions and waits on `CONTENT_DATABASE_URL`; the model client now calls the Cloudflare LLM hub, and a daily
+  keep-alive guards the free database (PR #55). All switches on production are still off (checked in the database).
+
 - 2026-12-22, 1:00 AM IST: production test done, bugs B1 to B4 fixed in PR #51, this plan written.
 - 2026-12-22, 1:15 AM IST: correction: certificates *can* be earned today (lessons + 60% quiz average); with no
   published exam the exam rule doesn't apply. Final exams drafted on Rishi's ask ("Draft the exams"), PR #53, and
   loaded into `ai-academy-prod` as drafts.
+
+- 2026-12-22: sign-in failures traced in Supabase's auth logs: PKCE links failed when opened in another browser or
+  on a phone, emails had no code, and the built-in sender only reaches the Supabase team. Links now work on any
+  device (`/auth/link`); SMTP and template steps are in [sign-in-email.md](sign-in-email.md).

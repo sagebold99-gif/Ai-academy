@@ -1,0 +1,63 @@
+# Email sign-in: how it works and what to set up
+
+Updated 2026-12-22. Production: https://ai-academy-prod.vercel.app, Supabase project ai-academy-prod.
+
+## What went wrong (2026-12-22)
+
+Supabase's auth logs showed three separate causes:
+
+1. **The link only worked in the browser that asked for it.** The app used PKCE links. A PKCE link needs a cookie
+   from the browser where you typed your email, so it failed when the email was opened on a phone, in a mail app's
+   own browser, or in another browser. The app then showed an error, and opening the link again gave
+   "That sign-in link has expired or was already used" because each link works once.
+2. **No code in the email.** The page offered a code box, but Supabase's default email has a link only.
+3. **Supabase's built-in email sender is for testing.** It only delivers to members of the Supabase project's team,
+   sends about 2 to 30 emails an hour in total, and its templates can't be changed. Real students won't get emails
+   until a custom SMTP sender is set up.
+
+## What the app does now (PR "sign-in works on any device")
+
+- The login page asks Supabase for a link without PKCE. The link lands on `/auth/link`, which signs in whatever
+  browser opens it: phone, mail app or computer.
+- If the link is opened a second time in a browser that is already signed in, it just goes on to the dashboard.
+- After sending, the page shows a code box too. It works once the email template below includes the code.
+- The waiting tab still moves on by itself when the link is opened in the same browser (PR #54).
+- Old PKCE links already in inboxes still go to `/auth/confirm` and work in the browser that asked for them.
+
+## Rishi's steps in Supabase (ai-academy-prod)
+
+### 1. Custom SMTP sender (needed before anyone outside the Supabase team can sign in)
+
+Free option with no domain: Gmail SMTP from sagebold99@gmail.com, up to about 500 emails a day.
+
+1. In the sagebold99 Google account, turn on 2-Step Verification, then create an App password
+   (Google Account > Security > App passwords). Keep it private; paste it only into Supabase.
+2. Supabase > ai-academy-prod > Authentication > Emails > SMTP Settings > Enable custom SMTP:
+   - Sender email: `sagebold99@gmail.com`, Sender name: `AI Academy`
+   - Host: `smtp.gmail.com`, Port: `587`
+   - Username: `sagebold99@gmail.com`, Password: the App password
+3. Authentication > Rate Limits: raise "emails sent per hour" (for example to 30).
+
+Other free senders (Brevo, Resend) also work but need a verified sender or your own domain.
+
+### 2. Email templates (after step 1, templates become editable)
+
+Authentication > Emails > Templates. Put the same body in **Magic Link** and in **Confirm signup** (new students
+get Confirm signup the first time):
+
+Subject: `Your AI Academy sign-in code`
+
+```html
+<h2>Your AI Academy sign-in code</h2>
+<p style="font-size:28px;font-weight:600;letter-spacing:4px">{{ .Token }}</p>
+<p>Type this code on the sign-in page, or <a href="{{ .ConfirmationURL }}">click here to sign in</a> on any device.</p>
+<p>The code and link work once and expire in an hour. If you asked more than once, use the newest email.</p>
+```
+
+The file copy is `supabase/templates/magic_link.html`.
+
+### 3. Check these settings
+
+- Authentication > URL Configuration: Site URL `https://ai-academy-prod.vercel.app`, Redirect URLs include
+  `https://ai-academy-prod.vercel.app/**`.
+- Authentication > Sign In / Providers > Email: Email OTP Expiration `3600` seconds, Email OTP Length `6`.

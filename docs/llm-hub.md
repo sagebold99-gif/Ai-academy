@@ -1,6 +1,49 @@
 # AI models through the LLM hub
 
-_Added 2026-12-20. The hub's own code, setup and runbook live in the repo `rushipanchal2/LLM-hub` (public today; moving it to `sagebold99-gif` and making it private is in [accounts.md](accounts.md))._
+_Updated 2026-12-22: the hub now runs on Cloudflare AI Gateway (free plan), not Cloud Run. The hub's own setup,
+routes and runbook live in the repo `rushipanchal2/LLM-hub` (docs/setup.md, docs/calling.md)._
+
+## Today: Cloudflare AI Gateway
+
+The hub is two Cloudflare AI Gateways on the sagebold99 Cloudflare account (`c9c7b53bbfc274af5555177b5fb937ae`):
+`llm-hub` (Groq, Cerebras, Gemini) and `llm-hub-private` (no Gemini, for personal data). Each gateway has routes
+named like the old hub's models: `hub-fast`, `hub-json`, `hub-long`. A route tries its providers in order, so one
+provider hitting its free limit moves the call to the next. Apps call the gateway's OpenAI-compatible address with
+their own Cloudflare token.
+
+`services/content/src/llm.ts` knows the gateway's address (`gateway.ai.cloudflare.com`). There it:
+
+- sends the token in `cf-aig-authorization` (not `Authorization`),
+- turns `hub-json` into the route name `dynamic/hub-json` (and `hub-long` for course drafts),
+- sends each job's tag (`summarise`, `brand-draft`, `video-render`, `course-draft`, `tutor-answer`) in the
+  `cf-aig-metadata` header, so the gateway's analytics show use per job,
+- asks Cloudflare not to keep prompt text in its logs (`cf-aig-collect-log-payload: false`) and names itself in
+  `User-Agent` (Cloudflare turns some default user agents away with error 1010).
+
+Every AI job runs in GitHub Actions, so the settings go in GitHub → this repo → Settings → Secrets and variables →
+Actions:
+
+| Kind | Name | Value |
+|---|---|---|
+| Variable | `CONTENT_LLM_MODE` | `api` |
+| Variable | `CONTENT_LLM_BASE_URL` | `https://gateway.ai.cloudflare.com/v1/c9c7b53bbfc274af5555177b5fb937ae/llm-hub/compat` |
+| Variable | `CONTENT_LLM_MODEL` | `hub-json` |
+| Variable | `CONTENT_LLM_TIMEOUT_MS` | `180000` |
+| Secret | `CONTENT_LLM_API_KEY` | the academy's Cloudflare token for the gateway (made in LLM-hub docs/setup.md, step 6; never paste it in chat) |
+
+Leave `CONTENT_LLM_HUB_SA` unset: it is only for the Cloud Run hub below.
+
+The jobs also need the content database login (secret `CONTENT_DATABASE_URL`, [prod-setup.md](prod-setup.md)
+section 4); without it every AI workflow skips, hub or not.
+
+Privacy: set the variable `CONTENT_LLM_PRIVATE_GATEWAY` to `llm-hub-private`. Then learners' tutor questions and
+everything in the agent team's help-ticket chain (docs/automation/v2-runtime.md) go only through that gateway (no
+Gemini, no request log, no cache): the worker swaps the gateway name in the address. Without it, tutor questions go
+through `llm-hub`, which includes Gemini's free tier (it may use inputs for training outside the EU, UK and EEA), and
+the help desk agents don't use a model at all. The agent team's other calls use a fixed seed, temperature 0 and the
+gateway's answer cache.
+
+## Earlier design: LiteLLM on Cloud Run (parked)
 
 The LLM hub is one shared service (a LiteLLM proxy on Cloud Run in Mumbai) that all of Rishi's apps call with the
 OpenAI API and their own key. It is private (Rishi, 2026-12-20: admin only): Cloud Run lets in only callers signed in
@@ -23,16 +66,7 @@ replaces picking one free API or running Ollama on every runner.
   stays in `Authorization`). The workflows gain `id-token: write` for that sign-in. GitHub's own Google ID tokens last
   10 minutes, so the worker mints its own from an hour-long access token as it runs (`googleIdTokens` in `llm.ts`).
 
-## On Cloudflare's AI Gateway (the hub today, 2026-12-22)
-
-The hub now runs on Cloudflare's free AI Gateway (gateways `llm-hub` and `llm-hub-private`). The worker speaks that
-form when `CONTENT_LLM_GATEWAY` is set: it calls the route as `dynamic/hub-json`, sends the Cloudflare token, the
-gateway name and the job tag as headers, asks Cloudflare not to keep prompt text, and uses the answer cache only where
-a call asks for it. Learners' and help-ticket text goes only to `llm-hub-private` (`CONTENT_LLM_PRIVATE_GATEWAY`).
-The settings are in [automation/v2-runtime.md](automation/v2-runtime.md) section 5; no Google sign-in is needed, so
-leave `CONTENT_LLM_HUB_SA` empty.
-
-## Switching the academy to the self-hosted hub (Cloud Run, later)
+## Switching the academy to the hub (after the hub is deployed)
 
 GitHub → this repo → Settings → Secrets and variables → Actions:
 

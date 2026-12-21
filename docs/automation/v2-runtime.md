@@ -48,9 +48,9 @@ JSON. Help tickets hold people's own words, so the Dispatcher, Help desk and Qua
 the Dispatcher still routes by rules, the Quality gate runs its code checks only (and says so in the brief), and the
 Help desk waits.
 
-The same settings also move the earlier agents to the hub: `services/content/src/llm.ts` now speaks the gateway form
-(route as `dynamic/<route>`, tags as `cf-aig-metadata`, prompts not logged, cache only where asked), and the tutor's
-learner questions go to the private gateway.
+`services/content/src/llm.ts` already speaks the gateway form (PR #55). This build adds the private gateway (the
+worker swaps the gateway name in the address), a fixed seed, the answer cache for agent calls, and the answering
+model's name in each task's output. With the private gateway set, the tutor's learner questions use it too.
 
 ## 4. Where things live
 
@@ -85,10 +85,9 @@ Nothing here changes production until you say so.
    | Kind | Name | Value |
    |---|---|---|
    | Variable | `CONTENT_LLM_MODE` | `api` |
-   | Variable | `CONTENT_LLM_BASE_URL` | `https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1` (the account id from the hub's `docs/setup.md`) |
+   | Variable | `CONTENT_LLM_BASE_URL` | the `llm-hub` gateway's address, as in [llm-hub.md](../llm-hub.md) (`https://gateway.ai.cloudflare.com/v1/<account id>/llm-hub/compat`) |
    | Variable | `CONTENT_LLM_MODEL` | `hub-json` |
-   | Variable | `CONTENT_LLM_GATEWAY` | `llm-hub` |
-   | Variable | `CONTENT_LLM_PRIVATE_GATEWAY` | `llm-hub-private` |
+   | Variable | `CONTENT_LLM_PRIVATE_GATEWAY` | `llm-hub-private` (it needs its Cerebras key, as the hub's setup says) |
    | Variable | `ACADEMY_SITE_URL` | `https://ai-academy-prod.vercel.app` |
    | Secret | `CONTENT_LLM_API_KEY` | the academy's Cloudflare app token (LLM-hub `docs/setup.md`, step 6) |
    | Secret | `CONTENT_DATABASE_URL` | the content worker's database login (already in the release plan, item 5.1) |
