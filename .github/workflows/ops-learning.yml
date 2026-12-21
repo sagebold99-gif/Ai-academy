@@ -1,0 +1,108 @@
+# Agent team, stage S4: the learning team (docs/automation/s4-learning.md).
+#   Every hour: the course assistant writes drafts the owner asked for, and the tutor answers learners' questions.
+#     A quick check runs first, and the model only starts when something is waiting.
+#   Every day at 10:30 IST: learner reminder emails, if switched on in Admin > Learning.
+# Everything starts switched off in Admin > Learning; drafts and tutor answers wait for the owner unless they change that.
+#   Secret   CONTENT_DATABASE_URL  the content worker's LOGIN user (member of content_service). Unset = nothing to do.
+#   Variable CONTENT_LLM_MODE      "ollama", "api" or unset (no drafts or answers), as in content-ingest.yml.
+#   Variable CONTENT_LLM_MODEL / CONTENT_LLM_BASE_URL, Secret CONTENT_LLM_API_KEY: as in content-ingest.yml.
+# This repo is public, so its Actions logs are public: the worker logs ids and counts only, never course or learner text.
+name: ops-learning
+on:
+  schedule:
+    - cron: "15 * * * *"
+    - cron: "0 5 * * *" # 10:30 IST
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "What to run"
+        type: choice
+        options: [drafts-and-tutor, learner-nudges]
+        default: drafts-and-tutor
+
+concurrency:
+  group: ops-learning
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write   # Google sign-in for the private LLM hub (only when CONTENT_LLM_HUB_SA is set)
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      DATABASE_URL: ${{ secrets.CONTENT_DATABASE_URL }}
+      LLM_MODE: ${{ vars.CONTENT_LLM_MODE }}
+      CONTENT_LLM_MODEL: ${{ vars.CONTENT_LLM_MODEL || 'llama3.2:3b' }}
+      JOB: ${{ inputs.job || (github.event.schedule == '0 5 * * *' && 'learner-nudges' || 'drafts-and-tutor') }}
+    steps:
+      - name: Check setup
+        id: setup
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "CONTENT_DATABASE_URL is not set; nothing to do (see docs/automation/s4-learning.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - if: steps.setup.outputs.ready == 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
+
+      - name: Send reminders
+        if: steps.setup.outputs.ready == 'true' && env.JOB == 'learner-nudges'
+        run: node services/content/dist/index.js learner-nudges
+
+      - name: Anything waiting?
+        id: pending
+        if: steps.setup.outputs.ready == 'true' && env.JOB == 'drafts-and-tutor'
+        run: node services/content/dist/index.js learn-pending
+
+      - name: Start Ollama
+        if: steps.pending.outputs.pending != '' && steps.pending.outputs.pending != '0' && env.LLM_MODE == 'ollama'
+        run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version >/dev/null && break; sleep 2; done
+          docker exec ollama ollama pull "$CONTENT_LLM_MODEL"
+          echo "CONTENT_LLM_BASE_URL=http://127.0.0.1:11434/v1" >> "$GITHUB_ENV"
+      - name: Use free API
+        if: steps.pending.outputs.pending != '' && steps.pending.outputs.pending != '0' && env.LLM_MODE == 'api'
+        env:
+          BASE_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
+        run: echo "CONTENT_LLM_BASE_URL=$BASE_URL" >> "$GITHUB_ENV"
+      # LLM hub (docs/llm-hub.md): the hub is private, so sign in to Google as the academy's hub identity, with no
+      # key file. The worker turns this into short-lived Google ID tokens as it runs.
+      - name: Sign in to Google for the LLM hub
+        id: hubauth
+        if: steps.pending.outputs.pending != '' && steps.pending.outputs.pending != '0' && env.LLM_MODE == 'api' && vars.CONTENT_LLM_HUB_SA != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.CONTENT_LLM_HUB_SA }}
+          token_format: access_token
+          access_token_lifetime: 3600s
+          create_credentials_file: false
+
+      - name: Draft and answer
+        if: steps.pending.outputs.pending != '' && steps.pending.outputs.pending != '0'
+        env:
+          CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
+          CONTENT_LLM_HUB_SA: ${{ vars.CONTENT_LLM_HUB_SA }}
+          CONTENT_LLM_GOOGLE_ACCESS_TOKEN: ${{ steps.hubauth.outputs.access_token }}
+          CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_TIMEOUT_MS || (vars.CONTENT_LLM_MODE == 'ollama' && '300000' || '120000') }}
+        run: |
+          rc=0
+          node services/content/dist/index.js tutor-answer || rc=1
+          node services/content/dist/index.js course-draft || rc=1
+          exit $rc

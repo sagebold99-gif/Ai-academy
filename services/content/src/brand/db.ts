@@ -36,7 +36,10 @@ export interface BrandRepo {
   markFailed(id: string, error: string, retryable: boolean): Promise<string>;
   channelError(platform: BrandPlatform, error: string): Promise<void>;
   notifyReview(): Promise<number>;
+  /** Agent team S2: what an approved weekly plan says about this slot, or null. */
+  plannedSlot?(platform: BrandPlatform, slotAt: Date): Promise<PlannedSlot | null>;
 }
+export type PlannedSlot = { kind: BrandPostKind; fact_id: number | null; brief: string | null; dropped: boolean };
 
 export function pgBrandRepo(pool: pg.Pool): BrandRepo {
   const one = async <T extends pg.QueryResultRow>(sql: string, args: unknown[] = []) => (await pool.query<T>(sql, args)).rows[0] ?? null;
@@ -101,6 +104,13 @@ export function pgBrandRepo(pool: pg.Pool): BrandRepo {
     },
     async notifyReview() {
       return (await one<{ n: number }>("select content.brand_notify_review() as n"))!.n;
+    },
+    async plannedSlot(platform, slotAt) {
+      // Before the S2 migration there is no plan to follow.
+      const has = await one<{ ok: boolean }>("select to_regprocedure('ops.plan_slot(text,timestamptz)') is not null as ok");
+      if (!has?.ok) return null;
+      return one<PlannedSlot>(
+        "select kind, fact_id::int as fact_id, brief, dropped from ops.plan_slot($1, $2)", [platform, slotAt]);
     },
   };
 }

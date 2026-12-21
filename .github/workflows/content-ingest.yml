@@ -5,6 +5,8 @@
 #   Variable CONTENT_LLM_MODEL     e.g. llama3.2:3b for ollama, or the provider's free model name for api.
 #   Variable CONTENT_LLM_BASE_URL  api mode only: the provider's OpenAI-compatible base URL.
 #   Secret   CONTENT_LLM_API_KEY   api mode only.
+#   Variable CONTENT_LLM_TIMEOUT_MS optional; 180000 for the LLM hub (docs/llm-hub.md).
+#   Variable CONTENT_LLM_HUB_SA    optional; the academy's Google identity for the private LLM hub (docs/llm-hub.md).
 # This repo is public, so its Actions logs are public: the worker logs counts and errors only, never content or secrets.
 name: content-ingest
 on:
@@ -24,6 +26,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write   # Google sign-in for the private LLM hub (only when CONTENT_LLM_HUB_SA is set)
 
 jobs:
   run:
@@ -70,11 +73,25 @@ jobs:
         env:
           BASE_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
         run: echo "CONTENT_LLM_BASE_URL=$BASE_URL" >> "$GITHUB_ENV"
+      # LLM hub (docs/llm-hub.md): the hub is private, so sign in to Google as the academy's hub identity, with no
+      # key file. The worker turns this into short-lived Google ID tokens as it runs.
+      - name: Sign in to Google for the LLM hub
+        id: hubauth
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'api' && vars.CONTENT_LLM_HUB_SA != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.CONTENT_LLM_HUB_SA }}
+          token_format: access_token
+          access_token_lifetime: 3600s
+          create_credentials_file: false
 
       - name: Run
         if: steps.setup.outputs.ready == 'true'
         env:
           CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
+          CONTENT_LLM_HUB_SA: ${{ vars.CONTENT_LLM_HUB_SA }}
+          CONTENT_LLM_GOOGLE_ACCESS_TOKEN: ${{ steps.hubauth.outputs.access_token }}
           # A CPU runner is slow with Llama: allow up to 4 minutes per story.
-          CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_MODE == 'ollama' && '240000' || '120000' }}
+          CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_TIMEOUT_MS || (vars.CONTENT_LLM_MODE == 'ollama' && '240000' || '120000') }}
         run: node services/content/dist/index.js "$JOB"

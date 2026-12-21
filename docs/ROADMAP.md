@@ -11,13 +11,23 @@ in a later phase.
 Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
 after the owner approves the current one.
 
-_Last updated: 2026-12-20_
+_Last updated: 2026-12-21_
+
+Course catalog (2026-12-21): *Shipping RAG to Production* grew to 6 modules / 20 lessons (model selection, advanced
+retrieval, evals, cost, capstone) and *Agentic System Design* (₹1,50,000 + GST) was added as a draft. Outlines and how
+to publish: [courses.md](courses.md).
 
 Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
 
 Agent team that runs content, marketing, learner support and admin work, with one approval inbox (plan, 2026-12-20):
 [automation/agent-team.md](automation/agent-team.md). Stages S0 to S6 there; each starts only on the owner's word.
-S1 (orchestrator: Admin > Inbox, Admin > Agent team, daily digest) is built and in review: [automation/s1-orchestrator.md](automation/s1-orchestrator.md).
+S1 (orchestrator: Admin > Inbox, Admin > Agent team, daily digest) was merged on 2026-12-20 (PR #36): [automation/s1-orchestrator.md](automation/s1-orchestrator.md).
+S2 (Planner: weekly plan you approve once, which the writer and video maker follow) was merged on 2026-12-20 (PR #40): [automation/s2-planner.md](automation/s2-planner.md).
+S4 (learning team: lesson and quiz drafts you accept, a tutor that answers learners from the course, reminder emails; all off until switched on) was merged on 2026-12-20 (PR #41): [automation/s4-learning.md](automation/s4-learning.md).
+
+AI models through the shared LLM hub (private repo `sagebold99-gif/llm-hub`; Rishi, 2026-12-20): the content and
+learning workers can call the hub instead of one free API or Ollama, with each call tagged by job. Switch-over steps:
+[llm-hub.md](llm-hub.md).
 
 ## Phases
 | Phase | Scope | Status |

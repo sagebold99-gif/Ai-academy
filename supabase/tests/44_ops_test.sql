@@ -56,7 +56,7 @@ select pg_temp.as_worker();
 create temp table r1 as select ops.run_start('scout', 'ingest') as id;
 select pg_temp.expect((select id is not null from r1), 'worker starts a run for an enabled agent');
 select ops.run_finish((select id from r1), true, 12, null);
-select pg_temp.expect(ops.run_start('planner', 'plan') is null, 'an agent that is not built yet does not run');
+select pg_temp.expect(ops.run_start('community', 'community-inbox') is null, 'an agent that is not built yet does not run');
 select pg_temp.expect_error($q$select ops.run_start('nobody', 'x-job')$q$, 'unknown agent is refused');
 select pg_temp.expect_error($q$select * from ops.agents$q$, 'worker cannot read the ops tables directly');
 select pg_temp.expect_error($q$select * from public.ops_admin_team()$q$, 'worker cannot call admin functions');
@@ -123,7 +123,7 @@ select pg_temp.reset_user();
 -- Admin switches.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
 select public.ops_admin_set_agent('publisher', true);
-select pg_temp.expect_error($q$select public.ops_admin_set_agent('tutor', true)$q$, 'an agent that is not built cannot be switched');
+select pg_temp.expect_error($q$select public.ops_admin_set_agent('community', true)$q$, 'an agent that is not built cannot be switched');
 select pg_temp.expect_error($q$select public.ops_admin_set_agent('nobody', true)$q$, 'unknown agent is refused');
 select public.ops_admin_set_agent('scout', false);
 select pg_temp.expect((select count(*) = 15 from public.ops_admin_team()), 'admin sees the whole team');

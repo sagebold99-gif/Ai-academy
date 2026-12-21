@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, toolConfig } from "./config.js";
 import { pgRepo } from "./db.js";
 import { httpFetcher, runIngest, runSummaries } from "./jobs.js";
+import { googleIdTokens, llmForJob } from "./llm.js";
 import { pgBrandRepo } from "./brand/db.js";
 import { supabaseImageHost } from "./brand/image.js";
 import { runBrandDraft, runBrandPublish } from "./brand/jobs.js";
@@ -11,11 +12,14 @@ import { pgInsightsRepo, runInsights } from "./video/insights.js";
 import { runVideoCleanup, runVideoPublish, runVideoRender, runVideoSample, runYoutubePublish } from "./video/jobs.js";
 import type { Toolchain } from "./video/render.js";
 import { supabaseVideoStore } from "./video/storage.js";
-import { asAgent, pgOpsRepo, runDigest } from "./ops.js";
+import { asAgent, pgOpsRepo, runDigest, runPlanWeek } from "./ops.js";
+import { appendFileSync } from "node:fs";
+import { pgLearnRepo } from "./learn/db.js";
+import { runCourseDrafts, runLearnPending, runNudges, runTutor } from "./learn/jobs.js";
 
-// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest]
+// Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest|plan-week|course-draft|tutor-answer|learner-nudges|learn-pending]
 // (default: all). video-sample needs no database: it renders a built-in story to ./video-sample.
-const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest"] as const;
+const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending"] as const;
 const job = process.argv[2] ?? "all";
 if (!(JOBS as readonly string[]).includes(job)) {
   console.error(`usage: content [${JOBS.join("|")}]`);
@@ -51,7 +55,20 @@ const repo = pgRepo(pool);
 const ops = pgOpsRepo(pool);
 const as = <T>(name: string, fn: () => Promise<T>) => asAgent(ops, name, fn, log);
 const llm = cfg.CONTENT_LLM_BASE_URL
-  ? { baseUrl: cfg.CONTENT_LLM_BASE_URL, model: cfg.CONTENT_LLM_MODEL, apiKey: cfg.CONTENT_LLM_API_KEY, timeoutMs: cfg.CONTENT_LLM_TIMEOUT_MS }
+  ? {
+      baseUrl: cfg.CONTENT_LLM_BASE_URL,
+      model: cfg.CONTENT_LLM_MODEL,
+      apiKey: cfg.CONTENT_LLM_API_KEY,
+      timeoutMs: cfg.CONTENT_LLM_TIMEOUT_MS,
+      // Private LLM hub: a Google ID token for the hub's address (its origin, without /v1) on every call.
+      idToken: cfg.CONTENT_LLM_HUB_SA && cfg.CONTENT_LLM_GOOGLE_ACCESS_TOKEN
+        ? googleIdTokens({
+            serviceAccount: cfg.CONTENT_LLM_HUB_SA,
+            accessToken: cfg.CONTENT_LLM_GOOGLE_ACCESS_TOKEN,
+            audience: new URL(cfg.CONTENT_LLM_BASE_URL).origin,
+          })
+        : undefined,
+    }
   : null;
 
 try {
@@ -59,10 +76,10 @@ try {
     await as("ingest", () => runIngest(repo, httpFetcher({ timeoutMs: cfg.CONTENT_FETCH_TIMEOUT_MS, maxItems: cfg.CONTENT_MAX_ITEMS_PER_SOURCE }), log));
   }
   if (job === "summarise" || job === "all") {
-    await as("summarise", () => runSummaries(repo, llm, cfg.CONTENT_SUMMARY_BATCH, log));
+    await as("summarise", () => runSummaries(repo, llmForJob(llm, "summarise"), cfg.CONTENT_SUMMARY_BATCH, log));
   }
   if (job === "brand-draft") {
-    await as(job, () => runBrandDraft({ repo: pgBrandRepo(pool), llm, days: cfg.BRAND_DRAFT_DAYS, log }));
+    await as(job, () => runBrandDraft({ repo: pgBrandRepo(pool), llm: llmForJob(llm, job), days: cfg.BRAND_DRAFT_DAYS, log }));
   }
   if (job === "brand-publish") {
     await as(job, () => runBrandPublish({
@@ -80,7 +97,7 @@ try {
   const store = cfg.SUPABASE_URL && cfg.SUPABASE_SECRET_KEY ? supabaseVideoStore(cfg.SUPABASE_URL, cfg.SUPABASE_SECRET_KEY) : null;
   if (job === "video-render") {
     await as(job, () => runVideoRender({
-      repo: pgVideoRepo(pool), store, llm, tools: tools(cfg), limit: cfg.CONTENT_VIDEO_PER_RUN, log, youtube: pgYoutubeRepo(pool),
+      repo: pgVideoRepo(pool), store, llm: llmForJob(llm, job), tools: tools(cfg), limit: cfg.CONTENT_VIDEO_PER_RUN, log, youtube: pgYoutubeRepo(pool),
     }));
   }
   if (job === "video-publish") {
@@ -106,6 +123,24 @@ try {
   }
   if (job === "ops-digest") {
     await as(job, () => runDigest(ops, log));
+  }
+  if (job === "plan-week") {
+    await as(job, () => runPlanWeek(ops, log));
+  }
+  // Stage S4 (learning team).
+  if (job === "course-draft") {
+    await as(job, () => runCourseDrafts({ repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit: 3, log }));
+  }
+  if (job === "tutor-answer") {
+    await as(job, () => runTutor({ repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit: 10, log }));
+  }
+  if (job === "learner-nudges") {
+    await as(job, () => runNudges(pgLearnRepo(pool), log));
+  }
+  if (job === "learn-pending") {
+    // Not an agent's job: it only tells the workflow whether to start a model. Writes a count, nothing else.
+    const n = await runLearnPending(pgLearnRepo(pool), log);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `pending=${n}\n`);
   }
   if (job === "video-insights") {
     await as(job, () => runInsights({

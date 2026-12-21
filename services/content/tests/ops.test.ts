@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asAgent, runDigest, type OpsRepo } from "../src/ops.js";
+import { asAgent, runDigest, runPlanWeek, type OpsRepo } from "../src/ops.js";
 
 function fakeOps(over: Partial<OpsRepo> = {}): OpsRepo & { calls: string[] } {
   const calls: string[] = [];
@@ -9,6 +9,7 @@ function fakeOps(over: Partial<OpsRepo> = {}): OpsRepo & { calls: string[] } {
     start: async (agent, job) => { calls.push(`start:${agent}:${job}`); return 41; },
     finish: async (run, ok, items, error) => { calls.push(`finish:${run}:${ok}:${items}:${error}`); },
     sendDigest: async () => { calls.push("digest"); return 1; },
+    planWeek: async () => { calls.push("plan"); return 20; },
     ...over,
   };
 }
@@ -65,6 +66,19 @@ describe("runDigest", () => {
   it("does nothing before the migration", async () => {
     const ops = fakeOps({ available: async () => false });
     expect(await runDigest(ops, quiet)).toBe(0);
+    expect(ops.calls).toEqual([]);
+  });
+});
+
+describe("runPlanWeek", () => {
+  it("plans next week once the migration is there", async () => {
+    const logs: string[] = [];
+    expect(await runPlanWeek(fakeOps(), (m) => logs.push(m))).toBe(20);
+    expect(logs[0]).toContain("waiting for approval");
+  });
+  it("does nothing before the migration", async () => {
+    const ops = fakeOps({ available: async () => false });
+    expect(await runPlanWeek(ops, () => {})).toBe(0);
     expect(ops.calls).toEqual([]);
   });
 });

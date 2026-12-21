@@ -9,6 +9,8 @@ export interface OpsRepo {
   start(agent: string, job: string): Promise<number | null>;
   finish(run: number, ok: boolean, items: number | null, error: string | null): Promise<void>;
   sendDigest(): Promise<number>;
+  /** Next week's plan (stage S2); 0 when it exists already. */
+  planWeek(): Promise<number>;
 }
 
 export function pgOpsRepo(pool: pg.Pool): OpsRepo {
@@ -31,6 +33,10 @@ export function pgOpsRepo(pool: pg.Pool): OpsRepo {
     },
     async sendDigest() {
       const r = await pool.query<{ n: number }>("select ops.send_digest() as n");
+      return r.rows[0]?.n ?? 0;
+    },
+    async planWeek() {
+      const r = await pool.query<{ n: number }>("select ops.plan_week() as n");
       return r.rows[0]?.n ?? 0;
     },
   };
@@ -85,5 +91,16 @@ export async function runDigest(ops: OpsRepo, log: (m: string) => void): Promise
   }
   const n = await ops.sendDigest();
   log(n > 0 ? `ops-digest: queued ${n} digest email(s)` : "ops-digest: digest is switched off or already sent today");
+  return n;
+}
+
+/** Planner job (stage S2): drafts next week's plan for the owner to approve on Admin > Weekly plan. */
+export async function runPlanWeek(ops: OpsRepo, log: (m: string) => void): Promise<number> {
+  if (!(await ops.available())) {
+    log("plan-week: the agent team migration isn't applied yet; nothing to do");
+    return 0;
+  }
+  const n = await ops.planWeek();
+  log(n > 0 ? `plan-week: planned ${n} slots for next week; waiting for approval` : "plan-week: next week is planned already");
   return n;
 }

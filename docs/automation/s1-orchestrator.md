@@ -1,6 +1,6 @@
 # Agent team, stage S1: the orchestrator
 
-- Status: **built, in review** (branch `feature/ops-s1-orchestrator`). Everything starts quiet: the inbox and team
+- Status: **merged** to `main` on 2026-12-20 (PR #36). Everything starts quiet: the inbox and team
   pages work as soon as the migration is applied, and the daily digest stays off until Rishi turns it on.
 - Asked for by Rishi on 2026-12-20 ("Start building it", for stage S1 of [agent-team.md](agent-team.md)).
 - Owner: Rishi. Keep this page, [agent-team.md](agent-team.md), [ROADMAP.md](../ROADMAP.md) and

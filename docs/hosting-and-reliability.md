@@ -20,7 +20,7 @@ service that Cloud Scheduler wakes every minute, keep Supabase as the database, 
 | Database | Supabase Free `ai-academy-dev` | Supabase Free, separate `ai-academy-prod` | **Supabase Pro, $25 a month**: daily backups kept 7 days, never paused |
 | Backups | none | nightly encrypted dump (workflow in this PR) | same, plus Supabase's own daily backups |
 | Errors / uptime | none | Sentry Developer, Better Stack Free | same |
-| DNS / CDN | vercel.app | Cloudflare Free in front of Cloud Run | same |
+| DNS / CDN | vercel.app | Cloudflare Free DNS, a Cloudflare Worker forwarding the domain to Cloud Run ([custom-domain.md](custom-domain.md)) | same |
 | Monthly cost | ₹0 | **₹0** plus the domain (about ₹180 a month) | **about ₹2,300** plus the domain |
 
 Why Cloud Run over the other options:
@@ -179,7 +179,8 @@ Claude's steps, once the Google project exists:
 1. A GitHub Actions workflow that builds the web image and deploys it to Cloud Run with keyless sign-in (Workload
    Identity Federation), plus the email service and its schedule. **Built: see [cloud-run.md](cloud-run.md).**
 2. Sentry in the web app and the worker; uptime monitors list; a prod copy of the migration workflow.
-3. A load test against a preview, then the switch of the domain from Vercel to Cloud Run.
+3. A load test against a preview, then the switch of the domain to Cloud Run through the Cloudflare Worker
+   ([custom-domain.md](custom-domain.md); Cloud Run domain mapping isn't offered in Mumbai).
 
 ## 9. Sources (checked 2026-12-19)
 

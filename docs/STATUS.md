@@ -1,6 +1,6 @@
 # AI Academy status
 
-_Last updated 2026-12-20, 12:45 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
+_Last updated 2026-12-21, 9:15 AM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
 
 Keep this page current: each build or docs thread updates it when a PR is opened, merged or blocked.
 
@@ -25,6 +25,16 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
   is not set. It runs again only when a migration file changes, so after adding the secret run it by hand:
   Actions > db-migrate-dev > Run workflow.
 - Production database `ai-academy-prod` exists and is empty (no migrations).
+- Courses (Dec 21 IST, Rishi's ask, PR open): *Shipping RAG to Production* expanded from 2 to 6 modules (20 lessons):
+  choosing embedding, reranker and generator models, advanced retrieval, evals and observability, cost and a capstone.
+  New course *Agentic System Design* at ₹1,50,000 + GST, seeded as a draft (not visible to learners, not in a path).
+  Content is in `supabase/seed.sql`; no database has it until the seed is applied there. See `docs/courses.md`.
+- Course price (Dec 20, 12:41 PM IST, Rishi's ask): *Shipping RAG to Production* is now ₹1,50,000 + 18% GST
+  (₹1,77,000 total), was ₹4,999. Set on `ai-academy-dev` directly and in `supabase/seed.sql`. It is the only
+  paid course. Checkout, GST and invoices read `courses.price_paise`, so nothing else holds a price.
+- Test site database (Dec 20, 12:46 PM IST, Rishi's choice): Vercel's two Supabase settings point at
+  `ai-academy-dev` again (they had been switched to another project) and `main` was redeployed. The new
+  price shows on /courses.
 - The server deploy (`Deploy` workflow, `test` and `production` jobs) fails on every `main` push: the web
   image build has no `NEXT_PUBLIC_*` settings for that environment. PR #25 makes it run only by hand, since
   production now goes to Cloud Run.

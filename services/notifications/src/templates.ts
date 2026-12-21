@@ -3,6 +3,13 @@ export type Rendered = { subject: string; text: string; html: string };
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+/** A /learn path from course and lesson slugs; anything that isn't a plain slug falls back to the dashboard. */
+function slugPath(course: unknown, lesson?: unknown): string {
+  const ok = (v: unknown): v is string => typeof v === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v) && v.length <= 120;
+  if (!ok(course)) return "/dashboard";
+  return ok(lesson) ? `/learn/${course}/${lesson}` : `/learn/${course}`;
+}
+
 export function render(template: string, data: Record<string, unknown>, siteUrl: string): Rendered {
   const name = typeof data.fullName === "string" && data.fullName ? data.fullName.split(" ")[0] : "there";
   switch (template) {
@@ -61,6 +68,36 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
         subject: total === 1 ? "1 thing waits for you today" : `${total} things wait for you today`,
         text: `Hi ${name},\n\nHere's what waits for you:\n${items.map((r) => `- ${r.label}: ${r.count}`).join("\n")}\n${stoppedLine ? `\n${stoppedLine}\n` : ""}\nNothing goes out until you approve it.\n${link}\n`,
         html: `<p>Hi ${esc(name)},</p><p>Here's what waits for you:</p><ul>${items.map((r) => `<li>${esc(r.label)}: <b>${r.count}</b></li>`).join("")}</ul>${stoppedLine ? `<p>${esc(stoppedLine)}</p>` : ""}<p>Nothing goes out until you approve it.</p><p><a href="${esc(link)}">Open the inbox</a></p>`,
+      };
+    }
+    // Agent team stage S4 (learning team).
+    case "tutor_answered": {
+      const course = String(data.courseTitle ?? "your course").slice(0, 160);
+      const path = slugPath(data.courseSlug, data.lessonSlug);
+      const link = `${siteUrl}${path}`;
+      return {
+        subject: "Your question has an answer",
+        text: `Hi ${name},\n\nYour question in ${course} has an answer. Read it on the lesson page:\n${link}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>Your question in ${esc(course)} has an answer.</p><p><a href="${esc(link)}">Read the answer</a></p>`,
+      };
+    }
+    case "learner_inactive": {
+      const course = String(data.courseTitle ?? "your course").slice(0, 160);
+      const link = `${siteUrl}${slugPath(data.courseSlug)}`;
+      return {
+        subject: `Pick up ${course} where you left off`,
+        text: `Hi ${name},\n\nIt's been a few days since you opened ${course}. A short lesson today keeps it fresh:\n${link}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>It's been a few days since you opened ${esc(course)}. A short lesson today keeps it fresh.</p><p><a href="${esc(link)}">Continue the course</a></p>`,
+      };
+    }
+    case "certificate_congrats": {
+      const course = String(data.courseTitle ?? "your course").slice(0, 160);
+      const code = typeof data.code === "string" && /^AIA-[A-Z0-9-]{14}$/.test(data.code) ? data.code : null;
+      const link = code ? `${siteUrl}/certificates/${code}` : `${siteUrl}/dashboard/certificates`;
+      return {
+        subject: `Congratulations on finishing ${course}`,
+        text: `Hi ${name},\n\nWell done on earning your certificate for ${course}. You can view and share it here:\n${link}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>Well done on earning your certificate for ${esc(course)}.</p><p><a href="${esc(link)}">View your certificate</a></p>`,
       };
     }
     case "generic":

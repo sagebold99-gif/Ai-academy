@@ -1,0 +1,49 @@
+# Agent team, stage S2: every Sunday the Planner drafts next week's content plan (docs/automation/s2-planner.md).
+# The plan waits on Admin > Weekly plan (and in Admin > Inbox) until the owner approves it; nothing is posted here.
+# An existing plan for next week is kept as it is, with the owner's edits.
+#   Secret CONTENT_DATABASE_URL  the content worker's LOGIN user (member of content_service). Unset = nothing to do.
+# This repo is public, so its Actions logs are public: the worker logs counts only.
+name: ops-plan
+on:
+  schedule:
+    - cron: "30 12 * * 0" # Sunday 18:00 IST
+  workflow_dispatch:
+
+concurrency:
+  group: ops-plan
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      DATABASE_URL: ${{ secrets.CONTENT_DATABASE_URL }}
+    steps:
+      - name: Check setup
+        id: setup
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "CONTENT_DATABASE_URL is not set; nothing to do (see docs/automation/s2-planner.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - if: steps.setup.outputs.ready == 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
+      - name: Plan next week
+        if: steps.setup.outputs.ready == 'true'
+        run: node services/content/dist/index.js plan-week
