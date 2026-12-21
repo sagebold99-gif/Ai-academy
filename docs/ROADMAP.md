@@ -31,7 +31,9 @@ Version 2 (Rishi, 2026-12-22): 7 departments, a deterministic task runtime with 
 
 AI models through the shared LLM hub (repo `rushipanchal2/LLM-hub` (public today; moving it to `sagebold99-gif` and making it private is in [accounts.md](accounts.md)); Rishi, 2026-12-20): the content and
 learning workers can call the hub instead of one free API or Ollama, with each call tagged by job. Switch-over steps:
-[llm-hub.md](llm-hub.md).
+[llm-hub.md](llm-hub.md). Since 2026-12-22 the workers can also call through the hub's dashboard with the academy's own
+app key (its own limit, every call on the dashboard's Activity page by job); the switch is two GitHub settings, in
+llm-hub.md "Through the hub dashboard".
 
 ## Phases
 | Phase | Scope | Status |

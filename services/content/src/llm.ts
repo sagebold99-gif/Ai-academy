@@ -89,8 +89,17 @@ export const isCloudflareGateway = (baseUrl: string): boolean => {
 export const onCloudflare = (opts: Pick<LlmOptions, "baseUrl" | "gateway">): boolean =>
   isCloudflareGateway(opts.baseUrl) || Boolean(opts.gateway);
 
+/**
+ * True when calls go through the LLM hub dashboard (rushipanchal2/LLM-hub, dashboard/) with the academy's own app
+ * key: dashboard keys start with hubk_. The dashboard holds the gateway token, checks the app's daily limit and
+ * models, and logs each call (no prompt text) on its Activity page. There the model is the plain route name
+ * (hub-json), the key goes in Authorization, and the job goes in X-Hub-Job.
+ */
+export const onHubDashboard = (opts: Pick<LlmOptions, "apiKey">): boolean => Boolean(opts.apiKey?.startsWith("hubk_"));
+
 /** The model name to send: hub job names become Cloudflare routes (dynamic/hub-json) on the gateway. */
-export function modelFor(opts: Pick<LlmOptions, "baseUrl" | "model" | "gateway">): string {
+export function modelFor(opts: Pick<LlmOptions, "baseUrl" | "model" | "gateway" | "apiKey">): string {
+  if (onHubDashboard(opts)) return opts.model.replace(/^dynamic\//, "");
   if (!onCloudflare(opts) || !isHubModel(opts.model)) return opts.model;
   return opts.model.startsWith("dynamic/") ? opts.model : `dynamic/${opts.model}`;
 }
@@ -112,7 +121,11 @@ export function onGateway(llm: LlmOptions, gateway: string): LlmOptions {
  */
 export function llmForJob(llm: LlmOptions | null, job: string): LlmOptions | null {
   if (!llm || !isHubModel(llm.model)) return llm;
-  // Learners' own words go only to the private gateway when there is one (docs/automation/departments.md section 9).
+  // Learners' own words go only to the private route when there is one (docs/automation/departments.md section 9).
+  // Through the dashboard, CONTENT_LLM_PRIVATE_GATEWAY set means the academy's app has hub-private open.
+  if (job === "tutor-answer" && onHubDashboard(llm) && llm.privateGateway) {
+    return { ...llm, model: "hub-private", cache: false, tags: [job] };
+  }
   if (job === "tutor-answer" && onCloudflare(llm) && llm.privateGateway) {
     return { ...onGateway(llm, llm.privateGateway), model: "hub-private", cache: false, tags: [job] };
   }
@@ -131,6 +144,10 @@ export type HubRoute = (typeof HUB_ROUTES)[number];
  */
 export function llmForRoute(llm: LlmOptions | null, route: HubRoute, tag: string): LlmOptions | null {
   if (!llm) return null;
+  if (onHubDashboard(llm)) {
+    if (route === "hub-private") return llm.privateGateway ? { ...llm, model: route, cache: false, seed: 7, tags: [tag] } : null;
+    return { ...llm, model: route, cache: true, seed: 7, tags: [tag] };
+  }
   if (!onCloudflare(llm)) {
     if (route === "hub-private") return null;
     return isHubModel(llm.model) ? { ...llm, model: route, tags: [tag], seed: 7 } : { ...llm, seed: 7 };
@@ -180,10 +197,18 @@ export function buildUserMessage(story: StoryInput): string {
  * kept in its logs, the job tags as metadata, and the answer cache only when asked. Elsewhere: plain OpenAI.
  */
 export function chatRequest(system: string, user: string, opts: LlmOptions, temperature: number): { url: string; init: RequestInit } {
-  const cloudflare = onCloudflare(opts);
+  const dashboard = onHubDashboard(opts);
+  const cloudflare = !dashboard && onCloudflare(opts);
   const compat = isCloudflareGateway(opts.baseUrl);
   const headers: Record<string, string> = { "content-type": "application/json" };
-  if (cloudflare) {
+  if (dashboard) {
+    // The hub dashboard passes the job to the gateway's metadata and its own call log, and turns the answer cache on
+    // only when asked (never for hub-private).
+    headers.authorization = `Bearer ${opts.apiKey}`;
+    headers["user-agent"] = "ai-academy-content/1.0";
+    if (opts.tags?.length) headers["x-hub-job"] = opts.tags.join(",");
+    if (opts.cache) headers["x-hub-cache-ttl"] = "3600";
+  } else if (cloudflare) {
     if (opts.apiKey) headers[compat ? "cf-aig-authorization" : "authorization"] = `Bearer ${opts.apiKey}`;
     if (!compat && opts.gateway) headers["cf-aig-gateway-id"] = opts.gateway;
     headers["user-agent"] = "ai-academy-content/1.0";
@@ -208,7 +233,7 @@ export function chatRequest(system: string, user: string, opts: LlmOptions, temp
           { role: "system", content: system },
           { role: "user", content: user },
         ],
-        ...(!cloudflare && opts.tags?.length ? { metadata: { tags: opts.tags } } : {}),
+        ...(!cloudflare && !dashboard && opts.tags?.length ? { metadata: { tags: opts.tags } } : {}),
       }),
     },
   };
