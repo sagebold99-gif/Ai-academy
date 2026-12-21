@@ -61,6 +61,22 @@ seed is re-run.
 4. Optional: add it to a learning path. That needs a new `learning_path_courses` row in the seed; it was left out on
    purpose until the course is published.
 
+## Final exams (drafted 2026-12-22)
+
+On Rishi's ask ("Draft the exams") each course has one final exam, saved as a **draft** at the end of
+`supabase/seed.sql` and loaded into `ai-academy-prod`:
+
+| Course | Exam | Bank | Per attempt | Time | Pass | Attempts |
+|---|---|---|---|---|---|---|
+| Intro to LLM Engineering | Final exam: Intro to LLM Engineering | 20 | 15 | 30 min | 70% | 3 |
+| Shipping RAG to Production | Final exam: Shipping RAG to Production | 20 | 15 | 30 min | 70% | 3 |
+| Agentic System Design | Final exam: Agentic System Design | 20 | 15 | 30 min | 70% | 3 |
+
+The questions are new scenario questions, not copies of the lesson quizzes; explanations show after submitting.
+Learners see an exam only after an editor publishes it (Instructor > course > Exams). Once published, the course's
+certificate needs it passed (`require_exams_passed`, on by default). Questions can be edited until the first
+attempt; after that the database refuses changes so scores keep matching.
+
 ## Applying content changes to a database
 
 The seed is not run by `db-migrate-dev`; migrations are. To load new content into a hosted project, paste

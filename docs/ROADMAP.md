@@ -11,7 +11,10 @@ in a later phase.
 Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
 after the owner approves the current one.
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
+
+Production test and the plan from here (2026-12-22): [NEXT-STEPS.md](NEXT-STEPS.md). It lists what was tested, the
+bugs fixed, the gaps, and every feature still off (AI Shorts and Reels included) with what Rishi and Claude each do.
 
 Course catalog (2026-12-21): *Shipping RAG to Production* grew to 6 modules / 20 lessons (model selection, advanced
 retrieval, evals, cost, capstone) and *Agentic System Design* (₹1,50,000 + GST) was added as a draft. Outlines and how
@@ -32,13 +35,13 @@ learning workers can call the hub instead of one free API or Ollama, with each c
 ## Phases
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | Auth (email OTP, Google), RBAC (student, instructor, admin, affiliate), profiles (GSTIN, state), admin shell, audit log | Merged (PR #1). Migrations applied to `ai-academy-dev`. Awaiting owner testing on the test deploy. |
-| P2 | Course builder, modules, video player, live session links, assignments, progress tracking | Approved by the owner 2026-12-18; in progress. Earlier draft work is on branch `claude/project-thread-c2emeb` (was PR #3 on the old repo). |
-| P3 | Razorpay checkout, HMAC-verified webhooks, coupons, 18% GST invoice PDFs | Not started |
-| P4 | Timed MCQ exams, coding / AI assessments, auto-evaluation | Not started |
-| P5 | Scoring dashboard, leaderboards, QR-verifiable certificates | Not started |
-| P6 | Referral codes, commission ledger, wallet credits, payout approvals | Not started |
-| P7 | Hardening, rate limiting, production deploy | Not started |
+| P1 | Auth (email link; Google, GitHub, LinkedIn), RBAC (student, instructor, admin, affiliate), profiles (GSTIN, state), admin shell, audit log | Merged; live on production. Social sign-in off until the OAuth apps exist |
+| P2 | Course builder, modules, video player, live session links, assignments, progress tracking | Merged; live. No live sessions or assignments entered yet |
+| P3 | Payments framework: manual UPI orders, coupons, 18% GST invoices; Razorpay test adapter | Merged; checkout live with manual UPI. Billing details (GSTIN) not filled; Razorpay off |
+| P4 | Timed MCQ exams, auto-evaluation | Merged; live. One final exam per course drafted 2026-12-22 (PR #53), waiting for Rishi to publish |
+| P5 | Scoring, leaderboards, QR-verifiable certificates | Merged; live. Until an exam is published, certificates rest on lessons and quizzes only |
+| P6 | Referral codes, commission ledger, payout approvals | Merged; live for tracking. No payouts until tax advice |
+| P7 | Hardening, rate limiting, production deploy | Groundwork merged; production live on Vercel Hobby since 2026-12-21. Backups, monitoring, domain and email to do |
 
 ## Side track C: content engine (AI news to YouTube Shorts and Instagram Reels)
 Collects AI news, writes short scripts, renders one 9:16 video per story and posts it as a YouTube Short and an

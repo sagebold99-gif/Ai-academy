@@ -58,16 +58,18 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 
 ## Phases
 
+_Checked 2026-12-22, 1:00 AM IST on production (https://ai-academy-prod.vercel.app). Full test and plan:
+[NEXT-STEPS.md](NEXT-STEPS.md)._
+
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Sign-in, roles, profiles, admin area | On `main`, works on the test site |
-| 2 | Course builder, live sessions, assignments, progress | On `main`, works on the test site |
-| 4 | Timed exams | On `main`; needs dev migration 000500 |
-| 5 | Scoring, certificates, opt-in leaderboards | On `main`; needs 000600 and 000900 |
-| 6 | Referrals, commissions, payouts | On `main`; needs 000700 |
-| 3 | Payments framework and Razorpay test mode | On `main`; needs 000800, Razorpay test keys off |
-| 7 | Free groundwork (rate limits, headers, grants, refund webhook, auto-migrations) | On `main`; needs 001000 |
-| 7 | Production hosting, domain, monitoring, backups, load test | Cloud Run chosen; project `ai-acedemy` created; deploy in PR #25; nightly backups on `main`, off until their secrets are set; domain and monitoring not started |
+| 1 | Sign-in, roles, profiles, admin area | Live on production; email sign-in needs the Auth URL step |
+| 2 | Course builder, live sessions, assignments, progress | Live; no live sessions or assignments entered yet |
+| 4 | Timed exams | Live; final exams drafted for all 3 courses (PR #53), not yet published |
+| 5 | Scoring, certificates, opt-in leaderboards | Live; certificates rest on lessons and quizzes until an exam is published |
+| 6 | Referrals, commissions, payouts | Live for tracking |
+| 3 | Payments framework, manual UPI, GST invoices, Razorpay test mode | Checkout live; billing details not filled; Razorpay off |
+| 7 | Hardening, hosting, backups, monitoring | Production on Vercel Hobby; backups, monitoring, domain and email not set up |
 
 ## Other work (open PRs)
 
@@ -86,21 +88,11 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 
 ## Rishi's to-do, in order
 
-1. Add the repo secret `DEV_DATABASE_URL` (Supabase > Connect > Session pooler string for `ai-academy-dev`),
-   then run Actions > db-migrate-dev > Run workflow.
-2. Test the whole flow on the test site (sign-up, course, exam, certificate, referral, manual UPI order).
-3. Cloud Run: link billing and set budget alerts on `ai-acedemy`, merge PR #25, run
-   `scripts/gcp/setup-cloud-run.sh ai-acedemy` in Cloud Shell, add the GitHub variables it prints and the
-   secrets (`docs/cloud-run.md`). Then choose a domain. Add `BACKUP_DATABASE_URL` and `BACKUP_PASSPHRASE`
-   to turn on nightly backups.
-4. Review the open PRs above. Add Razorpay test keys in Vercel when test payments are wanted.
-   For GitHub and LinkedIn sign-in: create the two OAuth apps and switch both on in Supabase
-   (`docs/social-sign-in.md`, steps 1 to 3).
-5. Answer open questions: LinkedIn personal profile or academy page; business name, GST registration,
-   GSTIN and state for invoices.
+The current list, with Claude's part beside each step, is in [NEXT-STEPS.md](NEXT-STEPS.md), section 5: Auth URL
+settings, backups, billing details, exams, social sign-in, then the content engine and AI Shorts. Click-by-click
+steps: [prod-setup.md](prod-setup.md).
 
 ## Next
 
-- After the dev migrations: check the dev database and every phase on the test site, and fix what breaks.
-- After the Cloud Run setup: first deploy, Sentry and uptime checks, migrations on `ai-academy-prod`, then a
-  load test and the domain switch (Phase 7).
+- Claude's suggested improvements (keep-alive for the free database, exam drafts, honest home page copy, uptime
+  check, email without a separate host): [NEXT-STEPS.md](NEXT-STEPS.md), section 6. Each starts on Rishi's word.
