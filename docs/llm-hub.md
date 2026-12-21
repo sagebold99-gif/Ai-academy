@@ -1,6 +1,46 @@
 # AI models through the LLM hub
 
-_Added 2026-12-20. The hub's own code, setup and runbook live in the repo `rushipanchal2/LLM-hub` (public today; moving it to `sagebold99-gif` and making it private is in [accounts.md](accounts.md))._
+_Updated 2026-12-22: the hub now runs on Cloudflare AI Gateway (free plan), not Cloud Run. The hub's own setup,
+routes and runbook live in the repo `rushipanchal2/LLM-hub` (docs/setup.md, docs/calling.md)._
+
+## Today: Cloudflare AI Gateway
+
+The hub is two Cloudflare AI Gateways on the sagebold99 Cloudflare account (`c9c7b53bbfc274af5555177b5fb937ae`):
+`llm-hub` (Groq, Cerebras, Gemini) and `llm-hub-private` (no Gemini, for personal data). Each gateway has routes
+named like the old hub's models: `hub-fast`, `hub-json`, `hub-long`. A route tries its providers in order, so one
+provider hitting its free limit moves the call to the next. Apps call the gateway's OpenAI-compatible address with
+their own Cloudflare token.
+
+`services/content/src/llm.ts` knows the gateway's address (`gateway.ai.cloudflare.com`). There it:
+
+- sends the token in `cf-aig-authorization` (not `Authorization`),
+- turns `hub-json` into the route name `dynamic/hub-json` (and `hub-long` for course drafts),
+- sends each job's tag (`summarise`, `brand-draft`, `video-render`, `course-draft`, `tutor-answer`) in the
+  `cf-aig-metadata` header, so the gateway's analytics show use per job,
+- asks Cloudflare not to keep prompt text in its logs (`cf-aig-collect-log-payload: false`) and names itself in
+  `User-Agent` (Cloudflare turns some default user agents away with error 1010).
+
+Every AI job runs in GitHub Actions, so the settings go in GitHub → this repo → Settings → Secrets and variables →
+Actions:
+
+| Kind | Name | Value |
+|---|---|---|
+| Variable | `CONTENT_LLM_MODE` | `api` |
+| Variable | `CONTENT_LLM_BASE_URL` | `https://gateway.ai.cloudflare.com/v1/c9c7b53bbfc274af5555177b5fb937ae/llm-hub/compat` |
+| Variable | `CONTENT_LLM_MODEL` | `hub-json` |
+| Variable | `CONTENT_LLM_TIMEOUT_MS` | `180000` |
+| Secret | `CONTENT_LLM_API_KEY` | the academy's Cloudflare token for the gateway (made in LLM-hub docs/setup.md, step 6; never paste it in chat) |
+
+Leave `CONTENT_LLM_HUB_SA` unset: it is only for the Cloud Run hub below.
+
+The jobs also need the content database login (secret `CONTENT_DATABASE_URL`, [prod-setup.md](prod-setup.md)
+section 4); without it every AI workflow skips, hub or not.
+
+Privacy: learners' tutor questions go through `llm-hub`, which includes Gemini's free tier (it may use inputs for
+training outside the EU, UK and EEA). To keep them off Gemini, point the academy at `llm-hub-private` instead
+(replace `llm-hub` in the address) once that gateway has its Cerebras key.
+
+## Earlier design: LiteLLM on Cloud Run (parked)
 
 The LLM hub is one shared service (a LiteLLM proxy on Cloud Run in Mumbai) that all of Rishi's apps call with the
 OpenAI API and their own key. It is private (Rishi, 2026-12-20: admin only): Cloud Run lets in only callers signed in

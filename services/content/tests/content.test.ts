@@ -103,6 +103,29 @@ describe("llm", () => {
     expect(bodies[0]?.metadata).toEqual({ tags: ["tutor-answer"] });
     expect(bodies[1]).not.toHaveProperty("metadata");
   });
+  it("calls the hub on Cloudflare's gateway with its token header, route names and metadata header", async () => {
+    const calls: { url: string; headers: Record<string, string>; body: Record<string, unknown> }[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] }));
+    }) as unknown as typeof fetch;
+    const gw = { baseUrl: "https://gateway.ai.cloudflare.com/v1/acct/llm-hub/compat", model: "hub-json", apiKey: "cf-token", timeoutMs: 5000, fetchImpl };
+    await chatJson("s", "u", llmForJob(gw, "course-draft")!);
+    const c = calls[0]!;
+    expect(c.url).toBe("https://gateway.ai.cloudflare.com/v1/acct/llm-hub/compat/chat/completions");
+    expect(c.headers["cf-aig-authorization"]).toBe("Bearer cf-token");
+    expect(c.headers).not.toHaveProperty("authorization");
+    expect(c.headers["cf-aig-metadata"]).toBe(JSON.stringify({ tags: "course-draft" }));
+    expect(c.headers["cf-aig-collect-log-payload"]).toBe("false");
+    expect(c.headers["user-agent"]).toMatch(/ai-academy/);
+    expect(c.body.model).toBe("dynamic/hub-long");
+    expect(c.body).not.toHaveProperty("metadata");
+    await chatJson("s", "u", { ...gw, model: "dynamic/hub-fast" });
+    expect(calls[1]?.body.model).toBe("dynamic/hub-fast");
+    await chatJson("s", "u", { ...gw, model: "@cf/meta/llama-3.1-8b-instruct" });
+    expect(calls[2]?.body.model).toBe("@cf/meta/llama-3.1-8b-instruct");
+    expect(llmForJob({ ...gw, model: "dynamic/hub-json" }, "summarise")).toMatchObject({ model: "hub-json", tags: ["summarise"] });
+  });
   it("sends a Google ID token for the private hub and keeps the hub key in Authorization", async () => {
     const seen: Record<string, string>[] = [];
     const fetchImpl = (async (_url: string, init: RequestInit) => {
