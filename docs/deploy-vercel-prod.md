@@ -17,6 +17,32 @@ built from the same repo. The two never share settings, variables or a database.
 | Database | `ai-academy-dev` (`dcqwtkahhvyiguhbsack`) | `ai-academy-prod` (`svspqgjnfktwywpcgcta`): all 19 migrations and the seed, intro course published, paid courses drafts, no users (checked 2026-12-21) |
 | Who can open it | anyone with the address | anyone with the address; only invited people can sign up (see step 4 below) |
 
+## One live app (2026-12-21, 11:05 PM IST)
+
+Rishi chose the production site as the only live app ("Production site", "make sure all features till today are up
+in production"). Done the same night:
+
+- Production promoted to the newest `main` build (`99b4d9c`).
+- All three courses published on `ai-academy-prod`: Intro to LLM Engineering (free), Shipping RAG to Production and
+  Agentic System Design (₹1,50,000 + GST each). Both status changes are in `audit_log`.
+- The test site (Vercel project `ai-academy`, https://ai-academy-sepia.vercel.app) is **paused**, not deleted; it
+  answers "deployment paused". Unpause it in Vercel (project > Settings > General > Resume) if a test site is needed
+  again. `ai-academy-dev` is untouched.
+
+### What is on in production and what still needs a setup step
+
+| Feature | State | Step to turn it on |
+|---|---|---|
+| Email-link sign-in, roles, profiles | On, but sign-in links land on `localhost:3000` until the Auth URL is set | Rishi: `ai-academy-prod` > Authentication > URL Configuration, Site URL `https://ai-academy-prod.vercel.app`, redirect `https://ai-academy-prod.vercel.app/**` |
+| Admin area, course builder, Inbox, Agent team page | On for admins | Rishi's account needs the admin role (`supabase/bootstrap_admin.sql`) |
+| Courses, lessons, quizzes, exams, certificates, leaderboards, referrals | On | |
+| Checkout by manual UPI with GST invoices | On (paid courses are published) | Seller name, GSTIN and state in Admin > Billing; terms, privacy and refund pages are still to be written |
+| Google, GitHub, LinkedIn sign-in | Off (buttons hidden) | OAuth apps with the `ai-academy-prod` callback, then switch each provider on in `ai-academy-prod` ([social-sign-in.md](social-sign-in.md)) |
+| Razorpay | Off on purpose | Vercel Hobby is non-commercial; needs a paid host and Razorpay KYC |
+| App emails (welcome, reminders) | Off | The email service has no host here; needs Resend (with a domain) and a scheduled drain job |
+| AI news, videos, Reels, Shorts, insights, agent digest, weekly planner, learning team | Off | GitHub secret `CONTENT_DATABASE_URL` for `ai-academy-prod` (`content_app` role) plus each guide's keys ([content-engine](content-engine/), [automation](automation/)) |
+| Nightly backups | Off | GitHub secrets `BACKUP_DATABASE_URL` (prod) and `BACKUP_PASSPHRASE` |
+
 ## Why a second project
 
 - Production gets its own Supabase settings. With one project, the test site and production would have to be the
