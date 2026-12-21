@@ -22,7 +22,7 @@ checks). Nothing in this plan spends money or signs up for anything by itself.
 | Open PRs | #35 docs for C4. #19 old repo's Dec 19 work: its `dependency-review` check fails until Dependency graph is turned on. The deployment-plan PR that adds `db-migrate-prod` and `scripts/smoke-test.sh`. |
 | Course price | ₹1,50,000 for the RAG course is set on branch `chore/rag-course-price-1-5-lakh`, in `supabase/seed.sql` only. The seed file never runs on the hosted databases, so on production the price is entered in the course builder when the course is created. |
 | Merges into `main` | The `protect-main` ruleset shows every PR as "blocked"; the owner can bypass it from the PR page. |
-| `ai-academy-dev` (test DB) | 5 of 17 migrations applied (000100 to 000500). 12 missing: 000600, 000700, 000800, 20261218090000, 20261219000900, 20261219001000, 20261219100000, 20261220100000, 20261221100000, 20261222000100, 20261222100000, 20261222200000. `db-migrate-dev` ran on each merge today and skipped: `DEV_DATABASE_URL` is not set. |
+| `ai-academy-dev` (test DB) | Checked 2026-12-21, 9:50 PM IST: 5 of 19 migrations applied (000100 to 000500). 14 missing: 000600 to 000800, 20261218090000, 20261219000900, 20261219001000, 20261219100000, 20261220100000, 20261221100000, and 20261222000100 to 20261222400000. `db-migrate-dev` still skips (its last run, 2026-12-20, logged that `DEV_DATABASE_URL` is not set). |
 | `ai-academy-prod` | Exists (Mumbai), no migrations. Same Supabase organization as `ai-academy-dev`. |
 | Test site | Vercel Hobby, built from `main`. Being switched back to `ai-academy-dev` by another thread on Dec 20. Exams onward fail there until the 11 migrations are applied. |
 | `Deploy to Cloud Run` | Merged. Runs on **every push to `main`** and by hand; skipped until the variable `GCP_PROJECT_ID` is set. Once set, each merge deploys straight to production unless the `cloud-run` environment has a required reviewer (see D1.4). |
@@ -73,8 +73,8 @@ in Secret Manager (`supabase-secret-key`, `notify-database-url`) also comes from
 | # | Step | Owner | Notes |
 |---|---|---|---|
 | D0.1 | Finish pointing the test site at `ai-academy-dev` and redeploy | C (another thread, under way) | |
-| D0.2 | Add repo secret `DEV_DATABASE_URL` (Supabase > Connect > Session pooler, `ai-academy-dev`), then Actions > db-migrate-dev > Run workflow | R | Applies the 12 missing migrations. |
-| D0.3 | Check the dev DB: migration list shows 17, security and performance advisors, fix anything new | C | |
+| D0.2 | Add repo secret `DEV_DATABASE_URL` (Supabase > Connect > Session pooler, `ai-academy-dev`), then Actions > db-migrate-dev > Run workflow | R | Applies the 14 missing migrations. |
+| D0.3 | Check the dev DB: migration list shows 19, security and performance advisors, fix anything new | C | |
 | D0.4 | Click through the test site with the checklists in `phase-2.md` to `phase-6.md` | R | Claude's network can't open the Vercel site, so this one is Rishi's. |
 | D0.5 | Merge the deployment-plan PR (adds `db-migrate-prod` and `scripts/smoke-test.sh`) | R | Docs and new files only. |
 
@@ -121,7 +121,7 @@ in Secret Manager (`supabase-secret-key`, `notify-database-url`) also comes from
 
 | Blocker | Blocks | Owner |
 |---|---|---|
-| `DEV_DATABASE_URL` secret (test DB 12 migrations behind) | D0, so D1 | R |
+| `DEV_DATABASE_URL` secret (test DB 14 migrations behind, 2026-12-21) | D0, so D1 | R |
 | Google Cloud billing and setup script | D1 | R |
 | GitHub environments with a required reviewer and `PROD_DATABASE_URL` | D1 | R |
 | Backup secrets | D1 invites | R |
@@ -154,7 +154,7 @@ Merge order now: **the deployment-plan PR, #35 (docs), then #19** once Dependenc
 | # | Item | Owner | Depends on | Notes |
 |---|---|---|---|---|
 | 1.1 | Point Vercel's two Supabase variables back at `ai-academy-dev` and redeploy | C | none | Under way in another thread on 2026-12-20. |
-| 1.2 | Add repo secret `DEV_DATABASE_URL` (Session pooler string), then Actions > db-migrate-dev > Run workflow | R | none | Applies the 12 missing migrations. Steps in [phase-7.md](phase-7.md). |
+| 1.2 | Add repo secret `DEV_DATABASE_URL` (Session pooler string), then Actions > db-migrate-dev > Run workflow | R | none | Applies the 14 missing migrations. Steps in [phase-7.md](phase-7.md). |
 | 1.3 | Check the dev DB after the run: migration list, security and performance advisors, regenerate types if they drift | C | 1.2 | |
 | 1.4 | Fix whatever 1.3 or 1.5 finds, one PR per fix | C | 1.3 | |
 | 1.5 | Click through every phase on the test site with the checklists in [phase-2.md](phase-2.md) to [phase-6.md](phase-6.md): sign-up, build a course, enrol, quiz, exam, certificate, referral, manual UPI order, refund | R and C | 1.1, 1.2 | Claude's tools couldn't open the test site from their network on Dec 19, so Rishi's own click-through is the reliable one. |

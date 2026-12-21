@@ -25,7 +25,7 @@ S1 (orchestrator: Admin > Inbox, Admin > Agent team, daily digest) was merged on
 S2 (Planner: weekly plan you approve once, which the writer and video maker follow) was merged on 2026-12-20 (PR #40): [automation/s2-planner.md](automation/s2-planner.md).
 S4 (learning team: lesson and quiz drafts you accept, a tutor that answers learners from the course, reminder emails; all off until switched on) was merged on 2026-12-20 (PR #41): [automation/s4-learning.md](automation/s4-learning.md).
 
-AI models through the shared LLM hub (private repo `sagebold99-gif/llm-hub`; Rishi, 2026-12-20): the content and
+AI models through the shared LLM hub (repo `rushipanchal2/LLM-hub` (public today; moving it to `sagebold99-gif` and making it private is in [accounts.md](accounts.md)); Rishi, 2026-12-20): the content and
 learning workers can call the hub instead of one free API or Ollama, with each call tagged by job. Switch-over steps:
 [llm-hub.md](llm-hub.md).
 
