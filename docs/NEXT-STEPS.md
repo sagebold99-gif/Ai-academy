@@ -66,7 +66,7 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 
 | Order | Feature | State | What Rishi does | Then Claude |
 |---|---|---|---|---|
-| 1 | Email sign-in on production | Off in practice (G4) | Auth URL settings in Supabase; optionally sign-ups off for invite-only | Checks a sign-in link lands on the site |
+| 1 | Email sign-in on production | Works for Supabase team members only (built-in sender) | Custom SMTP sender + email template with the code, see [sign-in-email.md](sign-in-email.md); optionally sign-ups off for invite-only | Checks a link opened on a phone and a code both sign in |
 | 2 | Nightly backups | Off | GitHub secrets `BACKUP_DATABASE_URL`, `BACKUP_PASSPHRASE` | Runs `db-backup` once, checks the file |
 | 3 | Invoices | Defaults only (G3) | Admin > Billing: business name, GSTIN or GST 0, state, address | Checks the order preview and invoice |
 | 4 | Exams and certificates | Final exams drafted (G1, PR #53) | Read each exam in Instructor > course > Exams, edit anything, then publish it | Done: drafts loaded into `ai-academy-prod` |
@@ -104,3 +104,7 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 - 2026-12-22, 1:15 AM IST: correction: certificates *can* be earned today (lessons + 60% quiz average); with no
   published exam the exam rule doesn't apply. Final exams drafted on Rishi's ask ("Draft the exams"), PR #53, and
   loaded into `ai-academy-prod` as drafts.
+
+- 2026-12-22: sign-in failures traced in Supabase's auth logs: PKCE links failed when opened in another browser or
+  on a phone, emails had no code, and the built-in sender only reaches the Supabase team. Links now work on any
+  device (`/auth/link`); SMTP and template steps are in [sign-in-email.md](sign-in-email.md).

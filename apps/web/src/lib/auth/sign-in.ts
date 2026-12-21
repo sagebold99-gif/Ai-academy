@@ -18,9 +18,10 @@ export const OAUTH_PROVIDER_LABELS: Record<OAuthProvider, string> = {
 /** Keys the /login page understands in ?error=. Anything else shows nothing. */
 export const LOGIN_ERRORS = {
   auth: "That sign-in link didn't work. Ask for a new one below.",
-  expired: "That sign-in link has expired or was already used. Ask for a new one below.",
+  expired:
+    "That sign-in link was already used or is too old. Ask for a new one below and open only the newest email. If you have a code, type it instead.",
   other_browser:
-    "Open the sign-in link in the same browser where you asked for it. Ask for a new link below and open it on this device.",
+    "That older sign-in link only works in the browser where you asked for it. Ask for a new one below: new links work in any browser.",
   google_off: "Google sign-in isn't set up yet. Use the email link below.",
   provider_off: "That sign-in option isn't set up yet. Use the email link below.",
   cancelled: "Sign-in was cancelled. Try again, or use the email link below.",
@@ -79,10 +80,38 @@ export function linkErrorKey(input: {
   const err = (input.error ?? "").toLowerCase();
   const code = (input.errorCode ?? "").toLowerCase();
   const msg = (input.message ?? "").toLowerCase();
+  // Supabase also sends error=access_denied with an expired or reused email link, so check the code first.
+  if (code === "otp_expired" || msg.includes("expired")) return "expired";
   // OAuth returns: the person pressed Cancel on GitHub or LinkedIn, or the account has no verified email.
   if (err === "access_denied" || code === "access_denied" || msg.includes("cancel")) return "cancelled";
   if (code === "provider_email_needs_verification" || msg.includes("email from external provider")) return "no_email";
-  if (code === "otp_expired" || msg.includes("expired")) return "expired";
   if (code === "bad_code_verifier" || code === "flow_state_not_found" || msg.includes("code verifier")) return "other_browser";
   return "auth";
+}
+
+/**
+ * Reads the part after # that Supabase adds when an email link signs in without PKCE (the implicit flow):
+ * either the new session's tokens, or an error such as otp_expired. Returns null when the fragment has neither.
+ */
+export function parseLinkFragment(
+  hash: string,
+):
+  | { kind: "session"; accessToken: string; refreshToken: string }
+  | { kind: "error"; key: LoginErrorKey }
+  | null {
+  const params = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
+  const accessToken = params.get("access_token");
+  const refreshToken = params.get("refresh_token");
+  if (accessToken && refreshToken) return { kind: "session", accessToken, refreshToken };
+  if (params.has("error") || params.has("error_code")) {
+    return {
+      kind: "error",
+      key: linkErrorKey({
+        error: params.get("error"),
+        errorCode: params.get("error_code"),
+        message: params.get("error_description"),
+      }),
+    };
+  }
+  return null;
 }
