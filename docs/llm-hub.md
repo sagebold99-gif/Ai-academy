@@ -1,6 +1,6 @@
 # AI models through the LLM hub
 
-_Added 2026-12-20. The hub's own code, setup and runbook live in the private repo `sagebold99-gif/llm-hub`._
+_Added 2026-12-20. The hub's own code, setup and runbook live in the repo `rushipanchal2/LLM-hub` (public today; moving it to `sagebold99-gif` and making it private is in [accounts.md](accounts.md))._
 
 The LLM hub is one shared service (a LiteLLM proxy on Cloud Run in Mumbai) that all of Rishi's apps call with the
 OpenAI API and their own key. It is private (Rishi, 2026-12-20: admin only): Cloud Run lets in only callers signed in
