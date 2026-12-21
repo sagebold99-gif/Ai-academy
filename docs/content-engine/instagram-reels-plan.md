@@ -3,9 +3,12 @@
 - Status: **C1 (news in) and CB (branding agents) merged to main** (PR #6, 2026-12-19); they stay off until the owner
   setup steps are done. **C2 (videos and Instagram Reels) and C3 (YouTube Shorts) merged to main** in PR #27 on
   2026-12-20 (details in [c2-video.md](c2-video.md) and [c3-youtube.md](c3-youtube.md)); they stay off until the
-  owner setup steps are done. **C4 (insights and the AI news page) in review** in PR #33 (branch
-  `feature/content-c4-insights`, details in [c4-insights.md](c4-insights.md)). No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
+  owner setup steps are done. **C4 (insights, trial Reels and the AI news page) merged** in PR #33
+  on 2026-12-20 (details in [c4-insights.md](c4-insights.md)). All planned track C stages are on main; next is the
+  owner setup in each stage's guide. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
+  - 2026-12-20: Rishi merged PR #33 (C4). Track C's planned stages (C1 to C4 and CB) are all on main and off until
+    the owner setup steps in c1-news-in.md, branding-agents.md, c2-video.md, c3-youtube.md and c4-insights.md.
   - 2026-12-20: Rishi said start C4. Built: a daily read of views, reach, likes, comments, saves and shares from
     Instagram and YouTube for videos posted in the last 30 days, totals and average views by posting hour on the Videos
     page, and a public AI news page (`/news`, off until switched on) with each posted story, its sources, video links
