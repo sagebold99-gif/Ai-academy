@@ -6,6 +6,8 @@
   Stage S2 (Planner and weekly plan) was merged on 2026-12-20 (PR #40), see [s2-planner.md](s2-planner.md).
   Stage S4 (learning team: course assistant, tutor, learner reminders) was merged on 2026-12-20 (PR #41), see
   [s4-learning.md](s4-learning.md).
+- 2026-12-22: version 2 of the team (7 departments and 26 agents, a deterministic task runtime, typed hand-offs, scoped memory and
+  one approval desk for Rishi as superadmin) is designed in [departments.md](departments.md).
 - Asked for by Rishi on 2026-12-20: "This is one content generation and marketing pipeline, how about setting up this
   agentic team through available resources", then "Brainstorming and think of automating as much as work of academy".
 - Owner: Rishi. Update this page, [ROADMAP.md](../ROADMAP.md) and [RELEASE-PLAN.md](../RELEASE-PLAN.md) in every PR
