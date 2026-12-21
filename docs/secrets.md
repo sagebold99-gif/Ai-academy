@@ -27,6 +27,7 @@ a variable.
 | Name | Where | Used by | Get the value from |
 |---|---|---|---|
 | `DEV_DATABASE_URL` | GitHub repo secret | `db-migrate-dev` workflow | Supabase → ai-academy-dev → **Connect** → Session pooler string, with the database password filled in |
+| `PROD_DATABASE_URL` | GitHub **environment** secret in `production-database` (with Rishi as required reviewer) | `db-migrate-prod` workflow, by hand only | Supabase → ai-academy-prod → **Connect** → Session pooler string, with the database password filled in |
 | `BACKUP_DATABASE_URL` | GitHub repo secret | `db-backup` workflow (nightly) | the same kind of Session pooler string |
 | `BACKUP_PASSPHRASE` | GitHub repo secret | `db-backup` workflow | a new random passphrase of 24+ characters. Keep a copy in a password manager: without it no backup can be opened. |
 | `SUPABASE_SECRET_KEY` | **Vercel** | Razorpay callbacks | Supabase → Project Settings → API keys → create a secret key (`sb_secret_…`) |
