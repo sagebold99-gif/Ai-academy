@@ -59,7 +59,26 @@ export function googleIdTokens(opts: {
 }
 
 /** True when the model is one of the LLM hub's job names (hub-fast, hub-json, ...): see docs/llm-hub.md. */
-export const isHubModel = (model: string): boolean => model.startsWith("hub-");
+export const isHubModel = (model: string): boolean => model.replace(/^dynamic\//, "").startsWith("hub-");
+
+/**
+ * True for Cloudflare AI Gateway's own address (https://gateway.ai.cloudflare.com/v1/<account>/<gateway>/compat),
+ * where the LLM hub runs today. There the app token goes in cf-aig-authorization, a hub job name is the route
+ * dynamic/<name>, and tags go in the cf-aig-metadata header (providers may refuse unknown body fields).
+ */
+export const isCloudflareGateway = (baseUrl: string): boolean => {
+  try {
+    return new URL(baseUrl).hostname === "gateway.ai.cloudflare.com";
+  } catch {
+    return false;
+  }
+};
+
+/** The model name to send: hub job names become Cloudflare routes (dynamic/hub-json) on the gateway. */
+export function modelFor(opts: Pick<LlmOptions, "baseUrl" | "model">): string {
+  if (!isCloudflareGateway(opts.baseUrl) || !isHubModel(opts.model)) return opts.model;
+  return opts.model.startsWith("dynamic/") ? opts.model : `dynamic/${opts.model}`;
+}
 
 /**
  * The options for one job. On the LLM hub each call is tagged with its job, and course drafts use hub-long
@@ -67,7 +86,8 @@ export const isHubModel = (model: string): boolean => model.startsWith("hub-");
  */
 export function llmForJob(llm: LlmOptions | null, job: string): LlmOptions | null {
   if (!llm || !isHubModel(llm.model)) return llm;
-  const model = job === "course-draft" && llm.model === "hub-json" ? "hub-long" : llm.model;
+  const name = llm.model.replace(/^dynamic\//, "");
+  const model = job === "course-draft" && name === "hub-json" ? "hub-long" : name;
   return { ...llm, model, tags: [job] };
 }
 
@@ -106,8 +126,18 @@ export function buildUserMessage(story: StoryInput): string {
 /** One chat call to an OpenAI-compatible endpoint that must answer with a JSON object. */
 export async function chatJson(system: string, user: string, opts: LlmOptions, temperature = 0.3): Promise<unknown> {
   const doFetch = opts.fetchImpl ?? fetch;
+  const cloudflare = isCloudflareGateway(opts.baseUrl);
   const headers: Record<string, string> = { "content-type": "application/json" };
-  if (opts.apiKey) headers.authorization = `Bearer ${opts.apiKey}`;
+  if (cloudflare) {
+    // Cloudflare's gateway: the app token, a named client (Cloudflare turns some default user agents away with
+    // error 1010), no prompt text kept in its logs, and the job tags as metadata.
+    if (opts.apiKey) headers["cf-aig-authorization"] = `Bearer ${opts.apiKey}`;
+    headers["user-agent"] = "ai-academy-content/1.0";
+    headers["cf-aig-collect-log-payload"] = "false";
+    if (opts.tags?.length) headers["cf-aig-metadata"] = JSON.stringify({ tags: opts.tags.join(",") });
+  } else if (opts.apiKey) {
+    headers.authorization = `Bearer ${opts.apiKey}`;
+  }
   // The private hub: Cloud Run checks the Google token here, so Authorization stays free for the hub key.
   if (opts.idToken) headers["x-serverless-authorization"] = `Bearer ${await opts.idToken()}`;
   const res = await doFetch(`${opts.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
@@ -115,14 +145,14 @@ export async function chatJson(system: string, user: string, opts: LlmOptions, t
     headers,
     signal: AbortSignal.timeout(opts.timeoutMs),
     body: JSON.stringify({
-      model: opts.model,
+      model: modelFor(opts),
       temperature,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
       ],
-      ...(opts.tags?.length ? { metadata: { tags: opts.tags } } : {}),
+      ...(!cloudflare && opts.tags?.length ? { metadata: { tags: opts.tags } } : {}),
     }),
   });
   if (!res.ok) {
