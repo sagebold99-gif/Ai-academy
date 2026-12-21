@@ -21,7 +21,7 @@ _Last checked: 2026-12-21, 9:50 PM IST (Rishi, 2026-12-21: "I want all stuff of 
 | Claude's GitHub link | pushes branches and opens PRs | `rushipanchal2`, added as a collaborator | **No**: step 2 |
 | Claude's Supabase link | applies migrations, reads advisors | same Supabase login as the org | **No**: step 3 (after step 1) |
 | App admin on the test site | `admin` role in `ai-academy-dev` (`supabase/bootstrap_admin.sql`) | Rishi's personal Gmail account (made admin 2026-12-19) | **No**: step 4 |
-| Old repo `rushipanchal2/Ai-academy-` | earlier copy, public, still has branch `feat/p1-auth-rbac-admin`. Still receiving work: its PR #30 (merged 2026-12-21) adds its own LLM hub on Render, set up by `supabase/bootstrap_llm_hub.sql` against `eavcyvnrwrgkcunjqaxx`. The test site does not build from it | `rushipanchal2` | **No**: step 5 (owner decides which line continues) |
+| Old repo `rushipanchal2/Ai-academy-` | earlier copy, public, still has branch `feat/p1-auth-rbac-admin`. Still receiving work: its PR #30 (merged 2026-12-21) adds its own LLM hub on Render, set up by `supabase/bootstrap_llm_hub.sql` against `eavcyvnrwrgkcunjqaxx`. The test site does not build from it | `rushipanchal2` | **No**: step 5. Decided 2026-12-21, 9:49 PM IST (Rishi: "Yes, sagebold99 only"): `sagebold99-gif/Ai-academy` is the only AI Academy repo. The old repo's Render hub and its bootstrap values are not used |
 | LLM hub repo `rushipanchal2/LLM-hub` | shared LiteLLM hub for all apps ([llm-hub.md](llm-hub.md)); not deployed | `rushipanchal2`, **public** | **No**: step 6 |
 | LLM hub database (Neon) | free Neon project `llm-hub`, per the hub's `docs/setup.md` | not created yet | Create under sagebold99 |
 | Vercel connector in Claude | reads the test site's deploys | `sagebold99-3558` (team "AI ACEDEMY"), reconnected | Yes |
@@ -53,8 +53,8 @@ These change who can sign in to or own a service, so the owner does them; nothin
 4. **Admin account.** Sign up on the test site with the owner email, then run `supabase/bootstrap_admin.sql` in the
    `ai-academy-dev` SQL editor with that email in place of `YOUR_EMAIL_HERE`. Repeat on `ai-academy-prod` when
    production goes live.
-5. **Old repo.** When the owner has finished testing (see the note on `feat/p1-auth-rbac-admin` in the roadmap),
-   archive `rushipanchal2/Ai-academy-` (Settings → Archive) so nobody pushes there by mistake. Archive, don't delete.
+5. **Old repo.** Not used for new work (decided 2026-12-21). When the owner has finished testing (see the note on
+   `feat/p1-auth-rbac-admin` in the roadmap), archive `rushipanchal2/Ai-academy-` (Settings → Archive) so nobody pushes there by mistake. Archive, don't delete.
 
 6. **LLM hub repo to `sagebold99-gif`.** On github.com as `rushipanchal2`: `rushipanchal2/LLM-hub` → Settings →
    General → Danger Zone → **Transfer ownership** → new owner `sagebold99-gif` (accept the email sent to the owner

@@ -13,7 +13,8 @@ because `GCP_PROJECT_ID` is not set. The test DB `ai-academy-dev` has 5 of 19 mi
 test site misses everything after Phase 4 until `DEV_DATABASE_URL` is set and db-migrate-dev runs. PR #19 conflicts
 were fixed by merging `main` into it; its `dependency-review` check still fails until the Dependency graph is turned
 on. The old repo `rushipanchal2/Ai-academy-` is still getting work (its own LLM hub on Render, PR #30); the test
-site builds only from this repo. Account moves to sagebold99: [accounts.md](accounts.md)._
+site builds only from this repo. Rishi decided at 9:49 PM IST that this repo (`sagebold99-gif/Ai-academy`) is the only
+AI Academy repo; the old repo's hub is not used. Account moves to sagebold99: [accounts.md](accounts.md)._
 
 _Next deployment (planned 2026-12-20): D0 refreshes the test site, D1 puts `main` on Cloud Run for a few invited
 people with free courses only. Steps, owners and what stays off: [RELEASE-PLAN.md](RELEASE-PLAN.md), section 2.
