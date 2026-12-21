@@ -47,6 +47,8 @@ services/*/.env
 # local Supabase CLI state
 supabase/.branches
 supabase/.temp
+# Filled secret files (templates live in docs/secrets/)
+.secrets/
 
 # track C videos: downloaded models and local sample renders
 services/content/.models/
