@@ -17,8 +17,9 @@ Production test and the plan from here (2026-12-22): [NEXT-STEPS.md](NEXT-STEPS.
 bugs fixed, the gaps, and every feature still off (AI Shorts and Reels included) with what Rishi and Claude each do.
 
 Course catalog (2026-12-21): *Shipping RAG to Production* grew to 6 modules / 20 lessons (model selection, advanced
-retrieval, evals, cost, capstone) and *Agentic System Design* (₹1,50,000 + GST) was added as a draft. Outlines and how
-to publish: [courses.md](courses.md).
+retrieval, evals, cost, capstone) and *Agentic System Design* (₹1,50,000 + GST) was added as a draft. A fourth course,
+*AI Systems Architecture* for AI architects (6 modules / 21 lessons, draft, ₹1,50,000 + GST), was added the same day.
+Outlines and how to publish: [courses.md](courses.md).
 
 Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
 

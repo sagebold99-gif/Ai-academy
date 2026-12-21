@@ -34,7 +34,8 @@ Sign in with any email; the 6-digit code arrives in Mailpit (http://127.0.0.1:54
 **Sample content** (`supabase/seed.sql`, deterministic UUIDs + upserts, re-runnable without touching progress):
 path *Applied LLM Engineering* → *Intro to LLM Engineering* (free; 4 modules, 13 lessons: video, reading, lab, 5
 auto-graded quizzes) → *Shipping RAG to Production* (₹1,50,000 + GST; 6 modules, 20 lessons, 2 free previews, rest
-locked until checkout). Also seeded as a **draft**: *Agentic System Design* (₹1,50,000 + GST; 6 modules, 19 lessons).
+locked until checkout). Also seeded as **drafts**: *Agentic System Design* (₹1,50,000 + GST; 6 modules, 19 lessons) and *AI Systems
+Architecture* for AI architects (₹1,50,000 + GST; 6 modules, 21 lessons).
 Outlines and how to publish: [docs/courses.md](docs/courses.md).
 
 ## Phase 2 (LMS v1) scope
