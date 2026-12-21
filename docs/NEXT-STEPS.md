@@ -12,8 +12,8 @@ Owner column: **R** = Rishi (accounts, settings, merges, decisions, content), **
 
 The live site works: no crashes, no runtime errors in the last 7 days, every public page loads, signed-in pages
 send visitors to sign-in, and all 242 automated tests pass. Four small bugs are fixed in PR #51. The bigger gaps are
-missing content (no exams or live classes exist, so nobody can earn a certificate) and setup steps that only Rishi
-can do.
+thin content (no exams or live classes; certificates rest only on lesson quizzes that learners can retake) and setup
+steps that only Rishi can do.
 
 ## 2. What was tested (2026-12-21, signed out, no accounts or orders made)
 
@@ -51,7 +51,7 @@ PR #51 goes live only after it is merged and the new `main` build is promoted in
 
 | # | Gap | Why it matters | Who |
 |---|---|---|---|
-| G1 | **No exams on any course** | Certificates need every exam passed, so no learner can earn one today, though the home page promises them | R decides the exam (or "certificate by lessons only"); C drafts questions on Rishi's word |
+| G1 | **No exams on any course** | With no published exam, a certificate needs only every lesson finished and a 60% quiz average, and quizzes can be retaken until passed, so the certificate proves little | **Drafted 2026-12-22 (PR #53):** one final exam per course, 20 questions, 15 per attempt, 70% to pass. They are in `ai-academy-prod` as drafts; R reads them in Instructor > course > Exams and publishes each |
 | G2 | **No live sessions or assignments** | Home page says "Live on weekends" and "New cohort" | R adds sessions in the course builder, or C changes the copy on Rishi's word |
 | G3 | **Paid checkout is open with 18% GST and no GSTIN** | Any signed-in person can place a ₹1,77,000 order, and an invoice would charge GST without a GST registration. Rishi chose to publish the paid courses with checkout | R: fill Admin > Billing (or GST rate 0 if not registered), see [prod-setup.md](prod-setup.md) section 2 (PR #50) |
 | G4 | **Sign-in links go to `localhost:3000`** | Nobody can sign in by email on production | R: Supabase > ai-academy-prod > Authentication > URL Configuration (prod-setup.md, section 3, step 0) |
@@ -69,7 +69,7 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 | 1 | Email sign-in on production | Off in practice (G4) | Auth URL settings in Supabase; optionally sign-ups off for invite-only | Checks a sign-in link lands on the site |
 | 2 | Nightly backups | Off | GitHub secrets `BACKUP_DATABASE_URL`, `BACKUP_PASSPHRASE` | Runs `db-backup` once, checks the file |
 | 3 | Invoices | Defaults only (G3) | Admin > Billing: business name, GSTIN or GST 0, state, address | Checks the order preview and invoice |
-| 4 | Exams and certificates | No exams (G1) | Pick: one final exam per course, or allow certificates on lessons alone | Drafts exam questions as drafts for Rishi to accept |
+| 4 | Exams and certificates | Final exams drafted (G1, PR #53) | Read each exam in Instructor > course > Exams, edit anything, then publish it | Done: drafts loaded into `ai-academy-prod` |
 | 5 | Google, GitHub, LinkedIn sign-in | Off | 3 OAuth apps + switch each on in Supabase (prod-setup.md section 3) | Checks each button |
 | 6 | AI news and the agent team (C1, S1, S2, S4) | Off | `content_app` login + secret `CONTENT_DATABASE_URL` + variables `CONTENT_LLM_MODE`, `CONTENT_LLM_MODEL` (prod-setup.md section 4) | Runs `content-ingest`, checks Admin > Content and Inbox |
 | 7 | **AI Shorts and Reels (C2 videos, C3 YouTube, Instagram)** | Code merged, off | After step 6: secrets `SUPABASE_URL`, `SUPABASE_SECRET_KEY`; for YouTube a Google OAuth client in project `ai-acedemy` and connecting the channel in Admin > Content > Videos ([c3-youtube.md](content-engine/c3-youtube.md)); for Instagram a professional account + Meta app + token ([branding-agents.md](content-engine/branding-agents.md)). Choose: existing Shorts channel or a new one; voice; posting times | Makes the first video by hand, checks the render, then Rishi approves the first post. Every post waits for Rishi's approval |
@@ -85,7 +85,7 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 | # | Improvement | Size |
 |---|---|---|
 | I1 | Daily keep-alive job so the free database doesn't pause (G5) | Small |
-| I2 | Exam drafts for all three courses from the existing quiz questions, saved as drafts (G1) | Medium |
+| I2 | ~~Exam drafts for all three courses (G1)~~ Done 2026-12-22, PR #53 | Medium |
 | I3 | Honest home page copy until live classes and cohorts exist (G2) | Small |
 | I4 | Add Agentic System Design to a learning path, or a second path "Agents in production" (G6) | Small |
 | I5 | Uptime check on `/api/health` with a free monitor, plus a weekly health report in Admin (start of S5) | Small |
@@ -97,3 +97,6 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 ## 7. Log
 
 - 2026-12-22, 1:00 AM IST: production test done, bugs B1 to B4 fixed in PR #51, this plan written.
+- 2026-12-22, 1:15 AM IST: correction: certificates *can* be earned today (lessons + 60% quiz average); with no
+  published exam the exam rule doesn't apply. Final exams drafted on Rishi's ask ("Draft the exams"), PR #53, and
+  loaded into `ai-academy-prod` as drafts.

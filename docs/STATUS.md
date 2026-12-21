@@ -65,8 +65,8 @@ _Checked 2026-12-22, 1:00 AM IST on production (https://ai-academy-prod.vercel.a
 |---|---|---|
 | 1 | Sign-in, roles, profiles, admin area | Live on production; email sign-in needs the Auth URL step |
 | 2 | Course builder, live sessions, assignments, progress | Live; no live sessions or assignments entered yet |
-| 4 | Timed exams | Live; no course has an exam yet |
-| 5 | Scoring, certificates, opt-in leaderboards | Live; certificates wait on exams |
+| 4 | Timed exams | Live; final exams drafted for all 3 courses (PR #53), not yet published |
+| 5 | Scoring, certificates, opt-in leaderboards | Live; certificates rest on lessons and quizzes until an exam is published |
 | 6 | Referrals, commissions, payouts | Live for tracking |
 | 3 | Payments framework, manual UPI, GST invoices, Razorpay test mode | Checkout live; billing details not filled; Razorpay off |
 | 7 | Hardening, hosting, backups, monitoring | Production on Vercel Hobby; backups, monitoring, domain and email not set up |

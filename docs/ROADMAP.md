@@ -38,8 +38,8 @@ learning workers can call the hub instead of one free API or Ollama, with each c
 | P1 | Auth (email link; Google, GitHub, LinkedIn), RBAC (student, instructor, admin, affiliate), profiles (GSTIN, state), admin shell, audit log | Merged; live on production. Social sign-in off until the OAuth apps exist |
 | P2 | Course builder, modules, video player, live session links, assignments, progress tracking | Merged; live. No live sessions or assignments entered yet |
 | P3 | Payments framework: manual UPI orders, coupons, 18% GST invoices; Razorpay test adapter | Merged; checkout live with manual UPI. Billing details (GSTIN) not filled; Razorpay off |
-| P4 | Timed MCQ exams, auto-evaluation | Merged; live, but no course has an exam yet |
-| P5 | Scoring, leaderboards, QR-verifiable certificates | Merged; live. Certificates can't be earned until each course has its exam |
+| P4 | Timed MCQ exams, auto-evaluation | Merged; live. One final exam per course drafted 2026-12-22 (PR #53), waiting for Rishi to publish |
+| P5 | Scoring, leaderboards, QR-verifiable certificates | Merged; live. Until an exam is published, certificates rest on lessons and quizzes only |
 | P6 | Referral codes, commission ledger, payout approvals | Merged; live for tracking. No payouts until tax advice |
 | P7 | Hardening, rate limiting, production deploy | Groundwork merged; production live on Vercel Hobby since 2026-12-21. Backups, monitoring, domain and email to do |
 
