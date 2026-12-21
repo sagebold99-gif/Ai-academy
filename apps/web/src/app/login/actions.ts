@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { action } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@academy/shared/rbac";
@@ -12,17 +13,22 @@ import { LOGIN_ERRORS, OAUTH_PROVIDER_LABELS } from "@/lib/auth/sign-in";
 // App-level limits (Upstash/Vercel KV) land in Phase 7.
 
 export const requestOtp = action({ schema: otpRequestSchema, roles: "public" }, async ({ email, next }) => {
-  const supabase = await createClient();
+  // No PKCE here on purpose. A PKCE link only works in the browser that asked for it (it needs that browser's
+  // verifier cookie), so it failed whenever the email was opened on a phone or in a mail app's own browser.
+  // Without PKCE the link carries the session after the #, and /auth/link finishes sign-in in whatever browser opens it.
+  const supabase = createPlainClient(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
       shouldCreateUser: true,
-      emailRedirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/confirm?next=${encodeURIComponent(safeNextPath(next))}`,
+      emailRedirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/link?next=${encodeURIComponent(safeNextPath(next))}`,
     },
   });
   // Don't reveal whether the account exists; only surface rate limiting.
   if (error && error.status === 429) return { status: "error", message: "Too many attempts. Try again in a minute." };
-  return { status: "ok", message: "Check your inbox and open the sign-in link in this browser.", data: { email } };
+  return { status: "ok", message: "Check your inbox for the sign-in email.", data: { email } };
 });
 
 export const verifyOtp = action({ schema: otpVerifySchema, roles: "public" }, async ({ email, token, next }) => {

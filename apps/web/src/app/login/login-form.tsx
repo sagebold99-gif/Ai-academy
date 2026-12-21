@@ -15,7 +15,6 @@ export function LoginForm({ next, error, providers }: { next: string; error?: st
   const [verified, verifyAction] = useActionState(verifyOtp, idleState);
   const [oauth, oauthAction] = useActionState(signInWithOAuth, idleState);
   const [editing, setEditing] = useState(false);
-  const [showCode, setShowCode] = useState(false);
   const email = sent.status === "ok" && !editing ? (sent.data as { email: string }).email : null;
 
   // The email link usually opens in a new tab and signs in there. This tab notices the new session
@@ -86,25 +85,20 @@ export function LoginForm({ next, error, providers }: { next: string; error?: st
       ) : (
         <div className="flex flex-col gap-3">
           <p role="status" className="text-sm text-muted-foreground">
-            We sent a sign-in link to <span className="font-medium text-foreground">{email}</span>. Open it in this
-            browser. This page moves on by itself once you&apos;re signed in.{" "}
-            <button type="button" className="underline" onClick={() => { setEditing(true); setShowCode(false); }}>Change</button>
+            We emailed <span className="font-medium text-foreground">{email}</span>. Open the sign-in link on any
+            device. If you open it in this browser, this page moves on by itself.{" "}
+            <button type="button" className="underline" onClick={() => setEditing(true)}>Change</button>
           </p>
-          {!showCode ? (
-            <button type="button" className="self-start text-xs text-muted-foreground underline" onClick={() => setShowCode(true)}>
-              Got a 6-digit code instead?
-            </button>
-          ) : (
-            <form action={verifyAction} className="flex flex-col gap-3">
-              <input type="hidden" name="email" value={email} />
-              <input type="hidden" name="next" value={next} />
-              <Label htmlFor="token">Code from the email</Label>
-              <Input id="token" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6,10}" required
-                aria-invalid={verified.status === "error"} />
-              {verified.status === "error" && <FieldError errors={verified.fieldErrors?.token ?? [verified.message]} />}
-              <SubmitButton pendingText="Verifying…">Verify and sign in</SubmitButton>
-            </form>
-          )}
+          <form action={verifyAction} className="flex flex-col gap-3">
+            <input type="hidden" name="email" value={email} />
+            <input type="hidden" name="next" value={next} />
+            <Label htmlFor="token">Or type the code from the email</Label>
+            <Input id="token" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6,10}" required
+              placeholder="6-digit code" aria-invalid={verified.status === "error"} />
+            {verified.status === "error" && <FieldError errors={verified.fieldErrors?.token ?? [verified.message]} />}
+            <SubmitButton variant="outline" pendingText="Verifying…">Sign in with code</SubmitButton>
+          </form>
+          <p className="text-xs text-muted-foreground">Use the newest email only. Each link and code works once.</p>
         </div>
       )}
     </div>
