@@ -9,10 +9,9 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 ## Summary
 
 _Blockers check, 2026-12-21, 9:50 PM IST: nothing is deployed to production; the Cloud Run deploy skips on every push
-because `GCP_PROJECT_ID` is not set. The test DB `ai-academy-dev` has 5 of 19 migrations (prod has all 19), so the
-test site misses everything after Phase 4 until `DEV_DATABASE_URL` is set and db-migrate-dev runs. PR #19 conflicts
-were fixed by merging `main` into it; its `dependency-review` check still fails until the Dependency graph is turned
-on. The old repo `rushipanchal2/Ai-academy-` is still getting work (its own LLM hub on Render, PR #30); the test
+because `GCP_PROJECT_ID` is not set. The test DB `ai-academy-dev` now has all 19 migrations (applied by Claude at 10:20 PM IST,
+matching prod); `DEV_DATABASE_URL` is still unset, so set it to keep later migrations automatic. Advisors on dev:
+no errors; leaked-password protection is off in Auth settings. PR #19 was merged at 9:53 PM IST and Dependabot is on. The old repo `rushipanchal2/Ai-academy-` is still getting work (its own LLM hub on Render, PR #30); the test
 site builds only from this repo. Rishi decided at 9:49 PM IST that this repo (`sagebold99-gif/Ai-academy`) is the only
 AI Academy repo; the old repo's hub is not used. Account moves to sagebold99: [accounts.md](accounts.md)._
 
