@@ -11,7 +11,11 @@ in a later phase.
 Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
 after the owner approves the current one.
 
-_Last updated: 2026-12-20_
+_Last updated: 2026-12-21_
+
+Course catalog (2026-12-21): *Shipping RAG to Production* grew to 6 modules / 20 lessons (model selection, advanced
+retrieval, evals, cost, capstone) and *Agentic System Design* (₹1,50,000 + GST) was added as a draft. Outlines and how
+to publish: [courses.md](courses.md).
 
 Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
 

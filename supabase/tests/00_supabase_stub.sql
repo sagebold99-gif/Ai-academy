@@ -16,7 +16,8 @@ create table if not exists auth.users (
   raw_user_meta_data jsonb default '{}'::jsonb
 );
 create or replace function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('request.jwt.claims', true)::jsonb->>'sub', '')::uuid
+  -- Like Supabase's own auth.uid(): an empty claims setting (after a test resets the user) means no user.
+  select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'sub', '')::uuid
 $$;
 grant execute on function auth.uid() to anon, authenticated;
 -- Supabase grants API roles everything on new objects in public by default. Mirror that, so a migration that

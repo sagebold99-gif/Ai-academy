@@ -39,8 +39,10 @@ select pg_temp.expect_error($q$insert into public.lessons (course_id, module_id,
 -- anon: public catalog only
 set local role anon;
 select pg_temp.expect((select count(*) from public.courses) = 2, 'anon sees published courses only');
-select pg_temp.expect((select count(*) from public.lessons) = 18, 'anon sees published lesson metadata');
+select pg_temp.expect((select count(*) from public.lessons) = 33, 'anon sees published lesson metadata (draft Agentic System Design hidden)');
 select pg_temp.expect((select lesson_count from public.course_stats where course_id='20000000-0000-4000-8000-000000000001') = 13, 'course_stats via invoker RLS');
+select pg_temp.expect((select lesson_count from public.course_stats where course_id='20000000-0000-4000-8000-000000000002') = 20, 'RAG course has 20 published lessons');
+select pg_temp.expect((select count(*) from public.course_stats where course_id='20000000-0000-4000-8000-000000000003') = 0, 'draft Agentic System Design hidden from anon');
 select pg_temp.expect_error($q$select * from public.lesson_content$q$, 'anon cannot read lesson content');
 select pg_temp.expect_error($q$select public.enroll_free('20000000-0000-4000-8000-000000000001')$q$, 'anon cannot enroll');
 reset role;
@@ -117,7 +119,7 @@ select pg_temp.reset_user();
 
 -- staff
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d3');
-select pg_temp.expect((select count(*) from public.courses) = 3, 'instructor sees drafts');
+select pg_temp.expect((select count(*) from public.courses) = 4, 'instructor sees drafts (incl. seeded Agentic System Design draft)');
 select pg_temp.expect((select count(*) from public.enrollments) >= 1, 'instructor sees enrollments');
 select public.staff_set_course_status('20000000-0000-4000-8000-00000000dddd', 'published');
 select pg_temp.expect((select published_at from public.courses where id='20000000-0000-4000-8000-00000000dddd') is not null, 'publish sets published_at');
