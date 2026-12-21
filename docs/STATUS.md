@@ -9,8 +9,9 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 ## Summary
 
 _Production on Vercel, 2026-12-21, 10:50 PM IST: Google Cloud billing failed, so Rishi chose Vercel's free plan.
-Vercel project `ai-academy-prod` (https://ai-academy-prod.vercel.app) is set up against the `ai-academy-prod` database
-and builds nothing until Rishi says yes to the first deploy; after that, each `main` build waits to be promoted.
+Vercel project `ai-academy-prod` (https://ai-academy-prod.vercel.app) is live since 10:49 PM IST on the `ai-academy-prod` database
+(Rishi: "Deploy now"); each later `main` build waits to be promoted. Sign-in emails need the Auth URL step in
+`ai-academy-prod` first.
 Steps: [deploy-vercel-prod.md](deploy-vercel-prod.md). Cloud Run is parked._
 
 _Blockers check, 2026-12-21, 9:50 PM IST: nothing is deployed to production; the Cloud Run deploy skips on every push
