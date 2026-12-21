@@ -12,7 +12,8 @@ _Production on Vercel, 2026-12-21, 10:50 PM IST: Google Cloud billing failed, so
 Vercel project `ai-academy-prod` (https://ai-academy-prod.vercel.app) is live since 10:49 PM IST on the `ai-academy-prod` database
 (Rishi: "Deploy now"); each later `main` build waits to be promoted. Sign-in emails need the Auth URL step in
 `ai-academy-prod` first.
-Steps: [deploy-vercel-prod.md](deploy-vercel-prod.md). Cloud Run is parked._
+At 11:05 PM IST production became the only live app: all three courses published there, test site paused.
+What is on and off: [deploy-vercel-prod.md](deploy-vercel-prod.md#one-live-app-2026-12-21-1105-pm-ist). Cloud Run is parked._
 
 _Dec 22, 12:45 AM IST: backups, invoices, social sign-in and the content engine are off on production until Rishi's
 setup steps in [prod-setup.md](prod-setup.md) are done._
