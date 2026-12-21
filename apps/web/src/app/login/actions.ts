@@ -27,7 +27,7 @@ export const requestOtp = action({ schema: otpRequestSchema, roles: "public" }, 
     },
   });
   // Don't reveal whether the account exists; only surface rate limiting.
-  if (error && error.status === 429) return { status: "error", message: "Too many attempts. Try again in a minute." };
+  if (error && error.status === 429) return { status: "error", message: "Too many sign-in emails were sent in the last hour. Try again later, or use the newest email you already have." };
   return { status: "ok", message: "Check your inbox for the sign-in email.", data: { email } };
 });
 
