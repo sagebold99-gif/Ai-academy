@@ -12,7 +12,7 @@ const FEATURES = [
   { icon: Code2, title: "Labs, not lectures", body: "Every module ships a runnable notebook on free Colab or Kaggle GPUs." },
   { icon: CalendarClock, title: "Live on weekends", body: "Saturday and Sunday live sessions with the instructor, recorded for replay." },
   { icon: Sparkles, title: "Instant feedback", body: "Auto-graded checkpoints with explanations. Retake until it sticks." },
-  { icon: Award, title: "Verifiable certificates", body: "QR-verifiable certificates tied to your graded work (Phase 5)." },
+  { icon: Award, title: "Verifiable certificates", body: "QR-verifiable certificates tied to your graded work." },
 ];
 
 async function Catalog() {
@@ -76,8 +76,8 @@ export default function Home() {
             Hands-on courses, weekend live classes, auto-graded labs and verifiable certificates, taught by a practising AI engineer.
           </p>
           <div className="animate-fade-up flex flex-wrap gap-3 [animation-delay:180ms]">
-            <Link href="/paths/applied-llm-engineering" className={buttonVariants({ size: "lg" })}>
-              Start the free path <ArrowRight />
+            <Link href="/courses/intro-to-llm-engineering" className={buttonVariants({ size: "lg" })}>
+              Start the free course <ArrowRight />
             </Link>
             <Link href="/courses" className={buttonVariants({ size: "lg", variant: "outline" })}>Browse courses</Link>
           </div>

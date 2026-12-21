@@ -36,7 +36,7 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
         <Link href={`/login?next=${encodeURIComponent(`/courses/${course.slug}`)}`} className={buttonVariants({ size: "lg", className: "w-full" })}>
           {course.price_paise === 0 ? "Sign in to start free" : "Sign in to preview"} <ArrowRight />
         </Link>
-        <p className="text-center text-xs text-muted-foreground">Google or email code. No password.</p>
+        <p className="text-center text-xs text-muted-foreground">Sign in with an email link. No password.</p>
       </>
     );
   } else {
