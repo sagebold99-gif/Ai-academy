@@ -12,7 +12,7 @@
 
 ## 1. What changes, in one paragraph
 
-The team is organised into **7 departments** with **27 agents**. Every piece of work becomes a **task** with a type,
+The team is organised into **7 departments** with **26 agents**. Every piece of work becomes a **task** with a type,
 one owner agent and a state that can only move along fixed arrows, so the same input always takes the same path.
 Agents hand work to each other only through **typed hand-offs** that the database checks. What an agent remembers
 lives in **scoped memory** that is written only when a task finishes, so every remembered fact names the task it
@@ -46,8 +46,8 @@ Runs the team itself: what comes in, where it goes, whether it is good enough, a
 | Agent | Job | Model route | Status |
 |---|---|---|---|
 | **Chief of staff** (`orchestrator`) | Inbox, daily digest, stops agents that keep failing | none | built (S1) |
-| **Dispatcher** (`dispatcher`) | Reads every new request (help tickets now; instructor requests and Rishi's own tasks later) and routes it to one department and task type. Fixed rules first; the model only picks from a fixed list of labels | `hub-fast` | this build |
-| **Quality gate** (`quality-gate`) | Checks every outward draft before Rishi sees it: code checks (length, links, personal data, required lines) and then a model rubric with a pass or fail per rule. A failed draft goes back to its author once, then to Rishi with the findings | `hub-json` | this build |
+| **Dispatcher** (`dispatcher`) | Reads every new request (help tickets now; instructor requests and Rishi's own tasks later) and routes it to one department and task type. Fixed rules first; the model only picks from a fixed list of labels | `hub-private` (tickets hold people's own words) | this build |
+| **Quality gate** (`quality-gate`) | Checks every outward draft before Rishi sees it: code checks (length, links, personal data, required lines) and then a model rubric with a pass or fail per rule. A failed draft goes back to its author once, then to Rishi with the findings | `hub-private` for help replies; `hub-json` for public posts later | this build |
 | **Auditor** (`auditor`) | Every day: every outward action has the superadmin's approval, every task event and memory write is traceable, nothing is stuck. Problems go to the inbox | none (SQL) | this build |
 
 ### 3.2 Academics (`academics`)
@@ -116,10 +116,13 @@ The states and the only allowed moves:
                  │                 │  └──────fail (no attempts left)──> failed
                  └──cancel──> cancelled
 
+ a failed task can go back to the queue when the superadmin presses "Try again": failed ──> queued
+
  outward types are created here instead, and no agent can run them:
  (created) ─> awaiting_owner ──superadmin approves──> approved  (the effect happens in the same step)
                      │      └──superadmin rejects──> rejected
-                     └──superadmin sends back with a note──> queued (to the type's agent, with the note)
+                     └──superadmin sends back with a note──> sent_back, and a new task of the type's
+                                                             "revise" type (support.reply) carries the note
 ```
 
 The database refuses any other move (a trigger on `ops.tasks`), so a bug in an agent can't skip a step. Outward
@@ -195,10 +198,10 @@ The academy calls the hub on Cloudflare's AI Gateway (`rushipanchal2/LLM-hub`, `
 
 | Route | Used by | Gateway |
 |---|---|---|
-| `hub-fast` | Dispatcher, short labels | `llm-hub` |
+| `hub-fast` | Short labels on public text (Scout, Community manager) | `llm-hub` |
 | `hub-json` | Quality gate, writer, summaries | `llm-hub` |
 | `hub-long` | Course assistant, curriculum reviews | `llm-hub` |
-| `hub-private` | Anything with a student's or instructor's own words: Help desk, Tutor, grading | `llm-hub-private` (Groq and Cerebras only, no request log, no cache) |
+| `hub-private` | Anything with a student's or instructor's own words: Dispatcher, Help desk and Quality gate on help tickets, Tutor, grading | `llm-hub-private` (Groq and Cerebras only, no request log, no cache) |
 
 The worker gets three settings: the hub's address, the gateway names and the academy's Cloudflare token. The
 existing model client (`services/content/src/llm.ts`) learns the gateway form too, so the writer, tutor and course
@@ -209,7 +212,7 @@ assistant can move to the hub with settings alone.
 | Step | What | Status |
 |---|---|---|
 | **R1 (this design)** | This page | this pull request |
-| **R2** | Runtime: departments, task types, tasks and transitions, events, memory, superadmin, approval desk, help tickets, Dispatcher, Help desk, Quality gate, Auditor; Cloudflare gateway client; admin pages (Approvals, Memory, team by department) and a Help page for signed-in users; SQL and worker tests | next pull request |
+| **R2** | Runtime: departments, task types, tasks and transitions, events, memory, superadmin, approval desk, help tickets, Dispatcher, Help desk, Quality gate, Auditor; Cloudflare gateway client; admin pages (Approvals, Memory, team by department) and a Help page for signed-in users; SQL and worker tests | PR #58 ([v2-runtime.md](v2-runtime.md)) |
 | **R3** | Move the existing agents' approvals (posts, videos, tutor answers, drafts) onto the same task table, so the desk is truly one list | after R2, on Rishi's word |
 | **R4** | Later agents, one department at a time: Trust and safety, Compliance officer, Assessment designer, Curriculum reviewer, Instructor success, Grading assistant, Admissions advisor, then S3, S5 and S6 from agent-team.md | on Rishi's word |
 
