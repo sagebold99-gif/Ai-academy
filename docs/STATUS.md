@@ -13,7 +13,7 @@ Vercel project `ai-academy-prod` (https://ai-academy-prod.vercel.app) is set up 
 and builds nothing until Rishi says yes to the first deploy; after that, each `main` build waits to be promoted.
 Steps: [deploy-vercel-prod.md](deploy-vercel-prod.md). Cloud Run is parked._
 
-_Dec 21, 12:45 AM IST: backups, invoices, social sign-in and the content engine are off on production until Rishi's
+_Dec 22, 12:45 AM IST: backups, invoices, social sign-in and the content engine are off on production until Rishi's
 setup steps in [prod-setup.md](prod-setup.md) are done._
 
 _Blockers check, 2026-12-21, 9:50 PM IST: nothing is deployed to production; the Cloud Run deploy skips on every push
