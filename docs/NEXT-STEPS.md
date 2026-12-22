@@ -132,3 +132,10 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   superadmin" and eight other admin saves fail (Supabase blocks an UPDATE with no WHERE), and Admin > Users & roles
   crashes. Nothing fixed yet; Rishi picks what to build from the bugs and enhancements lists. Security findings and the
   plan for agents and a 500-student cohort are in Rishi's private plan document, not in this public repo.
+
+- 2026-12-22, 6:00 PM IST: second fix from the "Fix first" list, B11 (branch `feat/help-queue`). New page Admin > Help
+  requests: admins read every help ticket with who sent it, answer it (the answer shows on the person's Help page and
+  an email is queued) or close it. Open requests show in the Inbox. Answering or closing cancels queued agent work on
+  that ticket, and an agent reply that waited for approval can no longer overwrite a person's answer. The Help page
+  now tells learners a person answers them. Needs `db-migrate-prod` to go live; the email itself goes out once the
+  email sender (B19) is built.

@@ -22,8 +22,8 @@ export default async function HelpPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Help</h1>
         <p className="text-sm text-muted-foreground">
-          Ask about your account, a course, a payment or something that doesn&apos;t work. Our help desk drafts a reply and a person
-          checks it before it reaches you, here and by email.
+          Ask about your account, a course, a payment or something that doesn&apos;t work. A person on our team answers you here
+          and by email.
         </p>
       </div>
       <Card>

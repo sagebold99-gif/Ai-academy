@@ -399,10 +399,18 @@ type RuntimeFunctions = {
   ops_admin_departments: { Args: Record<string, never>; Returns: DepartmentRow[] };
   ops_admin_audit: { Args: Record<string, never>; Returns: AuditResult[] };
   ops_admin_agents: { Args: Record<string, never>; Returns: DeptAgent[] };
+  // Help desk for people, migration 20261224200000_help_desk.sql
+  help_admin_tickets: { Args: { _status?: HelpStatusFilter; _limit?: number }; Returns: AdminHelpTicket[] };
+  help_admin_answer: { Args: { _ticket: string; _answer: string }; Returns: undefined };
+  help_admin_close: { Args: { _ticket: string }; Returns: undefined };
 };
 export type HelpTicket = {
   id: string; subject: string; body: string; status: "open" | "answered" | "closed"; answer: string | null; answered_at: string | null;
   created_at: string;
+};
+export type HelpStatusFilter = "open" | "answered" | "closed" | "all";
+export type AdminHelpTicket = HelpTicket & {
+  user_id: string; email: string | null; full_name: string | null; category: string | null;
 };
 export type Superadmin = { user_id: string; email: string; full_name: string | null; is_me: boolean };
 export type AgentTask = {
