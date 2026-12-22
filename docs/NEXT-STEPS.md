@@ -132,3 +132,11 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   superadmin" and eight other admin saves fail (Supabase blocks an UPDATE with no WHERE), and Admin > Users & roles
   crashes. Nothing fixed yet; Rishi picks what to build from the bugs and enhancements lists. Security findings and the
   plan for agents and a 500-student cohort are in Rishi's private plan document, not in this public repo.
+
+- 2026-12-22, 5:30 PM IST: Rishi picked the "Fix first" list. First fix (branch `fix/admin-saves-and-users`): B10,
+  every function that updated a one-row settings table now says `where id`, so Supabase's safeupdate guard lets it
+  through (16 functions in a new migration, plus the not-yet-applied research settings save fixed in place). A new
+  database test fails the build if any function updates or deletes without a WHERE. B2, Admin > Users & roles names
+  which link to `user_roles` it follows. The page fix goes live when merged; the database fix goes live when Rishi
+  runs the `db-migrate-prod` workflow. Next: the human help queue (B11), the email sender (B19), then the phone menu
+  and forms that keep their values (B9, B3).
