@@ -25,7 +25,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
 
   let query = supabase
     .from("profiles")
-    .select(`id, email, full_name, is_suspended, created_at, user_roles${role ? "!inner" : ""}(role)`, { count: "exact" })
+    .select(`id, email, full_name, is_suspended, created_at, user_roles!user_roles_user_id_fkey${role ? "!inner" : ""}(role)`, { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   const term = sanitizeSearch(q);
