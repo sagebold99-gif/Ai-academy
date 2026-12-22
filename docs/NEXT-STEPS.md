@@ -108,3 +108,13 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 - 2026-12-22: sign-in failures traced in Supabase's auth logs: PKCE links failed when opened in another browser or
   on a phone, emails had no code, and the built-in sender only reaches the Supabase team. Links now work on any
   device (`/auth/link`); SMTP and template steps are in [sign-in-email.md](sign-in-email.md).
+
+- 2026-12-22, 12:30 PM IST: check after Rishi merged #59, #60, #61 and #62. Production
+  (https://ai-academy-prod.vercel.app) still serves the build of #57 (`c1abf67`, sign-in links on any device). Six newer
+  `main` builds are ready and wait to be promoted; the newest, `572cdd9` (#62), carries all of them: the agent team v2
+  (#58), the hourly email limit message (#60), the AI Systems Architecture draft (#61), pinned actions (#59) and the
+  LLM hub app key (#62). Only docs PR #49 is still open. Vercel's error log showed one bug for signed-in visitors:
+  "Next.js encountered the unstable value `Date.now()` while prerendering" on /dashboard, /admin, /paths/[slug],
+  /checkout/[slug] and more, because supabase-js reads the clock while loading the session during a runtime
+  prefetch. Fixed by `await connection()` in `lib/supabase/server.ts` (PR `fix/session-read-at-request-time`);
+  live once merged and promoted.
