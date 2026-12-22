@@ -92,6 +92,11 @@ Nothing here changes production until you say so.
    | Secret | `CONTENT_LLM_API_KEY` | the academy's Cloudflare app token (LLM-hub `docs/setup.md`, step 6) |
    | Secret | `CONTENT_DATABASE_URL` | the content worker's database login (already in the release plan, item 5.1) |
 
+   To call through the hub dashboard with the academy's own app key instead (its own limit, every call on the
+   dashboard's Activity page), use the dashboard address and key as in
+   [llm-hub.md](../llm-hub.md#through-the-hub-dashboard-with-the-academys-own-app-key), and leave
+   `CONTENT_LLM_PRIVATE_GATEWAY` unset until the dashboard can reach the private gateway.
+
 6. **Switch the agents on** in Admin > Agent team: Dispatcher, Help desk, Quality gate, Auditor.
 7. **Production**: the same migration on `ai-academy-prod` and promoting the new build both wait for your yes.
    The Help page appears in the menu once the build is live; before the migration is applied there, it shows the form

@@ -43,6 +43,43 @@ through `llm-hub`, which includes Gemini's free tier (it may use inputs for trai
 the help desk agents don't use a model at all. The agent team's other calls use a fixed seed, temperature 0 and the
 gateway's answer cache.
 
+## Through the hub dashboard (with the academy's own app key)
+
+_Added 2026-12-22._ The hub now has a dashboard (`https://llm-hub-dashboard.sagebold99.workers.dev`, LLM-hub
+`docs/dashboard.md`). Calling through it instead of the gateway's own address gives the academy its own daily
+limit and model list, and puts every call on the dashboard's Activity page, split by job, with failures and speed.
+The dashboard keeps the Cloudflare token on its server, so the academy holds only a dashboard key, and it keeps no
+prompt or answer text.
+
+`services/content/src/llm.ts` switches to this mode by itself when `CONTENT_LLM_API_KEY` is a dashboard key (they
+start with `hubk_`). There it sends the key in `Authorization`, the plain route name (`hub-json`, `hub-long`), each
+job's tag in `X-Hub-Job`, and `X-Hub-Cache-Ttl: 3600` where the gateway cache was used before. Nothing else in the
+workers changes.
+
+To switch (Rishi, signed in to the dashboard as sagebold99@gmail.com):
+
+1. Dashboard → **Apps** → register an app named `AI Academy`, with a daily limit (500 is a fair start) and the
+   models `hub-fast`, `hub-json`, `hub-long`. Calls also count against the owner's own daily limit on **Users**
+   (1,000 for sagebold99), so keep that above the app's.
+2. On the app's card, **Make a key**. It shows once; copy it straight into GitHub, never into chat.
+3. GitHub → this repo → Settings → Secrets and variables → Actions:
+
+   | Kind | Name | New value |
+   |---|---|---|
+   | Secret | `CONTENT_LLM_API_KEY` | the dashboard key from step 2 |
+   | Variable | `CONTENT_LLM_BASE_URL` | `https://llm-hub-dashboard.sagebold99.workers.dev/v1` |
+
+   `CONTENT_LLM_MODE`, `CONTENT_LLM_MODEL` and `CONTENT_LLM_TIMEOUT_MS` stay as they are.
+4. Leave `CONTENT_LLM_PRIVATE_GATEWAY` unset for now. Through the dashboard it means "this app may use
+   `hub-private`", and the dashboard has no token for the private gateway yet, so private calls would fail. Without
+   it, tutor questions go through `llm-hub` (see Privacy below) and the help desk agents don't use a model, as
+   today. Once the dashboard has the private gateway's token and the app has `hub-private` among its models, set it.
+5. Run any AI workflow by hand (Actions → the workflow → Run workflow) and check that the call shows on the
+   dashboard's **Activity**, filtered to AI Academy.
+
+To switch back, put the Cloudflare gateway token back in `CONTENT_LLM_API_KEY` and the gateway address back in
+`CONTENT_LLM_BASE_URL`.
+
 ## Earlier design: LiteLLM on Cloud Run (parked)
 
 The LLM hub is one shared service (a LiteLLM proxy on Cloud Run in Mumbai) that all of Rishi's apps call with the
