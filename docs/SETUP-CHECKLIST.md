@@ -63,7 +63,7 @@ USD 11.17 a year to buy and to renew.
 | D3 | Point the app at it | C (Vercel), R (Supabase) | n/a | Vercel variable `NEXT_PUBLIC_SITE_URL` = `https://<domain>` and redeploy; Supabase > Authentication > URL Configuration: Site URL `https://<domain>`, keep `https://ai-academy-prod.vercel.app/**` in Redirect URLs and add `https://<domain>/**` |
 | D4 | Support inbox `support@<domain>` forwarded to Gmail | R | n/a | Cloudflare > the domain > Email > Email Routing (free): add `support@` → the sagebold99 Gmail |
 | D5 | Resend account and verified domain; sign-in emails switch from Gmail to Resend | R | No Resend account | Sign up at resend.com with sagebold99 (free: 100 emails a day, 3,000 a month, 3 domains). Add the domain, then add its DNS records in Cloudflare (Claude can on Rishi's word). In Supabase SMTP: host `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key, sender `noreply@<domain>` |
-| D6 | App emails (welcome, reminders, help answers, 8 AM digest) | C | 5 emails waiting in the outbox; no sender runs on Vercel free | Claude builds a small job that sends the outbox through Resend (NEXT-STEPS I6), after D5 |
+| D6 | App emails (welcome, reminders, help answers, 8 AM digest) | R | Sender job built (`notify-email`, every 10 minutes); needs its login and secrets | Follow [email-sender.md](email-sender.md): `notify_app` login, secrets `NOTIFY_DATABASE_URL`, `SMTP_USER`, `SMTP_PASS`, variable `EMAIL_FROM`. Works with Gmail now; Resend after D5 |
 
 ## E. AI news, the agent team's jobs and the LLM hub (GitHub settings)
 

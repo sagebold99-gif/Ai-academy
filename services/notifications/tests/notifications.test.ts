@@ -99,7 +99,7 @@ describe("worker", () => {
       markFailed: async () => undefined,
     };
     const r = await drainOutbox(repo, { email: ok, whatsapp: ok }, { batch: 2, maxAttempts: 8, siteUrl: "https://x.in", maxBatches: 50 });
-    expect(r).toEqual({ sent: 3, failed: 0, batches: 3 });
+    expect(r).toEqual({ sent: 3, failed: 0, batches: 3, expired: 0 });
     expect(sentIds).toEqual([11, 12, 13]);
   });
   it("drain mode stops at maxBatches", async () => {
@@ -110,7 +110,7 @@ describe("worker", () => {
       markFailed: async () => undefined,
     };
     const r = await drainOutbox(repo, { email: ok, whatsapp: ok }, { batch: 1, maxAttempts: 8, siteUrl: "https://x.in", maxBatches: 4 });
-    expect(r).toEqual({ sent: 4, failed: 0, batches: 4 });
+    expect(r).toEqual({ sent: 4, failed: 0, batches: 4, expired: 0 });
   });
   it("backoff grows and caps", () => {
     expect(backoffSeconds(1, () => 1)).toBe(10);
