@@ -133,6 +133,19 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   crashes. Nothing fixed yet; Rishi picks what to build from the bugs and enhancements lists. Security findings and the
   plan for agents and a 500-student cohort are in Rishi's private plan document, not in this public repo.
 
+- 2026-12-22, 5:30 PM IST: Rishi picked the "Fix first" list. First fix (branch `fix/admin-saves-and-users`): B10,
+  every function that updated a one-row settings table now says `where id`, so Supabase's safeupdate guard lets it
+  through (16 functions in a new migration, plus the not-yet-applied research settings save fixed in place). A new
+  database test fails the build if any function updates or deletes without a WHERE. B2, Admin > Users & roles names
+  which link to `user_roles` it follows. The page fix goes live when merged; the database fix goes live when Rishi
+  runs the `db-migrate-prod` workflow. Next: the human help queue (B11), the email sender (B19), then the phone menu
+  and forms that keep their values (B9, B3).
+- 2026-12-22, 6:00 PM IST: second fix from the "Fix first" list, B11 (branch `feat/help-queue`). New page Admin > Help
+  requests: admins read every help ticket with who sent it, answer it (the answer shows on the person's Help page and
+  an email is queued) or close it. Open requests show in the Inbox. Answering or closing cancels queued agent work on
+  that ticket, and an agent reply that waited for approval can no longer overwrite a person's answer. The Help page
+  now tells learners a person answers them. Needs `db-migrate-prod` to go live; the email itself goes out once the
+  email sender (B19) is built.
 - 2026-12-22, 7:00 PM IST: fourth fix from the "Fix first" list, B9, B3 and B21 (branch `fix/phone-menu-and-forms`).
   The public header gets a menu button on phones. A shared hook, `useActionForm`, snapshots a form when it is sent
   and puts the values back after React resets it, so a validation error no longer wipes typed text (profile,
