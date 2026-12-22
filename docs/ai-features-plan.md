@@ -2,7 +2,8 @@
 
 - Asked for by Rishi on 2026-12-22 (IST): "think of utilizing LLMhub inside ai acedamy to enable ai" and
   "Enable agentic implementation".
-- Status: plan only. New features wait for Rishi's pick. Keep this page in step with
+- Status: Rishi picked #1, the instant tutor, on 2026-12-22 (6:53 PM IST): built, off until three Vercel settings are
+  added ([automation/instant-tutor.md](automation/instant-tutor.md)). Other features wait for Rishi's word. Keep this page in step with
   [automation/departments.md](automation/departments.md), [llm-hub.md](llm-hub.md) and [ROADMAP.md](ROADMAP.md).
 - Everything stays on free plans and is private; nothing here is commercial.
 

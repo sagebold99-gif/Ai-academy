@@ -1,5 +1,6 @@
 import type { MyQuestion } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
+import { instantConfig, INSTANT_PER_DAY } from "@/lib/tutor-instant";
 import { AskTutorForm } from "./tutor-form";
 
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -16,7 +17,9 @@ export async function TutorBox({ lessonId }: { lessonId: string }) {
       <div>
         <h2 id="tutor-heading" className="text-base font-semibold">Ask the tutor</h2>
         <p className="text-xs text-muted-foreground">
-          An AI tutor answers from this course&apos;s lessons, usually within a few hours, and we email you when it&apos;s ready. Up to 10 questions a day.
+          {instantConfig()
+            ? `An AI tutor answers from this course's lessons, usually in a few seconds for your first ${INSTANT_PER_DAY} questions each day and within a few hours after that. Some answers are checked by a teacher first, and we email you when they're ready. Up to 10 questions a day.`
+            : "An AI tutor answers from this course's lessons, usually within a few hours, and we email you when it's ready. Up to 10 questions a day."}
         </p>
       </div>
       <AskTutorForm lessonId={lessonId} />
