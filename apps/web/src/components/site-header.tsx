@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand";
+import { SiteMobileMenu } from "@/components/site-mobile-menu";
 import { ThemeToggle } from "@/components/theme";
 import { buttonVariants } from "@/components/ui/button";
 import { getSessionUser } from "@/lib/auth/dal";
+import { cn } from "@/lib/utils";
 
 async function AuthActions() {
   const user = await getSessionUser();
@@ -12,7 +14,8 @@ async function AuthActions() {
   }
   return (
     <>
-      <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>Sign in</Link>
+      {/* On phones "Start free" goes to the same sign-in page, so this one hides to leave room for the menu. */}
+      <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "hidden sm:inline-flex")}>Sign in</Link>
       <Link href="/login" className={buttonVariants({ size: "sm" })}>Start free</Link>
     </>
   );
@@ -31,6 +34,7 @@ export function SiteHeader() {
         </div>
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
+          <SiteMobileMenu />
           <Suspense fallback={<div className="h-8 w-28" />}>
             <AuthActions />
           </Suspense>

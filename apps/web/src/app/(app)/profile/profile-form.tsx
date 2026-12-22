@@ -1,14 +1,13 @@
 "use client";
-import { useActionState } from "react";
 import { FieldError, Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/submit-button";
-import { idleState } from "@/lib/action-state";
+import { useActionForm } from "@/lib/use-action-form";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import type { Profile } from "@/lib/database.types";
 import { updateProfile } from "./actions";
 
 export function ProfileForm({ profile }: { profile: Profile }) {
-  const [state, formAction] = useActionState(updateProfile, idleState);
+  const [state, formAction, ref] = useActionForm(updateProfile);
   const fe = state.status === "error" ? state.fieldErrors : undefined;
   const field = (name: keyof Profile, label: string, input: React.ReactNode, hint?: string) => (
     <div className="flex flex-col gap-2">
@@ -20,7 +19,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   );
 
   return (
-    <form action={formAction} className="grid gap-5 sm:grid-cols-2">
+    <form ref={ref} action={formAction} className="grid gap-5 sm:grid-cols-2">
       {field("full_name", "Full name", <Input id="full_name" name="full_name" defaultValue={profile.full_name ?? ""} maxLength={120} />, "Printed on certificates")}
       {field("phone_e164", "Mobile", <Input id="phone_e164" name="phone_e164" type="tel" defaultValue={profile.phone_e164 ?? ""} placeholder="98765 43210" />, "Used for WhatsApp class reminders")}
       <div className="sm:col-span-2">{field("headline", "Headline", <Input id="headline" name="headline" defaultValue={profile.headline ?? ""} maxLength={160} placeholder="ML Engineer @ …" />)}</div>

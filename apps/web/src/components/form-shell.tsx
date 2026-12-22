@@ -1,8 +1,9 @@
 "use client";
-import { createContext, useActionState, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { FieldError, Input, Label } from "@/components/ui/input";
-import { idleState, type ActionState } from "@/lib/action-state";
+import type { ActionState } from "@/lib/action-state";
+import { useActionForm } from "@/lib/use-action-form";
 import { cn } from "@/lib/utils";
 
 type Errors = Record<string, string[] | undefined> | undefined;
@@ -22,11 +23,8 @@ type Props = {
 
 /** A form bound to a server action, with field errors and a status line. */
 export function FormShell({ action, children, submitLabel, pendingText, className, resetOnOk, extraButtons, size }: Props) {
-  const [state, formAction] = useActionState(action, idleState);
-  const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (resetOnOk && state.status === "ok") ref.current?.reset();
-  }, [state, resetOnOk]);
+  // Keeps typed values after an error (and after a save, unless resetOnOk); React's own reset clears "add" forms.
+  const [state, formAction, ref] = useActionForm(action, { resetOnOk });
   return (
     <ErrorsCtx.Provider value={state.status === "error" ? state.fieldErrors : undefined}>
       <form ref={ref} action={formAction} className={cn("flex flex-col gap-4", className)}>

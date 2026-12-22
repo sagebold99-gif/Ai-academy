@@ -1,15 +1,14 @@
 "use client";
-import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
-import { idleState } from "@/lib/action-state";
+import { useActionForm } from "@/lib/use-action-form";
 import { submitHelp } from "./actions";
 
 export function HelpForm() {
-  const [state, formAction] = useActionState(submitHelp, idleState);
+  const [state, formAction, ref] = useActionForm(submitHelp, { resetOnOk: true });
   const errors = state.status === "error" ? state.fieldErrors : undefined;
   return (
-    <form action={formAction} className="flex flex-col gap-3" key={state.status === "ok" ? "sent" : "form"}>
+    <form ref={ref} action={formAction} className="flex flex-col gap-3" key={state.status === "ok" ? "sent" : "form"}>
       <div className="flex flex-col gap-1">
         <Label htmlFor="help-subject">Subject</Label>
         <Input id="help-subject" name="subject" maxLength={120} required />
