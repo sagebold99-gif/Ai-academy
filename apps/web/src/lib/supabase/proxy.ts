@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
-import { isProtectedPath } from "@academy/shared/rbac";
+import { isProtectedPath, safeNextPath } from "@academy/shared/rbac";
 import { REF_COOKIE, REF_COOKIE_DAYS } from "@/lib/referral-cookie";
 
 const REF_RE = /^[A-Za-z2-9]{6,12}$/;
@@ -53,9 +53,9 @@ export async function updateSession(request: NextRequest) {
     return rememberReferral(request, NextResponse.redirect(url));
   }
   if (signedIn && pathname === "/login") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    url.search = "";
+    // Honour ?next= (bug B16); safeNextPath keeps it on this site.
+    const asked = safeNextPath(request.nextUrl.searchParams.get("next") ?? undefined);
+    const url = new URL(asked.startsWith("/login") ? "/dashboard" : asked, request.nextUrl.origin);
     return rememberReferral(request, NextResponse.redirect(url));
   }
   return rememberReferral(request, response);

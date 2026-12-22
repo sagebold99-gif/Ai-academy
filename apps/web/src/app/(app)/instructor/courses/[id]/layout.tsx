@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { plural } from "@/lib/utils";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +24,7 @@ export default async function CourseBuilderLayout({ children, params }: LayoutPr
             <Badge variant={published ? "default" : "secondary"}>{course.status}</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            {course.modules.length} modules · {course.lessonCount} lessons
+            {plural(course.modules.length, "module")} · {plural(course.lessonCount, "lesson")}
             {published ? " · learners see changes to lesson content right away; to remove a module or lesson, unpublish first" : ""}
           </p>
         </div>

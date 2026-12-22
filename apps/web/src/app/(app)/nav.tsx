@@ -50,6 +50,8 @@ const SECTIONS = [
 
 export function Nav({ roles }: { roles: AppRole[] }) {
   const pathname = usePathname();
+  // Every item the person can see, across sections, so /dashboard/help doesn't also light up /dashboard.
+  const all = SECTIONS.flatMap((s) => s.items.filter((i) => canAccess(i.href, roles)).map((i) => i.href as string));
   return (
     <nav className="flex flex-col gap-5">
       {SECTIONS.map((s) => {
@@ -61,7 +63,7 @@ export function Nav({ roles }: { roles: AppRole[] }) {
             {items.map(({ href, label, icon: Icon, ...rest }) => {
               const hit = (h: string) => pathname === h || pathname.startsWith(h + "/");
               // The longest matching item wins, so /dashboard/certificates doesn't also light up /dashboard.
-              const active = "exact" in rest ? pathname === href : hit(href) && !items.some((o) => o.href.length > href.length && hit(o.href));
+              const active = "exact" in rest ? pathname === href : hit(href) && !all.some((o) => o.length > href.length && hit(o));
               return (
                 <Link key={href} href={href} aria-current={active ? "page" : undefined}
                   className={cn("flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",

@@ -16,6 +16,7 @@ export const setSuspendedSchema = z.object({
 export const userSearchSchema = z.object({
   q: z.string().trim().max(120).optional().default(""),
   role: z.enum(ROLES).optional().catch(undefined),
+  suspended: z.enum(["1"]).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(10_000).catch(1).default(1),
 });
 

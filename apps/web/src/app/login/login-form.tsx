@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useEffect, useState } from "react";
+import { useActionForm } from "@/lib/use-action-form";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import { SubmitButton } from "@/components/submit-button";
 import { idleState } from "@/lib/action-state";
@@ -11,7 +12,8 @@ const SIGN_IN_POLL_MS = 3000;
 const SIGN_IN_WAIT_MS = 60 * 60 * 1000;
 
 export function LoginForm({ next, error, providers }: { next: string; error?: string; providers: readonly OAuthProvider[] }) {
-  const [sent, sendAction] = useActionState(requestOtp, idleState);
+  // useActionForm keeps the typed email after an error, such as the hourly limit (bug B8).
+  const [sent, sendAction, sendRef] = useActionForm(requestOtp);
   const [verified, verifyAction] = useActionState(verifyOtp, idleState);
   const [oauth, oauthAction] = useActionState(signInWithOAuth, idleState);
   const [editing, setEditing] = useState(false);
@@ -74,7 +76,7 @@ export function LoginForm({ next, error, providers }: { next: string; error?: st
       )}
 
       {!email ? (
-        <form action={(fd) => { setEditing(false); sendAction(fd); }} className="flex flex-col gap-3">
+        <form ref={sendRef} action={(fd) => { setEditing(false); sendAction(fd); }} className="flex flex-col gap-3">
           <input type="hidden" name="next" value={next} />
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" autoComplete="email" required placeholder="you@company.in"

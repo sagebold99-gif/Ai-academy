@@ -13,7 +13,9 @@ import { MobileNavToggle, Nav } from "./nav";
 import { ReferralClaimOnMount } from "./referral-claim";
 
 function initials(s: string) {
-  return s.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
+  // Letters only, so a name like "[TEST] Student" shows "TS" and not "[S" (bug B15).
+  const words = s.split(/[\s@.]+/).map((p) => p.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean);
+  return words.slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
 }
 
 async function UserPanel() {

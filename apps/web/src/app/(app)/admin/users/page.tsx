@@ -20,7 +20,7 @@ const sanitizeSearch = (q: string) => q.replace(/[^\p{L}\p{N}@._+\- ]/gu, "").sl
 
 export default async function UsersPage({ searchParams }: PageProps<"/admin/users">) {
   const me = await requireRole(["admin"], "/admin/users");
-  const { q, role, page } = userSearchSchema.parse(await searchParams);
+  const { q, role, suspended, page } = userSearchSchema.parse(await searchParams);
   const supabase = await createClient();
 
   let query = supabase
@@ -31,6 +31,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
   const term = sanitizeSearch(q);
   if (term) query = query.or(`email.ilike.%${term}%,full_name.ilike.%${term}%`);
   if (role) query = query.eq("user_roles.role", role);
+  if (suspended) query = query.eq("is_suspended", true);
 
   const { data, count, error } = await query;
   if (error) throw new Error("Failed to load users");
@@ -38,7 +39,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
     id: string; email: string; full_name: string | null; is_suspended: boolean; created_at: string; user_roles: { role: AppRole }[];
   }>;
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
-  const href = (p: number) => `/admin/users?${new URLSearchParams({ ...(q && { q }), ...(role && { role }), page: String(p) })}`;
+  const href = (p: number) => `/admin/users?${new URLSearchParams({ ...(q && { q }), ...(role && { role }), ...(suspended && { suspended }), page: String(p) })}`;
 
   return (
     <>
@@ -50,9 +51,15 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
             <option value="">All roles</option>
             {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
           </NativeSelect>
+          {suspended && <input type="hidden" name="suspended" value="1" />}
           <Button variant="secondary">Filter</Button>
         </form>
       </div>
+      {suspended && (
+        <p className="text-sm text-muted-foreground">
+          Showing suspended users only. <Link href="/admin/users" className="underline">Show everyone</Link>
+        </p>
+      )}
       <Table>
         <THead>
           <TR><TH>User</TH><TH>Roles</TH><TH>Joined</TH><TH>Status</TH></TR>
