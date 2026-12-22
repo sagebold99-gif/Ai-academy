@@ -140,3 +140,9 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   which link to `user_roles` it follows. The page fix goes live when merged; the database fix goes live when Rishi
   runs the `db-migrate-prod` workflow. Next: the human help queue (B11), the email sender (B19), then the phone menu
   and forms that keep their values (B9, B3).
+- 2026-12-22, 6:00 PM IST: second fix from the "Fix first" list, B11 (branch `feat/help-queue`). New page Admin > Help
+  requests: admins read every help ticket with who sent it, answer it (the answer shows on the person's Help page and
+  an email is queued) or close it. Open requests show in the Inbox. Answering or closing cancels queued agent work on
+  that ticket, and an agent reply that waited for approval can no longer overwrite a person's answer. The Help page
+  now tells learners a person answers them. Needs `db-migrate-prod` to go live; the email itself goes out once the
+  email sender (B19) is built.

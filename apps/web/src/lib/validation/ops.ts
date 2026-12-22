@@ -90,3 +90,13 @@ export const saveMemorySchema = z.object({
 });
 export const deleteMemorySchema = z.object({ scope: memoryScopeSchema, key: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,79}$/) });
 export const claimSuperadminSchema = z.object({});
+
+// Help desk for people (B11).
+export const helpStatusQuerySchema = z.object({
+  status: z.enum(["open", "answered", "closed", "all"]).catch("open").default("open"),
+});
+export const answerTicketSchema = z.object({
+  ticketId: z.uuid(),
+  answer: z.string().trim().min(2, "Write the answer").max(4000, "Keep the answer to 4,000 characters"),
+});
+export const closeTicketSchema = z.object({ ticketId: z.uuid() });
