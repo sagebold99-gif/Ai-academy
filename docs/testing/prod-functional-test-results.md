@@ -109,7 +109,7 @@ Severity: **Critical** stops a core job, **High** hurts real users or money, **M
 
 | # | Severity | Where | Bug | Likely fix |
 |---|---|---|---|---|
-| B10 | Critical | Admin > Agent team, Learning team, Content settings | "Make me the superadmin" and 8 other settings saves fail (UPDATE without WHERE is blocked) | **Fixed in code** (migration `20261223200000_fix_update_without_where.sql`, guard test `48_safeupdate_test.sql`); live on prod once Rishi runs `db-migrate-prod` |
+| B10 | Critical | Admin > Agent team, Learning team, Content settings | "Make me the superadmin" and 8 other settings saves fail (UPDATE without WHERE is blocked) | **Fixed** (migration `20261224150000_fix_update_without_where.sql`, guard test `48_safeupdate_test.sql`); applied to the prod database on 2026-12-22 at Rishi's word |
 | B2 | Critical | Admin > Users & roles | Page crashes: the join from profiles to user_roles is ambiguous (two links) | **Fixed**: the page names the link `user_roles!user_roles_user_id_fkey(role)`; live with the next deploy of `main` |
 | B1 | High | Sign-in email | Email has a link but no 6-digit code, and only about 2 emails an hour can be sent | Rishi: custom SMTP + email template (docs/sign-in-email.md) |
 | B11 | High | Help | A student's ticket is never answered: the help agent is paused, the worker isn't running, and no admin page shows tickets | **Fixed in code**: Admin > Help requests lists, answers and closes tickets; open ones show in the inbox (migration `20261224200000_help_desk.sql`); live on prod once Rishi runs `db-migrate-prod` |
