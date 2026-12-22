@@ -1,14 +1,16 @@
 # Phone push notifications via ntfy for repo activity.
 # Secrets: NTFY_TOPIC_URL (required, e.g. https://ntfy.sh/<long-random-topic>), NTFY_TOKEN (optional).
 # Add both also under Settings → Secrets → Dependabot, or events triggered by Dependabot stay silent.
-# Never checks out or runs PR code: pull_request_target / workflow_run only read event metadata,
-# and untrusted strings (titles, branch names) reach the shell only as env/JSON via the ntfy action.
+# Never checks out or runs PR code: pull_request / workflow_run only read event metadata (the ntfy action is
+# loaded from the default branch), and untrusted strings (titles, branch names) reach the shell only as env/JSON.
+# PR events use pull_request, not pull_request_target: pull_request_target runs failed to start in this repo
+# on every PR (startup_failure, Dec 21-22 2026). Fork PRs get no secrets, so the ntfy step is a no-op for them.
 name: Notify
 on:
   workflow_run:
     workflows: [CI, CodeQL, Deploy, Release]
     types: [completed]
-  pull_request_target:   # zizmor: ignore[dangerous-triggers] needs NTFY secret; reads event metadata only, never PR code
+  pull_request:
     types: [opened, reopened, ready_for_review, closed]
   pull_request_review:
     types: [submitted]
@@ -40,7 +42,7 @@ jobs:
           WR_TITLE: ${{ github.event.workflow_run.display_title }}
           WR_URL: ${{ github.event.workflow_run.html_url }}
           WR_ACTOR: ${{ github.event.workflow_run.actor.login }}
-          # pull_request_target / pull_request_review
+          # pull_request / pull_request_review
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_URL: ${{ github.event.pull_request.html_url }}
@@ -74,7 +76,7 @@ jobs:
                   body="**$WR_TITLE**${nl}by $WR_ACTOR ($WR_EVENT)" ;;
                 *) send=false ;;   # success / cancelled / skipped: stay quiet
               esac ;;
-            pull_request_target)
+            pull_request)
               click="$PR_URL"
               case "$ACTION" in
                 opened|reopened|ready_for_review)
