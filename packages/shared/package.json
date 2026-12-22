@@ -10,7 +10,8 @@
     "./service-auth": { "types": "./dist/service-auth.d.ts", "default": "./dist/service-auth.js" },
     "./brand": { "types": "./dist/brand.d.ts", "default": "./dist/brand.js" },
     "./video": { "types": "./dist/video.d.ts", "default": "./dist/video.js" },
-    "./agents": { "types": "./dist/agents.d.ts", "default": "./dist/agents.js" }
+    "./agents": { "types": "./dist/agents.d.ts", "default": "./dist/agents.js" },
+    "./tutor": { "types": "./dist/tutor.d.ts", "default": "./dist/tutor.js" }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

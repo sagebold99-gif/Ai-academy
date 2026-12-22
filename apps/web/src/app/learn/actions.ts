@@ -12,6 +12,7 @@ import {
   quizSubmitSchema,
 } from "@/lib/validation/lms";
 import { askTutorSchema } from "@/lib/validation/ops";
+import { answerNow } from "@/lib/tutor-instant";
 
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 
@@ -78,11 +79,15 @@ export const setCourseStatus = action({ schema: courseStatusSchema, roles: ["adm
 /** Agent team S4: a learner's question for the tutor. The RPC checks enrollment, the daily limit and that the tutor is on. */
 export const askTutor = action({ schema: askTutorSchema, rateLimit: LIMITS.submit }, async ({ lessonId, question }) => {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("learn_ask", { _lesson: lessonId, _question: question });
+  const { data: id, error } = await supabase.rpc("learn_ask", { _lesson: lessonId, _question: question });
   if (error) {
     const known = ["42501", "55000", "54000", "23514"].includes(error.code ?? "");
     return { status: "error", message: known ? error.message : dbErrorMessage(error) };
   }
+  // Instant tutor: answers now through the LLM hub's private route when it is set up; otherwise the worker answers.
+  const instant = typeof id === "string" ? await answerNow(id) : "queued";
   refresh();
+  if (instant === "answered") return { status: "ok", message: "Answered below." };
+  if (instant === "review") return { status: "ok", message: "A teacher will check the answer first. You'll get an email when it's ready." };
   return { status: "ok", message: "Sent. You'll get an email when the answer is ready." };
 });

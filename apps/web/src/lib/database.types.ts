@@ -323,6 +323,13 @@ type LearnFunctions = {
   learn_tutor_enabled: { Args: Record<string, never>; Returns: boolean };
   learn_ask: { Args: { _lesson: string; _question: string }; Returns: string };
   learn_my_questions: { Args: { _lesson: string }; Returns: MyQuestion[] };
+  // Instant tutor (service role only).
+  learn_instant_claim: {
+    Args: { _id: string; _daily?: number };
+    Returns: { id: string; question: string; course_title: string; lesson_title: string | null; context: Json }[];
+  };
+  learn_instant_save: { Args: { _id: string; _answer: string; _confident: boolean; _sources: string[] }; Returns: string | null };
+  learn_instant_failed: { Args: { _id: string; _error: string }; Returns: string | null };
   learn_admin_settings: { Args: Record<string, never>; Returns: LearnSettings[] };
   learn_admin_save_settings: {
     Args: { _tutor_enabled: boolean; _tutor_auto_answer: boolean; _nudge_inactive: boolean; _nudge_certificate: boolean };

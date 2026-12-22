@@ -90,7 +90,7 @@ Rishi asked that all changes deploy to one environment, and chose "Go live". Don
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://svspqgjnfktwywpcgcta.supabase.co` | set 2026-12-21 |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_3VxzOcYWJ6A5niegfK_gRg_1hK1BGjv` (`ai-academy-prod`; public, RLS is the boundary) | set 2026-12-21 |
 
-Not set on purpose: `SUPABASE_SECRET_KEY` (only the video engine uses it, which stays off), all `RAZORPAY_*` values
+Not set yet: `SUPABASE_SECRET_KEY`, `TUTOR_HUB_URL` and `TUTOR_HUB_KEY` (the instant tutor, [automation/instant-tutor.md](automation/instant-tutor.md); the video preview also uses the secret key). Not set on purpose: all `RAZORPAY_*` values
 (no payments on production; test keys would unlock real course access), `APP_ENV` and `INTERNAL_HMAC_SECRET` (those
 belong to the email service, which has no host here). Never point production at `ai-academy-dev`.
 
