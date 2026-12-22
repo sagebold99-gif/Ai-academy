@@ -1,0 +1,68 @@
+# Sends the app's emails (welcome, help answers, reminders, the 8 AM digest) from the notify outbox (bug B19).
+# Vercel's free plan has no place to run the notifications service, so this job runs it every 10 minutes in drain
+# mode: it sends what is due, then exits. Setup and limits: docs/email-sender.md.
+#   Secret   NOTIFY_DATABASE_URL  a LOGIN user that is a member of notifications_service. Unset = nothing to do.
+#   Secret   SMTP_USER            the sending address, e.g. the academy's Gmail address
+#   Secret   SMTP_PASS            its app password (Gmail: Google Account > Security > App passwords)
+#   Variable SMTP_HOST            smtp.gmail.com (or smtp-relay.brevo.com, smtp.resend.com)
+#   Variable SMTP_PORT            465 (587 also works)
+#   Variable EMAIL_FROM           AI Academy <the same address as SMTP_USER>
+#   Variable ACADEMY_SITE_URL     the site's address, for links in the emails
+#   Secret   RESEND_API_KEY       optional, once a domain is verified: send through Resend's API instead of SMTP
+# This repo is public, so its Actions logs are public: the sender logs counts only, never addresses or contents.
+name: notify-email
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: notify-email
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      DATABASE_URL: ${{ secrets.NOTIFY_DATABASE_URL }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+    steps:
+      - name: Check setup
+        id: setup
+        run: |
+          if [ -z "$DATABASE_URL" ] || { [ -z "$RESEND_API_KEY" ] && { [ -z "$SMTP_USER" ] || [ -z "$SMTP_PASS" ]; }; }; then
+            echo "NOTIFY_DATABASE_URL and a sender (SMTP_USER + SMTP_PASS, or RESEND_API_KEY) are needed; nothing to do (see docs/email-sender.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.setup.outputs.ready == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - if: steps.setup.outputs.ready == 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "@academy/notifications..."
+          pnpm --filter "@academy/notifications..." build
+      - name: Send due emails
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          WORKER_MODE: drain
+          SMTP_HOST: ${{ vars.SMTP_HOST || 'smtp.gmail.com' }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || '465' }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          SITE_URL: ${{ vars.ACADEMY_SITE_URL || 'https://ai-academy-prod.vercel.app' }}
+          MAX_AGE_HOURS: ${{ vars.EMAIL_MAX_AGE_HOURS || '72' }}
+        run: node services/notifications/dist/index.js

@@ -114,7 +114,7 @@ team's runs and inbox (`ops-*`), and the Sunday planner. Each needs more for its
 | Summaries and scripts | variable `CONTENT_LLM_MODE` (`ollama` = free Llama on the runner, no account; or `api` with a free provider or the LLM hub once it works) |
 | Videos | secrets `SUPABASE_URL`, `SUPABASE_SECRET_KEY` ([c2-video.md](content-engine/c2-video.md)); for the preview in Admin, `SUPABASE_SECRET_KEY` in the Vercel project too |
 | Posting to Instagram, YouTube, LinkedIn | each platform's app and token ([branding-agents.md](content-engine/branding-agents.md), C3 guides). Every post still waits for an admin's approval |
-| 8 AM digest email | an email sender; the notifications service has no host on Vercel free, so the email waits in the outbox |
+| 8 AM digest email | the email sender job ([email-sender.md](email-sender.md)): a database login and Gmail SMTP secrets |
 
 Steps for the first part:
 
