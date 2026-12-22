@@ -144,5 +144,6 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   requests: admins read every help ticket with who sent it, answer it (the answer shows on the person's Help page and
   an email is queued) or close it. Open requests show in the Inbox. Answering or closing cancels queued agent work on
   that ticket, and an agent reply that waited for approval can no longer overwrite a person's answer. The Help page
-  now tells learners a person answers them. Needs `db-migrate-prod` to go live; the email itself goes out once the
-  email sender (B19) is built.
+  now tells learners a person answers them. Its migration was applied to the prod database at 5:25 PM IST on Rishi's
+  "Apply to prod" (one test ticket now shows in the Inbox); the email itself goes out once the email sender (B19) is
+  set up.
