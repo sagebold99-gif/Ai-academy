@@ -18,7 +18,6 @@ import sys
 import wave
 
 import numpy as np
-from faster_whisper import WhisperModel
 from kokoro_onnx import Kokoro
 
 GAP_SECONDS = 0.35  # a short pause between segments, so each card change lands between sentences
@@ -39,13 +38,45 @@ def to_16k(samples: np.ndarray, rate: int) -> np.ndarray:
     return np.interp(dst, src, samples).astype(np.float32)
 
 
+def spread_words(segments: list[str], spans: list[dict]) -> list[dict]:
+    """Rough word timings without a speech model: each segment's words share its audio by length."""
+    words: list[dict] = []
+    for text, span in zip(segments, spans):
+        parts = text.split()
+        weights = [len(p) + 2 for p in parts]
+        total = float(sum(weights)) or 1.0
+        t = span["start"]
+        length = span["end"] - span["start"]
+        for p, wgt in zip(parts, weights):
+            d = length * wgt / total
+            words.append({"start": round(t, 3), "end": round(t + d, 3), "word": p})
+            t += d
+    return words
+
+
+def whisper_words(audio: np.ndarray, rate: int, model_name: str) -> list[dict]:
+    """Word timings from the audio we just made (more exact than spreading words evenly). Whisper takes 16 kHz
+    samples; handing it the array directly skips its file decoder (PyAV), whose API changes between versions."""
+    from faster_whisper import WhisperModel
+
+    model = WhisperModel(model_name, device="cpu", compute_type="int8")
+    found, _ = model.transcribe(to_16k(audio, rate), word_timestamps=True, language="en", vad_filter=False, beam_size=1)
+    words = []
+    for seg in found:
+        for wd in seg.words or []:
+            text = wd.word.strip()
+            if text:
+                words.append({"start": round(float(wd.start), 3), "end": round(float(wd.end), 3), "word": text})
+    return words
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="inp", required=True)
     ap.add_argument("--model-dir", required=True)
     ap.add_argument("--out-wav", required=True)
     ap.add_argument("--out-json", required=True)
-    ap.add_argument("--whisper-model", default="base.en")
+    ap.add_argument("--whisper-model", default="base.en", help='"none" spreads each segment\'s words over its audio instead')
     args = ap.parse_args()
 
     with open(args.inp, encoding="utf-8") as f:
@@ -87,16 +118,10 @@ def main() -> int:
     rms = float(np.sqrt(np.mean(np.square(audio)))) if len(audio) else 0.0
     rms_db = 20 * math.log10(rms) if rms > 0 else -120.0
 
-    # Word timings from the audio we just made (more exact than spreading words evenly). Whisper takes 16 kHz
-    # samples; handing it the array directly skips its file decoder (PyAV), whose API changes between versions.
-    model = WhisperModel(args.whisper_model, device="cpu", compute_type="int8")
-    found, _ = model.transcribe(to_16k(audio, rate), word_timestamps=True, language="en", vad_filter=False, beam_size=1)
-    words = []
-    for seg in found:
-        for wd in seg.words or []:
-            text = wd.word.strip()
-            if text:
-                words.append({"start": round(float(wd.start), 3), "end": round(float(wd.end), 3), "word": text})
+    if args.whisper_model.lower() == "none":
+        words = spread_words(segments, spans)
+    else:
+        words = whisper_words(audio, rate, args.whisper_model)
 
     with open(args.out_json, "w", encoding="utf-8") as f:
         json.dump({"duration": round(duration, 3), "rate": rate, "rms_db": round(rms_db, 1), "segments": spans, "words": words}, f)

@@ -1,0 +1,68 @@
+# Research Shorts (docs/content-engine/research-shorts-plan.md): sample animated videos from recent AI papers.
+# Nothing is stored in the database and nothing is posted anywhere. The videos are kept as a run artifact to watch.
+#   - saved: renders the saved sample plans in services/content/research-samples (no AI model needed).
+#   - live: finds this week's papers on arXiv for the chosen topics, writes each plan through the LLM hub
+#     (variables CONTENT_LLM_MODE=api, CONTENT_LLM_BASE_URL, CONTENT_LLM_MODEL; secret CONTENT_LLM_API_KEY, see
+#     docs/llm-hub.md), checks every number against the paper, and renders the videos.
+# Runs by hand (Actions > research-sample > Run workflow) and on pull requests that change the research code.
+name: research-sample
+on:
+  pull_request:
+    paths:
+      - "services/content/src/research/**"
+      - "services/content/research-samples/**"
+      - ".github/workflows/research-sample.yml"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "saved (the sample plans) or live (this week's papers through the LLM hub)"
+        type: choice
+        options: [saved, live]
+        default: saved
+      topics:
+        description: "For live: topic ids, comma-separated (agents, rag, safety, small-models, fraud, multimodal, education, rl)"
+        default: "agents,rag,fraud"
+      voice:
+        description: "Kokoro voice, for example af_heart, af_bella, am_michael, bm_george"
+        default: af_heart
+
+concurrency:
+  group: research-sample-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: |
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
+      - uses: ./.github/actions/video-tools
+      - name: Make the sample videos
+        env:
+          JOB: ${{ (inputs.source || 'saved') == 'live' && 'research-sample' || 'research-render' }}
+          VIDEO_MODEL_DIR: services/content/.models
+          VIDEO_PYTHON: python
+          VIDEO_VOICE: ${{ inputs.voice || 'af_heart' }}
+          RESEARCH_TOPICS: ${{ inputs.topics || 'agents,rag,fraud' }}
+          CONTENT_LLM_BASE_URL: ${{ vars.CONTENT_LLM_MODE == 'api' && vars.CONTENT_LLM_BASE_URL || '' }}
+          CONTENT_LLM_MODEL: ${{ vars.CONTENT_LLM_MODEL || 'hub-json' }}
+          CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_TIMEOUT_MS || '180000' }}
+          CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
+        run: node services/content/dist/index.js "$JOB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-sample
+          path: research-sample/
+          retention-days: 14
+          if-no-files-found: warn

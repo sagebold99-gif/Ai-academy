@@ -1,0 +1,92 @@
+{
+  "paper": {
+    "id": "2612.16400",
+    "title": "B-MEM: Belief-Grounded Procedural Knowledge Use for LLM Agents",
+    "published": "2026-12-10",
+    "authors": [
+      "Minsung Kim",
+      "Nakyeong Yang",
+      "Kang-il Lee",
+      "Seunghyun Yoon",
+      "Minbeom Kim",
+      "Kyomin Jung"
+    ],
+    "org": "Seoul National University",
+    "url": "https://arxiv.org/abs/2612.16400",
+    "topic": "agents",
+    "abstract": "LLM agents can act more reliably and efficiently by reusing procedural knowledge from past experience or expert demonstrations. This knowledge is distilled into skills and retrieved at inference time to guide task execution. However, directly adding retrieved skills to the context, as in conventional RAG, can lead agents to follow unnecessary or infeasible procedures. We introduce B-MEM, to our knowledge the first framework that grounds skill use in an explicit belief state. B-MEM maintains a natural-language belief about the environment and task progress, inferred from past actions and observations, and uses it to assess each retrieved skill's applicability and utility and to adapt its useful content into execution guidance. As an inference framework, B-MEM achieves the highest success rates among the compared methods on ALFWorld and WebShop while using the fewest environment steps on average. When used to train agents through reinforcement learning, B-MEM achieves state-of-the-art performance, reaching an average success rate of 98.8% on ALFWorld and a score of 90.3 on WebShop. Integrated into a production-grade CLI agent, B-MEM also improves performance on SkillsBench with skills retrieved in the wild. These findings suggest that grounding skill adaptation in an explicit belief state enables agents to use skills more reliably."
+  },
+  "source": "Facts noted from Table 1 (ALFWorld, average success rate over three models, before RL): ReAct 53.3, ExpRAG 72.9, ReMem 68.6, MemHarness 68.6, B-MEM 82.1; average steps ReAct 30.4, B-MEM 21.3. The RL results use Qwen2.5-7B-Instruct.",
+  "plan": {
+    "headline": "Why AI agents misuse the skills they remember",
+    "scenes": [
+      {
+        "kind": "hook",
+        "headline": "Why AI agents misuse the skills they remember",
+        "say": "AI agents can reuse skills learned from past experience. But hand them the wrong skill at the wrong moment and they follow it blindly. This new paper fixes that."
+      },
+      {
+        "kind": "problem",
+        "text": "Pasting retrieved skills straight into an agent's prompt makes it follow steps that no longer apply.",
+        "say": "Today, agents fetch saved skills and paste them straight into the prompt, just like RAG. Then they follow steps that are unnecessary, or impossible, in the current situation."
+      },
+      {
+        "kind": "compare",
+        "before": {
+          "label": "Plain skill retrieval",
+          "text": "Paste the top skills into the prompt as they are"
+        },
+        "after": {
+          "label": "B-MEM",
+          "text": "Keep a written belief about the task, and adapt each skill to it"
+        },
+        "say": "B-MEM adds one idea. The agent keeps a plain-language belief about where it is and what is done, and uses it to judge and adapt every skill before acting."
+      },
+      {
+        "kind": "steps",
+        "steps": [
+          "Update a belief from past actions and observations",
+          "Check whether each retrieved skill still applies",
+          "Turn the useful parts into guidance for the next step"
+        ],
+        "say": "Step one, update the belief from what has happened so far. Step two, check whether each skill still applies. Step three, keep only the useful parts as guidance."
+      },
+      {
+        "kind": "chart",
+        "title": "ALFWorld success rate, average over 3 models",
+        "unit": "%",
+        "bars": [
+          {
+            "label": "ReAct",
+            "value": 53.3
+          },
+          {
+            "label": "ReMem",
+            "value": 68.6
+          },
+          {
+            "label": "MemHarness",
+            "value": 68.6
+          },
+          {
+            "label": "ExpRAG",
+            "value": 72.9
+          },
+          {
+            "label": "B-MEM",
+            "value": 82.1
+          }
+        ],
+        "highlight": 4,
+        "note": "Fewest steps too: 21.3 per task, against 30.4 for ReAct",
+        "say": "On ALFWorld household tasks, averaged over three models, B-MEM succeeded 82.1 percent of the time, ahead of every baseline, and it needed the fewest steps."
+      },
+      {
+        "kind": "takeaway",
+        "text": "Memory helps an agent only when it's checked against the current state. With RL it reached 98.8% on ALFWorld.",
+        "say": "The takeaway: memory helps agents only when it is checked against the current state. With reinforcement learning on top, a 7 billion parameter model reached 98.8 percent on ALFWorld."
+      }
+    ],
+    "caption": "Agents that paste remembered skills into their prompt follow steps that no longer apply. B-MEM checks each skill against a written belief first, and led every baseline on ALFWorld.\nPaper: B-MEM: Belief-Grounded Procedural Knowledge Use for LLM Agents"
+  }
+}

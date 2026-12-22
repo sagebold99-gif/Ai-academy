@@ -1,6 +1,8 @@
 import pg from "pg";
 import { fileURLToPath } from "node:url";
-import { loadConfig, toolConfig } from "./config.js";
+import { llmConfig, loadConfig, toolConfig } from "./config.js";
+import { runResearchRender, runResearchSample } from "./research/jobs.js";
+import { parseTopics } from "./research/topics.js";
 import { pgRepo } from "./db.js";
 import { httpFetcher, runIngest, runSummaries } from "./jobs.js";
 import { googleIdTokens, llmForJob, llmForRoute } from "./llm.js";
@@ -23,7 +25,9 @@ import { qualityHandler } from "./agents/quality.js";
 
 // Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest|plan-week|course-draft|tutor-answer|learner-nudges|learn-pending|agents|agents-pending|audit]
 // (default: all). video-sample needs no database: it renders a built-in story to ./video-sample.
-const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending", "agents", "agents-pending", "audit"] as const;
+// research-render renders the saved plans in research-samples/ to ./research-sample; research-sample finds this week's
+// papers for RESEARCH_TOPICS, plans each through the AI model and renders it there too. Neither needs a database or posts.
+const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending", "agents", "agents-pending", "audit", "research-sample", "research-render"] as const;
 const job = process.argv[2] ?? "all";
 if (!(JOBS as readonly string[]).includes(job)) {
   console.error(`usage: content [${JOBS.join("|")}]`);
@@ -47,6 +51,28 @@ if (job === "video-sample") {
     await runVideoSample({ tools: tools(toolConfig.parse(process.env)), outDir: "video-sample", voice: process.env.VIDEO_VOICE || "af_heart", log });
   } catch (e) {
     console.error(`[content] video-sample failed: ${e instanceof Error ? e.message : String(e)}`);
+    process.exitCode = 1;
+  }
+  process.exit();
+}
+
+if (job === "research-render" || job === "research-sample") {
+  const t = tools(toolConfig.parse(process.env));
+  const voice = process.env.VIDEO_VOICE || "af_heart";
+  try {
+    if (job === "research-render") {
+      const only = (process.env.RESEARCH_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+      await runResearchRender({ tools: t, dir: fileURLToPath(new URL("../research-samples", import.meta.url)), outDir: "research-sample", voice, only, log });
+    } else {
+      const c = llmConfig.parse(process.env);
+      const llm = c.CONTENT_LLM_BASE_URL
+        ? llmForJob({ baseUrl: c.CONTENT_LLM_BASE_URL, model: c.CONTENT_LLM_MODEL, apiKey: c.CONTENT_LLM_API_KEY, timeoutMs: c.CONTENT_LLM_TIMEOUT_MS, gateway: c.CONTENT_LLM_GATEWAY }, "research-plan")
+        : null;
+      const perTopic = Math.max(1, Math.min(3, Number(process.env.RESEARCH_PER_TOPIC || 1)));
+      await runResearchSample({ tools: t, topics: parseTopics(process.env.RESEARCH_TOPICS), llm, outDir: "research-sample", voice, perTopic, log });
+    }
+  } catch (e) {
+    console.error(`[content] ${job} failed: ${e instanceof Error ? e.message : String(e)}`);
     process.exitCode = 1;
   }
   process.exit();

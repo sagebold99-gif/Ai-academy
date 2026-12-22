@@ -130,7 +130,7 @@ export function llmForJob(llm: LlmOptions | null, job: string): LlmOptions | nul
     return { ...onGateway(llm, llm.privateGateway), model: "hub-private", cache: false, tags: [job] };
   }
   const name = llm.model.replace(/^dynamic\//, "");
-  const model = job === "course-draft" && name === "hub-json" ? "hub-long" : name;
+  const model = (job === "course-draft" || job === "research-plan") && name === "hub-json" ? "hub-long" : name;
   return { ...llm, model, tags: [job] };
 }
 
