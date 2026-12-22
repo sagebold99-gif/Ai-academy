@@ -64,7 +64,8 @@ _Checked 2026-12-19, 11:35 PM IST (main at `961450b`)._
 
 ## Phases
 
-_Checked 2026-12-22, 1:00 AM IST on production (https://ai-academy-prod.vercel.app). Full test and plan:
+_Checked 2026-12-22, 1:00 AM IST on production (https://ai-academy-prod.vercel.app); builds waiting to be promoted
+and the signed-in prefetch error found on 2026-12-22, 12:30 PM IST are in the log of NEXT-STEPS.md. Full test and plan:
 [NEXT-STEPS.md](NEXT-STEPS.md)._
 
 | Phase | Scope | Status |
