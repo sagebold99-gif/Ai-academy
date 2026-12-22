@@ -15,6 +15,7 @@ export type Paper = {
   url: string; // the arXiv abstract page; we link to it, we never host the PDF
   topic: string; // topic id from topics.ts
   upvotes?: number | undefined;
+  score?: number | undefined; // ranking score from sources.ts
 };
 
 const short = (max: number) => z.string().trim().min(2).max(max);
@@ -149,6 +150,17 @@ export async function makeResearchPlan(paper: Paper, text: string | undefined, l
     user = `${buildPaperMessage(paper, text)}\n\nYour last answer had these problems, fix them: ${last}`;
   }
   throw new Error(`research plan failed checks: ${last.slice(0, 300)}`);
+}
+
+/** Up to three short on-screen lines for the review page: the problem, the paper's idea and the takeaway. */
+export function reviewPoints(plan: ResearchPlan, max = 110): string[] {
+  const clip = (t: string) => (t.length <= max ? t : `${t.slice(0, max - 1).replace(/\s+\S*$/, "")}…`);
+  const out: string[] = [];
+  for (const s of plan.scenes) {
+    if (s.kind === "problem" || s.kind === "takeaway") out.push(clip(s.text));
+    if (s.kind === "compare") out.push(clip(`${s.after.label}: ${s.after.text}`));
+  }
+  return out.slice(0, 3);
 }
 
 /** The voice-over, one segment per scene. */

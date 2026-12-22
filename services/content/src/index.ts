@@ -1,7 +1,8 @@
 import pg from "pg";
 import { fileURLToPath } from "node:url";
 import { llmConfig, loadConfig, toolConfig } from "./config.js";
-import { runResearchRender, runResearchSample } from "./research/jobs.js";
+import { pgResearchRepo, researchForStory } from "./research/db.js";
+import { runResearchFind, runResearchRender, runResearchSample } from "./research/jobs.js";
 import { parseTopics } from "./research/topics.js";
 import { pgRepo } from "./db.js";
 import { httpFetcher, runIngest, runSummaries } from "./jobs.js";
@@ -25,9 +26,10 @@ import { qualityHandler } from "./agents/quality.js";
 
 // Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest|plan-week|course-draft|tutor-answer|learner-nudges|learn-pending|agents|agents-pending|audit]
 // (default: all). video-sample needs no database: it renders a built-in story to ./video-sample.
+// research-find (daily, needs the database) finds papers for the enabled topics and queues research videos for video-render.
 // research-render renders the saved plans in research-samples/ to ./research-sample; research-sample finds this week's
 // papers for RESEARCH_TOPICS, plans each through the AI model and renders it there too. Neither needs a database or posts.
-const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending", "agents", "agents-pending", "audit", "research-sample", "research-render"] as const;
+const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending", "agents", "agents-pending", "audit", "research-sample", "research-render", "research-find"] as const;
 const job = process.argv[2] ?? "all";
 if (!(JOBS as readonly string[]).includes(job)) {
   console.error(`usage: content [${JOBS.join("|")}]`);
@@ -130,7 +132,11 @@ try {
   if (job === "video-render") {
     await as(job, () => runVideoRender({
       repo: pgVideoRepo(pool), store, llm: llmForJob(llm, job), tools: tools(cfg), limit: cfg.CONTENT_VIDEO_PER_RUN, log, youtube: pgYoutubeRepo(pool),
+      research: (storyId) => researchForStory(pool, storyId),
     }));
+  }
+  if (job === "research-find") {
+    await as(job, () => runResearchFind({ repo: pgResearchRepo(pool), llm: llmForJob(llm, "research-plan"), log }));
   }
   if (job === "video-publish") {
     await as(job, () => runVideoPublish({

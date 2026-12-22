@@ -98,6 +98,13 @@ type ContentFunctions = {
   content_admin_news_save_settings: { Args: { _enabled: boolean }; Returns: undefined };
   content_admin_reels_trial_save: { Args: { _mode: ReelsTrial | null }; Returns: undefined };
   news_feed: { Args: { _limit?: number; _before?: string | null }; Returns: NewsFeedItem[] };
+  // Research Shorts R2, migration 20261224100000_content_research_r2.sql
+  content_admin_research: { Args: Record<string, never>; Returns: ResearchAdminView };
+  content_admin_research_save_settings: { Args: { _enabled: boolean; _per_day: number; _max_age_days: number }; Returns: undefined };
+  content_admin_research_save_topic: {
+    Args: { _id: string; _label: string; _categories: string[]; _keywords: string[]; _enabled: boolean };
+    Returns: undefined;
+  };
 };
 
 export type VideoStatus = "queued" | "rendering" | "review" | "approved" | "publishing" | "published" | "rejected" | "failed";
@@ -208,7 +215,7 @@ export type ContentStory = {
   script: string | null;
   source_urls: string[];
   status: ContentStoryStatus;
-  origin: "feed" | "manual" | "external";
+  origin: "feed" | "manual" | "external" | "research";
   score: number;
   relevance: number | null;
   item_count: number;
@@ -408,3 +415,18 @@ export type MemoryNote = { scope: string; key: string; value: unknown; version: 
 export type DepartmentRow = { key: Department; name: string; mission: string; agents: number; built: number; open_tasks: number; waiting: number };
 export type AuditResult = { last_audit: Record<string, number> | null; last_audit_at: string | null };
 export type DeptAgent = TeamAgent & { department: Department; route: string | null };
+
+// Research Shorts R2
+export type ResearchTopic = {
+  id: string; label: string; categories: string[]; keywords: string[]; enabled: boolean; sort: number; last_used_at: string | null;
+  updated_at: string;
+};
+export type ResearchPaper = {
+  id: string; arxiv_id: string; topic_id: string; title: string; published: string; url: string; upvotes: number;
+  status: "found" | "queued" | "failed"; last_error: string | null; created_at: string; video_id: string | null; video_status: VideoStatus | null;
+};
+export type ResearchAdminView = {
+  settings: { enabled: boolean; per_day: number; max_age_days: number; updated_at: string };
+  topics: ResearchTopic[];
+  papers: ResearchPaper[];
+};

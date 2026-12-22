@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createInstagramReelContainer } from "../src/brand/networks.js";
 import type { DueVideo, RenderJob, VideoRepo } from "../src/video/db.js";
@@ -189,6 +191,20 @@ describe("render job", () => {
     expect(repo.calls).toContain("saveRender:11111111-1111-1111-1111-111111111111:videos/11111111-1111-1111-1111-111111111111/video.mp4:plain-script");
     const input = (render.mock.calls[0] as unknown as [{ voice: string; label: string }])[0];
     expect(input.voice).toBe("af_heart");
+  });
+
+  it("animates a research story from its stored plan instead of writing a news plan", async () => {
+    const sample = JSON.parse(readFileSync(join(__dirname, "..", "research-samples", "rag-2612.02851.json"), "utf8"));
+    const repo = fakeRepo({ claimRender: async () => [job({ story_id: "rs1" })] });
+    const store = fakeStore();
+    const render = vi.fn(async () => ({ video: Buffer.alloc(1), cover: Buffer.alloc(1), duration: 1, words: 1 }));
+    const renderResearch = vi.fn(async () => ({ video: Buffer.alloc(4096), cover: Buffer.alloc(10), duration: 66.9, frames: 2007 }));
+    const research = vi.fn(async (id: string) => (id === "rs1" ? { paper: sample.paper, plan: sample.plan, topicLabel: "RAG and retrieval" } : null));
+    const stats = await runVideoRender({ repo, store, llm: null, tools, limit: 2, log: () => {}, render, research, renderResearch });
+    expect(stats.rendered).toBe(1);
+    expect(render).not.toHaveBeenCalled();
+    expect((renderResearch.mock.calls[0] as unknown as [unknown, unknown, { topicLabel: string }])[2].topicLabel).toBe("RAG and retrieval");
+    expect(repo.calls).toContain("saveRender:11111111-1111-1111-1111-111111111111:videos/11111111-1111-1111-1111-111111111111/video.mp4:research-plan");
   });
 
   it("records a failed render with its reason", async () => {

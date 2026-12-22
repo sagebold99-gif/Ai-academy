@@ -7,6 +7,10 @@
 #   video-insights daily: reads views, reach, likes, comments, saves and shares of videos posted in the last
 #                  30 days from Instagram and YouTube for the Videos page (stage C4). Reads only.
 #   video-cleanup  daily: deletes files a week after posting (and after rejections), to stay on free storage.
+#   research-find  daily (05:50 IST): Research Shorts R2. Finds recent arXiv papers for the enabled topics, writes a
+#                  checked plan through the AI model and queues research videos for the next video-render run.
+#                  Does nothing until it is switched on in Admin > Content > Research
+#                  (docs/content-engine/research-shorts-plan.md).
 # Setup (owner only, never in the repo): docs/content-engine/c2-video.md
 #   Secret   CONTENT_DATABASE_URL           LOGIN user in content_service. Unset = this workflow does nothing.
 #   Secrets  SUPABASE_URL, SUPABASE_SECRET_KEY   video files (private bucket content-videos)
@@ -21,13 +25,14 @@ on:
     - cron: "*/15 * * * *"   # post due videos
     - cron: "30 21 * * *"    # 03:00 IST clean-up
     - cron: "40 0 * * *"     # 06:10 IST insights
+    - cron: "20 0 * * *"     # 05:50 IST research papers
   workflow_dispatch:
     inputs:
       job:
-        description: "video-render, video-publish (Instagram then YouTube), youtube-publish, video-insights or video-cleanup"
+        description: "video-render, video-publish (Instagram then YouTube), youtube-publish, video-insights, video-cleanup or research-find"
         default: video-render
         type: choice
-        options: [video-render, video-publish, youtube-publish, video-insights, video-cleanup]
+        options: [video-render, video-publish, youtube-publish, video-insights, video-cleanup, research-find]
 
 concurrency:
   group: content-video-${{ inputs.job || github.event.schedule }}
@@ -46,7 +51,9 @@ jobs:
       DATABASE_URL: ${{ secrets.CONTENT_DATABASE_URL }}
       LLM_MODE: ${{ vars.CONTENT_LLM_MODE }}
       CONTENT_LLM_MODEL: ${{ vars.CONTENT_LLM_MODEL || 'llama3.2:3b' }}
-      JOB: ${{ inputs.job || (github.event.schedule == '50 */4 * * *' && 'video-render' || github.event.schedule == '30 21 * * *' && 'video-cleanup' || github.event.schedule == '40 0 * * *' && 'video-insights' || 'video-publish') }}
+      JOB: ${{ inputs.job || (github.event.schedule == '50 */4 * * *' && 'video-render' || github.event.schedule == '30 21 * * *' && 'video-cleanup' || github.event.schedule == '40 0 * * *' && 'video-insights' || github.event.schedule == '20 0 * * *' && 'research-find' || 'video-publish') }}
+      # Jobs that call the AI model (the others never do).
+      USES_LLM: ${{ (inputs.job || '') == 'research-find' || github.event.schedule == '20 0 * * *' || (inputs.job || '') == 'video-render' || github.event.schedule == '50 */4 * * *' }}
     steps:
       - name: Check setup
         id: setup
@@ -73,14 +80,14 @@ jobs:
         if: steps.setup.outputs.ready == 'true' && env.JOB == 'video-render'
         uses: ./.github/actions/video-tools
       - name: Start Ollama
-        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'ollama' && env.JOB == 'video-render'
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'ollama' && env.USES_LLM == 'true'
         run: |
           docker run -d --name ollama -p 11434:11434 ollama/ollama
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version >/dev/null && break; sleep 2; done
           docker exec ollama ollama pull "$CONTENT_LLM_MODEL"
           echo "CONTENT_LLM_BASE_URL=http://127.0.0.1:11434/v1" >> "$GITHUB_ENV"
       - name: Use free API
-        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'api' && env.JOB == 'video-render'
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'api' && env.USES_LLM == 'true'
         env:
           BASE_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
         run: echo "CONTENT_LLM_BASE_URL=$BASE_URL" >> "$GITHUB_ENV"
@@ -88,7 +95,7 @@ jobs:
       # key file. The worker turns this into short-lived Google ID tokens as it runs.
       - name: Sign in to Google for the LLM hub
         id: hubauth
-        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'api' && env.JOB == 'video-render' && vars.CONTENT_LLM_HUB_SA != ''
+        if: steps.setup.outputs.ready == 'true' && env.LLM_MODE == 'api' && env.USES_LLM == 'true' && vars.CONTENT_LLM_HUB_SA != ''
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
