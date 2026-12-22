@@ -26,7 +26,7 @@ export default async function AdminOverview() {
     ...(waiting === null ? [] : [{ label: "In your inbox", value: waiting, href: "/admin/inbox" }]),
     { label: "Total users", value: total, href: "/admin/users" },
     ...ROLES.map((r, i) => ({ label: ROLE_LABEL[r], value: byRole[i], href: `/admin/users?role=${r}` })),
-    { label: "Suspended", value: suspended, href: "/admin/users" },
+    { label: "Suspended", value: suspended, href: "/admin/users?suspended=1" },
   ];
   const n = new Intl.NumberFormat("en-IN");
 

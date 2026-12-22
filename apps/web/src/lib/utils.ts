@@ -11,3 +11,6 @@ export const formatINR = (paise: number) => inr.format(paise / 100);
 
 const dt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 export const formatDateTime = (iso: string) => dt.format(new Date(iso));
+
+/** "1 module", "2 modules". */
+export const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;

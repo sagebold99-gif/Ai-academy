@@ -97,7 +97,7 @@ export function QuizRunner({ lessonId, questions, passPct, nextHref, enrolled, l
                 <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{i + 1}</span>
                 <div className="flex-1">
                   <p className="font-medium leading-snug">{q.prompt}</p>
-                  {q.multi && <p className="mt-0.5 text-xs text-muted-foreground">Select all that apply</p>}
+                  {q.multi && !/all that apply/i.test(q.prompt ?? "") && <p className="mt-0.5 text-xs text-muted-foreground">Select all that apply</p>}
                 </div>
                 {r && (r.correct ? <Check className="size-5 text-success" /> : <X className="size-5 text-destructive" />)}
               </div>

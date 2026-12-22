@@ -15,7 +15,7 @@ import { getSessionUser } from "@/lib/auth/dal";
 import { getCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { LEVEL_LABEL, formatMinutes, pct } from "@/lib/lms/format";
-import { formatINR } from "@/lib/utils";
+import { formatINR, plural } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { enrollCourse } from "@/app/learn/actions";
 
@@ -128,7 +128,7 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
             <p className="max-w-2xl text-lg text-muted-foreground">{course.subtitle}</p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1.5"><GraduationCap className="size-4" />{LEVEL_LABEL[course.level]}</span>
-              <span className="inline-flex items-center gap-1.5"><Layers className="size-4" />{course.module_count} modules · {course.lesson_count} lessons</span>
+              <span className="inline-flex items-center gap-1.5"><Layers className="size-4" />{plural(course.module_count, "module")} · {plural(course.lesson_count, "lesson")}</span>
               <span className="inline-flex items-center gap-1.5"><Clock className="size-4" />{formatMinutes(course.total_minutes)}</span>
               {course.instructor_name && <span className="inline-flex items-center gap-1.5"><UserRound className="size-4" />{course.instructor_name}</span>}
             </div>

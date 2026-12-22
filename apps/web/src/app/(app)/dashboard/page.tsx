@@ -45,7 +45,7 @@ export default async function Dashboard() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{name ? `Welcome back, ${name}` : "Welcome back"} 👋</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{mine.courses.length ? (name ? `Welcome back, ${name}` : "Welcome back") : (name ? `Welcome, ${name}` : "Welcome")} 👋</h1>
         <p className="text-muted-foreground">
           {mine.courses.length ? "Pick up where you left off." : "Start the free learning path to see your progress here."}
           {!user.profile.full_name && <> <Link href="/profile" className="text-primary hover:underline">Add your name</Link> so certificates carry it.</>}

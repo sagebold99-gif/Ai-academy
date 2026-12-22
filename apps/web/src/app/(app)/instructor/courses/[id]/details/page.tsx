@@ -44,7 +44,7 @@ export default async function CourseDetails({ params }: PageProps<"/instructor/c
             </Field>
             <Field name="instructor_name" label="Instructor name shown to learners"><Input id="instructor_name" name="instructor_name" defaultValue={c.instructor_name ?? ""} maxLength={120} /></Field>
             <Field name="tags" label="Tags" hint="Comma separated, up to 10"><Input id="tags" name="tags" defaultValue={c.tags.join(", ")} maxLength={400} /></Field>
-            <Field name="price_rupees" label="Price in ₹, before GST" hint="0 makes the course free. Paid checkout arrives with payments.">
+            <Field name="price_rupees" label="Price in ₹, before GST" hint="0 makes the course free. Buyers pay this plus 18% GST at checkout, once the seller GSTIN is saved.">
               <Input id="price_rupees" name="price_rupees" type="number" min={0} step="0.01" defaultValue={(c.price_paise / 100).toFixed(2)} />
             </Field>
           </FormShell>

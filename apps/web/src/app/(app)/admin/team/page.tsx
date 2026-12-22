@@ -11,11 +11,12 @@ import { AgentSwitch, ClaimSuperadminForm, DigestSettingsForm } from "./forms";
 
 export const metadata: Metadata = { title: "Agent team" };
 
-function state(a: TeamAgent): { label: string; variant: "default" | "secondary" | "outline" | "destructive" } {
+function state(a: TeamAgent, anyRun: boolean): { label: string; variant: "default" | "secondary" | "outline" | "destructive" } {
   if (!a.built) return { label: "Later stage", variant: "outline" };
   if (a.stopped_at) return { label: "Stopped after failing", variant: "destructive" };
   if (!a.enabled) return { label: "Paused", variant: "secondary" };
-  if (!a.last_run_at) return { label: "On, not run yet", variant: "secondary" };
+  // No agent has ever run: the worker that runs them isn't set up yet (docs/automation/v2-runtime.md).
+  if (!a.last_run_at) return { label: anyRun ? "On, not run yet" : "On, waiting for the worker", variant: "secondary" };
   return { label: "On", variant: "default" };
 }
 
@@ -38,6 +39,7 @@ export default async function TeamPage() {
   const recent = (runs.data ?? []) as AgentRun[];
   const s = ((settings.data ?? []) as OpsSettings[])[0] ?? { digest_enabled: false, digest_replaces_review_mail: true, last_digest_on: null };
   const names = new Map(agents.map((a) => [a.key, a.name]));
+  const anyRun = recent.length > 0 || agents.some((a) => a.last_run_at);
 
   return (
     <>
@@ -48,6 +50,11 @@ export default async function TeamPage() {
           <Link href="/admin/inbox" className="underline">inbox</Link> and on <Link href="/admin/approvals" className="underline">Approvals</Link>.
           An agent that fails 3 runs in a row stops itself. Plan: <code>docs/automation/departments.md</code>.
         </p>
+        {!anyRun && (
+          <p className="mt-2 text-sm text-destructive">
+            No agent has run yet. Agents that are switched on wait until the worker that runs them is set up (see the setup checklist).
+          </p>
+        )}
       </div>
 
       <Card>
@@ -102,7 +109,7 @@ export default async function TeamPage() {
             </CardHeader>
             <CardContent className="flex flex-col divide-y">
               {list.map((a) => {
-                const st = state(a);
+                const st = state(a, anyRun);
                 return (
                   <div key={a.key} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">

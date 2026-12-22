@@ -44,6 +44,13 @@ export function SiteHeader() {
   );
 }
 
+async function FooterAuthLink() {
+  const user = await getSessionUser();
+  return user
+    ? <Link href="/dashboard" className="hover:text-foreground">My learning</Link>
+    : <Link href="/login" className="hover:text-foreground">Sign in</Link>;
+}
+
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t print:hidden border-border/60">
@@ -52,7 +59,9 @@ export function SiteFooter() {
         <span className="flex gap-4">
           <Link href="/courses" className="hover:text-foreground">Courses</Link>
           <Link href="/certificates" className="hover:text-foreground">Verify a certificate</Link>
-          <Link href="/login" className="hover:text-foreground">Sign in</Link>
+          <Suspense fallback={null}>
+            <FooterAuthLink />
+          </Suspense>
         </span>
       </div>
     </footer>

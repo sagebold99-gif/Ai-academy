@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Course progress" };
 function ScorePart({ label, pct, weight }: { label: string; pct: number | null; weight: number }) {
   return (
     <div className="rounded-lg border border-border p-3">
-      <p className="text-xs text-muted-foreground">{label}{pct != null ? ` · ${weight}% of score` : ""}</p>
+      <p className="text-xs text-muted-foreground">{label} · counts for {weight}% of the total</p>
       <p className="text-lg font-semibold tabular-nums">{pct == null ? "—" : `${pct}%`}</p>
     </div>
   );

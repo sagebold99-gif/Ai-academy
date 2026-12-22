@@ -115,22 +115,25 @@ Severity: **Critical** stops a core job, **High** hurts real users or money, **M
 | B11 | High | Help | A student's ticket is never answered: the help agent is paused, the worker isn't running, and no admin page shows tickets | **Fixed in code**: Admin > Help requests lists, answers and closes tickets; open ones show in the inbox (migration `20261224200000_help_desk.sql`); live on prod once Rishi runs `db-migrate-prod` |
 | B12 | High | Checkout and invoices | 18% GST is added while the seller has no GSTIN; with no seller state the tax is split CGST+SGST by default | **Fixed in code** (Rishi chose "Block paid checkout"): paid courses can't be quoted, ordered or have a payment recorded until the seller GSTIN and state are saved (migration `20261224300000_paid_checkout_gate.sql`, applied to the prod database on 2026-12-22 at Rishi's word); the pages show it once merged |
 | B19 | High | All app emails | Welcome, help-answered, invoice and reminder emails are queued but nothing sends them on Vercel | **Fixed in code**: GitHub job `notify-email` sends the queue every 10 minutes through Gmail SMTP; live once Rishi adds its login and secrets ([email-sender.md](../email-sender.md)) |
-| B9 | Medium | Public header on phones | Courses and Learning paths are hidden with no menu button | **Fixed in code**: a menu button opens Courses, Learning paths and Verify a certificate on phones; live when merged |
-| B3 | High | Profile, lesson editor | A validation error wipes everything typed, including long lesson notes | **Fixed in code**: shared `useActionForm` keeps what was typed after an error (FormShell forms, profile, quiz editor, Help); live when merged |
-| B13 | Medium | Admin > Agent team | 25 agents read "On, not run yet" although nothing can run them | Show "Not running: worker not set up" |
-| B4 | Low | Profile | After saving, State shows "Select…" until the page reloads | Re-read the saved value |
-| B5 | Low | Intro course quiz | Question 3 says "select all that apply" twice | Content fix |
-| B6 | Low | Course progress | "Quizzes · 20% of score — 20%" reads like the weight twice | Label the score and the weight separately |
-| B7 | Low | Help | Sidebar highlights both My learning and Help | Exact match for /dashboard |
-| B8 | Low | Sign-in | Email box is cleared after the hourly-limit error | Keep the value |
-| B14 | Low | Public course page | Footer shows "Sign in" while signed in | Read the session in the footer |
-| B15 | Low | Dashboard, avatar | "Welcome back" on a first visit; initials take punctuation ("[S") | First-visit wording; letters only |
-| B16 | Low | /login | Signed-in visitors go to /dashboard and the `next` page is ignored | Honour `next` |
-| B17 | Low | Admin overview | "Suspended" card opens the unfiltered user list | Link with a suspended filter |
-| B20 | Low | Course builder | "1 modules · 1 lessons" | Singular for one |
-| B21 | Medium | Quiz editor | After "Save quiz" the correct-answer tick clears until reload, so it looks lost | **Fixed in code** with B3: the quiz editor keeps its ticks after saving; live when merged |
-| B22 | Low | Course details | Price hint says "Paid checkout arrives with payments" though checkout is live | Update the hint |
+| B9 | Medium | Public header on phones | Courses and Learning paths are hidden with no menu button | **Live** (PR #73): a menu button opens Courses, Learning paths and Verify a certificate on phones |
+| B3 | High | Profile, lesson editor | A validation error wipes everything typed, including long lesson notes | **Live** (PR #73): shared `useActionForm` keeps what was typed after an error (FormShell forms, profile, quiz editor, Help) |
+| B13 | Medium | Admin > Agent team | 25 agents read "On, not run yet" although nothing can run them | **Fixed** (PR #78): while no agent has ever run, agents read "On, waiting for the worker" and the page says the worker isn't set up |
+| B4 | Low | Profile | After saving, State shows "Select…" until the page reloads | **Fixed** (PR #73): the form keeps the saved State after saving |
+| B5 | Low | Intro course quiz | Question 3 says "select all that apply" twice | **Fixed** (PR #78): the quiz skips its own "Select all that apply" line when the question already says it |
+| B6 | Low | Course progress | "Quizzes · 20% of score — 20%" reads like the weight twice | **Fixed** (PR #78): label reads "Quizzes · counts for 20% of the total" above the score |
+| B7 | Low | Help | Sidebar highlights both My learning and Help | **Fixed** (PR #78): the longest matching menu item wins across all sections |
+| B8 | Low | Sign-in | Email box is cleared after the hourly-limit error | **Fixed** (PR #78): the email box keeps the address after an error |
+| B14 | Low | Public course page | Footer shows "Sign in" while signed in | **Fixed** (PR #78): the footer shows My learning when signed in |
+| B15 | Low | Dashboard, avatar | "Welcome back" on a first visit; initials take punctuation ("[S") | **Fixed** (PR #78): "Welcome" until the first enrolment; initials use letters only |
+| B16 | Low | /login | Signed-in visitors go to /dashboard and the `next` page is ignored | **Fixed** (PR #78): a signed-in visit to /login goes to a safe `next` page |
+| B17 | Low | Admin overview | "Suspended" card opens the unfiltered user list | **Fixed** (PR #78): the card opens /admin/users?suspended=1, a suspended-only list |
+| B20 | Low | Course builder | "1 modules · 1 lessons" | **Fixed** (PR #78): "1 module · 1 lesson" on the course page and builder |
+| B21 | Medium | Quiz editor | After "Save quiz" the correct-answer tick clears until reload, so it looks lost | **Live** (PR #73): the quiz editor keeps its ticks after saving |
+| B22 | Low | Course details | Price hint says "Paid checkout arrives with payments" though checkout is live | **Fixed** (PR #78): the hint says buyers pay the price plus 18% GST once the seller GSTIN is saved |
 
+
+Status on 2026-12-22, 7:00 PM IST: every bug has a fix in code. B10, B2, B11, B12 and the PR #73 fixes are live; PR #78 has the
+rest. B1 (sign-in code email) and B19 (app emails) still need Rishi's SMTP and secrets setup; see [SETUP-CHECKLIST.md](../SETUP-CHECKLIST.md).
 
 ## Enhancements
 
