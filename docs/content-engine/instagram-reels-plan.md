@@ -7,6 +7,10 @@
   on 2026-12-20 (details in [c4-insights.md](c4-insights.md)). All planned track C stages are on main; next is the
   owner setup in each stage's guide. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
+  - 2026-12-22: Rishi asked for research paper summaries as animated videos by topic, posted first on the Instagram
+    account armadillo.14245158 (YouTube later), and for samples to test. Built in R0: topics, arXiv and Hugging Face
+    paper finder, plan with a number fact check, animated scene renderer, `research-render` and `research-sample` jobs
+    and the `research-sample` workflow. Nothing posts. Plan and phases: `docs/content-engine/research-shorts-plan.md`.
   - 2026-12-20: Rishi merged PR #33 (C4). Track C's planned stages (C1 to C4 and CB) are all on main and off until
     the owner setup steps in c1-news-in.md, branding-agents.md, c2-video.md, c3-youtube.md and c4-insights.md.
   - 2026-12-20: Rishi said start C4. Built: a daily read of views, reach, likes, comments, saves and shares from

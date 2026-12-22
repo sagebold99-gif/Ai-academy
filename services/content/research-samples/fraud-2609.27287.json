@@ -1,0 +1,81 @@
+{
+  "paper": {
+    "id": "2609.27287",
+    "title": "SR-Fraud: An Outcome-Supervised Reflective LLM Agent Framework for Non-Stationary Payment Fraud Detection",
+    "published": "2026-09-23",
+    "authors": [
+      "Xuwei Tan",
+      "Yao Ma",
+      "Xueru Zhang"
+    ],
+    "org": "Coinbase and Ohio State University",
+    "url": "https://arxiv.org/abs/2609.27287",
+    "topic": "fraud",
+    "abstract": "Real-time payment fraud detection is a non-stationary streaming prediction problem: adversaries adapt before supervised labels mature, and localized burst attacks can cause losses before retraining. Production systems typically rely on tabular classifiers and rules, which can struggle to capture these emerging sequential patterns before periodic retraining occurs. We present SR-Fraud, an outcome-supervised reflective LLM framework that decouples request-time decisions from offline adaptation. A frozen, stateless agent scores each transaction from a Hybrid Episodic Window to track behavioral shifts, while an offline reflection agent proposes boundary hypotheses from matured errors. A deterministic verifier then admits only supported hypotheses into an executable knowledge state. On a production payment-fraud benchmark, SR-Fraud improves all detection metrics over its frozen decision agent, obtains higher point estimates than static and periodically retrained CatBoost, and detects an emerging fraud burst."
+  },
+  "source": "Facts noted from Table 4 (week 8 burst, 206 frauds, recall in percentage points over static CatBoost): CatBoost-periodical +9.2, decision agent alone +38.4, SR-Fraud +41.7. Section 3.4: verbal reflection (Reflexion) raised block rates to as much as 41.44% of transactions.",
+  "plan": {
+    "headline": "An LLM agent that catches new fraud attacks faster",
+    "scenes": [
+      {
+        "kind": "hook",
+        "headline": "An LLM agent that catches new fraud attacks faster",
+        "say": "Fraudsters change tactics fast, and fraud models only learn after the losses are counted. Researchers at Coinbase tried an LLM agent that adapts in between."
+      },
+      {
+        "kind": "problem",
+        "text": "Fraud labels arrive late, so a model retrained on old data misses a brand new attack.",
+        "say": "Payment fraud is a moving target. Confirmed labels arrive late, so a model retrained on old data can miss a sudden burst of new attacks."
+      },
+      {
+        "kind": "compare",
+        "before": {
+          "label": "Tabular model",
+          "text": "CatBoost scores each payment and is retrained now and then"
+        },
+        "after": {
+          "label": "SR-Fraud",
+          "text": "An LLM reads recent behaviour, and checked rules update what it knows"
+        },
+        "say": "The usual tool is a boosted tree model like CatBoost. SR-Fraud uses an LLM that reads each account's recent history, plus a second agent that learns from past mistakes."
+      },
+      {
+        "kind": "steps",
+        "steps": [
+          "A frozen LLM agent scores each payment in real time",
+          "Offline, a reflection agent proposes rules from errors",
+          "A verifier admits only rules the evidence supports"
+        ],
+        "say": "A frozen agent scores every transaction in real time. Offline, a second agent studies mistakes once labels arrive and proposes rules. A verifier lets in only the rules the evidence supports."
+      },
+      {
+        "kind": "chart",
+        "title": "Extra fraud caught in a sudden burst, points over CatBoost",
+        "unit": " pts",
+        "bars": [
+          {
+            "label": "Retrained CatBoost",
+            "value": 9.2
+          },
+          {
+            "label": "LLM agent alone",
+            "value": 38.4
+          },
+          {
+            "label": "SR-Fraud",
+            "value": 41.7
+          }
+        ],
+        "highlight": 2,
+        "note": "Week 8 burst: 206 fraud cases in a production payment stream",
+        "say": "In a sudden burst of 206 fraud cases, SR-Fraud caught 41.7 points more than CatBoost, while retraining CatBoost added only 9.2."
+      },
+      {
+        "kind": "takeaway",
+        "text": "LLMs reason well over behaviour. Unchecked free-text memory blocked far too many good payments.",
+        "say": "Two lessons. LLMs are strong at reasoning over a customer's behaviour, not single payments. And unchecked free-text memory made agents block far more good payments, so verify what your agent learns."
+      }
+    ],
+    "caption": "An LLM agent read each account's recent behaviour and caught a sudden fraud burst that a retrained CatBoost model mostly missed. Rules it learned were checked before use.\nPaper: SR-Fraud: An Outcome-Supervised Reflective LLM Agent Framework for Non-Stationary Payment Fraud Detection"
+  }
+}
