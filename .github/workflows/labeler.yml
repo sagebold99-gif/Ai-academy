@@ -1,8 +1,11 @@
-# Labels PRs by path (drives release-note categories). pull_request_target so it can label fork PRs;
-# it only reads the changed-file list via the API and never checks out PR code.
+# Labels PRs by path (drives release-note categories). It only reads the changed-file list via the API
+# and never checks out PR code.
+# Trigger is pull_request (not pull_request_target): pull_request_target runs failed to start in this repo
+# on every PR (startup_failure, Dec 21-22 2026). Same-repo and Dependabot PRs get the write token they need;
+# fork PRs get a read-only token, so they simply stay unlabeled.
 name: Labeler
 on:
-  pull_request_target:   # zizmor: ignore[dangerous-triggers] labels fork PRs; never checks out PR code
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:

@@ -14,8 +14,10 @@
 | `release.yml` | tag `v*.*.*` | GitHub Release with generated, categorized notes |
 
 All third-party actions are pinned to full commit SHAs (version in a trailing comment); Dependabot bumps them.
-Every workflow declares least-privilege `permissions`. Nothing that runs on `pull_request_target`/`workflow_run`
-checks out or executes PR code.
+Every workflow declares least-privilege `permissions`. Nothing that runs on `workflow_run`, and no PR-event job
+in `labeler.yml` or `notify.yml`, checks out or executes PR code. No workflow uses `pull_request_target`:
+in this repo those runs failed to start on every PR (startup_failure, Dec 21-22 2026), so Labeler and Notify
+use `pull_request` instead. Fork PRs then get a read-only token and no secrets: they stay unlabeled and send no push.
 
 ## ntfy alerts
 | Event | Priority |
