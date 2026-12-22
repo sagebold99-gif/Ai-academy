@@ -129,6 +129,9 @@ export function llmForJob(llm: LlmOptions | null, job: string): LlmOptions | nul
   if (job === "tutor-answer" && onCloudflare(llm) && llm.privateGateway) {
     return { ...onGateway(llm, llm.privateGateway), model: "hub-private", cache: false, tags: [job] };
   }
+  // On the hub without the private route, learners' questions would go through llm-hub, whose Gemini free tier may
+  // use inputs for training. The tutor waits instead (questions stay queued), as the help desk agents do.
+  if (job === "tutor-answer" && (onHubDashboard(llm) || onCloudflare(llm))) return null;
   const name = llm.model.replace(/^dynamic\//, "");
   const model = (job === "course-draft" || job === "research-plan") && name === "hub-json" ? "hub-long" : name;
   return { ...llm, model, tags: [job] };

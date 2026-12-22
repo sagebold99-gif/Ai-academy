@@ -1,10 +1,11 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
-import { idleState, type ActionState } from "@/lib/action-state";
+import type { ActionState } from "@/lib/action-state";
+import { useActionForm } from "@/lib/use-action-form";
 
 type Option = { id: string; text: string };
 export type EditorQuestion = { prompt: string; multi: boolean; options: Option[]; correct_option_ids: string[]; explanation: string; points?: number };
@@ -49,11 +50,11 @@ export function QuizEditor({
   saveLabel?: string;
 }) {
   const [qs, setQs] = useState<EditorQuestion[]>(initial.length ? initial : [blank(withPoints)]);
-  const [state, formAction] = useActionState(action, idleState);
+  const [state, formAction, ref] = useActionForm(action);
   const update = (i: number, fn: (q: EditorQuestion) => EditorQuestion) => setQs((all) => all.map((q, j) => (j === i ? fn(q) : q)));
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form ref={ref} action={formAction} className="flex flex-col gap-5">
       <input type="hidden" name={idField} value={lessonId} />
       <input type="hidden" name="questions" value={JSON.stringify(qs)} />
       {qs.map((q, i) => (

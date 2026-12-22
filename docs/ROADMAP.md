@@ -36,6 +36,8 @@ learning workers can call the hub instead of one free API or Ollama, with each c
 app key (its own limit, every call on the dashboard's Activity page by job); the switch is two GitHub settings, in
 llm-hub.md "Through the hub dashboard".
 
+AI features through the hub (Rishi, 2026-12-22, "think of utilizing LLMhub inside ai academy to enable ai" and "Enable agentic implementation"): what is built, what each feature costs on free plans, the switch-on order and the ranked list of new features are in [ai-features-plan.md](ai-features-plan.md). New features wait for Rishi's pick.
+
 ## Phases
 | Phase | Scope | Status |
 |---|---|---|
