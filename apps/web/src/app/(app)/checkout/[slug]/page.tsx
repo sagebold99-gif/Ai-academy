@@ -41,10 +41,25 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
     );
   }
 
+  const supabase = await createClient();
+  const open = await supabase.rpc("paid_checkout_open");
+  if (open.error || open.data !== true) {
+    return (
+      <Card className="max-w-xl">
+        <CardHeader>
+          <CardTitle>{course.title} isn&apos;t on sale yet</CardTitle>
+          <CardDescription>Paid courses open for purchase soon. Nothing has been charged.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link href={`/courses/${slug}`} className={buttonVariants({ variant: "outline" })}>Back to the course</Link>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const sp = await searchParams;
   const rawCoupon = typeof sp.coupon === "string" ? sp.coupon : "";
   const parsedCoupon = rawCoupon.trim() ? couponCode.safeParse(rawCoupon) : null;
-  const supabase = await createClient();
   let couponError: string | null = parsedCoupon && !parsedCoupon.success ? "That coupon code is not valid" : null;
   let quote: Quote | null = null;
   if (parsedCoupon?.success) {

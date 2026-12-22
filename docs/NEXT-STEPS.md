@@ -155,3 +155,8 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   and puts the values back after React resets it, so a validation error no longer wipes typed text (profile,
   lesson editor and every FormShell form, the Help form) and the quiz editor keeps its correct-answer ticks after
   saving. Checked with React in a test DOM: plain useActionState loses the text and the tick; the hook keeps both.
+- 2026-12-22, 7:30 PM IST: B12, GST without a GSTIN (branch `fix/gst-block-checkout`). Rishi chose "Block paid
+  checkout". Until Admin > Billing has the seller GSTIN and state, paid courses show "not on sale yet", checkout
+  can't quote or place an order, and an admin can't record a manual payment, so no invoice charges GST without a
+  GSTIN. Free courses are unaffected. The migration was applied to the prod database at 5:30 PM IST on Rishi's
+  "Apply to prod". Opening sales is Rishi's step: save the GSTIN and state in Admin > Billing.
