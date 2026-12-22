@@ -42,6 +42,13 @@ export default async function AdminBilling({ searchParams }: PageProps<"/admin/b
         </p>
       </div>
 
+      {st && (!st.seller_gstin || !st.seller_state_code) && (
+        <p role="status" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          Paid checkout is closed: no one can buy a paid course, and payments can&apos;t be recorded, until you save the
+          GSTIN and state under Seller details below. GST can&apos;t be charged without them.
+        </p>
+      )}
+
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Orders</h2>
@@ -191,7 +198,7 @@ export default async function AdminBilling({ searchParams }: PageProps<"/admin/b
                 <Field name="seller_name" label="Business name">
                   <Input id="seller_name" name="seller_name" maxLength={160} defaultValue={st.seller_name} required />
                 </Field>
-                <Field name="seller_gstin" label="GSTIN" hint="Blank if not registered">
+                <Field name="seller_gstin" label="GSTIN" hint="Needed, with the state, before paid courses can be sold">
                   <Input id="seller_gstin" name="seller_gstin" maxLength={15} defaultValue={st.seller_gstin ?? ""} className="uppercase" autoComplete="off" />
                 </Field>
                 <Field name="seller_state_code" label="State" hint="Decides CGST + SGST or IGST">

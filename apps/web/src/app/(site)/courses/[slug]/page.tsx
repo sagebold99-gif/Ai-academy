@@ -16,11 +16,19 @@ import { getCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { LEVEL_LABEL, formatMinutes, pct } from "@/lib/lms/format";
 import { formatINR } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/server";
 import { enrollCourse } from "@/app/learn/actions";
 
 export async function generateMetadata({ params }: PageProps<"/courses/[slug]">): Promise<Metadata> {
   const course = await getCourse((await params).slug);
   return course ? { title: course.title, description: course.subtitle ?? undefined } : { title: "Course not found" };
+}
+
+/** Paid checkout is closed until the seller's GSTIN and state are saved in Admin > Billing (bug B12). */
+async function paidCheckoutOpen(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("paid_checkout_open");
+  return !error && data === true;
 }
 
 async function EnrollPanel({ course }: { course: CourseDetail }) {
@@ -61,6 +69,19 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
         <ActionButton action={enrollCourse} fields={{ courseId: course.id, courseSlug: course.slug }} size="lg" buttonClassName="w-full" pendingText="Enrolling…">
           Enroll for free <ArrowRight />
         </ActionButton>
+      );
+    } else if (!(await paidCheckoutOpen())) {
+      body = (
+        <>
+          <p className="text-sm text-muted-foreground">
+            This course isn&apos;t on sale yet. Please check back soon.
+          </p>
+          {firstPreview && (
+            <Link href={`/learn/${course.slug}/${firstPreview.slug}`} className={buttonVariants({ variant: "outline", className: "w-full" })}>
+              <PlayCircle /> Watch free preview
+            </Link>
+          )}
+        </>
       );
     } else {
       body = (

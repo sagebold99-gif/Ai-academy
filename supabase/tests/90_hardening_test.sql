@@ -90,6 +90,8 @@ select pg_temp.expect_error($s$select public.check_rate_limit('test.bucket', 3, 
 -- ---------------------------------------------------------------------------
 -- Gateway refund by payment id
 -- ---------------------------------------------------------------------------
+-- Paid checkout needs the seller's GSTIN and state (20261224300000_paid_checkout_gate.sql).
+update public.billing_settings set seller_gstin = '24ABCDE1234F1Z5', seller_state_code = '24' where id;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 insert into t values ('o', public.create_order('f0000000-0000-4000-8000-000000000001'));
 select pg_temp.expect_error($s$select public.mark_order_refunded_by_payment('test', 'pay_H1', 'x')$s$, 'learners cannot record refunds');
