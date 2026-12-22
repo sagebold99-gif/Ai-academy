@@ -1,7 +1,7 @@
 -- Supabase loads the pg-safeupdate guard for the website's database connection (the "authenticator" role), which
--- refuses any UPDATE or DELETE without a WHERE clause. Seventeen functions (one fixed in 20261224100000_content_research_r2.sql, not yet applied anywhere) updated a one-row settings table with a
--- bare UPDATE, so "Make me the superadmin", the daily digest, Learning team, brand, video, YouTube, news-page and
--- trial-reel settings all failed on production with "UPDATE requires a WHERE clause" (test results, bug B10).
+-- refuses any UPDATE or DELETE without a WHERE clause. Seventeen functions updated a one-row settings table with a
+-- bare UPDATE, so "Make me the superadmin", the daily digest, Learning team, brand, video, YouTube, news-page,
+-- trial-reel and research-video settings all failed on production with "UPDATE requires a WHERE clause" (test results, bug B10).
 -- Each function below is the latest definition, unchanged except that its singleton UPDATE now ends in
 -- "where id" (every settings table has the single row id = true). Worker-side functions get the same change so
 -- they keep working if the guard is ever loaded for the worker role too. create or replace keeps owners and grants.
@@ -375,4 +375,28 @@ begin
       + (_r ->> 'memory_untraced')::int + (_r ->> 'tasks_without_history')::int;
   update ops.settings set last_audit = _r || jsonb_build_object('problems', _n), last_audit_at = now() where id;
   return _n;
+end$$;
+
+-- From 20261224100000_content_research_r2.sql
+create or replace function public.content_admin_research_save_settings(_enabled boolean, _per_day smallint, _max_age_days smallint)
+returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  _before jsonb;
+begin
+  if not public.has_role('admin') then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if _enabled is null or _per_day is null or _per_day not between 1 and 3 or _max_age_days is null
+     or _max_age_days not between 2 and 30 then
+    raise exception 'Research videos: 1 to 3 a day, papers 2 to 30 days old' using errcode = '23514';
+  end if;
+  select to_jsonb(s) - 'id' - 'updated_by' - 'updated_at' into _before from content.research_settings s;
+  update content.research_settings
+     set enabled = _enabled, per_day = _per_day, max_age_days = _max_age_days, updated_by = auth.uid(), updated_at = now()
+   where id;
+  perform public.write_audit('content.research_settings_saved', 'content_research_settings', 'research_settings', _before,
+    (select to_jsonb(s) - 'id' - 'updated_by' - 'updated_at' from content.research_settings s));
 end$$;

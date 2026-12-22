@@ -229,8 +229,7 @@ begin
   end if;
   select to_jsonb(s) - 'id' - 'updated_by' - 'updated_at' into _before from content.research_settings s;
   update content.research_settings
-     set enabled = _enabled, per_day = _per_day, max_age_days = _max_age_days, updated_by = auth.uid(), updated_at = now()
-   where id;
+     set enabled = _enabled, per_day = _per_day, max_age_days = _max_age_days, updated_by = auth.uid(), updated_at = now();
   perform public.write_audit('content.research_settings_saved', 'content_research_settings', 'research_settings', _before,
     (select to_jsonb(s) - 'id' - 'updated_by' - 'updated_at' from content.research_settings s));
 end$$;
