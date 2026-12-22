@@ -1125,6 +1125,7 @@ export type Database = {
       request_payout: { Args: Record<PropertyKey, never>; Returns: string };
       set_payout_upi: { Args: { _upi_id: string }; Returns: undefined };
       quote_order: { Args: { _course_id: string; _coupon_code?: string | null }; Returns: Json };
+      paid_checkout_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       create_order: { Args: { _course_id: string; _coupon_code?: string | null }; Returns: Json };
       cancel_order: { Args: { _order_id: string }; Returns: undefined };
       get_order: { Args: { _order_id: string }; Returns: Json };
