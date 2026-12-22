@@ -1,9 +1,64 @@
-# The academy's own domain in front of Cloud Run
+# The academy's own domain
+
+_Updated 2026-12-22, 1:45 PM IST. Production runs on Vercel Hobby (project `ai-academy-prod`), so sections 1 and 2
+are the current plan. Nothing has been bought yet: buying is Rishi's yes. The Cloud Run route further down is parked
+with Cloud Run._
+
+## 1. Which domain
+
+Checked 2026-12-22 on Cloudflare's registrar (the sagebold99 Cloudflare account) and on Vercel Domains. Prices are
+per year in US dollars; Cloudflare sells at cost with no markup.
+
+| Domain | Free? | Cloudflare: first year / renewal | Vercel: first year / renewal | Note |
+|---|---|---|---|---|
+| **shipaiacademy.com** | Yes | **11.17 / 11.17** | 11.90 / 11.90 | Recommended. Same name as the growth plan; `.com` is what people type |
+| buildaiacademy.com | Yes | 11.17 / 11.17 | 11.90 / 11.90 | Plainer, broader name |
+| learnshipai.com | Yes | 11.17 / 11.17 | 11.90 / 11.90 | Short, but "learn" first |
+| boldsageacademy.com | Yes | 11.17 / 11.17 | 11.90 / 11.90 | Matches the Boldsage organization name |
+| shipaiacademy.dev | Yes | 8.20 / 12.20 | 9.99 / 13.00 | Cheapest first year; reads as a developer site |
+| shipai.academy | Yes | 42.20 / 42.20 | 21.99 / 44.00 | Short, but about 4 times the yearly cost |
+| shipaiacademy.io | Yes | 32.00 / 50.00 | 14.99 / 66.70 | Renewal is expensive |
+| shipai.dev, aiacademyhq.com | Taken | | | |
+
+`.in` names can't be bought at Cloudflare or Vercel (neither sells `.in`). If a `.in` is wanted later, buy it at
+another registrar and forward it to the `.com`.
+
+**Why Cloudflare:** lowest renewal price, the account already exists under sagebold99, DNS is free and stays there
+(Cloudflare's registrar keeps DNS on Cloudflare), Email Routing gives a free `support@` address that forwards to Gmail,
+and Resend's records go in the same place. Vercel's own registrar is 0.73 a year dearer and puts DNS on Vercel.
+
+A custom domain works on Vercel Hobby at no cost. Hobby stays non-commercial, so the domain doesn't change that: a
+paid host is still needed before real payments.
+
+## 2. Connect it to production on Vercel (after it is bought)
+
+1. **Add to the project.** Vercel > `ai-academy-prod` > Settings > Domains > Add `shipaiacademy.com` (and
+   `www.shipaiacademy.com`, set to redirect to the main name). Claude can do this with the Vercel connector on
+   Rishi's word.
+2. **DNS in Cloudflare.** Vercel shows the records it wants (an `A` record for the main name and a `CNAME` for `www`,
+   with project-specific values). Add exactly those in Cloudflare > the domain > DNS, with the proxy **off** (grey
+   cloud, "DNS only") so Vercel can issue the certificate. Claude can add them with the Cloudflare connector on
+   Rishi's word.
+3. **Check.** Vercel shows "Valid Configuration"; `https://shipaiacademy.com/api/health` answers `{"ok":true}`.
+4. **Point the app at it.** Vercel variable `NEXT_PUBLIC_SITE_URL` = `https://shipaiacademy.com` (production), then
+   redeploy. Supabase > ai-academy-prod > Authentication > URL Configuration: Site URL `https://shipaiacademy.com`;
+   keep `https://ai-academy-prod.vercel.app/**` and add `https://shipaiacademy.com/**` under Redirect URLs. GitHub
+   variable `ACADEMY_SITE_URL` to the same address.
+5. **Email.** Cloudflare > Email > Email Routing: `support@shipaiacademy.com` → the sagebold99 Gmail. Resend: add
+   the domain, put its DNS records in Cloudflare, then switch Supabase's custom SMTP from Gmail to Resend (host
+   `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key, sender
+   `noreply@shipaiacademy.com`). Resend free: 100 emails a day, 3,000 a month.
+6. **Social sign-in apps** (if made before the domain): add the new address as an authorized origin or homepage. The
+   Supabase callback address doesn't change.
+
+The rest of this page is the earlier Cloud Run plan, parked until a paid host is needed.
+
+## Parked: in front of Cloud Run
 
 _How a domain bought for AI Academy reaches the web app on Cloud Run in Mumbai (`asia-south1`). Last updated
 2026-12-20. Nothing here has been bought or set up yet: every account, purchase and DNS change is Rishi's step._
 
-## Why a Cloudflare Worker
+### Why a Cloudflare Worker
 
 Three simpler routes don't work for this app (each checked on the provider's own docs on 2026-12-20):
 
@@ -27,7 +82,7 @@ The web app also lists the host of `NEXT_PUBLIC_SITE_URL` in `experimental.serve
 (`apps/web/next.config.ts`), so server actions keep working even if a proxy rewrites `x-forwarded-host`. That value is
 baked in at build time, so rebuild (re-run the Cloud Run deploy) after changing the site URL.
 
-## Setup (Rishi), once the domain is bought
+### Setup (Rishi), once the domain is bought
 
 Assumes the main domain is `shipaiacademy.com`, registered on Cloudflare (so its DNS is already there), and the
 first Cloud Run deploy has passed its health check on the `run.app` address. Replace the names with the ones you
@@ -59,7 +114,7 @@ bought.
 
 Claude can check steps 4 to 6 from the outside once they're done.
 
-## Day to day
+### Day to day
 
 - The Worker needs no change on deploys: it always forwards to the same Cloud Run address.
 - If the Cloud Run address ever changes, update `ORIGIN_URL` on the Worker.
