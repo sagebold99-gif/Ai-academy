@@ -115,8 +115,8 @@ Severity: **Critical** stops a core job, **High** hurts real users or money, **M
 | B11 | High | Help | A student's ticket is never answered: the help agent is paused, the worker isn't running, and no admin page shows tickets | **Fixed in code**: Admin > Help requests lists, answers and closes tickets; open ones show in the inbox (migration `20261224200000_help_desk.sql`); live on prod once Rishi runs `db-migrate-prod` |
 | B12 | High | Checkout and invoices | 18% GST is added while the seller has no GSTIN; with no seller state the tax is split CGST+SGST by default | **Fixed in code** (Rishi chose "Block paid checkout"): paid courses can't be quoted, ordered or have a payment recorded until the seller GSTIN and state are saved (migration `20261224300000_paid_checkout_gate.sql`, applied to the prod database on 2026-12-22 at Rishi's word); the pages show it once merged |
 | B19 | High | All app emails | Welcome, help-answered, invoice and reminder emails are queued but nothing sends them on Vercel | **Fixed in code**: GitHub job `notify-email` sends the queue every 10 minutes through Gmail SMTP; live once Rishi adds its login and secrets ([email-sender.md](../email-sender.md)) |
-| B9 | Medium | Public header on phones | Courses and Learning paths are hidden with no menu button | Add the menu the signed-in area already has |
-| B3 | High | Profile, lesson editor | A validation error wipes everything typed, including long lesson notes | Keep the submitted values on error in the shared form code |
+| B9 | Medium | Public header on phones | Courses and Learning paths are hidden with no menu button | **Fixed in code**: a menu button opens Courses, Learning paths and Verify a certificate on phones; live when merged |
+| B3 | High | Profile, lesson editor | A validation error wipes everything typed, including long lesson notes | **Fixed in code**: shared `useActionForm` keeps what was typed after an error (FormShell forms, profile, quiz editor, Help); live when merged |
 | B13 | Medium | Admin > Agent team | 25 agents read "On, not run yet" although nothing can run them | Show "Not running: worker not set up" |
 | B4 | Low | Profile | After saving, State shows "Select…" until the page reloads | Re-read the saved value |
 | B5 | Low | Intro course quiz | Question 3 says "select all that apply" twice | Content fix |
@@ -128,7 +128,7 @@ Severity: **Critical** stops a core job, **High** hurts real users or money, **M
 | B16 | Low | /login | Signed-in visitors go to /dashboard and the `next` page is ignored | Honour `next` |
 | B17 | Low | Admin overview | "Suspended" card opens the unfiltered user list | Link with a suspended filter |
 | B20 | Low | Course builder | "1 modules · 1 lessons" | Singular for one |
-| B21 | Medium | Quiz editor | After "Save quiz" the correct-answer tick clears until reload, so it looks lost | Keep the saved answers in the form |
+| B21 | Medium | Quiz editor | After "Save quiz" the correct-answer tick clears until reload, so it looks lost | **Fixed in code** with B3: the quiz editor keeps its ticks after saving; live when merged |
 | B22 | Low | Course details | Price hint says "Paid checkout arrives with payments" though checkout is live | Update the hint |
 
 
