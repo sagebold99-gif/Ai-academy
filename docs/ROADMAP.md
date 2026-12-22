@@ -62,7 +62,7 @@ phase builds: [content-engine/instagram-reels-plan.md](content-engine/instagram-
 | C3 | YouTube: upload the same video, scheduled publishing; old Shorts tool can retire | Merged with C2 in PR #27 (2026-12-20); off until owner setup in `docs/content-engine/c3-youtube.md` |
 | C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | Merged in PR #33 (2026-12-20): insights, posting-time view, trial Reels and the AI news page; off until owner setup in `docs/content-engine/c4-insights.md` |
 | C5 | Worker moves to the production server with the other services | Not started (needs P7 hosting) |
-| CR | Research Shorts: recent AI papers by topic, animated 60-second videos, Instagram (armadillo.14245158) first, YouTube later, per-learner topic feed on the site. Plan and phases R0 to R5: `docs/content-engine/research-shorts-plan.md` | R0 merged (PR #65); Instagram account decided (news and research on armadillo.14245158); R2 (daily research videos into the review queue, Admin > Content > Research) in review, off until switched on; nothing posts without approval |
+| CR | Research Shorts: recent AI papers by topic, animated 60-second videos, Instagram (armadillo.14245158) first, YouTube later, per-learner topic feed on the site. Plan and phases R0 to R5: `docs/content-engine/research-shorts-plan.md` | R0 merged (PR #65); Instagram account decided (news and research on armadillo.14245158); R1 setup is Rishi's; R2 (daily research videos into the review queue, Admin > Content > Research) in review, off until switched on; nothing posts without approval |
 
 ## Environments
 | Environment | Web | Database / Auth | Status |
