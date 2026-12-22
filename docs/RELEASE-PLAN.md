@@ -6,6 +6,9 @@ requests and the `main` workflow runs on GitHub, and the migration lists of both
 Keep this page current: each build or docs thread ticks its items here when a PR is opened, merged or blocked, the
 same way it updates [STATUS.md](STATUS.md) and [ROADMAP.md](ROADMAP.md).
 
+> **2026-12-22, 1:45 PM IST: one setup checklist.** Every step still open, in order, with its state checked today:
+> [SETUP-CHECKLIST.md](SETUP-CHECKLIST.md). Domain choice: [custom-domain.md](custom-domain.md).
+
 > **2026-12-22, 1:00 AM IST: production tested.** Results, bugs fixed (PR #51), gaps and the order for everything
 > still off (sign-in, backups, invoices, exams, content engine, AI Shorts, agents S3/S5/S6, payments):
 > [NEXT-STEPS.md](NEXT-STEPS.md).

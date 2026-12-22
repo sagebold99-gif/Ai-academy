@@ -8,7 +8,7 @@ YouTube, Instagram/Meta, domain registrar, server host) is created by signing up
 This repository is public, so the full email address is not written here. Use the sagebold99 Gmail address wherever a
 step below says "the owner email".
 
-_Last checked: 2026-12-21, 9:50 PM IST (Rishi, 2026-12-21: "I want all stuff of AI academy managed through sagebold99 email")._
+_Last checked: 2026-12-22, 1:45 PM IST (Cloudflare row). Before that 2026-12-21, 9:50 PM IST (Rishi, 2026-12-21: "I want all stuff of AI academy managed through sagebold99 email")._
 
 ## Status by service
 | Service | What | Account today | On sagebold99? |
@@ -25,12 +25,13 @@ _Last checked: 2026-12-21, 9:50 PM IST (Rishi, 2026-12-21: "I want all stuff of 
 | LLM hub repo `rushipanchal2/LLM-hub` | shared LiteLLM hub for all apps ([llm-hub.md](llm-hub.md)); not deployed | `rushipanchal2`, **public** | **No**: step 6 |
 | LLM hub database (Neon) | free Neon project `llm-hub`, per the hub's `docs/setup.md` | not created yet | Create under sagebold99 |
 | Vercel connector in Claude | reads the test site's deploys | `sagebold99-3558` (team "AI ACEDEMY"), reconnected | Yes |
-| Supabase Auth email sender | built-in sender today; Resend (custom SMTP) later | n/a | Create Resend under sagebold99 |
+| Supabase Auth email sender | built-in test sender today (checked 2026-12-22); next Gmail SMTP from the sagebold99 account ([sign-in-email.md](sign-in-email.md)), then Resend once the domain exists | n/a | Create Resend under sagebold99 |
 | Google Cloud | project "AI ACEDEMY", id `ai-acedemy`, number `395335161231`; Cloud Run in `asia-south1` (docs/cloud-run.md). The LLM hub and the Hiring Consultancy service are also planned into this project | created 2026-12-19 by Rishi; owning Google login not visible to Claude | **Unknown**: step 7 |
 | Google OAuth (Sign in with Google) | Google Cloud OAuth client | not created yet | Create under sagebold99 |
 | GitHub OAuth app (Sign in with GitHub) | OAuth app `AI Academy (test)`, callback on `ai-academy-dev` ([social-sign-in.md](social-sign-in.md)) | not created yet | Create under GitHub `sagebold99-gif` |
 | LinkedIn app (Sign in with LinkedIn) | LinkedIn developer app with "Sign In with LinkedIn using OpenID Connect"; needs a LinkedIn company Page | not created yet | Create with the sagebold99 LinkedIn login |
 | Razorpay | test keys, later live account (business KYC) | not created yet | Create under sagebold99 |
+| Cloudflare | LLM hub gateways `llm-hub`, `llm-hub-private`; registrar and DNS for the domain once bought ([custom-domain.md](custom-domain.md)) | account "Sagebold99@gmail.com's Account" (checked 2026-12-22) | Yes |
 | Content engine (YouTube, Instagram/Meta) | see the content engine plan | not created yet | Create under sagebold99 |
 
 The `EMAIL_FROM` value (`noreply@<domain>`) is a sending address on the future domain, not a login, so it stays a

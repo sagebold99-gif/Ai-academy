@@ -96,6 +96,12 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 
 ## 7. Log
 
+- 2026-12-22, 1:45 PM IST: every open setup step is now in one ordered list, each checked against production:
+  [SETUP-CHECKLIST.md](SETUP-CHECKLIST.md). Domain shortlist and prices: [custom-domain.md](custom-domain.md)
+  (recommended `shipaiacademy.com` on Cloudflare, USD 11.17 a year). Still not set today: custom SMTP (sign-in emails
+  still come from Supabase's test sender), backup secrets, `CONTENT_DATABASE_URL`, LLM hub settings, superadmin;
+  exams still drafts.
+
 - 2026-12-22, 2:15 AM IST: on Rishi's ask to switch on everything already built: every AI and agent job runs in
   GitHub Actions and waits on `CONTENT_DATABASE_URL`; the model client now calls the Cloudflare LLM hub, and a daily
   keep-alive guards the free database (PR #55). All switches on production are still off (checked in the database).
