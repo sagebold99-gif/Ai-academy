@@ -45,4 +45,15 @@ describe("hub dashboard mode", () => {
     expect(tutor.model).toBe("hub-private");
     expect(tutor.cache).toBe(false);
   });
+
+  it("holds tutor questions on the hub when the private route isn't opened (no Gemini for learners' words)", () => {
+    expect(llmForJob(dash, "tutor-answer")).toBeNull();
+    const gateway = { baseUrl: "https://gateway.ai.cloudflare.com/v1/acc/llm-hub/compat", model: "hub-json", timeoutMs: 1000 };
+    expect(llmForJob(gateway, "tutor-answer")).toBeNull();
+    // Off the hub (Ollama inside the job runner) the tutor keeps working as before.
+    const local = { baseUrl: "http://127.0.0.1:11434/v1", model: "llama3.2:3b", timeoutMs: 1000 };
+    expect(llmForJob(local, "tutor-answer")).toMatchObject({ model: "llama3.2:3b" });
+    // Other jobs on the hub are unchanged.
+    expect(llmForJob(dash, "summarise")).not.toBeNull();
+  });
 });

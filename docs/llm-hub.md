@@ -38,9 +38,9 @@ section 4); without it every AI workflow skips, hub or not.
 
 Privacy: set the variable `CONTENT_LLM_PRIVATE_GATEWAY` to `llm-hub-private`. Then learners' tutor questions and
 everything in the agent team's help-ticket chain (docs/automation/v2-runtime.md) go only through that gateway (no
-Gemini, no request log, no cache): the worker swaps the gateway name in the address. Without it, tutor questions go
-through `llm-hub`, which includes Gemini's free tier (it may use inputs for training outside the EU, UK and EEA), and
-the help desk agents don't use a model at all. The agent team's other calls use a fixed seed, temperature 0 and the
+Gemini, no request log, no cache): the worker swaps the gateway name in the address. Without it, tutor questions
+stay queued (since 2026-12-22; before that they went through `llm-hub`, whose Gemini free tier may use inputs for
+training outside the EU, UK and EEA), and the help desk agents don't use a model at all. The agent team's other calls use a fixed seed, temperature 0 and the
 gateway's answer cache.
 
 ## Through the hub dashboard (with the academy's own app key)
@@ -72,8 +72,7 @@ To switch (Rishi, signed in to the dashboard as sagebold99@gmail.com):
    `CONTENT_LLM_MODE`, `CONTENT_LLM_MODEL` and `CONTENT_LLM_TIMEOUT_MS` stay as they are.
 4. Leave `CONTENT_LLM_PRIVATE_GATEWAY` unset for now. Through the dashboard it means "this app may use
    `hub-private`", and the dashboard has no token for the private gateway yet, so private calls would fail. Without
-   it, tutor questions go through `llm-hub` (see Privacy below) and the help desk agents don't use a model, as
-   today. Once the dashboard has the private gateway's token and the app has `hub-private` among its models, set it.
+   it, tutor questions stay queued (see Privacy below) and the help desk agents don't use a model, as today. Once the dashboard has the private gateway's token and the app has `hub-private` among its models, set it.
 5. Run any AI workflow by hand (Actions → the workflow → Run workflow) and check that the call shows on the
    dashboard's **Activity**, filtered to AI Academy.
 
