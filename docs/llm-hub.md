@@ -69,10 +69,15 @@ To switch (Rishi, signed in to the dashboard as sagebold99@gmail.com):
    | Secret | `CONTENT_LLM_API_KEY` | the dashboard key from step 2 |
    | Variable | `CONTENT_LLM_BASE_URL` | `https://llm-hub-dashboard.sagebold99.workers.dev/v1` |
 
+   The app `AI Academy` (500 calls a day; `hub-fast`, `hub-json`, `hub-long`, `hub-private`) was registered on
+   2026-12-22, so step 1 is done: open its card and make the key.
+
    `CONTENT_LLM_MODE`, `CONTENT_LLM_MODEL` and `CONTENT_LLM_TIMEOUT_MS` stay as they are.
-4. Leave `CONTENT_LLM_PRIVATE_GATEWAY` unset for now. Through the dashboard it means "this app may use
-   `hub-private`", and the dashboard has no token for the private gateway yet, so private calls would fail. Without
-   it, tutor questions stay queued (see Privacy below) and the help desk agents don't use a model, as today. Once the dashboard has the private gateway's token and the app has `hub-private` among its models, set it.
+4. Set the variable `CONTENT_LLM_PRIVATE_GATEWAY` to `llm-hub-private`. Through the dashboard it means "this app
+   may use `hub-private`". Since 2026-12-22 (6:50 PM IST) the dashboard has the private gateway's token
+   (`HUB_PRIVATE_TOKEN`, the same account-wide AI Gateway token as `HUB_TOKEN`, on Rishi's "Reuse the token"), and
+   the `AI Academy` app has `hub-private` among its models. Without the variable, tutor questions stay queued and
+   the help desk agents don't use a model.
 5. Run any AI workflow by hand (Actions → the workflow → Run workflow) and check that the call shows on the
    dashboard's **Activity**, filtered to AI Academy.
 

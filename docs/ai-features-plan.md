@@ -11,8 +11,8 @@
 | Piece | State |
 |---|---|
 | Live site `ai-academy-prod.vercel.app` | Up, on the merge of #75. #73 and #74 are open |
-| LLM hub dashboard (`llm-hub-dashboard.sagebold99.workers.dev`) | Up. One user (sagebold99, private access on). One test call (hub-fast, answered by gpt-oss-120b). **No apps registered**, so AI Academy has no app key yet |
-| Dashboard settings | `HUB_PRIVATE_TOKEN` not set (so `hub-private` is off for everyone), `CF_ANALYTICS_TOKEN` not set, `GOOGLE_CLIENT_SECRET` and `HUB_TOKEN` still plain text |
+| LLM hub dashboard (`llm-hub-dashboard.sagebold99.workers.dev`) | Up. One user (sagebold99, private access on). One test call (hub-fast, answered by gpt-oss-120b). App `AI Academy` registered at 6:47 PM IST (500 a day, all four routes); its key isn't made yet |
+| Dashboard settings | `HUB_PRIVATE_TOKEN` set at 6:50 PM IST (so `hub-private` works), `CF_ANALYTICS_TOKEN` not set, `GOOGLE_CLIENT_SECRET` and `HUB_TOKEN` still plain text |
 | Agent team on the production database | 26 agents, 14 built, 25 marked on, **none has ever run**. No superadmin yet. One task (the test help ticket) |
 | GitHub Actions agent jobs (`ops-agents`, `ops-learning`, `content-*`) | Run on schedule and stop at the first step, because `CONTENT_DATABASE_URL` is not set. The content login role exists on production |
 
@@ -45,8 +45,8 @@ Do these in order; each is Rishi's because it needs a sign-in, a password or a s
 2. **Admin > Agent team > Make me the superadmin** (as sagebold99@gmail.com). Fixed by #69, so it works now.
 3. **GitHub secret `CONTENT_DATABASE_URL`**: the content worker's login on the production database
    ([prod-setup.md](prod-setup.md) section 4). The role exists; only its connection string is missing in GitHub.
-4. **Hub dashboard > Apps**: register `AI Academy`, daily limit 500, models `hub-fast`, `hub-json`, `hub-long`,
-   `hub-private`. Make a key and paste it straight into GitHub, never into chat. Then in GitHub > Secrets and
+4. **Hub dashboard > Apps > AI Academy** (registered 2026-12-22, daily limit 500, models `hub-fast`, `hub-json`,
+   `hub-long`, `hub-private`). Make a key and paste it straight into GitHub, never into chat. Then in GitHub > Secrets and
    variables > Actions:
 
    | Kind | Name | Value |
@@ -57,11 +57,10 @@ Do these in order; each is Rishi's because it needs a sign-in, a password or a s
    | Variable | `CONTENT_LLM_MODEL` | `hub-json` |
    | Variable | `CONTENT_LLM_TIMEOUT_MS` | `180000` |
 
-5. **Private route.** Make an authentication token on the `llm-hub-private` gateway and save it on the dashboard
-   Worker as the secret `HUB_PRIVATE_TOKEN` (Claude can do this through the Cloudflare connector on Rishi's yes,
-   without the token ever showing in chat). Then set the GitHub variable `CONTENT_LLM_PRIVATE_GATEWAY` to
-   `llm-hub-private`. Until then the tutor and help desk hold students' words and do not call a model (the tutor
-   only since this page's pull request; before, it fell back to the shared gateway, which includes Gemini).
+5. **Private route.** Done on the dashboard side on 2026-12-22 (Rishi: "Reuse the token"): `HUB_PRIVATE_TOKEN` is the
+   same account-wide AI Gateway token as `HUB_TOKEN`. Set the GitHub variable `CONTENT_LLM_PRIVATE_GATEWAY` to
+   `llm-hub-private`, and try `hub-private` once in the dashboard's Playground. Until the variable is set the tutor
+   and help desk hold students' words and do not call a model.
 6. **Try it.** Actions > `ops-agents` > Run workflow, then `ops-learning`. Each call shows on the dashboard's
    Activity page under AI Academy, by job. Then answer the first items on Admin > Approvals.
 7. Dashboard housekeeping (not blocking): switch `GOOGLE_CLIENT_SECRET` and `HUB_TOKEN` to Secret, add
