@@ -151,3 +151,9 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   `notify-email`, runs the notifications service in drain mode every 10 minutes and sends the app's queued emails
   through SMTP (Gmail now, Resend once a domain exists). It skips emails older than 72 hours and logs counts only.
   Setup is Rishi's: one database login and three secrets, in [email-sender.md](email-sender.md).
+
+- 2026-12-22, 7:30 PM IST: B12, GST without a GSTIN (branch `fix/gst-block-checkout`). Rishi chose "Block paid
+  checkout". Until Admin > Billing has the seller GSTIN and state, paid courses show "not on sale yet", checkout
+  can't quote or place an order, and an admin can't record a manual payment, so no invoice charges GST without a
+  GSTIN. Free courses are unaffected. The migration was applied to the prod database at 5:30 PM IST on Rishi's
+  "Apply to prod". Opening sales is Rishi's step: save the GSTIN and state in Admin > Billing.
