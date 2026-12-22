@@ -1,6 +1,6 @@
 # Production functional test results
 
-Run: 2026-12-22, 1:20 PM to __END__ IST, on https://ai-academy-prod.vercel.app (live build `cc00bf6`).
+Run: 2026-12-22, 1:20 PM to 4:15 PM IST, on https://ai-academy-prod.vercel.app (live build `cc00bf6`).
 Plan: [prod-functional-test-plan.md](prod-functional-test-plan.md). Tester: Claude, in its own cloud browser,
 signed in with the three `[TEST]` accounts listed in the plan.
 
@@ -56,7 +56,19 @@ The course progress page shows "Quizzes · 20% of score — 20%", which reads li
 
 ## 4. Instructor (`rushipanchal2+aa-instructor@gmail.com`)
 
-__INSTRUCTOR__
+| # | Result | Notes |
+|---|---|---|
+| I1 | Pass | Instructor home lists own courses (none) and the New course form |
+| I2 | Pass | `[TEST] Functional test course` created as a draft; its public page shows 404 to visitors |
+| I3 | Pass, with gaps [B3, B20] | Module and two lessons added, notes and resources saved, lessons moved with the arrows. A `javascript:` resource link is refused, but the error wipes the lesson notes typed (B3). Header says "1 modules" (B20). Delete not pressed |
+| I4 | Pass, with a gap [B21] | Quiz question saved with the right answer (checked in the database), but after saving the "correct" tick disappears until the page reloads. Draft assignment created |
+| I5 | Pass (page only) | Exams page and form load; no exam created |
+| I6 | Pass (empty) | Grading rules save; Learners shows "Nobody has enrolled yet" |
+| I7 | Pass (page only) | Live session form loads; nothing scheduled, so no learner was notified |
+| I8 | Pass | /admin and another instructor's course pages show the 403 page |
+
+Course details also save. Their price hint still says "Paid checkout arrives with payments", though checkout exists (B22). An
+instructor can set their own price and publish with no review (see the private plan).
 
 ## 5. Admin and superadmin (`rushipanchal2+aa-admin@gmail.com`)
 
@@ -104,7 +116,7 @@ Severity: **Critical** stops a core job, **High** hurts real users or money, **M
 | B12 | High | Checkout and invoices | 18% GST is added while the seller has no GSTIN; with no seller state the tax is split CGST+SGST by default | Charge no GST until a GSTIN is saved, or block paid checkout until seller details are complete |
 | B19 | High | All app emails | Welcome, help-answered, invoice and reminder emails are queued but nothing sends them on Vercel | Add a sender (scheduled job) for the email queue |
 | B9 | Medium | Public header on phones | Courses and Learning paths are hidden with no menu button | Add the menu the signed-in area already has |
-| B3 | Medium | Profile | A validation error wipes everything typed in the form | Keep the submitted values on error |
+| B3 | High | Profile, lesson editor | A validation error wipes everything typed, including long lesson notes | Keep the submitted values on error in the shared form code |
 | B13 | Medium | Admin > Agent team | 25 agents read "On, not run yet" although nothing can run them | Show "Not running: worker not set up" |
 | B4 | Low | Profile | After saving, State shows "Select…" until the page reloads | Re-read the saved value |
 | B5 | Low | Intro course quiz | Question 3 says "select all that apply" twice | Content fix |
@@ -115,6 +127,9 @@ Severity: **Critical** stops a core job, **High** hurts real users or money, **M
 | B15 | Low | Dashboard, avatar | "Welcome back" on a first visit; initials take punctuation ("[S") | First-visit wording; letters only |
 | B16 | Low | /login | Signed-in visitors go to /dashboard and the `next` page is ignored | Honour `next` |
 | B17 | Low | Admin overview | "Suspended" card opens the unfiltered user list | Link with a suspended filter |
+| B20 | Low | Course builder | "1 modules · 1 lessons" | Singular for one |
+| B21 | Medium | Quiz editor | After "Save quiz" the correct-answer tick clears until reload, so it looks lost | Keep the saved answers in the form |
+| B22 | Low | Course details | Price hint says "Paid checkout arrives with payments" though checkout is live | Update the hint |
 
 
 ## Enhancements
@@ -138,4 +153,12 @@ Severity: **Critical** stops a core job, **High** hurts real users or money, **M
 
 ## Test data left on production
 
-__DATA__
+All of it is labelled `[TEST]` and can be removed when Rishi decides.
+
+- Accounts: `rushipanchal2+aa-student@gmail.com`, `rushipanchal2+aa-instructor@gmail.com`, `rushipanchal2+aa-admin@gmail.com`.
+- Student: enrolled in the free course, lesson 1 and its quiz done, profile headline and state set, leaderboard hidden,
+  one help ticket "[TEST] Functional test ticket" (and its waiting agent task).
+- Instructor: draft course `[TEST] Functional test course` (`/courses/test-functional-course`) with one module, two
+  lessons, one quiz question and one draft assignment.
+- Admin: nothing changed. The superadmin seat is still empty because the claim failed (B10).
+- No order was placed and no email went to anyone outside Rishi's inbox; 4 sign-in emails were sent to the test addresses.
