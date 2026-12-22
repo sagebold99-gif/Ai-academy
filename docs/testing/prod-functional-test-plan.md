@@ -6,11 +6,12 @@ Written 2026-12-22. Results go in `prod-functional-test-results.md` beside this 
 ## Ground rules
 
 - Test data is labelled `[TEST]` (course titles, assignment answers, profile names) so it can be found and removed.
-- Test accounts use plus-addresses on the academy Gmail, so every email lands in one inbox:
-  - `sagebold99+student@gmail.com`: student
-  - `sagebold99+instructor@gmail.com`: instructor (role granted from Admin > Users)
-  - `sagebold99+affiliate@gmail.com`: affiliate (optional, role granted the same way)
-  - `sagebold99@gmail.com`: the existing admin
+- Test accounts use plus-addresses on Rishi's Gmail, so every sign-in email lands in one inbox. They were made
+  directly in the database on 2026-12-22 (Rishi's yes) and their names start with `[TEST]`:
+  - `rushipanchal2+aa-student@gmail.com`: student
+  - `rushipanchal2+aa-instructor@gmail.com`: student + instructor
+  - `rushipanchal2+aa-admin@gmail.com`: student + admin (also used to try the superadmin pages, then the
+    superadmin seat is emptied again so Rishi can claim it)
 - No real money: checkout is opened up to the payment step and not submitted. No social posts, no agent runs,
   no emails to anyone outside the academy inbox. Published courses are only read, never edited; editing tests use
   a `[TEST]` draft course.
@@ -81,6 +82,7 @@ Written 2026-12-22. Results go in `prod-functional-test-results.md` beside this 
 | D5 | Approvals, billing, referrals | Load; manual UPI orders list |
 | D6 | Audit log | Shows the role changes above |
 | D7 | Content, team, inbox, plan, memory, learning | Load without errors; nothing switched on or sent |
+| D8 | Superadmin: claim the seat with the test admin, open approvals/inbox/memory | Pages load; nothing approved or sent; seat emptied after |
 
 ## 6. Affiliate (optional)
 
