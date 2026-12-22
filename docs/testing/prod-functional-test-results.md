@@ -1,0 +1,141 @@
+# Production functional test results
+
+Run: 2026-12-22, 1:20 PM to __END__ IST, on https://ai-academy-prod.vercel.app (live build `cc00bf6`).
+Plan: [prod-functional-test-plan.md](prod-functional-test-plan.md). Tester: Claude, in its own cloud browser,
+signed in with the three `[TEST]` accounts listed in the plan.
+
+Legend: **Pass**, **Fail** (bug number in brackets), **Blocked** (why), **Not run** (why).
+
+Security findings from the code review that ran beside this test are kept out of this public file. They are in
+Rishi's private plan document.
+
+## 1. Signed out
+
+| # | Result | Notes |
+|---|---|---|
+| P1 | Pass | Home, hero, course cards, "Start the free course" |
+| P2 | Pass | 3 courses; paid ones show ₹1,50,000 + GST and "Sign in to preview" |
+| P3 | Pass | Bad certificate code says not found. /news shows its empty state only after 3–5 s of loading skeletons (E9) |
+| P4 | Pass | /dashboard, /learn, /admin, /instructor, /checkout go to /login?next=… |
+| P5 | Pass | robots.txt disallows app routes; 404 page shows (its tab title is just "AI Academy", E12) |
+| P6 | Fail [B9] | On a phone-width screen the public header hides Courses and Learning paths and has no menu button |
+
+## 2. Sign-in
+
+| # | Result | Notes |
+|---|---|---|
+| A1 | Pass, with a gap [B1] | "We emailed …" shows with the code box, but the email has only a link and no 6-digit code |
+| A2 | Blocked | No code in the email (B1) |
+| A3 | Pass | Link opened in another browser signs in through /auth/link and lands on /dashboard |
+| A4 | Pass | An already-used link shows "That sign-in link has expired or was already used" |
+| A5 | Not run | Needs a code (B1) |
+| A6 | Pass, with a gap [B8] | Hourly-limit message shows; the email field is cleared after the error |
+| A7 | Pass | Sign out clears the session; protected pages redirect again |
+
+The site can send only about 2 sign-in emails an hour (built-in Supabase sender, B1). That paced the whole run.
+
+## 3. Student (`rushipanchal2+aa-student@gmail.com`)
+
+| # | Result | Notes |
+|---|---|---|
+| S1 | Pass | Empty dashboard points to the free course. Greeting reads "Welcome back, [TEST]" on a first visit (E13) |
+| S2 | Pass | Enrolled in Intro to Applied LLM Engineering |
+| S3 | Pass | Lesson loads, Complete & continue works (3–4 s), progress updates. Lesson 1 shows "1h" and "60m" |
+| S4 | Pass, with a gap [B5] | Quiz 4/5 = 80%, explanations shown. Question 3 says "select all that apply" twice |
+| S5 | Not run | The free course has no assignments |
+| S6 | Pass | The 3 draft exams are hidden from students |
+| S7 | Partly run | Empty state is right. A full certificate needs all 13 lessons and 4 more quizzes; not done in this run |
+| S8 | Fail [B3, B4] | Saving works. A validation error wipes everything typed; the State box shows "Select…" after saving until reload |
+| S9 | Pass, with a gap [B7] | Ticket "[TEST] Functional test ticket" sent and shows "We're on it". Sidebar highlights two items |
+| S10 | Pass (stopped before ordering) | Maharashtra: CGST 9% + SGST 9% = ₹1,77,000; bad coupon message right. Risks in E1 |
+| S11 | Pass | Orders empty state |
+| S12 | Pass | /admin and /instructor show the 403 page |
+| S13 | Pass | Leaderboard show/hide works (left hidden) |
+
+The course progress page shows "Quizzes · 20% of score — 20%", which reads like the weight twice (B6).
+
+## 4. Instructor (`rushipanchal2+aa-instructor@gmail.com`)
+
+__INSTRUCTOR__
+
+## 5. Admin and superadmin (`rushipanchal2+aa-admin@gmail.com`)
+
+| # | Result | Notes |
+|---|---|---|
+| D1 | Pass | Counts right (5 users, 1 instructor, 2 admins). The Suspended card opens the unfiltered user list (B17) |
+| D2 | Fail [B2] | Users & roles shows "Something went wrong" every time, so roles can't be granted in the app |
+| D3 | Blocked | Suspending needs the Users page (B2) |
+| D4 | Pass | All 3 courses with price, lessons, enrolled, completed. Unpublish not pressed |
+| D5 | Pass, with gaps [B12] | Approvals, Billing and Referrals load. Billing shows GST 18% charged while GSTIN and seller state are empty |
+| D6 | Pass | Audit log lists sign-ups, enrolment, profile edits, agent switches, the earlier order. Changes show as raw JSON (E3) |
+| D7 | Fail [B10, B11, B13] | Inbox, Agent team, Memory, Weekly plan, Learning team, Content, Videos load. Saving the daily digest fails. The test help ticket sits "Waiting for its agent" and no page lets a person read or answer it |
+| D8 | Fail [B10] | "Make me the superadmin" fails with "Something went wrong", so nobody can approve agent work |
+
+Cause of B10, from the database log: `UPDATE requires a WHERE clause`. Supabase blocks an UPDATE with no WHERE when it
+comes through the website's database connection, and nine admin save functions update a one-row settings table that way:
+`ops_admin_claim_superadmin`, `ops_owner_hand_superadmin`, `ops_admin_save_settings`, `learn_admin_save_settings`,
+`content_admin_brand_save_profile`, `content_admin_video_save_settings`, `content_admin_youtube_save_settings`,
+`content_admin_news_save_settings`, `content_admin_reels_trial_save`. The local test database doesn't load that guard,
+so the tests passed.
+
+## 6. Affiliate
+
+F1: Not run. No affiliate test account was made.
+
+## 7. Across the app
+
+| # | Result | Notes |
+|---|---|---|
+| X1 | Fail [B2] | Vercel runtime errors during the run: only "Failed to load users" (twice) |
+| X2 | Fail [B10] | Database log: "UPDATE requires a WHERE clause" 4 times, including 2026-12-21 20:22 and 2026-12-22 07:48 UTC, before this test, so B10 had already blocked a real attempt |
+| X3 | Partly pass | Home, dashboard and lessons open in about 1–2 s; news, help, profile, checkout, content and audit show loading skeletons for 2–5 s (E6) |
+
+## Bugs
+
+Severity: **Critical** stops a core job, **High** hurts real users or money, **Medium** confusing or broken in part,
+**Low** cosmetic.
+
+| # | Severity | Where | Bug | Likely fix |
+|---|---|---|---|---|
+| B10 | Critical | Admin > Agent team, Learning team, Content settings | "Make me the superadmin" and 8 other settings saves fail (UPDATE without WHERE is blocked) | Add a WHERE to each singleton UPDATE in a new migration; load the same guard in the local test database |
+| B2 | Critical | Admin > Users & roles | Page crashes: the join from profiles to user_roles is ambiguous (two links) | Name the link: `user_roles!user_roles_user_id_fkey(role)` |
+| B1 | High | Sign-in email | Email has a link but no 6-digit code, and only about 2 emails an hour can be sent | Rishi: custom SMTP + email template (docs/sign-in-email.md) |
+| B11 | High | Help | A student's ticket is never answered: the help agent is paused, the worker isn't running, and no admin page shows tickets | Add a human help queue in Admin; show open tickets in the inbox |
+| B12 | High | Checkout and invoices | 18% GST is added while the seller has no GSTIN; with no seller state the tax is split CGST+SGST by default | Charge no GST until a GSTIN is saved, or block paid checkout until seller details are complete |
+| B19 | High | All app emails | Welcome, help-answered, invoice and reminder emails are queued but nothing sends them on Vercel | Add a sender (scheduled job) for the email queue |
+| B9 | Medium | Public header on phones | Courses and Learning paths are hidden with no menu button | Add the menu the signed-in area already has |
+| B3 | Medium | Profile | A validation error wipes everything typed in the form | Keep the submitted values on error |
+| B13 | Medium | Admin > Agent team | 25 agents read "On, not run yet" although nothing can run them | Show "Not running: worker not set up" |
+| B4 | Low | Profile | After saving, State shows "Select…" until the page reloads | Re-read the saved value |
+| B5 | Low | Intro course quiz | Question 3 says "select all that apply" twice | Content fix |
+| B6 | Low | Course progress | "Quizzes · 20% of score — 20%" reads like the weight twice | Label the score and the weight separately |
+| B7 | Low | Help | Sidebar highlights both My learning and Help | Exact match for /dashboard |
+| B8 | Low | Sign-in | Email box is cleared after the hourly-limit error | Keep the value |
+| B14 | Low | Public course page | Footer shows "Sign in" while signed in | Read the session in the footer |
+| B15 | Low | Dashboard, avatar | "Welcome back" on a first visit; initials take punctuation ("[S") | First-visit wording; letters only |
+| B16 | Low | /login | Signed-in visitors go to /dashboard and the `next` page is ignored | Honour `next` |
+| B17 | Low | Admin overview | "Suspended" card opens the unfiltered user list | Link with a suspended filter |
+
+
+## Enhancements
+
+| # | Area | Enhancement | Why |
+|---|---|---|---|
+| E1 | Money and trust | Terms, privacy, refund and contact pages; link them in the footer and at checkout; show UPI/bank details at checkout | Needed before anyone pays ₹1,77,000 |
+| E2 | Support | Human help-desk queue: list, read, reply, close tickets, with the agent as an optional helper | Works before agents are switched on |
+| E3 | Admin | Readable audit log (before → after), filters, CSV export; log course content and price edits | 30 instructors editing courses |
+| E4 | Users at scale | Invite or import students by CSV, cohorts (batches) with start dates, bulk enrol, search and export | 111–500 students in cohorts |
+| E5 | Teaching | Co-instructors per course, admin review before an instructor publishes or changes a price | Many instructors, one owner |
+| E6 | Speed | Cut the 2–5 s loading skeletons on news, help, profile, checkout, content, audit | Feels slow on phones |
+| E7 | Navigation | Phone menu on public pages, a learning-paths index, News in the header | Visitors can't find pages |
+| E8 | Profile | Avatar upload, plain wording (no "Supabase Auth"), hide WhatsApp until built, states A–Z | Polish |
+| E9 | Learning | "Progress to certificate" panel; rename "Time learned" or count real time | Clearer goals |
+| E10 | Agents | Seed help notes so the help agent has answers on day one; hide repo file paths from admin copy | Cold start |
+| E11 | Admin | "View as student" preview for a course; quick links from overview cards with filters | Faster checks |
+| E12 | Reliability | Error tracking and uptime alerts (free tiers), a status line on Admin overview | Know before students tell you |
+| E13 | Small | 404 tab title, first-visit greeting, payment window note on closed orders | Polish |
+
+
+## Test data left on production
+
+__DATA__
