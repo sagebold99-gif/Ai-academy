@@ -89,7 +89,7 @@ In the order to do them. Most of Rishi's steps are written out click by click in
 | I3 | Honest home page copy until live classes and cohorts exist (G2) | Small |
 | I4 | Add Agentic System Design to a learning path, or a second path "Agents in production" (G6) | Small |
 | I5 | Uptime check on `/api/health` with a free monitor, plus a weekly health report in Admin (start of S5) | Small |
-| I6 | Send app emails without a separate host: a Vercel cron route or a GitHub job that drains the email outbox through Resend (step 9) | Medium |
+| I6 | ~~Send app emails without a separate host~~ Done: GitHub job `notify-email` drains the outbox through SMTP ([email-sender.md](email-sender.md)) | Medium |
 | I7 | Policy pages (terms, privacy, refunds) once the business details exist; footer links | Small |
 | I8 | Revoke `anon` access to `is_staff(uuid)`; turn on the leaked-password check | Small |
 | I9 | `sitemap.xml` when indexing is turned on at launch | Small |
@@ -147,3 +147,7 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   now tells learners a person answers them. Its migration was applied to the prod database at 5:25 PM IST on Rishi's
   "Apply to prod" (one test ticket now shows in the Inbox); the email itself goes out once the email sender (B19) is
   set up.
+- 2026-12-22, 6:30 PM IST: third fix from the "Fix first" list, B19 (branch `feat/email-sender`). A GitHub job,
+  `notify-email`, runs the notifications service in drain mode every 10 minutes and sends the app's queued emails
+  through SMTP (Gmail now, Resend once a domain exists). It skips emails older than 72 hours and logs counts only.
+  Setup is Rishi's: one database login and three secrets, in [email-sender.md](email-sender.md).

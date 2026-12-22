@@ -17,6 +17,8 @@ export interface OutboxRepo {
   claim(batch: number): Promise<OutboxRow[]>;
   markSent(id: number, providerId: string): Promise<void>;
   markFailed(id: number, error: string, dead: boolean, retryInSeconds: number): Promise<void>;
+  /** Marks pending rows older than the cut-off as dead without sending them. Returns how many. */
+  expireOld?(maxAgeHours: number): Promise<number>;
 }
 
 export class PgOutboxRepo implements OutboxRepo {
@@ -66,6 +68,16 @@ export class PgOutboxRepo implements OutboxRepo {
       [id, error, dead, retryInSeconds],
     );
   }
+
+  async expireOld(maxAgeHours: number) {
+    const res = await this.pool.query(
+      `update notify.outbox
+          set status = 'dead', locked_at = null, last_error = 'Not sent: older than ' || $1::int || ' hours when the sender ran'
+        where status = 'pending' and created_at < now() - make_interval(hours => $1::int)`,
+      [maxAgeHours],
+    );
+    return res.rowCount ?? 0;
+  }
 }
 
 /** Exponential backoff with full jitter, capped at 1h. */
@@ -105,8 +117,9 @@ export async function processBatch(
 export async function drainOutbox(
   repo: OutboxRepo,
   providers: Parameters<typeof processBatch>[1],
-  opts: Parameters<typeof processBatch>[2] & { maxBatches: number },
-): Promise<{ sent: number; failed: number; batches: number }> {
+  opts: Parameters<typeof processBatch>[2] & { maxBatches: number; maxAgeHours?: number },
+): Promise<{ sent: number; failed: number; batches: number; expired: number }> {
+  const expired = opts.maxAgeHours && repo.expireOld ? await repo.expireOld(opts.maxAgeHours) : 0;
   let sent = 0;
   let failed = 0;
   let batches = 0;
@@ -117,5 +130,5 @@ export async function drainOutbox(
     failed += r.failed;
     if (r.sent + r.failed === 0) break;
   }
-  return { sent, failed, batches };
+  return { sent, failed, batches, expired };
 }
