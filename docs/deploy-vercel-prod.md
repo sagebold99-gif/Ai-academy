@@ -13,7 +13,7 @@ built from the same repo. The two never share settings, variables or a database.
 |---|---|---|
 | Vercel project | `ai-academy` | `ai-academy-prod` (created 2026-12-21) |
 | Address | https://ai-academy-sepia.vercel.app | https://ai-academy-prod.vercel.app |
-| Builds | every push to `main` goes live at once; every other branch gets a preview | every push to `main` builds a **staged** deployment that is not live until someone promotes it; no previews |
+| Builds | paused; Git builds show as blocked | every push to `main` goes live on its own (since 2026-12-22, 5:12 PM IST); no previews |
 | Database | `ai-academy-dev` (`dcqwtkahhvyiguhbsack`) | `ai-academy-prod` (`svspqgjnfktwywpcgcta`): all 19 migrations and the seed, intro course published, paid courses drafts, no users (checked 2026-12-21) |
 | Who can open it | anyone with the address | anyone with the address; only invited people can sign up (see step 4 below) |
 
@@ -43,14 +43,28 @@ in production"). Done the same night:
 | AI news, videos, Reels, Shorts, insights, agent digest, weekly planner, learning team | Off | GitHub secret `CONTENT_DATABASE_URL` for `ai-academy-prod` (`content_app` role) plus each guide's keys ([content-engine](content-engine/), [automation](automation/)) |
 | Nightly backups | Off | GitHub secrets `BACKUP_DATABASE_URL` (prod) and `BACKUP_PASSPHRASE` |
 
+## One environment, auto go-live (2026-12-22, 5:12 PM IST)
+
+Rishi asked that all changes deploy to one environment, and chose "Go live". Done:
+
+- Why deploys looked blocked: **Auto-assign Custom Production Domains** was off on `ai-academy-prod`, so six `main`
+  builds (`c972c67` to `54c283a`, PR #64, #67, #69) were ready but staged, and the live site stayed on `cc00bf6`
+  (PR #63). The red **Vercel – ai-academy** status on every push comes from the paused test project, which blocks
+  each Git build. It is not the production build.
+- The PR #69 build (`54c283a`) was promoted; `/api/health` answered `{"ok":true}`.
+- **Auto-assign Custom Production Domains** is now on, so every merge to `main` goes live as soon as its build is
+  ready. There is no staging step any more: `ai-academy-prod` is the one environment.
+- Still open (Rishi): to stop the red status, open Vercel > `ai-academy` > Settings > Git > **Disconnect**, or delete
+  the paused project. Neither changes production.
+- A merge with a new migration goes live before the migration runs. Run db-migrate-prod (or apply it through the
+  Supabase connector on Rishi's word) right after merging, or merge the migration first.
+
 ## Why a second project
 
 - Production gets its own Supabase settings. With one project, the test site and production would have to be the
   "preview" and "production" sides of it, and the test site's address would change.
-- Production can wait for approval. The setting **Auto-assign Custom Production Domains** is off on
-  `ai-academy-prod`, so a build of `main` sits there as a staged deployment. It goes live only when someone presses
-  **Promote** (Vercel > `ai-academy-prod` > Deployments), or asks Claude to promote it. That press is the approval step
-  that the `cloud-run` GitHub environment gave in the Cloud Run plan.
+- Until 2026-12-22 production waited for approval: **Auto-assign Custom Production Domains** was off, so each `main`
+  build was staged until someone pressed **Promote**. It is now on (see above), so merging to `main` is the approval.
 - Rollback is one press: Deployments > the previous production deployment > **Instant Rollback**. Hobby can roll back
   only to the deployment just before the current one; for anything older, promote that older deployment instead.
 
@@ -64,8 +78,8 @@ in production"). Done the same night:
 | Node.js | 22.x |
 | Function region | `bom1` (Mumbai) |
 | Preview deployments | off (the test project already builds previews) |
-| Auto-assign Custom Production Domains | off (staged deploys, promote by hand) |
-| Ignored Build Step | none (cleared 2026-12-21 after Rishi's "Deploy now"); every `main` push builds a staged deployment |
+| Auto-assign Custom Production Domains | **on** since 2026-12-22 (every `main` build goes live) |
+| Ignored Build Step | none (cleared 2026-12-21 after Rishi's "Deploy now"); every `main` push builds and goes live |
 | Deployment Protection | Vercel's default: the production address is public, per-deployment addresses ask for a Vercel login |
 
 ### Environment variables (Production only)
@@ -97,11 +111,11 @@ belong to the email service, which has no host here). Never point production at 
 
 ## Each later release
 
-1. Merge to `main`. The test site updates at once; `ai-academy-prod` builds a staged deployment.
-2. Check the change on the test site.
+1. Merge to `main`. `ai-academy-prod` builds it and it goes live when the build is ready (no test site, no promote).
+2. Check the build finished: the **Vercel – ai-academy-prod** status on the commit, or Vercel > Deployments.
 3. New migration files? Back up first (db-backup), then apply them to the production database (db-migrate-prod with
    `PROD_DATABASE_URL` pointing at `ai-academy-prod`, or Claude through the Supabase connector on Rishi's word).
-4. Promote the staged deployment in Vercel.
+4. If something is wrong, Instant Rollback in Vercel (see above).
 5. Smoke test.
 
 ## What Vercel Hobby doesn't cover
