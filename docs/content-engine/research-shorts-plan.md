@@ -1,6 +1,6 @@
 # Research Shorts: recent AI papers as animated 60-second videos, by topic
 
-- Status: **plan and sample stage, in review.** The sample flow is built (papers → checked plan → animated video) and
+- Status: **R0 merged** (PR #65, 2026-12-22). The sample flow is built (papers → checked plan → animated video) and
   three sample videos were made on 2026-12-22. Nothing is stored in the database, nothing posts, nothing changes in
   production. Each phase below starts only on Rishi's word.
 - Asked for by Rishi on 2026-12-22 (3:13 PM IST): "i want recent reserch paper summary with animated video, and based
@@ -122,7 +122,7 @@ this account (all steps are Rishi's; Claude doesn't create accounts or apps, and
    [branding-agents.md](branding-agents.md) section 3.3.
 4. Put them in the repo's Actions secrets `IG_ACCESS_TOKEN` and `IG_USER_ID`, never in chat. Today one Instagram
    account serves all of track C, so the news Reels and brand posts would go to this account too once switched on
-   (decision 1).
+   (decision 1, answered: news and research both go to this account).
 5. The other C2 prerequisites stay the same: `CONTENT_DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and the
    LLM hub settings ([../llm-hub.md](../llm-hub.md)).
 
@@ -134,7 +134,7 @@ videos go there too.
 
 | Phase | Scope | Who | Status |
 |---|---|---|---|
-| R0 | This plan, the sample flow (`research-render`, `research-sample`, workflow `research-sample`), three samples | Claude | **In review** (this PR) |
+| R0 | This plan, the sample flow (`research-render`, `research-sample`, workflow `research-sample`), three samples | Claude | **Merged** (PR #65, 2026-12-22) |
 | R1 | Instagram account setup (section 6) and the C1/C2 secrets on the production database | Rishi | Waiting |
 | R2 | Store papers: `content.papers`, `content.topics`; a 6-hourly job finds and plans papers; research videos join the C2 review queue with their own label; admin page for topics | Claude | After R0 approval |
 | R3 | Learners pick topics (sign-up and profile); "Research" page on the academy site with summary, video and paper link, filtered by topic | Claude | After R2 |
@@ -159,9 +159,9 @@ videos go there too.
 
 ## 9. Decisions for Rishi
 
-1. **Which Instagram account carries what:** armadillo.14245158 for research Reels only, or for everything track C
-   posts (news Reels and brand posts too)? Everything on one account needs no code change; separate accounts need a
-   small change in R2.
+1. ~~**Which Instagram account carries what?**~~ **Answered 2026-12-22 (Rishi: "News and research"):**
+   armadillo.14245158 carries the research Reels and the AI news Reels, through the existing `IG_ACCESS_TOKEN` and
+   `IG_USER_ID` secrets, so no code change is needed.
 2. **How many research videos a day and when** (suggestion: 1 a day at 19:00 IST).
 3. **Voice:** `af_heart` (US female) in the samples; others include `am_michael` (US male) and `bm_george` (UK male).
    English only for now.
