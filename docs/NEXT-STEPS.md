@@ -118,3 +118,11 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   /checkout/[slug] and more, because supabase-js reads the clock while loading the session during a runtime
   prefetch. Fixed by `await connection()` in `lib/supabase/server.ts` (PR `fix/session-read-at-request-time`);
   live once merged and promoted.
+
+- 2026-12-22, 4:00 PM IST: full signed-in functional test on production with three `[TEST]` accounts (student,
+  instructor, admin), on Rishi's ask. Plan and case-by-case results:
+  [testing/prod-functional-test-plan.md](testing/prod-functional-test-plan.md) and
+  [testing/prod-functional-test-results.md](testing/prod-functional-test-results.md). Two critical bugs: "Make me the
+  superadmin" and eight other admin saves fail (Supabase blocks an UPDATE with no WHERE), and Admin > Users & roles
+  crashes. Nothing fixed yet; Rishi picks what to build from the bugs and enhancements lists. Security findings and the
+  plan for agents and a 500-student cohort are in Rishi's private plan document, not in this public repo.
