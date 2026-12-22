@@ -49,7 +49,7 @@ Vercel, never into a chat or this repo.
 | C2 | **Become the agent team's superadmin** | R | Nobody is (`superadmin_id` empty) | Admin > Agent team > **Make me the superadmin** |
 | C3 | Write a few help notes for the Help desk | R | 0 notes | Admin > Agent memory > Student success: how to sign in, video problems, how payments work, who to contact |
 | C4 | Decide which agents may run | R | 25 of 26 agents show as on; none run yet because their GitHub jobs skip without `CONTENT_DATABASE_URL` (E1). Once E1 is set, the built ones start. Nothing reaches a person without your approval | Admin > Agent team: switch off any you don't want before E1 |
-| C5 | Admin > Users page fails to load | C | Bug found by the production test running now (ambiguous `user_roles` join); fixed in that thread, not here | Merge and promote that thread's PR |
+| C5 | Admin > Users page fails to load | C | Bug found by the production test running now (ambiguous `user_roles` join); fixed in PR #69, live since Dec 22, 5:12 PM IST | Apply its database change on production (db-migrate-prod) |
 
 ## D. Domain and email from the academy's own address
 

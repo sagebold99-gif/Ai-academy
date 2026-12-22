@@ -10,7 +10,7 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 _Production on Vercel, 2026-12-21, 10:50 PM IST: Google Cloud billing failed, so Rishi chose Vercel's free plan.
 Vercel project `ai-academy-prod` (https://ai-academy-prod.vercel.app) is live since 10:49 PM IST on the `ai-academy-prod` database
-(Rishi: "Deploy now"); each later `main` build waits to be promoted. Sign-in emails need the Auth URL step in
+(Rishi: "Deploy now"). Since Dec 22, 5:12 PM IST every `main` merge goes live on its own (one environment). Sign-in emails need the Auth URL step in
 `ai-academy-prod` first.
 At 11:05 PM IST production became the only live app: all three courses published there, test site paused.
 What is on and off: [deploy-vercel-prod.md](deploy-vercel-prod.md#one-live-app-2026-12-21-1105-pm-ist). Cloud Run is parked._
