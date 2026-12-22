@@ -1,9 +1,10 @@
 # Research Shorts: recent AI papers as animated 60-second videos, by topic
 
-- Status: **R0 merged** (PR #65, 2026-12-22). The sample flow is built (papers → checked plan → animated video) and
+- Status: **R0 merged** (PR #65, 2026-12-22); **R2 in review** (daily research videos in the review queue, admin
+  page Admin > Content > Research), off until switched on. The sample flow is built (papers → checked plan → animated video) and
   three sample videos were made on 2026-12-22. Nothing is stored in the database, nothing posts, nothing changes in
   production. Each phase below starts only on Rishi's word.
-- Asked for by Rishi on 2026-12-22 (3:13 PM IST): "i want recent reserch paper summary with animated video, and based
+- Asked for by Rishi on 2026-12-22 (3:13 PM IST), and "Start R2" at 3:36 PM IST: "i want recent reserch paper summary with animated video, and based
   on topics of interest selected"; "I want this service up with [the Instagram account armadillo.14245158]"; "one
   more youtube channel will link later on, now make insta channel up"; "Lets make some sample video … setup end to
   end workflow and meanwhile let me test the video quality, content etc. give samples".
@@ -136,12 +137,16 @@ videos go there too.
 |---|---|---|---|
 | R0 | This plan, the sample flow (`research-render`, `research-sample`, workflow `research-sample`), three samples | Claude | **Merged** (PR #65, 2026-12-22) |
 | R1 | Instagram account setup (section 6) and the C1/C2 secrets on the production database | Rishi | Waiting |
-| R2 | Store papers: `content.papers`, `content.topics`; a 6-hourly job finds and plans papers; research videos join the C2 review queue with their own label; admin page for topics | Claude | After R0 approval |
+| R2 | Store papers (`content.papers`, `content.research_topics`, `content.research_settings`); a daily job finds and plans papers; research videos join the C2 review queue; admin page for topics (section 11) | Claude | **In review** (2026-12-22) |
 | R3 | Learners pick topics (sign-up and profile); "Research" page on the academy site with summary, video and paper link, filtered by topic | Claude | After R2 |
 | R4 | Posting: the best research video of the day as an Instagram Reel at a set time, after approval; YouTube once the channel is linked | Claude builds, Rishi approves each post | After R1 and R2 |
 | R5 | Insights per topic (C4 numbers), weekly topic digest by email once the email sender exists (NEXT-STEPS row 9), optional Manim scenes for maths papers | Claude | Later |
 
 ## 8. Rules, costs and limits
+
+- **Abstracts only in R2:** the daily job writes each plan from the title and abstract (arXiv metadata, CC0), not the
+  PDF, so the fact check compares every number with the abstract. A paper whose abstract has no comparable numbers
+  gets a video without the result chart. Reading the full text is a later choice, under arXiv's terms.
 
 - **Cost: none.** arXiv API, Hugging Face's public Daily Papers list, the LLM hub's free routes, Kokoro, FFmpeg and
   the GitHub runner (public repo). Videos are deleted from storage 7 days after posting, as in C2.
@@ -167,7 +172,39 @@ videos go there too.
    English only for now.
 4. **Topics:** keep the eight starting topics or change them.
 
-## 10. Sources (checked 2026-12-22)
+## 11. R2: daily research videos (how it works and how to switch it on)
+
+```
+05:50 IST  research-find (content-video workflow)
+           topics in turn (least recently used first) → arXiv + Hugging Face upvotes → best unseen paper
+           → plan through the LLM hub (hub-long) → schema + number check (one retry) → story (origin research) + video
+           a failed plan is kept on the Research page with its reason, and the next topic's paper is tried
+every 4 h  video-render (C2): sees the research story, animates its stored plan (scenes renderer), saves the video
+           for review; caption names the paper ("Sources: arXiv <id>") and says the voice is AI-generated
+review     /admin/content/videos, the same Approve, Reject and Make again as news videos
+posting    C2 Instagram (armadillo.14245158, decision 1) and C3 YouTube once connected, after your approval only
+```
+
+| Piece | Path |
+|---|---|
+| Tables (`content.papers`, `content.research_topics`, `content.research_settings`), worker `content.research_*`, admin `public.content_admin_research*`, research stories (`origin = 'research'`) | `supabase/migrations/20261224100000_content_research_r2.sql` |
+| SQL tests (storing, queueing, topics in turn, admin, access) | `supabase/tests/46_research_test.sql` |
+| Daily job, repo | `services/content/src/research/jobs.ts` (`runResearchFind`), `services/content/src/research/db.ts` |
+| Render branch for research stories | `services/content/src/video/jobs.ts` (`renderResearchJob`) |
+| Schedule | `.github/workflows/content-video.yml` (`research-find`, 05:50 IST) |
+| Admin page | `apps/web/src/app/(app)/admin/content/research/` (Admin > Content > Research) |
+
+Switching it on (Rishi):
+1. Merge the R2 pull request, then apply the new migration to production with `db-migrate-prod` (dry run first, then
+   apply), as for every migration.
+2. The C1 and C2 setup must be in place: `CONTENT_DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and the LLM hub
+   variables ([../llm-hub.md](../llm-hub.md)). Without the hub the job logs "no AI model set" and plans nothing.
+3. Admin > Content > Research: tick **Make research videos every day**, pick 1 to 3 a day, and edit the topics if you
+   like. To try it at once: Actions > content-video > Run workflow > `research-find`, then `video-render`.
+4. Approve each video on the Videos page. Instagram posting needs section 6 done and Instagram turned on in the video
+   settings.
+
+## 12. Sources (checked 2026-12-22)
 
 - arXiv, [Terms of Use for arXiv APIs](https://info.arxiv.org/help/api/tou.html)
 - Remotion, [License FAQ](https://www.remotion.dev/docs/license/faq)

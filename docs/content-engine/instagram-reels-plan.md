@@ -7,6 +7,10 @@
   on 2026-12-20 (details in [c4-insights.md](c4-insights.md)). All planned track C stages are on main; next is the
   owner setup in each stage's guide. No accounts or apps are created and nothing is posted. 4 decisions still open (see [section 12](#12-decisions-waiting-for-rishi)).
 - Progress log (newest first):
+  - 2026-12-22: Rishi said "Start R2". Built: tables for papers, topics and settings, a daily `research-find` job
+    (05:50 IST) that plans the best new paper per topic in turn and queues it as a research story + video, the render
+    job animating research stories from their stored plan, and Admin > Content > Research. Off until switched on.
+    Details: `docs/content-engine/research-shorts-plan.md` section 11.
   - 2026-12-22: Rishi merged PR #65 (Research Shorts R0) and chose the Instagram account armadillo.14245158 for both
     the AI news Reels and the research Reels. Next: Rishi's Instagram setup (research-shorts-plan.md section 6).
   - 2026-12-22: Rishi asked for research paper summaries as animated videos by topic, posted first on the Instagram

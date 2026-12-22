@@ -44,6 +44,7 @@ export default async function ContentPage({ searchParams }: PageProps<"/admin/co
         </div>
         <div className="flex gap-2">
           <Link href="/admin/content/videos" className={buttonVariants({ variant: "outline", size: "sm" })}>Videos</Link>
+          <Link href="/admin/content/research" className={buttonVariants({ variant: "outline", size: "sm" })}>Research</Link>
           <Link href="/admin/content/brand" className={buttonVariants({ variant: "outline", size: "sm" })}>Social posts</Link>
           <Link href="/admin/content/sources" className={buttonVariants({ variant: "outline", size: "sm" })}>News sources</Link>
         </div>
@@ -73,13 +74,14 @@ export default async function ContentPage({ searchParams }: PageProps<"/admin/co
                 <CardDescription className="flex flex-wrap items-center gap-2">
                   {s.relevance !== null && <Badge>Relevance {s.relevance}/10</Badge>}
                   <Badge variant="outline">{s.item_count} {s.item_count === 1 ? "article" : "articles"}</Badge>
-                  {s.origin !== "feed" && <Badge variant="secondary">Added by hand</Badge>}
+                  {s.origin === "research" ? <Badge variant="secondary">Research paper</Badge>
+                    : s.origin !== "feed" && <Badge variant="secondary">Added by hand</Badge>}
                   <span>{formatDateTime(s.first_published_at ?? s.created_at)}</span>
                 </CardDescription>
               </div>
               <div className="flex flex-col items-end gap-2">
                 <StoryStatusButtons storyId={s.id} status={s.status} />
-                {s.status === "picked" && s.summary && s.script && <MakeVideoButton storyId={s.id} />}
+                {s.status === "picked" && s.summary && s.script && s.origin !== "research" && <MakeVideoButton storyId={s.id} />}
               </div>
             </CardHeader>
             <CardContent className="grid gap-3 text-sm">

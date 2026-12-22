@@ -72,7 +72,7 @@ export function rankPapers(papers: Paper[], topic: Topic, votes: Map<string, num
       const ageDays = (now.getTime() - Date.parse(`${p.published}T00:00:00Z`)) / 86_400_000;
       const up = votes.get(p.id) ?? 0;
       const score = 3 * hits(p.title) + hits(p.abstract) + 2 * Math.log2(1 + up) + 4 * Math.pow(0.5, ageDays / 3);
-      return { p: { ...p, upvotes: up }, score, ageDays };
+      return { p: { ...p, upvotes: up, score }, score, ageDays };
     })
     .filter((x) => x.ageDays <= maxAge && x.ageDays >= -1);
   scored.sort((a, b) => b.score - a.score);
@@ -82,7 +82,7 @@ export function rankPapers(papers: Paper[], topic: Topic, votes: Map<string, num
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Recent papers per topic, best first. Network errors for one source don't stop the others. */
-export async function findPapers(topics: Topic[], now: Date, opts: { fetchImpl?: typeof fetch; log?: (m: string) => void; skip?: Set<string> } = {}): Promise<Map<string, Paper[]>> {
+export async function findPapers(topics: Topic[], now: Date, opts: { fetchImpl?: typeof fetch; log?: (m: string) => void; skip?: Set<string>; maxAgeDays?: number } = {}): Promise<Map<string, Paper[]>> {
   const f = opts.fetchImpl ?? fetch;
   const headers = { "user-agent": USER_AGENT };
   const votes = new Map<string, number>();
@@ -101,7 +101,7 @@ export async function findPapers(topics: Topic[], now: Date, opts: { fetchImpl?:
     try {
       const r = await f(arxivQueryUrl(t), { headers, signal: AbortSignal.timeout(30_000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      out.set(t.id, rankPapers(parseArxiv(await r.text(), t.id), t, votes, now, { skip: opts.skip }));
+      out.set(t.id, rankPapers(parseArxiv(await r.text(), t.id), t, votes, now, { skip: opts.skip, maxAgeDays: opts.maxAgeDays }));
     } catch (e) {
       opts.log?.(`arXiv ${t.id}: ${e instanceof Error ? e.message : String(e)}`);
       out.set(t.id, []);

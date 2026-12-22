@@ -2,7 +2,8 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { LlmOptions } from "../llm.js";
 import type { Toolchain } from "../video/render.js";
-import { makeResearchPlan, planProblems, researchPlanSchema, type Paper, type ResearchVideo } from "./plan.js";
+import type { ResearchRepo } from "./db.js";
+import { makeResearchPlan, planProblems, researchPlanSchema, segmentsOf, type Paper, type ResearchVideo } from "./plan.js";
 import { renderResearch } from "./render.js";
 import { findPapers } from "./sources.js";
 import { topicById, type Topic } from "./topics.js";
@@ -72,4 +73,69 @@ export async function runResearchSample(d: { tools: Toolchain; topics: Topic[]; 
     }
   }
   return made;
+}
+
+export type FindStats = { found: number; queued: number; failed: number };
+
+/**
+ * R2, daily: finds this week's papers for the enabled topics (least recently used topic first), plans the best unseen
+ * paper of each topic through the LLM hub and queues it as a research story + video for the C2 render job, up to the
+ * daily number. A plan that fails its checks is kept as failed with the reason, and the next paper is tried.
+ */
+export async function runResearchFind(d: {
+  repo: ResearchRepo;
+  llm: LlmOptions | null;
+  log: Log;
+  now?: Date;
+  fetchImpl?: typeof fetch;
+  plan?: typeof makeResearchPlan;
+}): Promise<FindStats> {
+  const stats: FindStats = { found: 0, queued: 0, failed: 0 };
+  const cfg = await d.repo.config();
+  if (!cfg.enabled) {
+    d.log("research: switched off (Admin > Content > Research)");
+    return stats;
+  }
+  if (!d.llm) {
+    d.log("research: no AI model set (CONTENT_LLM_* variables); nothing planned");
+    return stats;
+  }
+  const remaining = cfg.per_day - cfg.queued_today;
+  if (remaining <= 0 || !cfg.topics.length) {
+    d.log(`research: ${cfg.queued_today} queued today, ${cfg.topics.length} topics on; nothing to do`);
+    return stats;
+  }
+  const found = await findPapers(cfg.topics, d.now ?? new Date(), { log: d.log, maxAgeDays: cfg.max_age_days, fetchImpl: d.fetchImpl });
+  const ids = [...found.values()].flat().map((p) => p.id);
+  const seen = await d.repo.seen([...new Set(ids)]);
+  const lists = new Map(cfg.topics.map((t) => [t.id, (found.get(t.id) ?? []).filter((p) => !seen.has(p.id))]));
+  stats.found = [...lists.values()].reduce((n, l) => n + l.length, 0);
+  const plan = d.plan ?? makeResearchPlan;
+  const used = new Set<string>();
+  let tries = 0;
+  // Round-robin over topics, one paper per topic per round, so one busy topic doesn't take every slot.
+  for (let round = 0; round < 3 && stats.queued < remaining; round++) {
+    for (const t of cfg.topics) {
+      if (stats.queued >= remaining || tries >= remaining * 3) break;
+      const list = lists.get(t.id) ?? [];
+      const p = list.find((x) => !used.has(x.id));
+      if (!p) continue;
+      used.add(p.id);
+      const paperId = await d.repo.addPaper({ ...p, topic: t.id, score: p.score ?? 0 });
+      if (!paperId) continue;
+      tries++;
+      try {
+        const v = await plan(p, undefined, d.llm);
+        await d.repo.queue(paperId, v, v.caption, segmentsOf(v).join("\n"), d.llm.model);
+        stats.queued++;
+        d.log(`research: ${t.id} ${p.id} queued`);
+      } catch (e) {
+        await d.repo.failed(paperId, e instanceof Error ? e.message : String(e));
+        stats.failed++;
+        d.log(`research: ${t.id} ${p.id} plan failed (${(e instanceof Error ? e.message : String(e)).slice(0, 160)})`);
+      }
+    }
+  }
+  d.log(`research: ${stats.found} new papers seen, ${stats.queued} queued, ${stats.failed} failed`);
+  return stats;
 }

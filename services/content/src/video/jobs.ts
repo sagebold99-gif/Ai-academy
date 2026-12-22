@@ -18,9 +18,11 @@ import {
   PublishError,
   type InstagramOptions,
 } from "../brand/networks.js";
-import type { DueVideo, DueYoutube, VideoRepo, YoutubeRepo } from "./db.js";
+import type { BrandLook, DueVideo, DueYoutube, RenderJob, VideoRepo, YoutubeRepo } from "./db.js";
 import { makePlan, type VideoStory } from "./plan.js";
 import { renderVideo, type RenderInput, type Rendered, type Toolchain } from "./render.js";
+import { reviewPoints, segmentsOf, type ResearchVideo } from "../research/plan.js";
+import { renderResearch, type ResearchRendered } from "../research/render.js";
 import { coverPath, videoPath, type VideoStore } from "./storage.js";
 import {
   googleAccessToken,
@@ -47,6 +49,9 @@ export type RenderDeps = {
   render?: (input: RenderInput, tools: Toolchain) => Promise<Rendered>;
   /** Stage C3: also writes the YouTube title and description with each video. */
   youtube?: YoutubeRepo;
+  /** Research Shorts R2: the paper and checked plan behind a research story (null for news). */
+  research?: (storyId: string) => Promise<(ResearchVideo & { topicLabel: string }) | null>;
+  renderResearch?: typeof renderResearch;
 };
 export type RenderStats = { queued: number; rendered: number; failed: number };
 
@@ -69,6 +74,12 @@ export async function runVideoRender(d: RenderDeps): Promise<RenderStats> {
 
   for (const job of jobs) {
     try {
+      const research = d.research ? await d.research(job.story_id) : null;
+      if (research) {
+        await renderResearchJob(d, job, research, brand, ytLink);
+        stats.rendered++;
+        continue;
+      }
       if (!job.summary || !job.script) throw new Error("story has no summary or script yet");
       const story: VideoStory = { title: job.title, summary: job.summary, script: job.script, outlets: job.outlets };
       const plan = await makePlan(story, job.cta, d.llm);
@@ -118,6 +129,45 @@ export async function runVideoRender(d: RenderDeps): Promise<RenderStats> {
   const told = stats.rendered ? await repo.notifyReview() : 0;
   log(`video render: ${stats.queued} queued, ${stats.rendered} made, ${stats.failed} failed; ${told} admins told`);
   return stats;
+}
+
+/** Research Shorts R2: animates the stored, checked plan of a research story; review and posting stay C2's. */
+async function renderResearchJob(
+  d: RenderDeps, job: RenderJob, v: ResearchVideo & { topicLabel: string }, brand: BrandLook, ytLink: string | null,
+): Promise<void> {
+  const out: ResearchRendered = await (d.renderResearch ?? renderResearch)(v, d.tools, {
+    topicLabel: v.topicLabel,
+    voice: job.voice,
+    speed: job.speed,
+    brand: { academyName: brand.academy_name, color: brand.brand_color, accent: "#22D3EE" },
+  });
+  const outlets = [`arXiv ${v.paper.id}`];
+  const caption = composeReelCaption({ body: v.plan.caption, outlets, cta: job.cta, hashtags: job.hashtags });
+  await d.store!.put(videoPath(job.id), out.video, "video/mp4");
+  await d.store!.put(coverPath(job.id), out.cover, "image/jpeg");
+  await d.repo.saveRender(job.id, {
+    headline: v.plan.headline,
+    points: reviewPoints(v.plan),
+    narration: segmentsOf(v.plan).join("\n"),
+    caption,
+    hashtags: job.hashtags,
+    duration_s: Math.round(out.duration * 100) / 100,
+    size_bytes: out.video.length,
+    video_path: videoPath(job.id),
+    cover_path: coverPath(job.id),
+    voice: job.voice,
+    model: "research-plan",
+  });
+  if (d.youtube) {
+    try {
+      await d.youtube.saveText(job.id, youtubeTitle(v.plan.headline), composeYoutubeDescription({
+        body: v.plan.caption, outlets, sourceUrls: [v.paper.url], cta: job.cta, link: ytLink, hashtags: job.hashtags,
+      }));
+    } catch (e) {
+      d.log(`video ${job.id}: YouTube text not saved (${errText(e, 120)})`);
+    }
+  }
+  d.log(`video ${job.id}: research video ready for review (${out.duration.toFixed(1)} s)`);
 }
 
 // ---------------------------------------------------------------------------
