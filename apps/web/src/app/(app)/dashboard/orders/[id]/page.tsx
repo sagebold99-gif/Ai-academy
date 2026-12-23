@@ -57,7 +57,7 @@ export default async function OrderPage({ params }: PageProps<"/dashboard/orders
               </p>
               <p className="text-muted-foreground">
                 {provider
-                  ? `Pay with ${provider.label} to get access straight away. Test mode: no real money moves.`
+                  ? `Pay with ${provider.label} to get access straight away.${provider.testMode ? " Test mode: no real money moves." : ""}`
                   : <>Online payment isn&apos;t switched on yet. Quote order number <span className="font-mono text-foreground">{o.id.slice(0, 8).toUpperCase()}</span> if you pay the academy directly by UPI or bank transfer; you get access as soon as the team records it.</>}
               </p>
               {provider && <PayButton orderId={o.id} label={`Pay ${formatINR(o.total_paise)}`} />}

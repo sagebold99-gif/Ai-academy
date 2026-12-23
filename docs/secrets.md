@@ -30,14 +30,17 @@ a variable.
 | `PROD_DATABASE_URL` | GitHub **environment** secret in `production-database` (with Rishi as required reviewer) | `db-migrate-prod` workflow, by hand only | Supabase → ai-academy-prod → **Connect** → Session pooler string, with the database password filled in |
 | `BACKUP_DATABASE_URL` | GitHub repo secret | `db-backup` workflow (nightly) | the same kind of Session pooler string |
 | `BACKUP_PASSPHRASE` | GitHub repo secret | `db-backup` workflow | a new random passphrase of 24+ characters. Keep a copy in a password manager: without it no backup can be opened. |
-| `SUPABASE_SECRET_KEY` | **Vercel** | Razorpay callbacks, instant tutor | Supabase → Project Settings → API keys → create a secret key (`sb_secret_…`) |
+| `SUPABASE_SECRET_KEY` | **Vercel** | Cashfree and Razorpay callbacks, instant tutor | Supabase → Project Settings → API keys → create a secret key (`sb_secret_…`) |
 | `TUTOR_HUB_URL` | **Vercel** | instant tutor | `https://llm-hub-dashboard.sagebold99.workers.dev/v1` ([automation/instant-tutor.md](automation/instant-tutor.md)) |
 | `TUTOR_HUB_KEY` | **Vercel** | instant tutor | hub dashboard → Apps → AI Academy → Make a key (`hubk_…`) |
+| `CASHFREE_CLIENT_ID` | **Vercel** | Cashfree payments | Cashfree dashboard → Developers → API keys (Test keys for sandbox, Production keys after KYC) → App ID |
+| `CASHFREE_CLIENT_SECRET` | **Vercel** | Cashfree payments and webhook signatures | same page → Secret key. Webhook: Developers → Webhooks → `https://ai-academy-prod.vercel.app/api/payments/cashfree` for Payments and Refunds |
+| `CASHFREE_ENV` | **Vercel** | Cashfree payments | `sandbox` (default) or `production`. Anything else switches Cashfree off. See [cashfree.md](cashfree.md) |
 | `RAZORPAY_KEY_ID` | **Vercel** | Razorpay test mode | Razorpay dashboard in **Test mode** → Account & Settings → API keys. Must start with `rzp_test_`. |
 | `RAZORPAY_KEY_SECRET` | **Vercel** | Razorpay test mode | shown once when you generate the test key above |
 | `RAZORPAY_WEBHOOK_SECRET` | **Vercel** | Razorpay payments and refunds | You choose it. Razorpay test mode → Webhooks → URL `https://ai-academy-sepia.vercel.app/api/payments/razorpay`, events `payment.captured`, `order.paid`, `refund.processed`, same secret. |
 
-Redeploy on Vercel after changing its variables. Details: `docs/razorpay-test-mode.md`, `docs/phase-7.md`,
+Redeploy on Vercel after changing its variables. Details: `docs/cashfree.md`, `docs/razorpay-test-mode.md`, `docs/phase-7.md`,
 `docs/hosting-and-reliability.md` (backups and restore).
 
 ## Phone and security alerts (PR #19, not merged yet)

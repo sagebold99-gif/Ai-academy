@@ -95,7 +95,7 @@ Use the domain (D3) as the homepage and origin if it is bought first. The Supaba
 | G1 | **Business details**: seller name, GST registered or not, GSTIN, state, address, support contact | R | Billing has "AI Academy", no GSTIN, state or address, GST 18%. Paid checkout closes until the GSTIN and state are saved (B12); 1 older order exists | Admin > Billing ([prod-setup.md](prod-setup.md) section 2). Saving the GSTIN and state opens paid checkout |
 | G2 | Terms, privacy, refund and contact pages, linked in the footer and at checkout | C drafts after G1, R reviews | Not built | |
 | G3 | Error monitoring (Sentry) and an uptime check | R makes the free accounts, C wires them | Not set | Sentry: a project for Next.js, give Claude the DSN (not a secret). Uptime: Better Stack or UptimeRobot free on `/api/health` |
-| G4 | Razorpay test keys | R | Not created | [razorpay-test-mode.md](razorpay-test-mode.md). Live payments also need KYC and a host that allows commercial use (Vercel Hobby does not) |
+| G4 | Cashfree keys (Rishi's pick, 2026-12-23): sandbox first, production after KYC | R | Not created. Adapter built (branch `feat/cashfree-payments`) | [cashfree.md](cashfree.md). Live payments also need KYC, the G2 policy pages, the G1 GSTIN and a host that allows commercial use (Vercel Hobby does not). Razorpay stays as a test-only fallback ([razorpay-test-mode.md](razorpay-test-mode.md)) |
 
 ## Log
 

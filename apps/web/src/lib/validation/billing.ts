@@ -19,12 +19,15 @@ export const checkoutSchema = z.object({ courseId: z.uuid(), courseSlug: slug, c
 export const orderIdSchema = z.object({ orderId: z.uuid() });
 
 const gatewayId = z.string().trim().max(100).regex(/^[A-Za-z0-9_]*$/, "Bad id");
-/** What the Razorpay checkout hands back to the browser. Checked again with Razorpay before anything is trusted. */
+/**
+ * What the payment window hands back. Razorpay sends its three fields; Cashfree sends nothing, because the server
+ * asks Cashfree about our order directly. Either way nothing here is trusted until the gateway confirms it.
+ */
 export const paymentReturnSchema = z.object({
   orderId: z.uuid(),
-  razorpay_order_id: gatewayId,
-  razorpay_payment_id: gatewayId,
-  razorpay_signature: z.string().trim().max(200).regex(/^[0-9a-f]*$/i, "Bad signature"),
+  razorpay_order_id: gatewayId.optional().default(""),
+  razorpay_payment_id: gatewayId.optional().default(""),
+  razorpay_signature: z.string().trim().max(200).regex(/^[0-9a-f]*$/i, "Bad signature").optional().default(""),
 });
 
 export const manualPaymentSchema = z.object({

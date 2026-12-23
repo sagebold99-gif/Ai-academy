@@ -79,6 +79,7 @@ async function confirmWithRazorpay(e: Env, paymentId: string, expectedRzpOrderId
 export const razorpay: PaymentProvider = {
   id: "razorpay",
   label: "Razorpay (test mode)",
+  testMode: true,
   isConfigured: () => env() !== null,
 
   async createCheckout(o: CheckoutOrder, existing?: string | null): Promise<CheckoutSession> {
@@ -108,6 +109,7 @@ export const razorpay: PaymentProvider = {
       provider: "razorpay",
       providerOrderId: rzpOrderId,
       clientPayload: {
+        provider: "razorpay",
         key: e.keyId,
         order_id: rzpOrderId,
         amount: o.totalPaise,
