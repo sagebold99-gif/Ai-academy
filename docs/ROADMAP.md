@@ -43,7 +43,7 @@ AI features through the hub (Rishi, 2026-12-22, "think of utilizing LLMhub insid
 |---|---|---|
 | P1 | Auth (email link; Google, GitHub, LinkedIn), RBAC (student, instructor, admin, affiliate), profiles (GSTIN, state), admin shell, audit log | Merged; live on production. Social sign-in off until the OAuth apps exist |
 | P2 | Course builder, modules, video player, live session links, assignments, progress tracking | Merged; live. No live sessions or assignments entered yet |
-| P3 | Payments framework: manual UPI orders, coupons, 18% GST invoices; Razorpay test adapter | Merged; checkout live with manual UPI. Billing details (GSTIN) not filled; Razorpay off |
+| P3 | Payments framework: manual UPI orders, coupons, 18% GST invoices; Razorpay test adapter; Cashfree adapter (Rishi's pick, 2026-12-23, [cashfree.md](cashfree.md)) | Merged; paid checkout closed until the GSTIN and state are saved. Cashfree built (sandbox by default), off until Rishi sets keys; Razorpay off |
 | P4 | Timed MCQ exams, auto-evaluation | Merged; live. One final exam per course drafted 2026-12-22 (PR #53), waiting for Rishi to publish |
 | P5 | Scoring, leaderboards, QR-verifiable certificates | Merged; live. Until an exam is published, certificates rest on lessons and quizzes only |
 | P6 | Referral codes, commission ledger, payout approvals | Merged; live for tracking. No payouts until tax advice |
@@ -74,7 +74,7 @@ phase builds: [content-engine/instagram-reels-plan.md](content-engine/instagram-
 | Production | Vercel Hobby project `ai-academy-prod`, https://ai-academy-prod.vercel.app, see [deploy-vercel-prod.md](deploy-vercel-prod.md) | `ai-academy-prod` | live 2026-12-21, 10:49 PM IST; later builds wait to be promoted |
 | Server test / production | Docker + Caddy over SSH, see [deploy.md](deploy.md) | `ai-academy-dev` / `ai-academy-prod` | not set up (needs a server, domain and GitHub environment secrets) |
 
-Vercel Hobby is for non-commercial use. Before Razorpay goes live (P3 in production), move the web app to the
+Vercel Hobby is for non-commercial use. Before Cashfree (or Razorpay) goes live (P3 in production), move the web app to the
 server path or a paid Vercel plan.
 
 ## Open follow-ups

@@ -1,11 +1,14 @@
 import "server-only";
+import { cashfree } from "./cashfree";
 import { razorpay } from "./razorpay";
 
 /**
  * The seam a payment gateway plugs into. The database already does the money logic (prices, GST,
  * coupons, idempotent fulfilment, invoices, refunds); an adapter only talks to the gateway.
  *
- * Flow for an adapter (Razorpay test mode comes last, per the plan):
+ * Adapters: Cashfree (Rishi's pick, 2026-12-23) and Razorpay (test mode only). The first one with its keys set is live.
+ *
+ * Flow for an adapter:
  *  1. createCheckout: make the gateway order for our order total, then call the service-role RPC
  *     set_order_provider_ref(order, provider, gateway_order_id). Return what the browser needs.
  *  2. The browser pays. The adapter's verifyReturn checks the signature, then the server calls
@@ -19,8 +22,11 @@ export type CheckoutOrder = {
   totalPaise: number;
   currency: "INR";
   courseTitle: string;
+  buyerId: string;
   buyerName: string;
   buyerEmail: string;
+  /** E.164 from the buyer's profile. Cashfree needs one; Razorpay doesn't. */
+  buyerPhone: string | null;
 };
 
 export type CheckoutSession = {
@@ -42,6 +48,8 @@ export type WebhookEvent =
 export interface PaymentProvider {
   readonly id: string;
   readonly label: string;
+  /** True while the adapter is on a sandbox or test key, so no real money moves. */
+  readonly testMode: boolean;
   /** True only when every key it needs is set. */
   isConfigured(): boolean;
   /** Makes the gateway order, or rebuilds the browser payload for one already made (existingProviderOrderId). */
@@ -51,7 +59,7 @@ export interface PaymentProvider {
 }
 
 /** Registered adapters. Each one stays off until its keys are set. */
-const PROVIDERS: PaymentProvider[] = [razorpay];
+const PROVIDERS: PaymentProvider[] = [cashfree, razorpay];
 
 /** The live gateway, or null when online payment is not switched on. */
 export function activePaymentProvider(): PaymentProvider | null {

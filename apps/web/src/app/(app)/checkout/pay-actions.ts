@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { LIMITS, action, dbErrorMessage } from "@/lib/action";
 import type { Order } from "@/lib/lms/billing";
+import { PhoneNeeded } from "@/lib/payments/cashfree";
 import { activePaymentProvider } from "@/lib/payments/provider";
 import { createClient } from "@/lib/supabase/server";
 import { serviceDb } from "@/lib/supabase/service";
@@ -26,13 +27,22 @@ export const startPayment = action({ schema: orderIdSchema, rateLimit: LIMITS.mo
   if (!o) return { status: "error", message: "Order not found" };
   if (o.status !== "created" || o.expired) return { status: "error", message: "This order is closed. Start a new one from the course page." };
   if (o.provider_order_id && o.provider !== provider.id) return { status: "error", message: "This order is linked to another payment method." };
+  // Cashfree needs the buyer's mobile number; it comes from their own profile, read as them.
+  const supabase = await createClient();
+  const { data: me } = await supabase.from("profiles").select("phone_e164").eq("id", user!.id).maybeSingle();
   let session;
   try {
     session = await provider.createCheckout(
-      { orderId: o.id, totalPaise: o.total_paise, currency: "INR", courseTitle: o.course_title, buyerName: o.buyer_name, buyerEmail: o.buyer_email },
+      {
+        orderId: o.id, totalPaise: o.total_paise, currency: "INR", courseTitle: o.course_title,
+        buyerId: user!.id, buyerName: o.buyer_name, buyerEmail: o.buyer_email, buyerPhone: me?.phone_e164 ?? null,
+      },
       o.provider_order_id,
     );
-  } catch {
+  } catch (err) {
+    if (err instanceof PhoneNeeded) {
+      return { status: "error", message: "Add your mobile number on your profile page, then pay. The payment page needs it." };
+    }
     return { status: "error", message: "We couldn't reach the payment gateway. Please try again." };
   }
   if (!o.provider_order_id) {
@@ -42,7 +52,7 @@ export const startPayment = action({ schema: orderIdSchema, rateLimit: LIMITS.mo
   return { status: "ok", data: session.clientPayload };
 });
 
-/** Called after the payment window closes with a payment. Razorpay is asked directly before the order is fulfilled. */
+/** Called after the payment window closes with a payment. The gateway is asked directly before the order is fulfilled. */
 export const confirmPayment = action({ schema: paymentReturnSchema, rateLimit: LIMITS.money }, async (v, user) => {
   const provider = activePaymentProvider();
   const db = serviceDb();
@@ -52,7 +62,9 @@ export const confirmPayment = action({ schema: paymentReturnSchema, rateLimit: L
   if (o.status === "paid") return { status: "ok", data: { slug: o.course_slug } };
   let paid;
   try {
+    if (o.provider && o.provider !== provider.id) throw new Error("other gateway");
     paid = await provider.verifyReturn({
+      order_id: o.id,
       razorpay_order_id: v.razorpay_order_id,
       razorpay_payment_id: v.razorpay_payment_id,
       razorpay_signature: v.razorpay_signature,

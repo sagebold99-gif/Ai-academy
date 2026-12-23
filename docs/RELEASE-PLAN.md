@@ -206,9 +206,9 @@ course published.
 
 | # | Item | Owner | Depends on | Notes |
 |---|---|---|---|---|
-| 4.1 | Start Razorpay KYC now; it takes days | R | none | Runs in parallel with everything above. |
+| 4.1 | Start Cashfree KYC now; it takes days (Rishi picked Cashfree on 2026-12-23, [cashfree.md](cashfree.md)) | R | 2.7, G2 policy pages | Runs in parallel with everything above. Cashfree reviews the site for terms, privacy, refund and contact pages. |
 | 4.2 | Full test-mode run on the test site: pay, webhook, invoice, full refund, coupon | R and C | 1.6 | |
-| 4.3 | Allow live keys in the adapter behind an explicit setting, with the webhook on the domain | C | 4.2 | Today the code accepts only `rzp_test_` keys. |
+| 4.3 | Allow live keys in the adapter behind an explicit setting, with the webhook on the domain | C | 4.2 | Done for Cashfree: `CASHFREE_ENV=production`. Razorpay still accepts only `rzp_test_` keys. |
 | 4.4 | Supabase Pro for the production org before real money (daily backups, never paused) | R | 2.4 | Keep `ai-academy-dev` in a separate free org so it isn't billed as a second project. |
 | 4.5 | Live keys and webhook secret into Secret Manager; live webhook with the three events | R | 4.1, 4.3 | |
 | 4.6 | Ask a CA about tax deducted at source on affiliate payouts before approving the first payout | R | none | Referrals work; only payouts wait. |

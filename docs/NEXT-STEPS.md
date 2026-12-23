@@ -161,3 +161,10 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   can't quote or place an order, and an admin can't record a manual payment, so no invoice charges GST without a
   GSTIN. Free courses are unaffected. The migration was applied to the prod database at 5:30 PM IST on Rishi's
   "Apply to prod". Opening sales is Rishi's step: save the GSTIN and state in Admin > Billing.
+- 2026-12-23, 8:30 AM IST: payment gateway (branch `feat/cashfree-payments`). Rishi compared zero-fixed-cost options
+  and picked Cashfree (no setup or yearly fee; 0% platform fee on the first ₹20 lakh of domestic sales until
+  31 Mar 2027 for new merchants). New adapter `lib/payments/cashfree.ts`, sandbox by default, live only with
+  `CASHFREE_ENV=production`; webhook `/api/payments/cashfree`; shared webhook handling in `lib/payments/webhook.ts`;
+  Cashfree is used ahead of Razorpay when both have keys. No database change. Still needed before real sales: Cashfree
+  account and KYC (Rishi), policy pages (G2), the GSTIN and state (G1, paid checkout stays closed until then) and a
+  host that allows commercial use. See [cashfree.md](cashfree.md).
