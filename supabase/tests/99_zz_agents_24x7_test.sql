@@ -360,6 +360,105 @@ select pg_temp.expect_error(format($q$select public.ops_owner_decide(%s, 'approv
 select pg_temp.reset_user();
 
 -- =============================================================================
+-- A6. The hub's capacity check
+-- =============================================================================
+select pg_temp.expect(has_function_privilege('content_service', 'ops.hub_capacity_save(jsonb)', 'execute')
+                  and has_function_privilege('content_service', 'ops.llm_live_reserve()', 'execute')
+                  and has_function_privilege('content_service', 'learn.draft_touch(uuid[])', 'execute')
+                  and not has_function_privilege('authenticated', 'ops.hub_capacity_save(jsonb)', 'execute')
+                  and not has_function_privilege('authenticated', 'learn.draft_touch(uuid[])', 'execute')
+                  and not has_function_privilege('anon', 'public.ops_hub_capacity()', 'execute')
+                  and not has_table_privilege('authenticated', 'ops.hub_capacity', 'select'),
+  'only the worker writes the capacity snapshot and touches drafts; visitors cannot read it');
+
+-- The live reserve: the live share less what the worker counted for it today.
+delete from ops.llm_spend where team = 'live' and day = ops.llm_today();
+select pg_temp.expect(ops.llm_live_reserve() = 150, 'the live reserve is the live share (150)');
+insert into ops.llm_spend (day, team, calls) values (ops.llm_today(), 'live', 40);
+select pg_temp.expect(ops.llm_live_reserve() = 110, 'less what live work used today');
+update ops.llm_spend set calls = 400 where team = 'live' and day = ops.llm_today();
+select pg_temp.expect(ops.llm_live_reserve() = 0, 'never below 0');
+
+-- The writer
+select pg_temp.expect_error($q$select ops.hub_capacity_save('[1]')$q$, 'a snapshot must be an object');
+select pg_temp.expect_error(format('select ops.hub_capacity_save(%L)', jsonb_build_object('day', '2026-12-24', 'pad', repeat('x', 17000))),
+  'and small');
+select ops.hub_capacity_save(jsonb_build_object(
+  'day', '1999-01-01', 'person', jsonb_build_object('email', 'someone@example.com', 'left', 9), 'email', 'someone@example.com',
+  'app', jsonb_build_object('used', 40, 'limit', 500, 'left', 460),
+  'background', jsonb_build_object('left', 310, 'stops_at', 350, 'used_by_jobs_today', 3),
+  'bulk_left', 2, 'live_reserve', 150,
+  'providers', jsonb_build_array(
+    jsonb_build_object('provider', 'groq', 'model', 'openai/gpt-oss-20b', 'routes', jsonb_build_array('hub-fast'),
+                       'paid_from', 'free tier', 'requests_left', 8, 'tokens_left', 1000, 'used_share', 0.92),
+    jsonb_build_object('provider', 'google', 'model', 'gemini-flash', 'routes', jsonb_build_array('hub-json'),
+                       'paid_from', 'free tier', 'requests_left', 900, 'tokens_left', null, 'used_share', 0.1),
+    jsonb_build_object('provider', 'cerebras', 'model', 'llama', 'routes', jsonb_build_array('hub-long'),
+                       'paid_from', 'credit', 'requests_left', 0, 'tokens_left', null, 'used_share', null)),
+  'warnings', jsonb_build_array('hub-long failed 3 of its last 6 calls (in 15 minutes).'),
+  'analytics_error', false));
+select pg_temp.expect((select day = ops.llm_today() and fetched_at = now() and not (snapshot ? 'person') and not (snapshot ? 'email')
+                         from ops.hub_capacity),
+  'one row: a day far from today becomes today, and no person''s details are kept');
+select ops.hub_capacity_save(jsonb_build_object('day', ops.llm_today()::text, 'bulk_left', 2,
+  'app', jsonb_build_object('used', 40, 'limit', 500, 'left', 460),
+  'background', jsonb_build_object('left', 310, 'stops_at', 350, 'used_by_jobs_today', 3),
+  'providers', (select snapshot -> 'providers' from ops.hub_capacity), 'warnings', (select snapshot -> 'warnings' from ops.hub_capacity)));
+select pg_temp.expect((select count(*) = 1 from ops.hub_capacity), 'a new check replaces the last one');
+
+-- The day plan and the night top-up queue no more than the room the hub had for bulk work.
+select pg_temp.drop_tasks($w$type in ('curriculum.review', 'assessment.pool') or (state in ('queued', 'running') and ops.task_team(type) = 'learning')$w$);
+delete from learn.drafts where status in ('queued', 'writing');
+select pg_temp.learning_left(40);
+select pg_temp.expect(ops.hub_bulk_left() = 2 and ops.learning_room() = 2, 'with a fresh check, the learning room is capped at its bulk room');
+update ops.hub_capacity set fetched_at = now() - interval '4 hours';
+select pg_temp.expect(ops.hub_bulk_left() is null and ops.learning_room() = 40, 'a check over 3 hours old caps nothing');
+update ops.hub_capacity set fetched_at = now(), day = ops.llm_today() - 1;
+select pg_temp.expect(ops.hub_bulk_left() is null, 'nor does one from the hub''s last day');
+update ops.hub_capacity set day = ops.llm_today();
+select pg_temp.expect((select jsonb_array_length(x -> 'pool') + jsonb_array_length(x -> 'reviews') = 2 from ops.night_topup() x),
+  'the night top-up queues only 2 with 40 calls in the share but 2 on the hub');
+
+-- The superadmin sees the latest check; another admin does not.
+select pg_temp.as_user('00000000-0000-0000-0000-0000000024a2');
+select pg_temp.expect_error($q$select * from public.ops_hub_capacity()$q$, 'another admin cannot read the hub''s capacity');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000024a1');
+select pg_temp.expect((select (snapshot #>> '{app,left}')::int = 460 from public.ops_hub_capacity()), 'the superadmin can');
+select pg_temp.reset_user();
+
+-- The morning report's "Hub capacity" section
+select ops.morning_report((now() at time zone 'Asia/Kolkata')::date + 1, null) as cap_report_id \gset
+select input as cap_rep from ops.tasks where id = :cap_report_id \gset
+select pg_temp.expect((select jsonb_agg(s ->> 'label') from jsonb_array_elements(:'cap_rep'::jsonb -> 'sections') s)
+                      = '["Departments, last 24 hours","Paused agents","Waiting on a key or stuck","Hub use yesterday","Hub capacity","Waiting on you","Today''s plan"]',
+  'with a check in the last 24 hours, the report has a Hub capacity section after the hub''s use');
+select (select s ->> 'text' from jsonb_array_elements(:'cap_rep'::jsonb -> 'sections') s where s ->> 'label' = 'Hub capacity') as cap_text \gset
+select pg_temp.expect(:'cap_text' like 'Last check under an hour ago, for the hub''s day %'
+                  and :'cap_text' like '%App calls left: 460 of 500.%'
+                  and :'cap_text' like '%Background work may still use 310 calls (it stops at 350).%'
+                  and :'cap_text' like '%Providers near their limit: groq openai/gpt-oss-20b (92% used); cerebras llama (no requests left, paid from a credit).%'
+                  and :'cap_text' not like '%gemini%'
+                  and :'cap_text' like '%Hub warnings:' || E'\n' || '- hub-long failed 3 of its last 6 calls%'
+                  and :'cap_text' not like '%example.com%',
+  'it gives app calls left, background room, providers near their limit and the hub''s warnings');
+update ops.hub_capacity set fetched_at = now() - interval '25 hours';
+select ops.morning_report((now() at time zone 'Asia/Kolkata')::date + 2, null) as old_report_id \gset
+select pg_temp.expect((select not exists (select 1 from jsonb_array_elements(input -> 'sections') s where s ->> 'label' = 'Hub capacity')
+                         from ops.tasks where id = :old_report_id), 'with no check in the last 24 hours, no section');
+
+-- Lesson drafts waiting in a hub background job keep their claim.
+insert into learn.drafts (id, course_id, lesson_id, kind, status, attempts, writing_started_at) values
+  ('00000000-0000-0000-0000-0000000024b1', '00000000-0000-0000-0000-0000000024c1', '00000000-0000-0000-0000-0000000024e1', 'notes', 'writing', 1, now() - interval '40 minutes'),
+  ('00000000-0000-0000-0000-0000000024b2', '00000000-0000-0000-0000-0000000024c2', '00000000-0000-0000-0000-0000000024e2', 'notes', 'review', 1, now() - interval '40 minutes');
+select pg_temp.expect(learn.draft_touch(array['00000000-0000-0000-0000-0000000024b1', '00000000-0000-0000-0000-0000000024b2']::uuid[]) = 1,
+  'touch keeps the claim on a draft still writing, and leaves others alone');
+select pg_temp.expect(not exists (select 1 from learn.draft_claim(10) where id = '00000000-0000-0000-0000-0000000024b1'),
+  'so the next claim does not send it again');
+update learn.drafts set writing_started_at = now() - interval '40 minutes' where id = '00000000-0000-0000-0000-0000000024b1';
+select pg_temp.expect(exists (select 1 from learn.draft_claim(10) where id = '00000000-0000-0000-0000-0000000024b1'),
+  'without a touch, a draft left writing for 30 minutes is claimed again');
+
+-- =============================================================================
 -- A5. Reliability, daily
 -- =============================================================================
 select pg_temp.expect((select every_minutes = 60 from ops.scanners where key = 'reliability-daily')

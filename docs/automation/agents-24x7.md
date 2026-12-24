@@ -65,7 +65,8 @@ the owner's merge and a yes to apply it to production. What was built, in short:
   published. The plan never queues more than `ops.learning_room()`.
 - **A3** `ops.night_topup()`: the learning share's leftover goes to more batches and more of the rota; marketing's
   leftover brings the news job forward when stories wait (their summaries already use the hub's background jobs).
-  Agent tasks still call the model directly, so the learning backlog is queued as normal tasks, not background jobs.
+  Agent tasks still call the model directly, so the learning backlog is queued as normal tasks, not background jobs
+  (lesson drafts do go as background jobs since A6; exam question pools don't, see "Capacity check").
 - **A4** `ops.morning_report()`: one `owner.report` a day ("Agent team, 25 Dec: … done, … failed, … paused, … wait on
   you") with departments' last 24 hours, paused and switched-off agents with their last error, agents waiting on a
   key (the worker now records `ops.agents.waiting_on`) or with tasks queued over a day, yesterday's hub use per team
@@ -74,6 +75,74 @@ the owner's merge and a yes to apply it to production. What was built, in short:
   every paused agent, switched on or not.
 - The three runs go through `ops.day_runs_if_due()` from `ops.clock_tick`, are recorded as Orchestrator runs
   (`plan-day`, `night-top-up`, `morning-report`) and once per IST day in `ops.day_runs`.
+- **A6** The hub's capacity check (below): each run sizes bulk work to what the hub says is left, holds non-urgent
+  work while its route is failing, sends lesson drafts as hub background jobs, and the morning report and Admin >
+  Agent team show the latest check.
+
+### Capacity check (A6)
+
+The LLM hub answers `GET /v1/capacity` (same base URL as the model calls, the app key in `Authorization`; LLM-hub
+`docs/dashboard.md`, "Capacity for agents") with what the AI Academy app has left today: the app's and the key's
+calls used and left, how many of them background work may still use (`background.left`: background jobs stop at 70%
+of the day, live calls included), each provider's room on its free tier and whether it runs on a credit (Cerebras's
+trial and Nebius are `paid_from: "credit"`), each route's failures in the last 15 minutes, and the hub's warnings.
+
+The content worker (`services/content/src/hub-capacity.ts`) asks once per process run, only through the hub
+dashboard (a `hubk_` key), with a 10 second timeout. Any error, or an older hub that answers 404, gives no answer, and
+then everything works exactly as before. The key and the person's email are never logged or kept.
+
+**Sizing.** Every job that does bulk work (anything not live) now takes at most
+
+`allowance = min(its team's calls left today (ops.llm_left), the hub's room)`
+
+where the hub's room is `min(background.left, app calls left − live reserve)`, less the calls this run has already
+made since the check. The live reserve is the live team's share in `ops.llm_budgets` less what the worker counted for
+live work today (`ops.llm_live_reserve()`; 150 before this migration). The website's instant tutor isn't counted by
+the worker, so the reserve errs on the large side. This covers news summaries, lesson drafts and the filler, the R4
+agents (through their `left` hook: exam question pools, the review rota, community, email, grading drafts,
+instructor checks, admissions), social post drafts (`brand-draft`, at most one draft per call allowed) and research
+picks (`research-find`). The day plan and the night top-up (SQL, `ops.learning_room()`) also queue no more than the
+room the latest check found (`ops.hub_bulk_left()`, when the check is for today's hub day and under 3 hours old).
+**Live work is never sized or held:** tutor answers, the help desk chain (dispatcher, support desk, quality gate,
+trust and safety), the instant tutor and the health probe.
+
+**Holding.** Non-urgent work waits a run, with a log line such as
+`course-draft: held, hub warns route hub-long is failing (3 of its last 6 calls in 15 minutes); next run tries again`,
+when the route it would use:
+
+- failed 20% or more of its last 15 minutes (5 calls or more; the hub's own warning level), or the hub's warnings say
+  `<route> failed ...`; or
+- has every free-tier provider behind it at 90% or more of today's limit, or with no requests or tokens left.
+  Providers paid from a credit don't count: a big batch shouldn't count on them, so they don't keep a route open.
+
+Non-urgent work is: lesson drafts and the filler (`course-draft`), exam question pools (`assessment-draft`), the
+review rota (`curriculum-review`), social post drafts (`brand-draft`) and research picks (`research-plan`); the night
+top-up's tasks are these same agents' tasks. News summaries are not held: they go as background jobs and the hub
+enforces its own share. A held lesson-draft run still reads finished hub jobs (no model call); a held brand-draft run
+still warns about expiring tokens.
+
+**Lesson drafts as background jobs.** `course-draft` now works like the news summaries
+(`services/content/src/learn/jobs.ts`): it reads its finished jobs from earlier runs (job name `course-drafts`), checks
+each answer with the same schema as a direct call (notes 200 to 20,000 characters; 3 to 5 quiz questions with valid
+answers), saves it for review or records a failed try (a draft fails for good after 3), and deletes the job. Drafts
+still in an unfinished job keep their claim (`learn.draft_touch`), so they aren't sent twice. Up to `allowance`
+new drafts go as one job, and the run waits up to `CONTENT_JOB_WAIT_MS` for it. Without the hub's jobs (404),
+with `CONTENT_LLM_JOBS=off`, or when the route has been moved to a private one (`hub-private`, `slm-*`), drafts are
+direct calls as before. Lesson drafts hold course text only, never a learner's words.
+
+**Exam question pools stay direct calls.** They are R4 agent tasks: the runtime claims a task with a lease, runs its
+handler and must finish or fail it in the same run, with its hand-off to the approval desk. Sending the call as a
+background job would mean parking a claimed task across runs (a new task state, lease renewal, and collecting the
+answer outside the handler), which the runtime doesn't have. At most 15 batches a day (5 in the day plan, 10 in the
+night top-up), each one call, so they are sized and held as above but not moved.
+
+**Visibility.** After each check the worker keeps a snapshot (the hub's day; the app's calls used, limit and left;
+background left and where it stops; the room it worked out for bulk work and the live reserve; each provider's room
+and `paid_from`; up to 10 warnings) in `ops.hub_capacity` (one row, written only by `content_service` through
+`ops.hub_capacity_save`, which drops any person's details). The morning report gets a **Hub capacity** section when a
+check from the last 24 hours exists (app calls left, background left, providers at 80% or more of their limit, the
+hub's warnings), and Admin > Agent team shows the latest check next to the model budget (superadmin only, like the
+budget card).
 
 ### A1. Each agent's model route lives in the database
 
@@ -147,10 +216,14 @@ department's desk items; the superadmin keeps the stop switch and the budget. No
 | Team | Share | Expected use |
 | --- | --- | --- |
 | Tutor and help desk | 150 kept back | 20–60, rising with learners |
-| Marketing and news | 180 | 120–180 (news summaries are most of it) |
-| Learning content | 140 | 60–140 while the exam pools and review rota fill; the night top-up uses what's left |
+| Marketing and news | 180 | 110–170 (news summaries are most of it; social drafts and research now count here too) |
+| Learning content | 140 | 50–130 while the exam pools and review rota fill; the night top-up uses what's left |
 | Everything else | 30 | 5–15 |
-| **Total** | **500** | **about 250–400** |
+| **Total** | **500** | **about 230–370** |
+
+With the capacity check, bulk work together never goes past the hub's background room (350 of 500 a day at the
+hub's 70% share) or the app's calls left less the live reserve, whichever is lower; on days when a free provider runs
+out or a route fails, the learning backlog and drafting wait for the next run instead of failing.
 
 ## What stays with the owner
 

@@ -29,6 +29,11 @@ export interface LearnRepo {
   claimDrafts(limit: number): Promise<DraftJob[]>;
   saveDraft(id: string, bodyMd: string | null, questions: QuizQuestion[] | null, model: string): Promise<void>;
   draftFailed(id: string, error: string): Promise<string | null>;
+  /**
+   * Keeps the claim on drafts that wait in an unfinished LLM hub job (learn.draft_touch, migration 20261226700000), so
+   * the next claim doesn't send them again. Missing before that migration: they are then claimed again after 30 minutes.
+   */
+  touchDrafts?(ids: string[]): Promise<void>;
   claimQuestions(limit: number): Promise<QuestionJob[]>;
   saveAnswer(id: string, answer: string, confident: boolean, sources: string[]): Promise<string | null>;
   questionFailed(id: string, error: string): Promise<string | null>;
@@ -51,6 +56,11 @@ export function pgLearnRepo(pool: pg.Pool): LearnRepo {
     },
     async draftFailed(id, error) {
       return (await one<{ s: string | null }>("select learn.draft_failed($1, $2) as s", [id, error]))?.s ?? null;
+    },
+    async touchDrafts(ids) {
+      if (!ids.length) return;
+      const ok = (await one<{ ok: boolean }>("select to_regprocedure('learn.draft_touch(uuid[])') is not null as ok"))?.ok ?? false;
+      if (ok) await pool.query("select learn.draft_touch($1::uuid[])", [ids]);
     },
     claimQuestions: (limit) => all<QuestionJob>("select * from learn.question_claim($1)", [limit]),
     async saveAnswer(id, answer, confident, sources) {

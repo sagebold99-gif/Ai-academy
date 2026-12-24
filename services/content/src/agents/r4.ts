@@ -50,6 +50,11 @@ export async function runR4Agents(opts: {
    * tasks; at 0 its tasks wait in the queue for tomorrow. Unset = no budget (as before).
    */
   left?: (job: string) => Promise<number>;
+  /**
+   * Why a job's non-urgent work waits this run (the hub's capacity check says its route is failing or its free
+   * providers are nearly used; docs/automation/agents-24x7.md, "Capacity check"), or null. Unset = never held.
+   */
+  hold?: (job: string) => Promise<string | null>;
 }): Promise<void> {
   const { tasks, ops, deps, limit, log } = opts;
   if (!(await tasks.available())) {
@@ -81,6 +86,18 @@ export async function runR4Agents(opts: {
       continue;
     }
     await waits(spec.agent, null);
+    if (opts.hold) {
+      let why: string | null = null;
+      try {
+        why = await opts.hold(spec.job);
+      } catch (e) {
+        log(`${spec.job}: couldn't check the hub's capacity (${safeRunError(e)})`);
+      }
+      if (why) {
+        log(`${spec.job}: held, ${why}; next run tries again`);
+        continue;
+      }
+    }
     let take = limit;
     if (opts.left) {
       try {

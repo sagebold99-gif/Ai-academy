@@ -2,7 +2,8 @@ import { z } from "zod";
 import { safeRunError } from "@academy/shared/agents";
 import { buildTutorMessage, groundedSources, TUTOR_SYSTEM, tutorSchema } from "@academy/shared/tutor";
 export { TUTOR_SYSTEM, tutorSchema };
-import { chatJson, type LlmOptions } from "../llm.js";
+import { chatJson, extractJson, isPrivateRoute, meterCalls, type LlmOptions } from "../llm.js";
+import { canUseJobs, hubJobs, jobFinished, waitForJob, type HubJob, type HubJobsClient } from "../hub-jobs.js";
 import type { DraftJob, LearnRepo, QuestionJob, QuizQuestion } from "./db.js";
 
 // Stage S4 of the agent team (docs/automation/s4-learning.md): the course assistant drafts lesson notes and quiz
@@ -85,8 +86,30 @@ type Log = (m: string) => void;
 
 const askJson = (system: string, user: string, llm: LlmOptions, temperature: number) => chatJson(system, user, llm, temperature);
 
-/** course-draft: writes the drafts the owner asked for on Admin > Learning. */
-export async function runCourseDrafts(opts: { repo: LearnRepo; llm: LlmOptions | null; limit: number; log: Log }): Promise<{ drafted: number; failed: number }> {
+/** The model's answer for one draft, checked: notes as Markdown, or quiz questions in the course's format. Throws if unusable. */
+export function checkDraft(kind: DraftJob["kind"], raw: unknown): { body: string | null; questions: QuizQuestion[] | null } {
+  if (kind === "notes") return { body: notesSchema.parse(raw).body_md, questions: null };
+  return { body: null, questions: toQuizQuestions(raw) };
+}
+
+const draftSystem = (kind: DraftJob["kind"]) => `${DRAFT_SYSTEM}\n${kind === "notes" ? NOTES_FORMAT : QUIZ_FORMAT}`;
+const draftTemperature = (kind: DraftJob["kind"]) => (kind === "notes" ? 0.4 : 0.3);
+
+export type CourseDraftOptions = {
+  /** Send the batch to the LLM hub as a background job (default when the hub dashboard has jobs and the route isn't private). */
+  jobs?: boolean;
+  /** How long this run waits for its own job before leaving it to the next run. */
+  waitMs?: number;
+  client?: HubJobsClient;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+export type CourseDraftStats = { drafted: number; failed: number; waiting?: number };
+
+/** course-draft: writes the drafts the owner asked for on Admin > Learning (and the filler's). */
+export async function runCourseDrafts(opts: {
+  repo: LearnRepo; llm: LlmOptions | null; limit: number; log: Log; jobs?: CourseDraftOptions;
+}): Promise<CourseDraftStats> {
   const { repo, llm, log } = opts;
   if (!(await repo.available())) {
     log("course-draft: the learning team migration isn't applied yet; nothing to do");
@@ -96,18 +119,17 @@ export async function runCourseDrafts(opts: { repo: LearnRepo; llm: LlmOptions |
     log("course-draft: no model configured (CONTENT_LLM_BASE_URL); drafts stay queued");
     return { drafted: 0, failed: 0 };
   }
+  // Course text only (no learner's own words), but a route moved to a private model never goes as a background job.
+  if (opts.jobs?.jobs !== false && canUseJobs(llm) && !isPrivateRoute(llm.model.replace(/^dynamic\//, ""))) {
+    const done = await runDraftJobs(repo, llm, opts.limit, log, opts.jobs ?? {});
+    if (done) return done;
+  }
   let drafted = 0;
   let failed = 0;
-  for (const d of await repo.claimDrafts(opts.limit)) {
+  for (const d of opts.limit > 0 ? await repo.claimDrafts(opts.limit) : []) {
     try {
-      const user = buildDraftMessage(d);
-      if (d.kind === "notes") {
-        const { body_md } = notesSchema.parse(await askJson(`${DRAFT_SYSTEM}\n${NOTES_FORMAT}`, user, llm, 0.4));
-        await repo.saveDraft(d.id, body_md, null, llm.model);
-      } else {
-        const questions = toQuizQuestions(await askJson(`${DRAFT_SYSTEM}\n${QUIZ_FORMAT}`, user, llm, 0.3));
-        await repo.saveDraft(d.id, null, questions, llm.model);
-      }
+      const { body, questions } = checkDraft(d.kind, await askJson(draftSystem(d.kind), buildDraftMessage(d), llm, draftTemperature(d.kind)));
+      await repo.saveDraft(d.id, body, questions, llm.model);
       drafted += 1;
     } catch (e) {
       failed += 1;
@@ -117,6 +139,98 @@ export async function runCourseDrafts(opts: { repo: LearnRepo; llm: LlmOptions |
   }
   log(`course-draft: ${drafted} drafts ready for review, ${failed} failed`);
   return { drafted, failed };
+}
+
+/** The hub job name for lesson drafts: the worker finds its own jobs by it on the next run. */
+export const DRAFT_JOB = "course-drafts";
+
+/** A draft's ref on the hub: its kind and id, so the answer is checked with the right schema when collected. */
+const draftRef = (d: Pick<DraftJob, "kind" | "id">) => `${d.kind}:${d.id}`;
+function parseRef(ref: string): { kind: DraftJob["kind"]; id: string } | null {
+  const m = /^(notes|quiz):([0-9a-f-]{36})$/i.exec(ref);
+  return m ? { kind: m[1] as DraftJob["kind"], id: m[2]! } : null;
+}
+
+/**
+ * Lesson drafts as LLM hub background jobs, as the news summaries do (jobs.ts):
+ * 1. finished jobs from earlier runs are read, each answer checked with the same schema as a direct call, saved (or
+ *    recorded as a failed try, so a draft fails for good after its third), and the job deleted;
+ * 2. drafts still in an unfinished job keep their claim (learn.draft_touch), so they aren't claimed and sent again;
+ * 3. up to `limit` new drafts are claimed and handed over as one job; this run waits up to waitMs for it.
+ * Returns null when the hub has no jobs API (an older dashboard): the caller then calls the model directly.
+ */
+async function runDraftJobs(repo: LearnRepo, llm: LlmOptions, limit: number, log: Log, opts: CourseDraftOptions): Promise<CourseDraftStats | null> {
+  const stats: CourseDraftStats = { drafted: 0, failed: 0, waiting: 0 };
+  const client = opts.client ?? hubJobs(llm);
+  const label = llm.model.replace(/^dynamic\//, "");
+
+  const collect = async (id: string): Promise<void> => {
+    const job = await client.get(id);
+    for (const c of job.calls ?? []) {
+      const ref = c.ref ? parseRef(c.ref) : null;
+      if (!ref) continue;
+      try {
+        if (c.status !== "done" || !c.content) throw new Error(`LLM hub job call ${c.status}: ${(c.error ?? "no answer").slice(0, 200)}`);
+        const { body, questions } = checkDraft(ref.kind, extractJson(c.content));
+        await repo.saveDraft(ref.id, body, questions, label);
+        stats.drafted++;
+      } catch (e) {
+        stats.failed++;
+        const status = await repo.draftFailed(ref.id, safeRunError(e));
+        log(`course-draft: draft ${ref.id} failed on the hub; now ${status ?? "unchanged"}`);
+      }
+    }
+    await client.remove(id);
+  };
+
+  let earlier: HubJob[];
+  try {
+    earlier = (await client.list()).filter((j) => j.name === DRAFT_JOB);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (msg.includes("HTTP 404")) {
+      log("course-draft: the LLM hub has no jobs yet; calling it directly");
+      return null;
+    }
+    log(`course-draft: couldn't read the LLM hub's jobs (${msg.slice(0, 120)}); drafts wait for the next run`);
+    return stats;
+  }
+
+  try {
+    const onHub: string[] = [];
+    for (const j of earlier) {
+      if (jobFinished(j)) {
+        await collect(j.id);
+      } else {
+        for (const c of (await client.get(j.id)).calls ?? []) {
+          const ref = c.ref ? parseRef(c.ref) : null;
+          if (ref) onHub.push(ref.id);
+        }
+      }
+    }
+    if (onHub.length) {
+      await repo.touchDrafts?.(onHub);
+      stats.waiting = onHub.length;
+    }
+
+    const drafts = limit > 0 ? await repo.claimDrafts(limit) : [];
+    if (drafts.length) {
+      const job = await client.submit(
+        DRAFT_JOB,
+        drafts.map((d) => ({ ref: draftRef(d), system: draftSystem(d.kind), user: buildDraftMessage(d), temperature: draftTemperature(d.kind) })),
+        0.3,
+      );
+      // Each draft is one call the hub makes for us: count them against the learning team's share.
+      await meterCalls(llm, drafts.length);
+      const now = await waitForJob(client, job.id, opts.waitMs ?? 180_000, opts.sleep ? { sleep: opts.sleep } : {});
+      if (jobFinished(now)) await collect(job.id);
+      else stats.waiting = (stats.waiting ?? 0) + drafts.length;
+    }
+  } catch (e) {
+    log(`course-draft: LLM hub job step failed (${safeRunError(e).slice(0, 120)}); claimed drafts are tried again after 30 minutes`);
+  }
+  log(`course-draft: ${stats.drafted} drafts ready for review, ${stats.failed} failed, ${stats.waiting} waiting on the LLM hub (model ${label}, background job)`);
+  return stats;
 }
 
 /** tutor-answer: answers learners' questions from the course text. Answers wait for review unless auto-answer is on. */

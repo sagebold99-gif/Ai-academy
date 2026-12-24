@@ -371,6 +371,7 @@ type LearnFunctions = {
   ops_admin_routes: { Args: Record<string, never>; Returns: LlmRoute[] };
   ops_admin_agent_models: { Args: Record<string, never>; Returns: AgentModel[] };
   ops_agent_route_set: { Args: { _agent: string; _route: string }; Returns: undefined };
+  ops_hub_capacity: { Args: Record<string, never>; Returns: HubCapacityRow[] };
   ops_admin_health: { Args: Record<string, never>; Returns: HealthCheck[] };
   learn_admin_settings: { Args: Record<string, never>; Returns: LearnSettings[] };
   learn_admin_save_settings: {
@@ -468,6 +469,18 @@ export type PolicyRow = { action: string; label: string; level: PolicyLevel; cei
 export type DeskState = { stopped_at: string | null; linked_at: string | null; send_error: string | null };
 /** public.ops_llm_budget(): the day's model calls per team (docs/automation/llm-budget.md). */
 export type LlmBudgetRow = { team: string; label: string; live: boolean; daily_calls: number; used_today: number };
+/** The worker's latest LLM hub capacity check (ops.hub_capacity, superadmin only): counts, providers' room, warnings. */
+export type HubCapacitySnapshot = {
+  day?: string;
+  app?: { used: number; limit: number; left: number } | null;
+  background?: { left: number; stops_at: number; used_by_jobs_today: number } | null;
+  bulk_left?: number | null;
+  live_reserve?: number;
+  providers?: { provider: string; model: string; routes: string[]; paid_from: string; requests_left: number | null; tokens_left: number | null; used_share: number | null }[];
+  warnings?: string[];
+  analytics_error?: boolean;
+};
+export type HubCapacityRow = { day: string; fetched_at: string; snapshot: HubCapacitySnapshot };
 /** A model route the worker knows (ops.llm_routes); private routes may carry people's own words. */
 export type LlmRoute = { route: string; label: string; private: boolean };
 /** An agent's route, whether it reads people's own words, and what the worker last found missing for it. */

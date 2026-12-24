@@ -4,9 +4,10 @@ import { DEPARTMENT_LABEL } from "@academy/shared/agents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { AgentModel, AgentRun, AuditResult, DeptAgent, DepartmentRow, DeskState, HealthCheck, LlmBudgetRow, LlmRoute, OpsSettings, PolicyLevel, PolicyRow, Superadmin, TeamAgent } from "@/lib/database.types";
+import type { AgentModel, AgentRun, AuditResult, DeptAgent, DepartmentRow, DeskState, HealthCheck, HubCapacityRow, LlmBudgetRow, LlmRoute, OpsSettings, PolicyLevel, PolicyRow, Superadmin, TeamAgent } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
+import { freshCapacity, providersNear } from "@/lib/ops/hub-capacity";
 import { AgentRouteForm, AgentSwitch, ClaimSuperadminForm, DigestSettingsForm, LlmBudgetForm, PhoneForm, StopForm } from "./forms";
 
 export const metadata: Metadata = { title: "Agent team" };
@@ -28,7 +29,7 @@ function state(a: TeamAgent, anyRun: boolean): { label: string; variant: "defaul
 export default async function TeamPage() {
   await requireRole(["admin"], "/admin/team");
   const supabase = await createClient();
-  const [team, runs, settings, depts, owner, audit, health, desk, policy, llmBudget, llmRoutes, agentModels] = await Promise.all([
+  const [team, runs, settings, depts, owner, audit, health, desk, policy, llmBudget, llmRoutes, agentModels, hubCapacity] = await Promise.all([
     supabase.rpc("ops_admin_agents"),
     supabase.rpc("ops_admin_runs", { _agent: null, _limit: 15 }),
     supabase.rpc("ops_admin_settings"),
@@ -41,6 +42,7 @@ export default async function TeamPage() {
     supabase.rpc("ops_llm_budget"),
     supabase.rpc("ops_admin_routes"),
     supabase.rpc("ops_admin_agent_models"),
+    supabase.rpc("ops_hub_capacity"),
   ]);
   if (team.error || runs.error || settings.error || depts.error || owner.error || audit.error) throw new Error("Failed to load the agent team");
   // Not in the check above: until their migrations are applied, the page still works without these cards.
@@ -50,6 +52,10 @@ export default async function TeamPage() {
   const budget = (llmBudget.data ?? []) as LlmBudgetRow[];
   const budgetTotal = budget.reduce((n, b) => n + b.daily_calls, 0);
   const usedTotal = budget.reduce((n, b) => n + b.used_today, 0);
+  // The worker's latest hub capacity check (superadmin only; missing until migration 20261226700000 is applied).
+  const capacity = freshCapacity(hubCapacity.data as HubCapacityRow[] | null);
+  const capSnap = capacity?.snapshot ?? null;
+  const capNear = capSnap ? providersNear(capSnap) : [];
   // Missing until migration 20261226700000 is applied: the page then shows routes without the form.
   const routeList = (llmRoutes.data ?? []) as LlmRoute[];
   const models = new Map(((agentModels.data ?? []) as AgentModel[]).map((m) => [m.key, m]));
@@ -199,6 +205,68 @@ export default async function TeamPage() {
                 {sa?.is_me && <LlmBudgetForm team={b.team} calls={b.daily_calls} />}
               </div>
             ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {capacity && capSnap && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Hub capacity</CardTitle>
+            <CardDescription>
+              What the LLM hub said at the worker&apos;s last check ({formatDateTime(capacity.fetched_at)}, for the hub&apos;s day{" "}
+              {capacity.day}). Drafting and other background work is sized to it and waits a run when its route is failing;
+              tutor and help desk calls never wait. Plan: <code>docs/automation/agents-24x7.md</code>.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col divide-y text-sm">
+            {capSnap.app && (
+              <div className="flex flex-wrap items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                <span>App calls left today</span>
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {capSnap.app.left} of {capSnap.app.limit} ({capSnap.app.used} used)
+                </span>
+              </div>
+            )}
+            {capSnap.background && (
+              <div className="flex flex-wrap items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                <span>Background work may still use</span>
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {capSnap.background.left} calls (stops at {capSnap.background.stops_at})
+                  {typeof capSnap.bulk_left === "number" ? ` · drafting room ${capSnap.bulk_left}` : ""}
+                </span>
+              </div>
+            )}
+            <div className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
+              <span>Providers near their free limit</span>
+              {capNear.length === 0 ? (
+                <span className="text-xs text-muted-foreground">
+                  {capSnap.analytics_error ? "The hub could not read provider limits at that check." : "None."}
+                </span>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {capNear.map((p) => (
+                    <li key={p.name} className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span>{p.name}</span>
+                      <span className="tabular-nums">{p.used}</span>
+                      {p.credit && <Badge variant="outline">Paid from a credit</Badge>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {(capSnap.warnings ?? []).length > 0 && (
+              <div className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
+                <span className="flex items-center gap-2">
+                  Hub warnings <Badge variant="destructive">{(capSnap.warnings ?? []).length}</Badge>
+                </span>
+                <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  {(capSnap.warnings ?? []).map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

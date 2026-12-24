@@ -118,7 +118,20 @@ tutor, help desk and quality checks keep calling the hub directly. Without a das
 API, or the gateway's own address), or with the repo variable `CONTENT_LLM_JOBS` set to `off`, summaries are one
 direct call per story as before. If the dashboard has no jobs yet (HTTP 404), the run calls it directly.
 
-Brand drafts, video scripts and course drafts still call the hub directly; they can move the same way later.
+Lesson drafts (`course-draft`, job name `course-drafts`) work the same way since 2026-12-25. Brand drafts, video
+scripts and agent tasks (such as exam question pools) still call the hub directly.
+
+### Capacity check before each run
+
+_Added 2026-12-25._ The hub answers `GET /v1/capacity` (same base URL, the app key as `Authorization: Bearer hubk_...`)
+with the app's calls used and left today, what background work may still use, each provider's room on its free tier
+(and which run on a credit), each route's recent failures and the hub's warnings (LLM-hub `docs/dashboard.md`,
+"Capacity for agents"). The content worker asks once per run (`services/content/src/hub-capacity.ts`, 10 second
+timeout), sizes bulk work to `min(background.left, app calls left − live reserve)` and its team's share, holds
+non-urgent drafting while its route is failing or its free providers are nearly used, and keeps a snapshot (no key,
+no email) for the morning report and Admin > Agent team. Live work (tutor, help desk, their checks) is never sized
+or held. Older hubs answer 404 and nothing changes. Details: [automation/agents-24x7.md](automation/agents-24x7.md),
+"Capacity check".
 
 ### The day's budget per team
 

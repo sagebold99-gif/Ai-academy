@@ -53,6 +53,16 @@ The hub still counts them against the 500, and the reserve covers them.
 - The step R4 agents (`services/content/src/agents/r4.ts`) take at most `min(AGENT_TASKS_PER_RUN, left)` tasks
   each run. At 0 the log says `<job>: today's model budget is used; waits for tomorrow` and the tasks stay queued.
 - The help desk chain and the tutor are never gated.
+- **The hub's capacity check** (migration 20261226700000, [agents-24x7.md](agents-24x7.md), "Capacity check"): through
+  the hub dashboard, each run first asks the hub `GET /v1/capacity` once. Every bulk job then takes at most
+  `min(its team's calls left, min(background.left, the app's calls left − the live reserve))`, less the calls the run
+  has already made. The live reserve is the live share less what the worker counted for live work today
+  (`ops.llm_live_reserve()`). Non-urgent work (lesson drafts, exam pools, the review rota, social post drafts,
+  research picks) waits a run when the hub says its route is failing or its free providers are nearly used. Social
+  post drafts (`brand-draft`) and research picks (`research-find`) are now sized by the marketing share too. Without
+  an answer (no dashboard key, an older hub, an error) the budget works as described above.
+- Lesson drafts go to the hub as background jobs (job name `course-drafts`), like the news summaries, and count one
+  call per draft handed over.
 - Before the migration is applied, the worker works as before: nothing is counted and nothing is held back.
 
 Calls only count when the worker talks to the hub (a `hubk_` key, the Cloudflare gateway or a `hub-*` model). A local
@@ -87,7 +97,8 @@ drafts already waiting, one call each):
   left before the hub's day ends at 05:30 IST. If marketing has 5 or more calls left and stories wait for a summary,
   the news job is brought forward; its summaries go through the hub's background jobs as before. Agent tasks don't
   go through background jobs yet (their handlers call the model directly), so the learning backlog is queued as
-  normal tasks.
+  normal tasks. Both also queue no more than the room the latest hub capacity check found for bulk work, when that check
+  is for today's hub day and under 3 hours old.
 
 Both are recorded in `ops.day_runs` with what they queued, and the morning report lists yesterday's hub use per team
 against its share.
