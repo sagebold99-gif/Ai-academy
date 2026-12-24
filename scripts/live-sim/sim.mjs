@@ -17,7 +17,7 @@
 //   SIM_DATABASE_URL           optional read-only Postgres login for the agent checks (falls back to
 //                              READINESS_DATABASE_URL). Without it the agent checks are skipped.
 
-import { mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { createClient } from "@supabase/supabase-js";
@@ -710,7 +710,12 @@ async function main() {
   run.findings = findings;
   const md = runMarkdown(run);
   const log = join(OUT, MODE === "smoke" ? "smoke/log.md" : "log.md");
-  if (!existsSync(log)) writeFileSync(log, `# AI Academy live simulation log\n\nNewest runs at the bottom. Details per run in the day folders.\n\n`);
+  // Create the log with its heading only if it is new ("wx" fails when it exists), then append, with no check-then-write gap.
+  try {
+    writeFileSync(log, `# AI Academy live simulation log\n\nNewest runs at the bottom. Details per run in the day folders.\n\n`, { flag: "wx" });
+  } catch (e) {
+    if (e.code !== "EEXIST") throw e;
+  }
   appendFileSync(log, `${md}\n`);
   if (MODE === "full") {
     state.runs = [...(state.runs ?? []), { day, slot, at: run.startedIst, pass: results.filter((r) => r.status === "pass").length, fail: results.filter((r) => r.status === "fail").length }];
