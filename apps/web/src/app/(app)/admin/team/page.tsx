@@ -4,7 +4,7 @@ import { DEPARTMENT_LABEL } from "@academy/shared/agents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { AgentRun, AuditResult, DeptAgent, DepartmentRow, OpsSettings, Superadmin, TeamAgent } from "@/lib/database.types";
+import type { AgentRun, AuditResult, DeptAgent, DepartmentRow, HealthCheck, OpsSettings, Superadmin, TeamAgent } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
 import { AgentSwitch, ClaimSuperadminForm, DigestSettingsForm } from "./forms";
@@ -23,15 +23,18 @@ function state(a: TeamAgent, anyRun: boolean): { label: string; variant: "defaul
 export default async function TeamPage() {
   await requireRole(["admin"], "/admin/team");
   const supabase = await createClient();
-  const [team, runs, settings, depts, owner, audit] = await Promise.all([
+  const [team, runs, settings, depts, owner, audit, health] = await Promise.all([
     supabase.rpc("ops_admin_agents"),
     supabase.rpc("ops_admin_runs", { _agent: null, _limit: 15 }),
     supabase.rpc("ops_admin_settings"),
     supabase.rpc("ops_admin_departments"),
     supabase.rpc("ops_superadmin"),
     supabase.rpc("ops_admin_audit"),
+    supabase.rpc("ops_admin_health"),
   ]);
   if (team.error || runs.error || settings.error || depts.error || owner.error || audit.error) throw new Error("Failed to load the agent team");
+  // Not in the check above: until its migration is applied, the page still works without the card.
+  const checks = (health.data ?? []) as HealthCheck[];
   const agents = (team.data ?? []) as DeptAgent[];
   const departments = (depts.data ?? []) as DepartmentRow[];
   const sa = ((owner.data ?? []) as Superadmin[])[0] ?? null;
@@ -81,6 +84,33 @@ export default async function TeamPage() {
           </p>
         </CardContent>
       </Card>
+
+      {checks.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Health</CardTitle>
+            <CardDescription>
+              {checks.some((c) => !c.ok)
+                ? `${checks.filter((c) => !c.ok).length} of ${checks.length} checks need a look.`
+                : `All ${checks.length} checks pass.`}{" "}
+              Each one looks at a result, not at whether a job ran.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y text-sm">
+              {checks.map((c) => (
+                <li key={c.key} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 first:pt-0 last:pb-0">
+                  <Badge variant={c.ok ? "secondary" : "destructive"}>{c.ok ? "OK" : "Failing"}</Badge>
+                  <span>{c.label}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {[c.detail, c.failing_since ? `since ${formatDateTime(c.failing_since)}` : null].filter(Boolean).join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

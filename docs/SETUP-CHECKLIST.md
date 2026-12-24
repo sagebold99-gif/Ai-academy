@@ -77,6 +77,10 @@ All on https://github.com/sagebold99-gif/Ai-academy/settings/secrets/actions, si
 | E4 | `DEV_DATABASE_URL` for the test database | R, optional | Not set (db-migrate-dev skips). The test database is in step today, and the test site is paused | [RELEASE-PLAN.md](RELEASE-PLAN.md) M1 1.2 |
 | E5 | Videos, YouTube Shorts, Instagram | R | Off (`youtube_enabled`, `instagram_enabled` false) | After E1: NEXT-STEPS section 5 row 7. Every post waits for your approval |
 
+### The operations clock (phase 0, 2026-12-24)
+
+Six steps, in order, in [automation/clock-and-health.md](automation/clock-and-health.md) section 4 (R, with C checking each).
+
 ## F. Google, GitHub and LinkedIn sign-in
 
 | # | Step | Owner | State today | How |

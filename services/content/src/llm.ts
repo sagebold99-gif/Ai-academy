@@ -69,6 +69,13 @@ export function googleIdTokens(opts: {
   };
 }
 
+/** A loop, not a regular expression: `/\/+$/` slows down quadratically on a long run of slashes. */
+export const withoutTrailingSlashes = (url: string): string => {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end--;
+  return url.slice(0, end);
+};
+
 /** True when the model is one of the LLM hub's job names (hub-fast, hub-json, ...): see docs/llm-hub.md. */
 export const isHubModel = (model: string): boolean => model.replace(/^dynamic\//, "").startsWith("hub-");
 
@@ -223,7 +230,7 @@ export function chatRequest(system: string, user: string, opts: LlmOptions, temp
     headers.authorization = `Bearer ${opts.apiKey}`;
   }
   return {
-    url: `${opts.baseUrl.replace(/\/+$/, "")}/chat/completions`,
+    url: `${withoutTrailingSlashes(opts.baseUrl)}/chat/completions`,
     init: {
       method: "POST",
       headers,

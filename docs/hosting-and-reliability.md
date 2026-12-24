@@ -113,7 +113,7 @@ To set up with the move (each is a free tier unless marked):
 | Secrets | Cloud Run secrets from Secret Manager; GitHub environment secrets | Nothing secret in the repo or the image |
 | Rollback | Cloud Run keeps every revision; send traffic back to the previous one in one step | Bad deploy fixed in seconds |
 | Backups | Nightly encrypted dump (30 days); Supabase Pro daily backups (7 days) from Stage B | Two independent copies |
-| Restore drill | Once a month, restore last night's backup into a scratch database with `restore-backup.sh` and check the counts | A backup only counts once a restore has worked |
+| Restore drill | Every night, `db-backup` restores its own copy into an empty database on the runner (`restore-drill.sh`) and checks it | A backup only counts once a restore has worked |
 | Database pausing | Supabase Free pauses a project after a week without activity. Real traffic keeps prod awake; Stage B (Pro) never pauses | Avoid a sleeping site |
 | Load test | Before launch, 50 to 100 simulated learners against a preview on Cloud Run (k6, free) | Check the max-instance cap and cold starts |
 
@@ -121,8 +121,12 @@ To set up with the move (each is a free tier unless marked):
 
 `.github/workflows/db-backup.yml` runs every night at 02:00 IST and on demand. It dumps our schemas with
 structure and data: `public`, `notify`, `content`, `ops` (agent team, help tickets) and `learn` (tutor questions,
-drafts). It adds the sign-in accounts (`auth.users`, `auth.identities`, data only),
+drafts). It adds the sign-in accounts (`auth.users`, `auth.identities`),
 encrypts the bundle with AES-256 using `BACKUP_PASSPHRASE`, and keeps it as a workflow artifact for 30 days.
+It then restores that copy into an empty throwaway database, and records both results for the health checks
+([automation/clock-and-health.md](automation/clock-and-health.md)). Without its secrets the job **fails**. A copy less than
+half the size of the last good one is kept but reported; after a planned clean-up, run the job by hand with
+`accept_smaller`.
 A migration that creates a new schema must also add it to the `--schema` list in that workflow.
 
 This repository is public, and anyone signed in to GitHub can download a public repository's artifacts. That is why the

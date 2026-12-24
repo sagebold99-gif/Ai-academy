@@ -1,7 +1,7 @@
 # Sends the app's emails (welcome, help answers, reminders, the 8 AM digest) from the notify outbox (bug B19).
 # Vercel's free plan has no place to run the notifications service, so this job runs it every 10 minutes in drain
 # mode: it sends what is due, then exits. Setup and limits: docs/email-sender.md.
-#   Secret   NOTIFY_DATABASE_URL  a LOGIN user that is a member of notifications_service. Unset = nothing to do.
+#   Secret   NOTIFY_DATABASE_URL  a LOGIN user that is a member of notifications_service. Unset = the job fails and says so.
 #   Secret   SMTP_USER            the sending address, e.g. the academy's Gmail address
 #   Secret   SMTP_PASS            its app password (Gmail: Google Account > Security > App passwords)
 #   Variable SMTP_HOST            smtp.gmail.com (or smtp-relay.brevo.com, smtp.resend.com)
@@ -38,8 +38,8 @@ jobs:
         id: setup
         run: |
           if [ -z "$DATABASE_URL" ] || { [ -z "$RESEND_API_KEY" ] && { [ -z "$SMTP_USER" ] || [ -z "$SMTP_PASS" ]; }; }; then
-            echo "NOTIFY_DATABASE_URL and a sender (SMTP_USER + SMTP_PASS, or RESEND_API_KEY) are needed; nothing to do (see docs/email-sender.md)."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::error::NOTIFY_DATABASE_URL and a sender (SMTP_USER + SMTP_PASS, or RESEND_API_KEY) are needed, so this job did not run (see docs/email-sender.md)."
+            exit 1
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi

@@ -1,0 +1,6 @@
+{
+  "name": "ai-academy-clock-worker",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker: the operations clock and watchdog (docs/automation/clock-and-health.md). Not a pnpm workspace package; test with node --test deploy/clock-worker/index.test.mjs"
+}

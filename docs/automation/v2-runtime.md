@@ -61,7 +61,7 @@ model's name in each task's output. With the private gateway set, the tutor's le
 | Runtime, contracts, Dispatcher, Help desk, Quality gate | `services/content/src/agents/` |
 | Worker tests | `services/content/tests/agents.test.ts` |
 | Gateway support for every model call | `services/content/src/llm.ts`, `services/content/src/config.ts` |
-| Schedules (every 15 minutes when something waits; Auditor daily 09:00 IST) | `.github/workflows/ops-agents.yml` |
+| Schedules: the clock, within minutes ([clock-and-health.md](clock-and-health.md)); GitHub's own schedule as a slow fallback; Auditor daily 09:00 IST | `.github/workflows/ops-agents.yml` |
 | Email `help_answered` | `services/notifications/src/templates.ts` |
 | Pages | `apps/web/src/app/(app)/admin/approvals/`, `admin/memory/`, `admin/team/`, `dashboard/help/` |
 

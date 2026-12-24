@@ -3,7 +3,8 @@
 The app queues its emails in the database (`notify.outbox`): welcome emails, help-desk answers, invoices, learner
 reminders and the 8 AM admin digest. On Vercel's free plan nothing ran the notifications service, so they waited
 forever. Now a GitHub job, [`.github/workflows/notify-email.yml`](../.github/workflows/notify-email.yml), runs the
-service in drain mode every 10 minutes: it sends what is due through SMTP, then exits. It is free on a public repo.
+service in drain mode: it sends what is due through SMTP, then exits. GitHub starts it only every few hours in practice;
+the clock starts it within about 5 minutes of an email being queued ([automation/clock-and-health.md](automation/clock-and-health.md)). It is free on a public repo.
 
 Sign-in emails are separate: Supabase sends those itself through the SMTP settings in
 [sign-in-email.md](sign-in-email.md).
