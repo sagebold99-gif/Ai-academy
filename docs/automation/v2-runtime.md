@@ -61,7 +61,8 @@ model's name in each task's output. With the private gateway set, the tutor's le
 | Runtime, contracts, Dispatcher, Help desk, Quality gate | `services/content/src/agents/` |
 | Worker tests | `services/content/tests/agents.test.ts` |
 | Gateway support for every model call | `services/content/src/llm.ts`, `services/content/src/config.ts` |
-| Schedules: the clock, within minutes ([clock-and-health.md](clock-and-health.md)); GitHub's own schedule as a slow fallback; Auditor daily 09:00 IST | `.github/workflows/ops-agents.yml` |
+| Schedules: the clock, within minutes ([clock-and-health.md](clock-and-health.md)); GitHub's own schedule as a slow fallback | `.github/workflows/ops-agents.yml` |
+| The Auditor, daily at 09:00 IST inside the clock's tick (no GitHub token needed); the GitHub job is the fallback | `supabase/migrations/20261225090000_ops_auditor_on_clock.sql`, `supabase/tests/93_auditor_clock_test.sql` |
 | Email `help_answered` | `services/notifications/src/templates.ts` |
 | Pages | `apps/web/src/app/(app)/admin/approvals/`, `admin/memory/`, `admin/team/`, `dashboard/help/` |
 
