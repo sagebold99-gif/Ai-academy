@@ -726,6 +726,7 @@ async function main() {
     state.runs = [...(state.runs ?? []), { day, slot, at: run.startedIst, pass: results.filter((r) => r.status === "pass").length, fail: results.filter((r) => r.status === "fail").length }];
     writeFileSync(statePath, JSON.stringify(state, null, 2));
   }
+  writeFileSync(join(OUT, "last-run.md"), md);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
   console.log(md);
   if (crashed) process.exitCode = 1;

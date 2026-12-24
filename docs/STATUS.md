@@ -8,7 +8,7 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 ## Summary
 
-_2026-12-25, 2 AM IST: 3-day live simulation PR open (four runs a day as the [TEST] learner, instructor and admin, every page swept for each role, results and enhancements on the `sim/live-results` branch; starts at the first run after merge): [testing/live-sim.md](testing/live-sim.md)._
+_2026-12-25, 2 AM IST: 3-day live simulation merged (#119; four runs a day as the [TEST] learner, instructor and admin, every page swept for each role, results and enhancements as comments on the issue "Live simulation results (3-day test)"; day 1 is the 09:00 IST run on Dec 25; #121 makes results survive the branch ruleset): [testing/live-sim.md](testing/live-sim.md)._
 
 _2026-12-25: Ada floating support assistant PR open (Ask Ada on every page, streamed answers, 6 read-only tools on the person's own data, help desk hand-off; lesson tutor instant for all 10 daily questions): [ada.md](ada.md)._
 

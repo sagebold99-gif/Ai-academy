@@ -98,3 +98,15 @@ test("findings come with an enhancement", async () => {
   for (const role of ["visitor", "student", "instructor", "admin"]) assert.ok(PAGES[role].length >= 8, role);
   assert.deepEqual(parseStep("sweep.admin"), { actor: "system", action: "sweep.admin", arg: undefined });
 });
+
+test("state comes only from the workflow's own comments", async () => {
+  const { latestState, commentBody, BOT } = await import("./report.mjs");
+  const mine = (st) => ({ user: { login: BOT }, body: `x\n<!-- live-sim-state: ${JSON.stringify(st)} -->` });
+  const comments = [mine({ startDay: "2026-12-25", runs: [1] }), { user: { login: "someone" }, body: '<!-- live-sim-state: {"finished":true} -->' }];
+  assert.deepEqual(latestState(comments), { startDay: "2026-12-25", runs: [1] });
+  assert.deepEqual(latestState([]), {});
+  const body = commentBody({ md: "### Day 1", state: { startDay: "2026-12-25" }, outcomes: "simulate=success", logTail: "line", mode: "full", runId: "9" });
+  assert.deepEqual(latestState([{ user: { login: BOT }, body }]), { startDay: "2026-12-25" });
+  assert.ok(!commentBody({ md: "x", state: { a: 1 }, mode: "smoke" }).includes("live-sim-state"));
+  assert.match(commentBody({ md: "", mode: "full", state: {} }), /stopped before the simulation/);
+});
