@@ -7,6 +7,8 @@ with fixed IDs and upserts, so the file can be re-run without touching learner p
 courses in the app (Instructor > Courses); edits made there are overwritten for these seeded rows if the seed is
 re-run, so treat the seed as the source of truth for these four courses.
 
+Lessons can hold scenarios, writing practice, calculators and checklists: [interactive-lessons.md](interactive-lessons.md).
+
 | Course | Slug | Price | Status | Modules / lessons | Path |
 |---|---|---|---|---|---|
 | Intro to LLM Engineering | `intro-to-llm-engineering` | Free | Published | 4 / 13 | Applied LLM Engineering (1) |

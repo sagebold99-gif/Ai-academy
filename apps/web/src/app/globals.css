@@ -144,3 +144,17 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Text inside interactive lesson blocks. The block is `not-prose`, which also switches typography off for the Markdown
+   inside it, so the few styles that text needs are set here. */
+.block-prose { font-size: 0.875rem; line-height: 1.7; }
+.block-prose > * + * { margin-top: 0.75rem; }
+.block-prose :is(ul, ol) { padding-left: 1.25rem; }
+.block-prose ul { list-style: disc; }
+.block-prose ol { list-style: decimal; }
+.block-prose li + li { margin-top: 0.25rem; }
+.block-prose pre { background: var(--tw-prose-pre-bg); color: var(--tw-prose-pre-code); }
+.block-prose a { text-decoration: underline; text-underline-offset: 2px; }
+.block-prose blockquote { border-left: 3px solid var(--border); padding-left: 0.75rem; }
+.block-prose table { display: block; overflow-x: auto; }
+.block-prose :is(th, td) { border-bottom: 1px solid var(--border); padding: 0.375rem 0.75rem 0.375rem 0; text-align: left; vertical-align: top; }
