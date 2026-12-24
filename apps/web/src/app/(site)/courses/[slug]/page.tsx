@@ -22,6 +22,7 @@ import { courseOffer, type CourseOffer } from "@/lib/lms/tiers";
 import { formatINR, plural } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { enrollCourse } from "@/app/learn/actions";
+import { JsonLd, SITE_NAME, organizationLd, siteUrl } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/courses/[slug]">): Promise<Metadata> {
   const course = await getCourse((await params).slug);
@@ -31,6 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/courses/[slug]">)
     title: course.title,
     description: course.subtitle ?? undefined,
     alternates: { canonical: `/courses/${course.slug}` },
+    openGraph: { siteName: SITE_NAME, title: course.title, description: course.subtitle ?? undefined, url: `/courses/${course.slug}` },
     ...(isTestCourse(course) ? { robots: { index: false, follow: false } } : {}),
   };
 }
@@ -230,8 +232,20 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
   ]);
   const enrolledOrFree = (l: { is_preview: boolean }) => panel.signedIn && (l.is_preview || course.price_paise === 0);
 
+  // Course details for Google's course results. No price: prices change (and test prices may be live).
+  const courseLd = isTestCourse(course)
+    ? null
+    : {
+        "@context": "https://schema.org",
+        "@type": "Course",
+        name: course.title,
+        description: course.subtitle ?? course.title,
+        url: `${siteUrl()}/courses/${course.slug}`,
+        provider: organizationLd(),
+      };
   return (
     <>
+      {courseLd && <JsonLd data={courseLd} />}
       <section className="relative isolate overflow-hidden border-b border-border/60">
         <div className="bg-grid absolute inset-0 -z-10" />
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">

@@ -8,11 +8,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCard } from "@/components/lms/course-card";
 import { PathCard } from "@/components/lms/path-card";
 import { getCatalog, getSiteLive } from "@/lib/lms/catalog";
+import { JsonLd, SITE_ALT_NAMES, SITE_NAME, organizationLd, siteUrl } from "@/lib/seo";
 
 // The home page is the one most searches land on: name the site and its one true address.
 export const metadata: Metadata = {
-  title: { absolute: "AI Academy · Applied AI engineering courses" },
+  title: { absolute: `${SITE_NAME} · Applied AI engineering courses` },
   alternates: { canonical: "/" },
+  openGraph: { siteName: SITE_NAME, title: `${SITE_NAME} · Applied AI engineering courses`, url: "/" },
 };
 
 const LABS = { icon: Code2, title: "Labs, not lectures", body: "Every module ships a runnable notebook on free Colab or Kaggle GPUs." };
@@ -97,6 +99,13 @@ function CatalogSkeleton() {
 export default function Home() {
   return (
     <>
+      {/* Tells Google the site's name, so it can show "Ship AI Academy" in results and match searches for it. */}
+      <JsonLd
+        data={[
+          { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, alternateName: SITE_ALT_NAMES, url: siteUrl() },
+          { "@context": "https://schema.org", ...organizationLd() },
+        ]}
+      />
       <section className="relative isolate overflow-hidden">
         <div className="bg-grid absolute inset-0 -z-10" />
         <div className="absolute left-1/2 top-0 -z-10 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-500/25 via-violet-500/20 to-fuchsia-500/25 blur-3xl" />
