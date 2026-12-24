@@ -55,7 +55,8 @@ without you (phase 3, when posts can go without an approval).
 - **Effect:** a press runs the same function as the item's own page, as the superadmin, in one transaction, with the same
   audit row. `ops.desk_notices` records what was decided where, without draft text.
 - **Stop:** checked in the functions that hand out due posts and in those that mark one as going out, so it also holds work
-  already picked up. An upload already in flight finishes. Starting again needs the signed-in page. Approved work whose
+  already picked up. An upload already in flight finishes. Since step R4 it also holds approved comment replies (the Community manager) and agent emails
+  (newsletter, course suggestions, instructor checklists) in the outbox ([r4-agents.md](r4-agents.md)). Starting again needs the signed-in page. Approved work whose
   time passed meanwhile goes out once started, so look at the list first.
 - Errors and logs carry the status code only: the bot token is part of Telegram's address.
 

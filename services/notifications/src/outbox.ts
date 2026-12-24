@@ -33,15 +33,28 @@ export class PgOutboxRepo implements OutboxRepo {
     return res.rowCount === 1;
   }
 
-  /** Claims ready rows (and reclaims ones stuck in processing > 5 min after a crash). */
+  /** Whether the database has the stop switch's check (notify.held); asked once. */
+  private stopCheck: Promise<boolean> | undefined;
+
+  /**
+   * Claims ready rows (and reclaims ones stuck in processing > 5 min after a crash). While the approval desk's stop
+   * switch is on, agent emails (newsletter, course suggestions, instructor checklists) stay in the outbox
+   * (notify.held, docs/automation/r4-agents.md). A database without that check claims as before.
+   */
   async claim(batch: number) {
+    this.stopCheck ??= this.pool
+      .query<{ ok: boolean }>("select to_regprocedure('notify.held(text)') is not null as ok")
+      .then((r) => r.rows[0]?.ok === true)
+      .catch(() => false);
+    const held = (await this.stopCheck) ? "and not notify.held(template)" : "";
     const res = await this.pool.query<OutboxRow>(
       `update notify.outbox o
           set status = 'processing', locked_at = now(), attempts = o.attempts + 1
         where o.id in (
           select id from notify.outbox
-           where (status = 'pending' and available_at <= now())
-              or (status = 'processing' and locked_at < now() - interval '5 minutes')
+           where ((status = 'pending' and available_at <= now())
+              or (status = 'processing' and locked_at < now() - interval '5 minutes'))
+             ${held}
            order by available_at
            limit $1
            for update skip locked)
