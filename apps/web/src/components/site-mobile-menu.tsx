@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/courses", label: "Courses" },
   { href: "/paths/applied-llm-engineering", label: "Learning paths" },
+  { href: "/careers", label: "Career help" },
   { href: "/certificates", label: "Verify a certificate" },
 ] as const;
 

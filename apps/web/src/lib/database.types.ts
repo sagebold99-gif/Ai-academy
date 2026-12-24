@@ -5,7 +5,7 @@ import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/share
 import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -502,3 +502,43 @@ export type AdminReview = {
   id: string; course_id: string; course_title: string; rating: number; body: string; status: ReviewStatus;
   author_label: string; email: string; created_at: string; updated_at: string; decided_at: string | null;
 };
+
+/** Learner support (market gap report), migration 20261224700000_learner_support.sql. */
+type SupportFunctions = {
+  discussion_threads: { Args: { _course_id: string }; Returns: DiscussionList };
+  discussion_thread: { Args: { _thread_id: string }; Returns: DiscussionThreadView };
+  discussion_post: { Args: { _course_id: string; _title: string; _body: string }; Returns: string };
+  discussion_reply: { Args: { _thread_id: string; _body: string }; Returns: string };
+  discussion_moderate: { Args: { _thread_id: string | null; _reply_id: string | null; _action: DiscussionAction }; Returns: undefined };
+  discussion_admin_open: { Args: { _limit?: number }; Returns: OpenQuestion[] };
+  session_request_submit: { Args: { _kind: SessionKind; _course_id: string | null; _note: string; _preferred_times: string | null }; Returns: string };
+  session_request_mine: { Args: Record<string, never>; Returns: MySessions };
+  session_request_cancel: { Args: { _id: string }; Returns: undefined };
+  session_admin_list: { Args: { _status?: SessionStatusFilter; _limit?: number }; Returns: AdminSessionRequest[] };
+  session_admin_update: {
+    Args: { _id: string; _status: "scheduled" | "done" | "declined"; _scheduled_at: string | null; _meeting_url: string | null; _staff_note: string | null };
+    Returns: undefined;
+  };
+};
+export type DiscussionAction = "pin" | "unpin" | "hide" | "show" | "reopen" | "answered";
+export type DiscussionThreadRow = {
+  id: string; title: string; status: "open" | "answered"; pinned: boolean; hidden: boolean; reply_count: number;
+  author: string; mine: boolean; created_at: string; last_activity_at: string;
+};
+export type DiscussionList = { can_moderate: boolean; threads: DiscussionThreadRow[] };
+export type DiscussionReply = { id: string; body: string; by_staff: boolean; hidden: boolean; author: string; mine: boolean; created_at: string };
+export type DiscussionThreadView = {
+  can_moderate: boolean;
+  thread: Omit<DiscussionThreadRow, "reply_count" | "last_activity_at"> & { course_id: string; body: string };
+  replies: DiscussionReply[];
+};
+export type OpenQuestion = { id: string; course_slug: string; course_title: string; title: string; author: string; reply_count: number; created_at: string };
+export type SessionKind = "capstone_review" | "mock_interview" | "resume_review" | "career_chat" | "doubt_session";
+export type SessionStatus = "requested" | "scheduled" | "done" | "declined" | "cancelled";
+export type SessionStatusFilter = SessionStatus | "all";
+export type MySession = {
+  id: string; kind: SessionKind; course_title: string | null; note: string; preferred_times: string | null; status: SessionStatus;
+  scheduled_at: string | null; meeting_url: string | null; staff_note: string | null; created_at: string;
+};
+export type MySessions = { eligible: boolean; requests: MySession[] };
+export type AdminSessionRequest = Omit<MySession, "course_title"> & { course_title: string | null; full_name: string | null; email: string };
