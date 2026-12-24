@@ -673,9 +673,10 @@ async function main() {
     return;
   }
 
-  browserRef = await chromium.launch();
   const sessions = [];
+  let crashed = null;
   try {
+    browserRef = await chromium.launch();
     let accounts = [];
     await step("system", "find [TEST] accounts", async () => {
       accounts = await findAccounts();
@@ -694,20 +695,24 @@ async function main() {
       await fn(arg);
     }
     if (steps.final && stepsFor(day, slot, MODE).includes("final")) state.finished = true;
+  } catch (e) {
+    // Keep what ran so far and say where it stopped, so a crash still leaves a result to read.
+    crashed = e;
+    results.push({ actor: "system", step: "run stopped early", status: "fail", ms: Date.now() - startedAt, note: redact(e?.stack ?? e) });
   } finally {
     for (const s of sessions) {
       await s.page.goto(`${SITE}/auth/signout`).catch(() => {});
       await s.ctx.close().catch(() => {});
     }
-    await browserRef.close();
+    await browserRef?.close().catch(() => {});
   }
 
   run.ms = Date.now() - startedAt;
   const dir = join(OUT, MODE === "smoke" ? "smoke" : `day-${day}`);
   mkdirSync(dir, { recursive: true });
   const stamp = run.startedIst.replace(/[: ]/g, "-");
-  writeFileSync(join(dir, `${stamp}-${slot}.json`), JSON.stringify(run, null, 2));
   run.findings = findings;
+  writeFileSync(join(dir, `${stamp}-${slot}.json`), JSON.stringify(run, null, 2));
   const md = runMarkdown(run);
   const log = join(OUT, MODE === "smoke" ? "smoke/log.md" : "log.md");
   // Create the log with its heading only if it is new ("wx" fails when it exists), then append, with no check-then-write gap.
@@ -723,6 +728,7 @@ async function main() {
   }
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
   console.log(md);
+  if (crashed) process.exitCode = 1;
 }
 
 main().catch((e) => {

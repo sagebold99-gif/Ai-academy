@@ -65,7 +65,8 @@ Each failed step and each sweep finding is recorded with the enhancement it call
 ## Results
 
 - Branch **`sim/live-results`**: `log.md` (every run as a table, newest at the bottom, with its findings), `day-N/`
-  (one JSON file per run), `state.json` (start day and run counts), `smoke/` (pull request runs).
+  (one JSON file per run), `state.json` (start day and run counts), `smoke/` (pull request runs), `logs/` (each run's
+  own output and which job step failed, so a broken run can be read without opening Actions).
 - Each run's summary page on GitHub Actions shows the same table; the raw log is the run's artifact for 14 days.
 - Claude writes a daily summary from these and the agent team's own records, and a final report with the
   enhancements list after day 3.

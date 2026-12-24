@@ -58,18 +58,24 @@ jobs:
         with: { node-version: 22 }
 
       - name: Get the results branch
+        id: branch
         run: |
-          if git fetch --depth=1 origin "$RESULTS_BRANCH"; then
+          if git fetch --depth=1 origin "+refs/heads/$RESULTS_BRANCH:refs/remotes/origin/$RESULTS_BRANCH"; then
             git worktree add -B "$RESULTS_BRANCH" sim-results "origin/$RESULTS_BRANCH"
           else
-            git worktree add --orphan -b "$RESULTS_BRANCH" sim-results
+            # First run: an empty branch of its own (works on any git version).
+            git worktree add --detach sim-results
+            git -C sim-results checkout --orphan "$RESULTS_BRANCH"
+            git -C sim-results rm -rfq --ignore-unmatch .
           fi
+          mkdir -p sim-results/logs
 
       - name: Finished already?
         id: status
         run: echo "state=$(node scripts/live-sim/status.mjs sim-results)" >> "$GITHUB_OUTPUT"
 
       - name: Install
+        id: install
         if: steps.status.outputs.state == 'run' || env.MODE == 'smoke'
         working-directory: scripts/live-sim
         run: |
@@ -77,11 +83,13 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Unit tests
+        id: unit
         if: steps.status.outputs.state == 'run' || env.MODE == 'smoke'
         working-directory: scripts/live-sim
         run: npm test
 
       - name: Simulate
+        id: simulate
         if: steps.status.outputs.state == 'run' || env.MODE == 'smoke'
         working-directory: scripts/live-sim
         env:
@@ -99,7 +107,12 @@ jobs:
       - name: Save results to the results branch
         if: always() && (steps.status.outputs.state == 'run' || env.MODE == 'smoke')
         working-directory: sim-results
+        env:
+          OUTCOMES: "branch=${{ steps.branch.outcome }} install=${{ steps.install.outcome }} unit=${{ steps.unit.outcome }} simulate=${{ steps.simulate.outcome }}"
         run: |
+          # The run's own log (step results only; secrets are masked and tokens stripped) and which job step failed.
+          log="logs/${MODE}-${GITHUB_RUN_ID}.log"
+          { echo "run ${GITHUB_RUN_ID} ${MODE} $(date -u +%FT%TZ): ${OUTCOMES}"; tail -n 400 ../sim-run.log 2>/dev/null || echo "no sim log (the run stopped before the simulation)"; } > "$log"
           git config user.name "academy-live-sim"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
