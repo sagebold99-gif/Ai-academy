@@ -1,0 +1,39 @@
+# Getting shipaiacademy.com into Google search
+
+Status on 2026-12-24: the site does not show in Google because it asks search engines to stay out.
+
+## Why it doesn't show
+
+- `/robots.txt` on production says `Disallow: /` for every crawler. That is on purpose while the academy is
+  invite-only: `apps/web/src/app/robots.ts` closes the whole site unless the Vercel variable `ALLOW_INDEXING` is `true`.
+- `/sitemap.xml` is empty for the same reason (`apps/web/src/app/sitemap.ts`).
+- `ALLOW_INDEXING` is not set on the Vercel project `ai-academy-prod`, so both stay closed.
+- Nothing else blocks Google: Cloudflare bot fight mode and AI-bot blocking are off, `www.shipaiacademy.com`
+  redirects (308) to `shipaiacademy.com`, and `NEXT_PUBLIC_SITE_URL` is `https://shipaiacademy.com`.
+
+## Opening the site to search engines (launch step)
+
+1. Set `ALLOW_INDEXING=true` (Production) on the Vercel project `ai-academy-prod`.
+2. Redeploy production, since robots.txt and the sitemap are built with the deploy.
+3. Check https://shipaiacademy.com/robots.txt shows `Allow: /` and https://shipaiacademy.com/sitemap.xml lists pages.
+
+Signed-in areas (`/admin`, `/dashboard`, `/learn`, `/checkout`, ...) stay closed in robots.txt either way, and test
+courses carry `noindex`.
+
+## Canonical address
+
+The root layout sets `metadataBase` from `NEXT_PUBLIC_SITE_URL`, so canonical links on every copy of the site
+(including the old `ai-academy-prod.vercel.app` address) point to `https://shipaiacademy.com`. The home page and
+`/courses` set their own canonical.
+
+## Google Search Console (Rishi signs in)
+
+1. Open https://search.google.com/search-console and sign in with the Google account that should own the site.
+2. Pick **Domain** as the property type, type `shipaiacademy.com`, press Continue.
+3. Copy the `google-site-verification=...` TXT value Google shows. Claude can add it in Cloudflare DNS
+   (zone shipaiacademy.com, name `@`, type TXT), or add it at https://dash.cloudflare.com under DNS > Records.
+4. Back in Search Console press **Verify**.
+5. Open Sitemaps (https://search.google.com/search-console/sitemaps), enter `sitemap.xml`, press Submit.
+6. Open URL inspection, paste `https://shipaiacademy.com/`, press **Request indexing**.
+
+A new site usually takes a few days to two weeks to appear. Search `site:shipaiacademy.com` in Google to check.

@@ -6,7 +6,11 @@ import { CourseCard } from "@/components/lms/course-card";
 import { PathCard } from "@/components/lms/path-card";
 import { getCatalog } from "@/lib/lms/catalog";
 
-export const metadata: Metadata = { title: "Courses", description: "Applied AI engineering courses and learning paths." };
+export const metadata: Metadata = {
+  title: "Courses",
+  description: "Applied AI engineering courses and learning paths.",
+  alternates: { canonical: "/courses" },
+};
 
 async function List() {
   await connection();
