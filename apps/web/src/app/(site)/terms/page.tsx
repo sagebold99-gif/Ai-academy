@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ContactLine, LegalPage } from "@/components/legal/legal-page";
 import { legalDetails } from "@/lib/legal";
@@ -9,7 +11,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-export default function TermsPage() {
+/** Read at request time, so the business details in Vercel's settings show without a rebuild. */
+async function TermsContent() {
+  await connection();
   const d = legalDetails();
   return (
     <LegalPage
@@ -79,5 +83,13 @@ export default function TermsPage() {
         <p>These terms are governed by the laws of India, and disputes go to {d.jurisdiction}. Please contact us first, {<ContactLine email={d.email} phone={d.phone} />}, and we&apos;ll try to sort it out with you.</p>
       </section>
     </LegalPage>
+  );
+}
+
+export default function TermsPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto w-full max-w-3xl px-4 py-10 text-muted-foreground sm:px-6">Loading…</div>}>
+      <TermsContent />
+    </Suspense>
   );
 }

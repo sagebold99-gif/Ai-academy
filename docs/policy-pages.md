@@ -18,7 +18,7 @@ wording changes.
 ## Business details (Rishi fills these in Vercel)
 
 The pages read the business details from server env vars in the Vercel project (not secrets). Anything unset is left
-out, so no page shows a placeholder. The pages are built ahead of time, so **redeploy after changing these**.
+out, so no page shows a placeholder. The pages read them when each page is requested (since 2026-12-24, branch `fix/policy-pages-runtime`), so after changing them a redeploy of the current build is enough. Before that fix, the page HTML kept the defaults from build time even after a redeploy.
 
 | Variable | Shown as | Example |
 | --- | --- | --- |
@@ -55,3 +55,9 @@ No analytics or advertising cookies are used. Public data: certificate pages (na
 leaderboards. Update this list and the page if a service is added.
 
 This is a plain-language draft, not legal advice. Having a lawyer or CA read it before real sales is worth it.
+
+## Values set (2026-12-24, on Rishi's message)
+
+`LEGAL_NAME` Boldsage Pvt Ltd, `LEGAL_ADDRESS` Green Park, Lohegaon, Pune, `SUPPORT_PHONE` +91 8237989947,
+`GRIEVANCE_OFFICER` Rishi P, `JURISDICTION_CITY` Pune, in both Vercel projects. `SUPPORT_EMAIL` is not set yet: it
+waits for the support mailbox on shipaiacademy.com.
