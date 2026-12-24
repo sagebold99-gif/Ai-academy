@@ -249,7 +249,7 @@ function makeSteps({ day, slot, state, sessions, learners }) {
     async site() {
       const ctx = await browserRef.newContext({ timezoneId: "Asia/Kolkata" });
       const page = await ctx.newPage();
-      for (const [path, expect] of [["/", /course/i], ["/courses", /course/i], [`/courses/${FREE_COURSE}`, /lesson|module/i], ["/news", null], ["/certificates", null]]) {
+      for (const [path, expect] of [["/", /course/i], ["/courses", /course/i], [`/courses/${FREE_COURSE}`, /intro to llm engineering/i], ["/news", null], ["/certificates", null]]) {
         await step("visitor", `open ${path}`, async () => { await open(page, path, { expect }); return pass(); });
       }
       await step("visitor", "test course kept off public pages", async () => {
@@ -606,7 +606,8 @@ function makeSteps({ day, slot, state, sessions, learners }) {
       consoleErrors.length = 0;
       const t0 = Date.now();
       try {
-        if (/\.(txt|xml)$/.test(path)) {
+        if (/\.(txt|xml)$/.test(path) || path === "/login") {
+          // Files, and the sign-in page (open() treats a landing on /login as a failed sign-in), are fetched as-is.
           const r = await page.request.get(`${SITE}${path}`);
           if (!r.ok()) throw new Error(`HTTP ${r.status()}`);
         } else {
@@ -728,7 +729,7 @@ async function main() {
   }
   writeFileSync(join(OUT, "last-run.md"), md);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
-  console.log(md);
+  if (!process.env.GITHUB_ACTIONS) console.log(md); // in Actions the step summary and the results comment show it
   if (crashed) process.exitCode = 1;
 }
 
