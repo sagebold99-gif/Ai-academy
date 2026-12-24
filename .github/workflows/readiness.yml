@@ -1,0 +1,59 @@
+# Readiness suite: checks every service AI Academy needs and lists what is still not switched on.
+# READ ONLY: GET requests to public pages and read-only APIs, SELECTs in a read-only transaction. It never signs in,
+# submits a form, pays, emails or posts. See docs/testing/readiness-suite.md.
+#
+# Optional settings (a group is reported as "not checked" when its setting is missing):
+#   secrets READINESS_DATABASE_URL (a read-only login, docs/testing/readiness-suite.md section 3),
+#           SUPABASE_ACCESS_TOKEN, READINESS_HUB_KEY, VERCEL_TOKEN
+#   variables NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, READINESS_DOMAIN, VERCEL_PROJECT_ID,
+#             VERCEL_TEAM_ID, ACADEMY_SITE_URL
+name: readiness
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * 1" # Mondays 09:00 IST
+  pull_request:
+    paths: ["scripts/readiness/**", ".github/workflows/readiness.yml"]
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+concurrency:
+  group: readiness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: Unit tests for the suite
+        run: node --test scripts/readiness/readiness.test.mjs
+      - name: Run the readiness checks (read only)
+        env:
+          READINESS_SITE_URL: ${{ vars.ACADEMY_SITE_URL || 'https://ai-academy-prod.vercel.app' }}
+          READINESS_DOMAIN: ${{ vars.READINESS_DOMAIN }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          READINESS_HUB_KEY: ${{ secrets.READINESS_HUB_KEY }}
+          READINESS_DATABASE_URL: ${{ secrets.READINESS_DATABASE_URL }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/readiness/readiness.mjs --md readiness-report.md --json readiness-report.json
+      - name: Report
+        if: always()
+        run: test -f readiness-report.md && cat readiness-report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: readiness-report
+          path: readiness-report.*
+          retention-days: 30
