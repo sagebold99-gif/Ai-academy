@@ -43,11 +43,13 @@ jobs:
           # pg_dump from the official Postgres 17 image (dumps 15 and 17 servers).
           # app.dump: our schemas, structure and data. auth-data.sql: sign-in accounts (data only), which a new
           # Supabase project's own auth schema can take back.
+          # A migration that creates a schema must add it to the --schema list below, or its data is not backed up.
           mkdir backup
           docker run --rm -e DATABASE_URL -v "$PWD/backup:/out" postgres:17 sh -c '
             set -e
             pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges \
-              --schema=public --schema=notify --schema=content --file=/out/app.dump
+              --schema=public --schema=notify --schema=content --schema=ops --schema=learn \
+              --file=/out/app.dump
             pg_dump "$DATABASE_URL" --data-only --no-owner --no-privileges \
               --table=auth.users --table=auth.identities --file=/out/auth-data.sql'
           test -s backup/app.dump
