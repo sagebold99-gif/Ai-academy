@@ -191,7 +191,7 @@ checks of the same evening are in [readiness-2026-12-24.md](readiness-2026-12-24
 
 | # | Severity | Where | Bug | Status |
 |---|---|---|---|---|
-| B23 | High | Admin > Users & roles | Any admin could suspend the superadmin or remove their roles, in one click with no confirm | **Fixed in PR**: database guard (migration `20261226400000`, needs applying on production) + confirm prompts |
+| B23 | High | Admin > Users & roles | Any admin could suspend the superadmin or remove their roles, in one click with no confirm | **Fixed in PR**: database guard (migration `20261226500000`, needs applying on production) + confirm prompts |
 | B24 | Medium | Locked lesson in a paid course | "Checkout arrives in Phase 3" and a disabled "Buy now · coming soon", while checkout is live; the free-preview banner had no buy link for paid courses | **Fixed in PR**: both link to checkout |
 | B25 | Medium | Course builder header | "Preview" on a draft course opens a 404 (the public page only shows published courses) | **Fixed in PR**: drafts say the public page appears once published; published courses show "View live page". A real draft preview is enhancement E14 |
 | B26 | Medium | Course builder, Admin > Courses | Delete lesson, delete module (with all its lessons), publish and unpublish happen with no confirm | **Fixed in PR**: confirm prompts |

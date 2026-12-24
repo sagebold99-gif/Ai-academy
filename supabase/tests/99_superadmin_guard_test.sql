@@ -1,4 +1,4 @@
--- Other admins cannot suspend the superadmin or take away their roles (migration 20261226400000).
+-- Other admins cannot suspend the superadmin or take away their roles (migration 20261226500000).
 \set ON_ERROR_STOP on
 begin;
 
