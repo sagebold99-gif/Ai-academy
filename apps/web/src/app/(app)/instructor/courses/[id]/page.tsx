@@ -55,7 +55,8 @@ export default async function Curriculum({ params }: PageProps<"/instructor/cour
             <div className="flex items-center gap-1">
               <MoveButtons id={m.id} first={mi === 0} last={mi === course.modules.length - 1} kind="module" />
               {!published && (
-                <ActionButton action={deleteModule} fields={{ moduleId: m.id }} variant="ghost" size="icon" pendingText="…">
+                <ActionButton action={deleteModule} fields={{ moduleId: m.id }} variant="ghost" size="icon" pendingText="…"
+                  confirm={`Delete the module "${m.title}" and every lesson in it?`}>
                   <Trash2 className="size-4" /><span className="sr-only">Delete module and its lessons</span>
                 </ActionButton>
               )}

@@ -165,7 +165,7 @@ export default async function LearningPage() {
                     <div className="min-w-0">
                       <p className="text-sm font-medium">{l.lesson_title}</p>
                       <p className="text-xs text-muted-foreground">
-                        {l.module_title} · {kind === "quiz" ? `${l.quiz_questions} questions` : l.has_text ? "has notes" : "no notes yet"}
+                        {l.module_title} · {kind === "quiz" ? `${l.quiz_questions} ${l.quiz_questions === 1 ? "question" : "questions"}` : l.has_text ? "has notes" : "no notes yet"}
                       </p>
                     </div>
                     {l.open_draft ? <Badge variant="secondary">{OPEN[l.open_draft] ?? l.open_draft}</Badge> : <RequestDraftForm lessonId={l.lesson_id} kind={kind} />}

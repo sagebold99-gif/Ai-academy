@@ -48,7 +48,8 @@ export default async function AdminCourses() {
                 <TD className="text-right tabular-nums">{n.format(e.filter((x) => x.completed_at).length)}</TD>
                 <TD className="text-right">
                   <ActionButton action={setCourseStatus} fields={{ courseId: c.id, status: published ? "draft" : "published" }}
-                    variant={published ? "outline" : "default"} size="sm" className="items-end">
+                    variant={published ? "outline" : "default"} size="sm" className="items-end"
+                    confirm={published ? `Unpublish "${c.title}"? It disappears from the catalogue and new learners can't enrol.` : undefined}>
                     {published ? "Unpublish" : "Publish"}
                   </ActionButton>
                 </TD>

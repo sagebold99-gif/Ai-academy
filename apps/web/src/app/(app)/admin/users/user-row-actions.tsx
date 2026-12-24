@@ -3,6 +3,7 @@ import { useActionState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/submit-button";
 import { idleState } from "@/lib/action-state";
+import { confirmFirst } from "@/components/action-form";
 import { ROLES, ROLE_LABEL } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
 import { setRole, setSuspended } from "./actions";
@@ -16,7 +17,8 @@ export function RoleToggles({ userId, roles, isSelf }: { userId: string; roles: 
           const has = roles.includes(r);
           const locked = isSelf && r === "admin";
           return (
-            <form key={r} action={formAction}>
+            <form key={r} action={formAction}
+              onSubmit={has && (r === "admin" || r === "instructor") ? confirmFirst(`Remove the ${ROLE_LABEL[r]} role from this person?`) : undefined}>
               <input type="hidden" name="userId" value={userId} />
               <input type="hidden" name="role" value={r} />
               <input type="hidden" name="grant" value={String(!has)} />
@@ -38,7 +40,8 @@ export function SuspendToggle({ userId, suspended, isSelf }: { userId: string; s
   const [state, formAction] = useActionState(setSuspended, idleState);
   if (isSelf) return <Badge variant="outline">You</Badge>;
   return (
-    <form action={formAction} className="flex flex-col items-start gap-1">
+    <form action={formAction} className="flex flex-col items-start gap-1"
+      onSubmit={suspended ? undefined : confirmFirst("Suspend this person? They will be signed out and blocked until reinstated.")}>
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="suspended" value={String(!suspended)} />
       <SubmitButton size="sm" variant={suspended ? "outline" : "destructive"} pendingText="…">

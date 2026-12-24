@@ -5,6 +5,7 @@ import { Award, CheckCircle2, XCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { verifyCertificate } from "@/lib/lms/certificates";
 import { PrintButton } from "@/components/print-button";
+import { publicEnv } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Certificate", robots: { index: false } };
 
@@ -53,7 +54,7 @@ async function Certificate({ params }: { params: Promise<{ code: string }> }) {
           </div>
           <div className="text-right">
             <p className="font-mono text-sm text-foreground">{cert.code}</p>
-            <p>Verify at /certificates</p>
+            <p>Verify at {publicEnv.NEXT_PUBLIC_SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "")}/certificates/{cert.code}</p>
           </div>
         </div>
         {cert.revoked && (

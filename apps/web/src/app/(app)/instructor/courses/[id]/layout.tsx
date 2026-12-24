@@ -29,11 +29,17 @@ export default async function CourseBuilderLayout({ children, params }: LayoutPr
           </p>
         </div>
         <div className="flex items-start gap-2">
-          <Link href={`/courses/${course.slug}`} className={buttonVariants({ variant: "outline", size: "sm" })} target="_blank">
-            Preview <ExternalLink className="size-3.5" />
-          </Link>
+          {published ? (
+            <Link href={`/courses/${course.slug}`} className={buttonVariants({ variant: "outline", size: "sm" })} target="_blank">
+              View live page <ExternalLink className="size-3.5" />
+            </Link>
+          ) : (
+            // The public course page only shows published courses, so a draft has no page to preview yet.
+            <span className="self-center text-xs text-muted-foreground">Public page appears once published</span>
+          )}
           <ActionButton action={setCourseStatus} fields={{ courseId: course.id, status: published ? "draft" : "published" }}
-            variant={published ? "outline" : "default"} size="sm" className="items-end" pendingText={published ? "Unpublishing…" : "Publishing…"}>
+            variant={published ? "outline" : "default"} size="sm" className="items-end" pendingText={published ? "Unpublishing…" : "Publishing…"}
+            confirm={published ? `Unpublish "${course.title}"? It disappears from the catalogue and new learners can't enrol.` : `Publish "${course.title}"? Anyone can then see it in the catalogue and enrol.`}>
             {published ? "Unpublish" : "Publish"}
           </ActionButton>
         </div>
