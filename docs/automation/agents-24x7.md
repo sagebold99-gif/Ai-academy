@@ -47,6 +47,34 @@ What is missing for a team that works all day without being asked:
 
 Built in code and a migration; nothing new for the owner to set up.
 
+**Status: built** in migration `20261226700000_ops_agents_24x7.sql` (pull request `claude/agents-24x7-a`), waiting for
+the owner's merge and a yes to apply it to production. What was built, in short:
+
+- **A1** `ops.llm_routes` lists the routes the worker knows (the hub's four; phase B adds `slm-*` rows), and
+  `ops.agents.route` must be one of them (it already held route names, so nothing needed renaming).
+  `ops.agents.private_words` marks the 7 agents that read people's own words; `public.ops_agent_route_set` (superadmin
+  only, audited) refuses a shared route for them, and the worker refuses it again in code (`pickRoute` in
+  `services/content/src/llm.ts`) whatever the database says. The worker and the website's help desk read
+  `ops.agent_routes()` once per run. Admin > Agent team shows each route and, for the superadmin, a route picker
+  when there is more than one allowed route.
+- **A2** `ops.plan_day()`: one published course from the review rota (`ops.rota_due()`: never reviewed first, then the
+  oldest review, none in 30 days; type `curriculum.review` with `published: true`, its report is read-only), then up
+  to 5 exam question batches (`ops.pool_due()`: published courses whose final exam has under 60 questions and no batch
+  waiting; type `assessment.pool`, 10 questions each). Approving a batch adds the new questions to the exam if it is a
+  draft nobody has taken, or to a new DRAFT copy of a published exam with the same questions per sitting. Nothing is
+  published. The plan never queues more than `ops.learning_room()`.
+- **A3** `ops.night_topup()`: the learning share's leftover goes to more batches and more of the rota; marketing's
+  leftover brings the news job forward when stories wait (their summaries already use the hub's background jobs).
+  Agent tasks still call the model directly, so the learning backlog is queued as normal tasks, not background jobs.
+- **A4** `ops.morning_report()`: one `owner.report` a day ("Agent team, 25 Dec: … done, … failed, … paused, … wait on
+  you") with departments' last 24 hours, paused and switched-off agents with their last error, agents waiting on a
+  key (the worker now records `ops.agents.waiting_on`) or with tasks queued over a day, yesterday's hub use per team
+  against its share, and what waits on the owner by kind, oldest first.
+- **A5** The Reliability scanner is now `reliability-daily` (one check per IST day, facts for the last day) and lists
+  every paused agent, switched on or not.
+- The three runs go through `ops.day_runs_if_due()` from `ops.clock_tick`, are recorded as Orchestrator runs
+  (`plan-day`, `night-top-up`, `morning-report`) and once per IST day in `ops.day_runs`.
+
 ### A1. Each agent's model route lives in the database
 
 `ops.agents.route` already describes each agent's route. The worker will read it at the start of each run and use

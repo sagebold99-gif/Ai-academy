@@ -94,7 +94,7 @@ The Designer (previews), Community manager and Email marketer (newsletter) were 
 
 | Agent | Job | Model route | Status |
 |---|---|---|---|
-| **Ops and reliability** (`reliability`) | Weekly health check: failed jobs, token end dates, backups | none | R4 |
+| **Ops and reliability** (`reliability`) | Daily health check (weekly until phase A of agents-24x7.md): failed jobs, paused agents, token end dates, backups | none | R4 |
 | **Trust and safety** (`trust-safety`) | Screens text that people write (questions, tickets, course text) for abuse, spam and personal data before other agents use it | `hub-private` | R4 |
 
 ## 4. Tasks: one state machine for every agent

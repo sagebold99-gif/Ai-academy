@@ -3,9 +3,9 @@ import { reliabilityInput, type Finding, type ReliabilityInput, type Severity } 
 import { reportResult } from "./report.js";
 
 /**
- * Ops and reliability (platform operations): the weekly health check. The scanner (ops.scan_reliability) collects the
- * facts; this turns them into findings by fixed rules, with no model, and hands a report to the superadmin when there
- * is at least one.
+ * Ops and reliability (platform operations): the daily health check (weekly before migration 20261226700000). The
+ * scanner (ops.scan_reliability) collects the facts; this turns them into findings by fixed rules, with no model, and
+ * hands a report to the superadmin when there is at least one.
  */
 
 /** Health checks that the beats and agent facts below already cover in more detail. */
@@ -40,6 +40,7 @@ function beatFinding(b: ReliabilityInput["beats"][number]): Finding | null {
 
 export function reliabilityFindings(f: ReliabilityInput): Finding[] {
   const out: Finding[] = [];
+  const when = f.period === "day" ? "in the last day" : "this week";
   for (const b of f.beats) {
     const x = beatFinding(b);
     if (x) out.push(x);
@@ -60,12 +61,12 @@ export function reliabilityFindings(f: ReliabilityInput): Finding[] {
   if (dead > 0) {
     out.push({
       severity: "medium", area: "Email",
-      text: `${dead} email(s) gave up this week: ${f.dead_emails.map((d) => `${d.template} ${d.n}`).join(", ")}.`,
+      text: `${dead} email(s) gave up ${when}: ${f.dead_emails.map((d) => `${d.template} ${d.n}`).join(", ")}.`,
     });
   }
   for (const t of f.failed_tasks) {
     const sev: Severity = t.n >= 5 ? "medium" : "low";
-    out.push({ severity: sev, area: "Agent tasks", text: `${t.n} ${t.type} task(s) failed this week.` });
+    out.push({ severity: sev, area: "Agent tasks", text: `${t.n} ${t.type} task(s) failed ${when}.` });
   }
   for (const t of f.tokens) {
     const what = t.kind === "channel" ? `The ${t.name} sign-in` : `Token ${t.name}`;
@@ -82,6 +83,7 @@ export function reliabilityHandler(): Handler {
   return async (task) => {
     const f = reliabilityInput.parse(task.input);
     const findings = reliabilityFindings(f);
-    return reportResult({ findings, title: `Weekly health check ${f.week}`, output: { week: f.week } });
+    const title = f.period === "day" ? `Daily health check ${f.week}` : `Weekly health check ${f.week}`;
+    return reportResult({ findings, title, output: { week: f.week, period: f.period ?? "week" } });
   };
 }

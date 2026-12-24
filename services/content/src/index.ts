@@ -106,10 +106,18 @@ const llmBase = cfg.CONTENT_LLM_BASE_URL
       privateGateway: cfg.CONTENT_LLM_PRIVATE_GATEWAY,
     }
   : null;
+// Each agent's model route from the database (docs/automation/agents-24x7.md A1), read once at the start of the run.
+// Before migration 20261226700000, or if it can't be read, the routes written in code are used.
+const agentRoutes = llmBase
+  ? await pgTaskRepo(pool).routes?.().catch((e: unknown) => {
+      log(`model routes: couldn't read them from the database (${e instanceof Error ? e.message.slice(0, 120) : "error"}); using the code's`);
+      return undefined;
+    })
+  : undefined;
 // Only calls to the hub are counted: a local model (Ollama) has no daily limit.
 const llm = llmBase && (onHubDashboard(llmBase) || onCloudflare(llmBase) || isHubModel(llmBase.model))
-  ? { ...llmBase, meter: budgetMeter(budget) }
-  : llmBase;
+  ? { ...llmBase, meter: budgetMeter(budget), agentRoutes, routeLog: log }
+  : llmBase && { ...llmBase, agentRoutes, routeLog: log };
 /** Lesson drafts the filler may queue per run (the course assistant writes up to 10 per hourly run). */
 const FILL_PER_RUN = 20;
 /** Queues lesson drafts for published lessons with no notes or quiz, within today's learning budget. */

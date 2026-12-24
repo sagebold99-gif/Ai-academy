@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { botToken, prepareBot } from "@/lib/ops/telegram";
 import { createClient } from "@/lib/supabase/server";
-import { claimSuperadminSchema, connectPhoneSchema, llmBudgetSchema, saveOpsSettingsSchema, setAgentSchema, stopSwitchSchema } from "@/lib/validation/ops";
+import { agentRouteSchema, claimSuperadminSchema, connectPhoneSchema, llmBudgetSchema, saveOpsSettingsSchema, setAgentSchema, stopSwitchSchema } from "@/lib/validation/ops";
 
 // ops_admin_* re-check has_role('admin') in SQL and write the audit row in the same transaction.
 const message = (err: { code?: string; message?: string }) =>
@@ -77,4 +77,13 @@ export const setLlmBudget = action({ schema: llmBudgetSchema, roles: ["admin"], 
   if (error) return { status: "error", message: error.code === "22023" && error.message ? error.message : message(error) };
   revalidatePath("/admin/team");
   return { status: "ok", message: `Saved: ${calls} calls a day from now on.` };
+});
+
+/** One agent's model route. ops_agent_route_set re-checks the superadmin, the route list and the private rule, and writes the audit row. */
+export const setAgentRoute = action({ schema: agentRouteSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async ({ agent, route }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ops_agent_route_set", { _agent: agent, _route: route });
+  if (error) return { status: "error", message: error.code === "22023" && error.message ? error.message : message(error) };
+  revalidatePath("/admin/team");
+  return { status: "ok", message: `Saved: its next run uses ${route}.` };
 });

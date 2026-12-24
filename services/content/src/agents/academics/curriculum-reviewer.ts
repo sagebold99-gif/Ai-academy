@@ -5,11 +5,11 @@ import type { Handler } from "../runtime.js";
 import { llmForRoute, type LlmOptions } from "../../llm.js";
 import type { AgentSpec } from "../r4.js";
 
-export const CURRICULUM_PROMPT = "curriculum-review@1";
+export const CURRICULUM_PROMPT = "curriculum-review@2";
 export const CURRICULUM_ROUTE = "hub-long" as const;
 
 export const CURRICULUM_SYSTEM = [
-  "You review the outline of a draft course at an online AI academy before it is published.",
+  "You review the outline of a course at an online AI academy: a draft before it is published, or a published course on its monthly review.",
   DATA_RULE,
   "You get the course's title, level, learning outcomes and its modules and lessons (titles, kinds, durations,",
   "whether each has content, quiz question counts). Judge each criterion separately:",
@@ -53,13 +53,19 @@ export function curriculumHandler(llm: LlmOptions): Handler {
       ...failedRubric.map((r) => `${r.label}: ${r.detail}`),
       ...failedModel.map((c) => `${CRITERIA_TEXT[c.id]} ${c.note}`.trim()),
     ].map((f) => f.slice(0, 300)).slice(0, 10);
+    // A published course from the review rota: a report to read (approving marks it read), nothing to publish.
+    const summary = t.published
+      ? (passed
+        ? "Monthly review of this published course: it meets the rubric and the reviewer found no problems. Approving marks this read."
+        : `Monthly review of this published course: ${findings.length} thing${findings.length === 1 ? "" : "s"} worth fixing: ${findings.slice(0, 2).join(" ")} Changes stay with you or the instructor; approving marks this read.`)
+      : (passed
+        ? "The draft course meets the rubric and the reviewer found no problems. Publishing stays with you."
+        : `${findings.length} thing${findings.length === 1 ? "" : "s"} to fix before publishing: ${findings.slice(0, 2).join(" ")}`);
     const report = fitInput({
       course_id: t.course_id,
       owner_brief: {
-        title: `Curriculum review: ${t.course_title}`.slice(0, 120),
-        summary: (passed
-          ? "The draft course meets the rubric and the reviewer found no problems. Publishing stays with you."
-          : `${findings.length} thing${findings.length === 1 ? "" : "s"} to fix before publishing: ${findings.slice(0, 2).join(" ")}`).slice(0, 600),
+        title: `${t.published ? "Course review (published)" : "Curriculum review"}: ${t.course_title}`.slice(0, 120),
+        summary: summary.slice(0, 600),
         risk: passed ? "low" as const : "medium" as const,
       },
       sections: [
@@ -70,13 +76,13 @@ export function curriculumHandler(llm: LlmOptions): Handler {
     });
     return {
       output: {
-        passed, findings: findings.length, rubric_failed: failedRubric.map((r) => r.id), criteria_failed: failedModel.map((c) => c.id),
+        passed, published: t.published === true, findings: findings.length, rubric_failed: failedRubric.map((r) => r.id), criteria_failed: failedModel.map((c) => c.id),
         _meta: { prompt: CURRICULUM_PROMPT, route: llm.model, model: a.model },
       },
       handoffs: [{ type: "owner.report", input: report }],
       memory: [{
         scope: `course:${t.course_id}`, key: "review",
-        value: { course_updated_at: t.course_updated_at, passed, findings: findings.map((f) => f.slice(0, 200)).slice(0, 6) },
+        value: { course_updated_at: t.course_updated_at, passed, published: t.published === true, findings: findings.map((f) => f.slice(0, 200)).slice(0, 6) },
       }],
     };
   };

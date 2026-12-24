@@ -31,10 +31,20 @@ export interface TaskRepo {
   audit(): Promise<number>;
   /** Runs the scanners that are due (SQL that turns new work into tasks). Not in the website. */
   scan?(force?: boolean): Promise<Record<string, number>>;
+  /** Each agent's model route from the database (ops.agent_routes); empty before migration 20261226700000. */
+  routes?(): Promise<Map<string, string>>;
+  /** Records what an agent waits for (a model route, an account), or null when it no longer waits. */
+  waits?(agent: string, reason: string | null): Promise<void>;
 }
 
 export function pgTaskRepo(pool: pg.Pool): TaskRepo {
   let ready: boolean | undefined;
+  // Migration 20261226700000 (routes and waits): looked up once per repo.
+  let phaseA: Promise<boolean> | undefined;
+  const hasPhaseA = () =>
+    (phaseA ??= pool
+      .query<{ ok: boolean }>("select to_regprocedure('ops.agent_routes()') is not null and to_regprocedure('ops.agent_waits(text,text)') is not null as ok")
+      .then((r) => r.rows[0]?.ok === true));
   return {
     async available() {
       if (ready === undefined) {
@@ -79,6 +89,15 @@ export function pgTaskRepo(pool: pg.Pool): TaskRepo {
       if (!r.rows[0]?.ok) return {};
       const s = await pool.query<{ out: Record<string, number> }>("select ops.scan_run($1) as out", [force]);
       return s.rows[0]?.out ?? {};
+    },
+    async routes() {
+      if (!(await hasPhaseA())) return new Map();
+      const r = await pool.query<{ agent: string; route: string }>("select agent, route from ops.agent_routes()");
+      return new Map(r.rows.map((x) => [x.agent, x.route]));
+    },
+    async waits(agent, reason) {
+      if (!(await hasPhaseA())) return;
+      await pool.query("select ops.agent_waits($1, $2)", [agent, reason]);
     },
   };
 }
