@@ -45,6 +45,6 @@ export async function requireUser(next?: string): Promise<SessionUser> {
  */
 export async function requireRole(roles: readonly AppRole[], next?: string): Promise<SessionUser> {
   const user = await requireUser(next);
-  if (!hasAnyRole(user.roles, roles)) redirect("/forbidden");
+  if (!hasAnyRole(user.roles, roles)) redirect(next ? `/forbidden?next=${encodeURIComponent(next)}` : "/forbidden");
   return user;
 }
