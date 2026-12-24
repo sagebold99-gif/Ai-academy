@@ -43,7 +43,6 @@ export default async function PrepareClass({ params }: PageProps<"/instructor/co
           <h2 className="text-xl font-semibold tracking-tight">{cls.title}</h2>
           <p className="text-sm text-muted-foreground">
             <LocalTime iso={cls.starts_at} /> · {cls.duration_minutes} min · {PROVIDER_LABEL[cls.provider] ?? cls.provider}
-            {cls.audience === "cohort" ? " · live cohort only" : ""}
             {cls.status === "cancelled" ? " · cancelled" : ""}
           </p>
         </div>

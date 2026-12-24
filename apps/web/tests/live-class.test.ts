@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   classClock,
@@ -136,5 +138,18 @@ describe("python worker", () => {
     expect(WORKER_SOURCE).toContain('import(INDEX + "pyodide.mjs")');
     expect(WORKER_SOURCE).toContain("loadPackagesFromImports");
     expect(() => new Function(`return async function(){${WORKER_SOURCE.replace(/import\(/g, "(async()=>0)(")}}`)).not.toThrow();
+  });
+});
+
+describe("class page queries", () => {
+  // Columns live_sessions grants to the API roles for select (migrations 20261218000400 and 20261226900000).
+  const GRANTED = ["id", "course_id", "title", "description", "starts_at", "duration_minutes", "provider", "status", "created_by", "created_at", "updated_at", "topic"];
+  it("select only granted columns, so the pages never hit a permission error", () => {
+    // Read the constants from source: importing the modules would need the Supabase environment.
+    const read = (f: string, name: string) => {
+      const m = readFileSync(resolve(__dirname, "../src/lib/lms", f), "utf8").match(new RegExp(`${name} = "([^"]+)"`));
+      return m![1]!.split(",").map((x) => x.trim());
+    };
+    for (const c of [...read("live-room.ts", "CLASS_COLUMNS"), ...read("live.ts", "LIVE_COLUMNS")]) expect(GRANTED).toContain(c);
   });
 });

@@ -2,8 +2,11 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { LIVE_FILES_BUCKET, type LiveMaterial, type LiveRoom } from "./live-materials";
 
-/** Columns of one class for the class pages (no links: those come from live_session_links). */
-export const CLASS_COLUMNS = "id, course_id, title, topic, description, starts_at, duration_minutes, provider, status, audience" as const;
+/**
+ * Columns of one class for the class pages. Only columns granted to the API roles: links come from
+ * live_session_links, notes from live_class_room, and audience is not readable directly (migration 20261226300000).
+ */
+export const CLASS_COLUMNS = "id, course_id, title, topic, description, starts_at, duration_minutes, provider, status" as const;
 
 export type ClassRow = {
   id: string;
@@ -15,7 +18,6 @@ export type ClassRow = {
   duration_minutes: number;
   provider: string;
   status: string;
-  audience: string;
 };
 
 export async function getClass(sessionId: string, courseId: string): Promise<ClassRow | null> {
