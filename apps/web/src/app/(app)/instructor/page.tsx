@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { Field, FormShell } from "@/components/form-shell";
+import { FormShell } from "@/components/form-shell";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { formatINR } from "@/lib/utils";
+import { TitleSlugFields } from "@/components/builder/title-slug-fields";
 import { createCourse } from "./actions";
 
 export const metadata: Metadata = { title: "My courses · Instructor" };
@@ -37,8 +37,7 @@ export default async function InstructorHome() {
         </CardHeader>
         <CardContent>
           <FormShell action={createCourse} submitLabel="Create course" pendingText="Creating…" className="sm:flex-row sm:items-end">
-            <Field name="title" label="Title" className="flex-1"><Input id="title" name="title" required minLength={3} maxLength={120} placeholder="Prompt engineering for developers" /></Field>
-            <Field name="slug" label="Web address" className="flex-1" hint="/courses/your-slug"><Input id="slug" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={80} placeholder="prompt-engineering" /></Field>
+            <TitleSlugFields />
           </FormShell>
         </CardContent>
       </Card>

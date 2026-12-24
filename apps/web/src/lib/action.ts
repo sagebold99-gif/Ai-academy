@@ -55,7 +55,11 @@ export function action<S extends z.ZodType, R>(
       const fieldErrors: Record<string, string[]> = {};
       for (const issue of parsed.error.issues) {
         const k = String(issue.path[0] ?? "_");
-        (fieldErrors[k] ??= []).push(issue.message);
+        // A problem inside a list item names its item, e.g. "Question 3: Option text is required" (bug B33).
+        const at = issue.path[1];
+        const msg = k === "questions" && typeof at === "number" && !/^Question \d+:/.test(issue.message)
+          ? `Question ${at + 1}: ${issue.message}` : issue.message;
+        (fieldErrors[k] ??= []).push(msg);
       }
       return { status: "error", message: "Please fix the highlighted fields", fieldErrors };
     }

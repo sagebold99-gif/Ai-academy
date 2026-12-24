@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatDay } from "@/lib/utils";
 import { weekSchema } from "@/lib/validation/ops";
 
 export const metadata: Metadata = { title: "Week review" };
@@ -85,7 +85,7 @@ export default async function WeekPage() {
           <p>
             Content plan:{" "}
             <Link href="/admin/plan" className="underline">
-              {w.next_plan ? `week of ${w.next_plan.week_start}, ${w.next_plan.status === "approved" ? "approved" : "waiting for you"}` : "not made yet"}
+              {w.next_plan ? `week of ${formatDay(w.next_plan.week_start)}, ${w.next_plan.status === "approved" ? "approved" : "waiting for you"}` : "not made yet"}
             </Link>
           </p>
           {w.faults.length === 0 ? <p>No health check is failing.</p> : (

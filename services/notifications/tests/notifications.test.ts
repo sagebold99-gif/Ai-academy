@@ -144,6 +144,14 @@ describe("worker", () => {
     expect(r.html).not.toContain("<b>");
   });
 
+  it("renders the holding reply email as 'looking into it', not 'answered' (B28)", () => {
+    const r = render("help_holding", { fullName: "Asha Rao", subject: "Refund <b>please</b>" }, "https://x.in");
+    expect(r.subject).toBe("We're looking into your help request");
+    expect(r.text).toContain("https://x.in/dashboard/help");
+    expect(r.text).not.toContain("answered");
+    expect(r.html).not.toContain("<b>");
+  });
+
   it("renders the learning team emails with safe links", () => {
     const answered = render("tutor_answered", { fullName: "Asha Rao", courseTitle: "RAG <b>basics</b>", courseSlug: "rag-basics", lessonSlug: "chunking" }, "https://x.in");
     expect(answered.text).toContain("Hi Asha,");

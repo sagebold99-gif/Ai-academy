@@ -92,6 +92,16 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
         html: `<p>Hi ${esc(name)},</p><p>We've answered your help request &ldquo;${esc(subject)}&rdquo;.</p><p><a href="${esc(link)}">Read the answer</a></p>`,
       };
     }
+    case "help_holding": {
+      // Bug B28: the approved reply only says the team is looking into it. The ticket stays open.
+      const subject = String(data.subject ?? "your help request").slice(0, 120);
+      const link = `${siteUrl}/dashboard/help`;
+      return {
+        subject: "We're looking into your help request",
+        text: `Hi ${name},\n\nWe got your help request "${subject}" and a person on our team is looking into it. We'll reply again when we have an answer. You can see it here:\n${link}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>We got your help request &ldquo;${esc(subject)}&rdquo; and a person on our team is looking into it. We'll reply again when we have an answer.</p><p><a href="${esc(link)}">See your request</a></p>`,
+      };
+    }
     // Agent team R4, Email marketer: the newsletter's double opt-in. Only the link's owner can confirm.
     case "newsletter_confirm": {
       const token = typeof data.token === "string" && /^[0-9a-f]{64}$/.test(data.token) ? data.token : null;

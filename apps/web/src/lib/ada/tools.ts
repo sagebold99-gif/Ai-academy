@@ -92,7 +92,8 @@ const RUNNERS: Record<AdaToolName, Runner> = {
     return {
       requests: (data ?? []).slice(0, 5).map((t) => ({
         subject: t.subject,
-        status: label[t.status] ?? t.status,
+        // An open ticket with a reply got a holding reply (bug B28): a person still follows up.
+        status: t.status === "open" && t.answer ? "holding reply sent, a person will follow up" : label[t.status] ?? t.status,
         sent_on: date(t.created_at),
         answer: clip(t.answer, 400),
       })),

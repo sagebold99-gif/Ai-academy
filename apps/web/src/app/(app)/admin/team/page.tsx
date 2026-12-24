@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireRole } from "@/lib/auth/dal";
 import type { AgentModel, AgentRun, AuditResult, DeptAgent, DepartmentRow, DeskState, HealthCheck, HubCapacityRow, LlmBudgetRow, LlmRoute, OpsSettings, PolicyLevel, PolicyRow, Superadmin, TeamAgent } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatDay } from "@/lib/utils";
 import { freshCapacity, providersNear } from "@/lib/ops/hub-capacity";
 import { AgentRouteForm, AgentSwitch, ClaimSuperadminForm, DigestSettingsForm, LlmBudgetForm, PhoneForm, StopForm } from "./forms";
 
@@ -240,7 +240,7 @@ export default async function TeamPage() {
             <CardTitle className="text-base">Hub capacity</CardTitle>
             <CardDescription>
               What the LLM hub said at the worker&apos;s last check ({formatDateTime(capacity.fetched_at)}, for the hub&apos;s day{" "}
-              {capacity.day}). Drafting and other background work is sized to it and waits a run when its route is failing;
+              {formatDay(String(capacity.day))}). Drafting and other background work is sized to it and waits a run when its route is failing;
               tutor and help desk calls never wait. Plan: <code>docs/automation/agents-24x7.md</code>.
             </CardDescription>
           </CardHeader>
@@ -300,7 +300,7 @@ export default async function TeamPage() {
         <CardHeader>
           <CardTitle className="text-base">Daily digest</CardTitle>
           <CardDescription>
-            {s.digest_enabled ? "On." : "Off."} {s.last_digest_on ? `Last sent ${s.last_digest_on}.` : "Not sent yet."}
+            {s.digest_enabled ? "On." : "Off."} {s.last_digest_on ? `Last sent ${formatDay(s.last_digest_on)}.` : "Not sent yet."}
           </CardDescription>
         </CardHeader>
         <CardContent>

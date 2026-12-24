@@ -56,7 +56,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
               <TD className="whitespace-nowrap text-muted-foreground">{formatDateTime(r.created_at)}</TD>
               <TD className="text-xs">{r.actor_id ? (emailOf.get(r.actor_id) ?? r.actor_id) : "system"}</TD>
               <TD><Badge variant="outline" className="font-mono">{r.action}</Badge></TD>
-              <TD className="font-mono text-xs">{r.entity_type}:{r.entity_id?.slice(0, 8)}</TD>
+              <TD className="break-all font-mono text-xs">{r.entity_type}:{r.entity_id}</TD>
               <TD className="max-w-md">
                 <pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs text-muted-foreground">
                   {JSON.stringify({ ...(r.before ? { before: r.before } : {}), ...(r.after ? { after: r.after } : {}),

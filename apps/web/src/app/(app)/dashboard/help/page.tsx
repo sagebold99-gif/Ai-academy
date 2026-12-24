@@ -48,7 +48,7 @@ export default async function HelpPage() {
             <p className="whitespace-pre-wrap text-muted-foreground">{t.body}</p>
             {t.answer && (
               <div className="rounded-md border p-3">
-                <p className="text-xs font-medium text-muted-foreground">Our answer{t.answered_at ? `, ${formatDateTime(t.answered_at)}` : ""}</p>
+                <p className="text-xs font-medium text-muted-foreground">{t.status === "open" ? "Our reply so far (a person will follow up)" : `Our answer${t.answered_at ? `, ${formatDateTime(t.answered_at)}` : ""}`}</p>
                 <p className="mt-1 whitespace-pre-wrap">{t.answer}</p>
               </div>
             )}
