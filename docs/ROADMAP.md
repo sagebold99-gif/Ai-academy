@@ -29,7 +29,7 @@ Learner support (Rishi, 2026-12-24, same ask; merged and live as #89): a discuss
 instructor, 1:1 session requests (capstone review, mock interview, resume review, career chat, doubt session) for
 paid-course learners, and a career help page. [learner-support.md](learner-support.md).
 
-Two tiers per course (Rishi, 2026-12-24, "Two tiers per course"; pending in its pull request): a self-paced price and an
+Two tiers per course (Rishi, 2026-12-24, "Two tiers per course"; merged and live as #93): a self-paced price and an
 optional live cohort price per course, with seats, cohort-only live classes and 1:1 sessions for the cohort.
 [course-tiers.md](course-tiers.md).
 

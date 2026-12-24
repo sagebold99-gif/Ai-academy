@@ -2,7 +2,7 @@
 
 export type Quote = {
   course_id: string;
-  /** Missing on quotes from before migration 20261226200000: self-paced. */
+  /** Missing on quotes from before migration 20261226300000: self-paced. */
   tier?: "self_paced" | "cohort";
   course_title: string;
   course_slug: string;

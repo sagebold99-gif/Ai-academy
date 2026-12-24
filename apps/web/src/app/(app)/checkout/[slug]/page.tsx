@@ -64,7 +64,7 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
   const parsedCoupon = rawCoupon.trim() ? couponCode.safeParse(rawCoupon) : null;
   let couponError: string | null = parsedCoupon && !parsedCoupon.success ? "That coupon code is not valid" : null;
   let quote: Quote | null = null;
-  // The cohort tier goes through quote_order_tier (migration 20261226200000); self-paced keeps the original call.
+  // The cohort tier goes through quote_order_tier (migration 20261226300000); self-paced keeps the original call.
   const fetchQuote = (coupon: string | null) => tier === "cohort"
     ? supabase.rpc("quote_order_tier", { _course_id: course.id, _coupon_code: coupon, _tier: "cohort" })
     : coupon ? supabase.rpc("quote_order", { _course_id: course.id, _coupon_code: coupon }) : supabase.rpc("quote_order", { _course_id: course.id });

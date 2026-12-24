@@ -38,7 +38,7 @@ end $$;
 select id as free_course from public.courses where slug = 'intro-to-llm-engineering' \gset
 select id as paid_course from public.courses where slug = 'shipping-rag-to-production' \gset
 select id as other_course from public.courses where slug = 'agentic-system-design' \gset
--- 1:1 sessions come with the live cohort (20261226200000_course_tiers.sql); before that, with any paid course.
+-- 1:1 sessions come with the live cohort (20261226300000_course_tiers.sql); before that, with any paid course.
 insert into public.enrollments (user_id, course_id, source) values
   ('00000000-0000-0000-0000-0000000000c2', :'paid_course', 'purchase'),
   ('00000000-0000-0000-0000-0000000000c2', :'free_course', 'free'),

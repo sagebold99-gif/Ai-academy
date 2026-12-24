@@ -1,7 +1,7 @@
 # Two tiers per course: self-paced and live cohort
 
 _Added 2026-12-24 (Rishi picked "Two tiers per course" from the pricing options after the market gap report).
-Migration `supabase/migrations/20261226200000_course_tiers.sql`, tests `supabase/tests/95_course_tiers_test.sql`._
+Migration `supabase/migrations/20261226300000_course_tiers.sql`, tests `supabase/tests/95_course_tiers_test.sql`._
 
 A course can now be sold two ways. Nothing changes for a course until its editor adds a cohort price.
 
@@ -32,10 +32,11 @@ A course can now be sold two ways. Nothing changes for a course until its editor
   manual step for now (a coupon for the difference, or an admin change).
 - Paid checkout of either tier still waits for the seller GSTIN and state (Admin > Billing).
 
-## Before it works on production
+## On production
 
-1. Merge the pull request. Until step 2 the site behaves as before: one price per course, and the cohort form says
-   the database update isn't applied yet.
-2. Apply the migration to `ai-academy-prod`.
-3. Set the prices (step "Setting it up" above). The current price of each paid course stays as its self-paced price
-   until you change it.
+Merged as #93 and applied to `ai-academy-prod` on 2026-12-24 (Rishi: "Apply after merge"). The migration was first
+numbered 20261226200000, the same version as `20261226200000_ops_r4_stop_switch.sql`; it was renamed to 20261226300000
+so the two don't collide in `supabase_migrations.schema_migrations`.
+
+What's left is setting the prices (step "Setting it up" above). The current price of each paid course stays as its
+self-paced price until you change it.

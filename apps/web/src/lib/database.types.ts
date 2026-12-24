@@ -568,7 +568,7 @@ export type MySession = {
 export type MySessions = { eligible: boolean; requests: MySession[] };
 export type AdminSessionRequest = Omit<MySession, "course_title"> & { course_title: string | null; full_name: string | null; email: string };
 
-/** Two tiers per course, migration 20261226200000_course_tiers.sql. */
+/** Two tiers per course, migration 20261226300000_course_tiers.sql. */
 type TierFunctions = {
   staff_save_cohort_tier: {
     Args: { _course_id: string; _price_paise: number | null; _starts_on: string | null; _seats: number | null; _details: string | null };
