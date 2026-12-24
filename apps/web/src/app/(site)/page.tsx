@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -7,6 +8,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCard } from "@/components/lms/course-card";
 import { PathCard } from "@/components/lms/path-card";
 import { getCatalog, getSiteLive } from "@/lib/lms/catalog";
+
+// The home page is the one most searches land on: name the site and its one true address.
+export const metadata: Metadata = {
+  title: { absolute: "AI Academy · Applied AI engineering courses" },
+  alternates: { canonical: "/" },
+};
 
 const LABS = { icon: Code2, title: "Labs, not lectures", body: "Every module ships a runnable notebook on free Colab or Kaggle GPUs." };
 // Mention live classes only while one is actually on the calendar; otherwise say what is true today.

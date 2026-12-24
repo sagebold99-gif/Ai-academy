@@ -7,6 +7,9 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  // Absolute base for canonical and social links, so every copy of the site (shipaiacademy.com, www, the old
+  // ai-academy-prod.vercel.app address) tells search engines that shipaiacademy.com is the real one.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: { default: "AI Academy", template: "%s · AI Academy" },
   description: "Learn applied AI engineering: courses, live classes, exams and verifiable certificates.",
 };
