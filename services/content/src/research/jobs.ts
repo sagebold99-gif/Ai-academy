@@ -89,6 +89,8 @@ export async function runResearchFind(d: {
   now?: Date;
   fetchImpl?: typeof fetch;
   plan?: typeof makeResearchPlan;
+  /** Model calls this run may make (the marketing share left today and the hub's room). Unset = no limit. */
+  maxCalls?: number;
 }): Promise<FindStats> {
   const stats: FindStats = { found: 0, queued: 0, failed: 0 };
   const cfg = await d.repo.config();
@@ -100,7 +102,7 @@ export async function runResearchFind(d: {
     d.log("research: no AI model set (CONTENT_LLM_* variables); nothing planned");
     return stats;
   }
-  const remaining = cfg.per_day - cfg.queued_today;
+  const remaining = Math.min(cfg.per_day - cfg.queued_today, d.maxCalls ?? Infinity);
   if (remaining <= 0 || !cfg.topics.length) {
     d.log(`research: ${cfg.queued_today} queued today, ${cfg.topics.length} topics on; nothing to do`);
     return stats;

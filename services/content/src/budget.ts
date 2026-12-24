@@ -13,7 +13,17 @@ export interface BudgetRepo {
   used(tag: string, n: number): Promise<void>;
   /** Queues up to n lesson drafts for published lessons with no notes or no quiz (learn.draft_fill). */
   fillDrafts(n: number): Promise<number>;
+  /**
+   * Calls to keep back for live work today (ops.llm_live_reserve: the live share less what the worker counted for it
+   * today), or DEFAULT_LIVE_RESERVE before migration 20261226700000.
+   */
+  liveReserve(): Promise<number>;
+  /** Keeps the latest hub capacity snapshot for the morning report and Admin > Agent team (ops.hub_capacity_save). */
+  saveCapacity(snapshot: object): Promise<boolean>;
 }
+
+/** The live team's reserve when the database can't say (the live share's default). */
+export const DEFAULT_LIVE_RESERVE = 150;
 
 /** What left() answers when the budget isn't there yet: as good as no limit. */
 export const NO_LIMIT = 100_000;
@@ -27,8 +37,20 @@ export function pgBudgetRepo(pool: pg.Pool): BudgetRepo {
       )
       .then((r) => r.rows[0]?.ok ?? false)
       .catch(() => false));
+  const has = (fn: string) =>
+    pool.query<{ ok: boolean }>("select to_regprocedure($1) is not null as ok", [fn]).then((r) => r.rows[0]?.ok ?? false);
   return {
     available,
+    async liveReserve() {
+      if (!(await has("ops.llm_live_reserve()"))) return DEFAULT_LIVE_RESERVE;
+      const r = await pool.query<{ n: number }>("select ops.llm_live_reserve() as n");
+      return Number(r.rows[0]?.n ?? DEFAULT_LIVE_RESERVE);
+    },
+    async saveCapacity(snapshot) {
+      if (!(await has("ops.hub_capacity_save(jsonb)"))) return false;
+      await pool.query("select ops.hub_capacity_save($1::jsonb)", [JSON.stringify(snapshot)]);
+      return true;
+    },
     async left(tag) {
       if (!(await available())) return NO_LIMIT;
       const r = await pool.query<{ n: number }>("select ops.llm_left($1) as n", [tag]);

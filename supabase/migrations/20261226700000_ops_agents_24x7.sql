@@ -14,6 +14,9 @@
 --     stories still waiting for a summary get one through the hub's background jobs.
 -- A4  The morning report, 06:00 IST: one owner.report on the approval desk. Approving marks it read.
 -- A5  The Reliability agent's check runs daily instead of weekly (no model calls).
+-- A6  The hub's capacity check: the worker keeps the latest GET /v1/capacity answer (ops.hub_capacity, no key or
+--     email); the day plan and the night top-up queue no more than the room it found for bulk work; the morning
+--     report gets a "Hub capacity" section; learn.draft_touch keeps lesson drafts that wait in a hub background job.
 --
 -- Nothing here sends, posts or publishes anything: the reviews and the morning report are reports for the
 -- superadmin, and drafted exam questions wait on the desk; approving adds them to a DRAFT exam. Idempotent.
@@ -307,13 +310,110 @@ as $$
     from ops.task_types y where y.key = _type;
 $$;
 
+-- ---------------------------------------------------------------------------
+-- The hub's capacity check (docs/automation/agents-24x7.md, "Capacity check")
+-- ---------------------------------------------------------------------------
+-- The worker asks the LLM hub (GET /v1/capacity) once a run what the academy's app has left today and keeps the
+-- latest answer here, as a small snapshot it built itself: the app's calls used and left, background work's room,
+-- each provider's room and whether it runs on a credit, the hub's warnings, and the room it worked out for bulk work
+-- (bulk_left). No key, no email. One row: the latest check.
+create table if not exists ops.hub_capacity (
+  id         smallint primary key default 1 check (id = 1),
+  day        date not null,                  -- the hub's UTC day the check was for
+  fetched_at timestamptz not null default now(),
+  snapshot   jsonb not null check (jsonb_typeof(snapshot) = 'object')
+);
+alter table ops.hub_capacity enable row level security;
+revoke all on ops.hub_capacity from public, anon, authenticated;
+
+-- The worker's writer (content_service only). The time is the database's; a day far from today is replaced by today.
+create or replace function ops.hub_capacity_save(_snap jsonb)
+returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  _day date;
+begin
+  if _snap is null or jsonb_typeof(_snap) <> 'object' or octet_length(_snap::text) > 16000 then
+    raise exception 'The capacity snapshot must be a JSON object under 16 KB' using errcode = '22023';
+  end if;
+  begin
+    _day := (_snap ->> 'day')::date;
+  exception when others then
+    _day := null;
+  end;
+  if _day is null or abs(_day - ops.llm_today()) > 1 then
+    _day := ops.llm_today();
+  end if;
+  -- Never a person's details, whatever the worker sent.
+  _snap := _snap - 'person' - 'email';
+  insert into ops.hub_capacity (id, day, fetched_at, snapshot) values (1, _day, now(), _snap)
+  on conflict (id) do update set day = excluded.day, fetched_at = excluded.fetched_at, snapshot = excluded.snapshot;
+end$$;
+
+-- The room bulk work had on the hub at the latest check, when it is for today's hub day and under 3 hours old;
+-- otherwise null (no cap). The day plan and the night top-up queue no more than this.
+create or replace function ops.hub_bulk_left()
+returns integer
+language sql stable security definer
+set search_path = ''
+as $$
+  select greatest(0, least((c.snapshot ->> 'bulk_left')::numeric, 100000))::int
+    from ops.hub_capacity c
+   where c.id = 1 and c.day = ops.llm_today() and c.fetched_at > now() - interval '3 hours'
+     and jsonb_typeof(c.snapshot -> 'bulk_left') = 'number';
+$$;
+
+-- Calls to keep back for live work today: the live teams' shares less what the worker counted for them today
+-- (the website's instant tutor isn't counted here, so the reserve errs on the large side). 150 if no live team is set.
+create or replace function ops.llm_live_reserve()
+returns integer
+language sql stable security definer
+set search_path = ''
+as $$
+  select greatest(0, coalesce((select sum(b.daily_calls) from ops.llm_budgets b where b.live), 150)
+                     - coalesce((select sum(s.calls) from ops.llm_spend s join ops.llm_budgets b on b.team = s.team
+                                  where b.live and s.day = ops.llm_today()), 0))::int;
+$$;
+
+-- Keeps the claim on lesson drafts that wait in an unfinished hub background job, so the next claim doesn't send
+-- them again (learn.draft_claim takes back a draft left writing for 30 minutes).
+create or replace function learn.draft_touch(_ids uuid[])
+returns integer
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  _n integer;
+begin
+  update learn.drafts set writing_started_at = now(), updated_at = now()
+   where id = any(coalesce(_ids[1:100], '{}')) and status = 'writing';
+  get diagnostics _n = row_count;
+  return _n;
+end$$;
+
+-- Superadmin: the latest check, for Admin > Agent team (next to the model budget).
+create or replace function public.ops_hub_capacity()
+returns table (day date, fetched_at timestamptz, snapshot jsonb)
+language plpgsql stable security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_superadmin(auth.uid()) then
+    raise exception 'Only the superadmin can see the hub''s capacity.' using errcode = '42501';
+  end if;
+  return query select c.day, c.fetched_at, c.snapshot from ops.hub_capacity c where c.id = 1;
+end$$;
+
 -- Model calls the learning team has left today, less the work already waiting for it (one call a task or draft).
+-- When the latest hub capacity check is fresh, never more than the room it found for bulk work.
 create or replace function ops.learning_room()
 returns integer
 language sql stable security definer
 set search_path = ''
 as $$
-  select greatest(0, ops.llm_left('assessment-draft')
+  select greatest(0, least(ops.llm_left('assessment-draft'), coalesce(ops.hub_bulk_left(), 100000))
                      - (select count(*)::int from ops.tasks t
                          where t.state in ('queued', 'running') and ops.task_team(t.type) = 'learning')
                      - (select count(*)::int from learn.drafts d where d.status in ('queued', 'writing')));
@@ -516,6 +616,35 @@ as $$
               else floor(extract(epoch from now() - _since) / 86400)::int || ' days' end;
 $$;
 
+-- The morning report's "Hub capacity" section from a check in the last 24 hours, or null.
+create or replace function ops.hub_capacity_text()
+returns text
+language sql stable security definer
+set search_path = ''
+as $$
+  select concat_ws(E'\n',
+           format('Last check %s ago, for the hub''s day %s (it resets at 05:30 IST).', ops.age_words(c.fetched_at), c.day),
+           case when jsonb_typeof(c.snapshot -> 'app') = 'object'
+                then format('App calls left: %s of %s.', c.snapshot #>> '{app,left}', c.snapshot #>> '{app,limit}') end,
+           case when jsonb_typeof(c.snapshot -> 'background') = 'object'
+                then format('Background work may still use %s calls (it stops at %s).',
+                            c.snapshot #>> '{background,left}', c.snapshot #>> '{background,stops_at}') end,
+           'Providers near their limit: ' || coalesce((
+             select string_agg(format('%s %s (%s%s)', left(p ->> 'provider', 40), left(p ->> 'model', 80),
+                                      case when jsonb_typeof(p -> 'used_share') = 'number'
+                                           then round((p ->> 'used_share')::numeric * 100) || '% used'
+                                           else 'no requests left' end,
+                                      case when p ->> 'paid_from' = 'credit' then ', paid from a credit' else '' end), '; ')
+               from jsonb_array_elements(case when jsonb_typeof(c.snapshot -> 'providers') = 'array' then c.snapshot -> 'providers' else '[]' end) p
+              where (jsonb_typeof(p -> 'used_share') = 'number' and (p ->> 'used_share')::numeric >= 0.8)
+                 or (jsonb_typeof(p -> 'requests_left') = 'number' and (p ->> 'requests_left')::numeric <= 0)), 'none') || '.',
+           case when (c.snapshot ->> 'analytics_error') = 'true' then 'The hub could not read provider limits from Cloudflare at that check.' end,
+           (select 'Hub warnings:' || E'\n' || string_agg('- ' || left(w, 300), E'\n')
+              from jsonb_array_elements_text(case when jsonb_typeof(c.snapshot -> 'warnings') = 'array' then c.snapshot -> 'warnings' else '[]' end) w))
+    from ops.hub_capacity c
+   where c.id = 1 and c.fetched_at > now() - interval '24 hours';
+$$;
+
 -- 06:00 IST: one report on the approval desk. Returns its task id (or the existing one for the day).
 create or replace function ops.morning_report(_day date, _plan jsonb)
 returns bigint
@@ -531,6 +660,7 @@ declare
   _agents text;
   _keys text;
   _hub text;
+  _cap text := ops.hub_capacity_text();
   _desk text;
   _plan_text text;
   _top jsonb;
@@ -625,7 +755,10 @@ begin
       jsonb_build_object('label', 'Departments, last 24 hours', 'text', left(coalesce(_depts, 'No departments.'), 3000)),
       jsonb_build_object('label', 'Paused agents', 'text', left(coalesce(_agents, 'None: every built agent is on.'), 3000)),
       jsonb_build_object('label', 'Waiting on a key or stuck', 'text', left(coalesce(_keys, 'Nothing.'), 3000)),
-      jsonb_build_object('label', 'Hub use yesterday', 'text', left(coalesce(_hub, 'No budget set.'), 3000)),
+      jsonb_build_object('label', 'Hub use yesterday', 'text', left(coalesce(_hub, 'No budget set.'), 3000)))
+    || case when _cap is null then '[]'::jsonb
+            else jsonb_build_array(jsonb_build_object('label', 'Hub capacity', 'text', left(_cap, 3000))) end
+    || jsonb_build_array(
       jsonb_build_object('label', 'Waiting on you', 'text', left(coalesce(_desk, 'Nothing.'), 3000)),
       jsonb_build_object('label', 'Today''s plan', 'text', left(_plan_text, 3000))),
     'to', 'The superadmin', 'day', _day), null, 'morning-report:' || _day);
@@ -876,7 +1009,12 @@ end$$;
 -- Access
 -- ---------------------------------------------------------------------------
 revoke execute on all functions in schema ops from public, anon, authenticated;
-grant execute on function ops.agent_routes(), ops.agent_waits(text, text) to content_service;
+grant execute on function ops.agent_routes(), ops.agent_waits(text, text), ops.hub_capacity_save(jsonb), ops.llm_live_reserve()
+  to content_service;
+revoke execute on function learn.draft_touch(uuid[]) from public, anon, authenticated;
+grant execute on function learn.draft_touch(uuid[]) to content_service;
+revoke execute on function public.ops_hub_capacity() from public, anon;
+grant execute on function public.ops_hub_capacity() to authenticated;
 revoke execute on function public.ops_svc_agent_routes() from public, anon, authenticated;
 grant execute on function public.ops_svc_agent_routes() to service_role;
 revoke execute on function public.ops_admin_routes(), public.ops_admin_agent_models(), public.ops_agent_route_set(text, text)

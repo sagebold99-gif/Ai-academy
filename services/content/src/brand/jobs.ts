@@ -19,7 +19,14 @@ export type Log = (msg: string) => void;
 // ---------------------------------------------------------------------------
 // Drafting: fill open slots, rewrite posts sent back by an admin, warn about tokens.
 // ---------------------------------------------------------------------------
-export type DraftDeps = { repo: BrandRepo; llm: LlmOptions | null; days: number; log: Log; write?: typeof writeDraft; now?: () => Date };
+export type DraftDeps = {
+  repo: BrandRepo; llm: LlmOptions | null; days: number; log: Log; write?: typeof writeDraft; now?: () => Date;
+  /**
+   * Model calls this run may make (the marketing share left today and the hub's room; docs/automation/llm-budget.md).
+   * Open slots and rewrites past it wait for the next run. Unset = no limit (as before).
+   */
+  maxCalls?: number;
+};
 export type DraftStats = { slots: number; drafted: number; skipped: number; failed: number; rewritten: number };
 
 const FALLBACK: Record<BrandPostKind, BrandPostKind[]> = { fact: ["fact", "news", "tip"], news: ["news", "fact", "tip"], tip: ["tip"] };
@@ -61,9 +68,16 @@ export async function runBrandDraft(d: DraftDeps): Promise<DraftStats> {
     log("brand drafts: skipped (CONTENT_LLM_BASE_URL not set)");
     return stats;
   }
+  const max = d.maxCalls ?? Infinity;
+  if (max <= 0) {
+    log("brand drafts: no model calls this run (marketing's share is used today, or the hub held it); open slots wait for the next run");
+    return stats;
+  }
+  let calls = 0;
   const profile = await repo.profile();
 
   for (const slot of await repo.openSlots(d.days)) {
+    if (calls >= max) break;
     stats.slots++;
     // Agent team S2: an approved weekly plan sets the kind, the fact and a brief for the slot.
     const plan = repo.plannedSlot ? await repo.plannedSlot(slot.platform, slot.slot_at) : null;
@@ -77,6 +91,7 @@ export async function runBrandDraft(d: DraftDeps): Promise<DraftStats> {
       if (fact) material = { kind: "fact", fact };
     }
     material ??= await materialFor(repo, slot.platform, plan?.kind ?? (await repo.nextKind(slot.platform)), slot.slot_at);
+    calls++;
     try {
       const draft = await write({
         platform: slot.platform, profile, material, recentOpenings: await repo.recentOpenings(slot.platform), brief: plan?.brief ?? null,
@@ -94,7 +109,9 @@ export async function runBrandDraft(d: DraftDeps): Promise<DraftStats> {
     }
   }
 
-  for (const r of await repo.redrafts(10)) {
+  for (const r of calls < max ? await repo.redrafts(Math.min(10, max - calls)) : []) {
+    if (calls >= max) break;
+    calls++;
     try {
       let material: Material = { kind: "tip" };
       if (r.kind === "fact" && r.fact_id) {

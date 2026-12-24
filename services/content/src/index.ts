@@ -6,8 +6,12 @@ import { runResearchFind, runResearchRender, runResearchSample } from "./researc
 import { parseTopics } from "./research/topics.js";
 import { pgRepo } from "./db.js";
 import { httpFetcher, runIngest, runSummaries } from "./jobs.js";
-import { googleIdTokens, isHubModel, llmForJob, onCloudflare, onHubDashboard } from "./llm.js";
-import { budgetMeter, fitBudget, pgBudgetRepo } from "./budget.js";
+import { googleIdTokens, isHubModel, llmForJob, onCloudflare, onHubDashboard, pickRoute } from "./llm.js";
+import { budgetMeter, DEFAULT_LIVE_RESERVE, fitBudget, pgBudgetRepo } from "./budget.js";
+import { capacityGate, capacityLine, capacitySnapshot, fetchCapacity, openGate, type CapacityGate } from "./hub-capacity.js";
+import { agentForJob } from "@academy/shared/agents";
+import { ASSESSMENT_ROUTE } from "./agents/academics/assessment-designer.js";
+import { CURRICULUM_ROUTE } from "./agents/academics/curriculum-reviewer.js";
 import { pgBrandRepo } from "./brand/db.js";
 import { supabaseImageHost } from "./brand/image.js";
 import { runBrandDraft, runBrandPublish } from "./brand/jobs.js";
@@ -114,10 +118,49 @@ const agentRoutes = llmBase
       return undefined;
     })
   : undefined;
+// The hub's capacity check for this run (docs/automation/agents-24x7.md, "Capacity check"), made the first time a job
+// asks for it. Calls this run hands the hub after it are taken off the room it found.
+let gateNow: CapacityGate | null = null;
+const countHere = (n: number) => gateNow?.spent(n);
+const meter = budgetMeter(budget);
 // Only calls to the hub are counted: a local model (Ollama) has no daily limit.
 const llm = llmBase && (onHubDashboard(llmBase) || onCloudflare(llmBase) || isHubModel(llmBase.model))
-  ? { ...llmBase, meter: budgetMeter(budget), agentRoutes, routeLog: log }
+  ? { ...llmBase, meter: async (tag: string, n: number) => { countHere(n); await meter(tag, n); }, agentRoutes, routeLog: log }
   : llmBase && { ...llmBase, agentRoutes, routeLog: log };
+let gateP: Promise<CapacityGate> | null = null;
+/**
+ * Bulk work's room on the hub and whether a route is failing, from GET /v1/capacity (null answer: an open gate, as
+ * before). The snapshot goes to ops.hub_capacity for the morning report and Admin > Agent team.
+ */
+const gate = (): Promise<CapacityGate> =>
+  (gateP ??= (async () => {
+    const cap = await fetchCapacity(llm);
+    if (!cap) return (gateNow = openGate());
+    const reserve = await budget.liveReserve().catch(() => DEFAULT_LIVE_RESERVE);
+    gateNow = capacityGate(cap, reserve);
+    log(capacityLine(cap, gateNow.room()));
+    await budget.saveCapacity(capacitySnapshot(cap, reserve))
+      .catch((e: unknown) => log(`hub capacity: couldn't keep the snapshot (${e instanceof Error ? e.message.slice(0, 120) : "error"})`));
+    return gateNow;
+  })());
+/** The route a job's calls use this run (for holding work on a failing route). */
+const R4_CODE_ROUTES: Record<string, string> = { "assessment-draft": ASSESSMENT_ROUTE, "curriculum-review": CURRICULUM_ROUTE };
+function routeOf(job: string): string | null {
+  const code = R4_CODE_ROUTES[job];
+  if (!code) return llmForJob(llm, job)?.model.replace(/^dynamic\//, "") ?? null;
+  const agent = agentForJob(job)?.agent;
+  return pickRoute(code, agent ? agentRoutes?.get(agent) : null, agent ?? job);
+}
+/** Calls a job may make now: its team's share left today, and for bulk work the hub's room too (live: unchanged). */
+async function allowance(job: string): Promise<number> {
+  return (await gate()).allow(job, await budget.left(job));
+}
+/** Why a non-urgent job waits this run, logged as "<job>: held, <why>; next run tries again". */
+async function held(job: string): Promise<boolean> {
+  const why = (await gate()).hold(job, routeOf(job));
+  if (why) log(`${job}: held, ${why}; next run tries again`);
+  return Boolean(why);
+}
 /** Lesson drafts the filler may queue per run (the course assistant writes up to 10 per hourly run). */
 const FILL_PER_RUN = 20;
 /** Queues lesson drafts for published lessons with no notes or quiz, within today's learning budget. */
@@ -125,7 +168,7 @@ async function fillLessonDrafts(): Promise<number> {
   // The learn-pending step runs before the workflow sets the model's address, so LLM_MODE says whether one will run.
   const modelOn = Boolean(llm) || ["api", "ollama"].includes(process.env.LLM_MODE ?? "");
   if (!modelOn || !(await budget.available())) return 0;
-  const n = await budget.fillDrafts(fitBudget(FILL_PER_RUN, await budget.left("course-draft")));
+  const n = await budget.fillDrafts(fitBudget(FILL_PER_RUN, await allowance("course-draft")));
   if (n) log(`course-draft: queued ${n} lesson draft(s) for review`);
   return n;
 }
@@ -135,13 +178,23 @@ try {
     await as("ingest", () => runIngest(repo, httpFetcher({ timeoutMs: cfg.CONTENT_FETCH_TIMEOUT_MS, maxItems: cfg.CONTENT_MAX_ITEMS_PER_SOURCE }), log));
   }
   if (job === "summarise" || job === "all") {
-    const batch = fitBudget(cfg.CONTENT_SUMMARY_BATCH, await budget.left("summarise"));
-    if (batch === 0) log("summarise: today's model budget is used; new stories wait for tomorrow");
+    const left = await budget.left("summarise");
+    const batch = fitBudget(cfg.CONTENT_SUMMARY_BATCH, (await gate()).allow("summarise", left));
+    if (batch === 0) {
+      log(left > 0
+        ? "summarise: the hub has no room left today for background work; new stories wait"
+        : "summarise: today's model budget is used; new stories wait for tomorrow");
+    }
     await as("summarise", () =>
       runSummaries(repo, llmForJob(llm, "summarise"), batch, log, { jobs: cfg.CONTENT_LLM_JOBS === "on", waitMs: cfg.CONTENT_JOB_WAIT_MS }));
   }
   if (job === "brand-draft") {
-    await as(job, () => runBrandDraft({ repo: pgBrandRepo(pool), llm: llmForJob(llm, job), days: cfg.BRAND_DRAFT_DAYS, log }));
+    await as(job, async () => {
+      const lj = llmForJob(llm, job);
+      // Held: no drafting this run (maxCalls 0), but the token warnings still run.
+      const max = lj ? ((await held(job)) ? 0 : await allowance(job)) : undefined;
+      return runBrandDraft({ repo: pgBrandRepo(pool), llm: lj, days: cfg.BRAND_DRAFT_DAYS, log, ...(max !== undefined ? { maxCalls: max } : {}) });
+    });
   }
   if (job === "brand-publish") {
     await as(job, () => runBrandPublish({
@@ -164,7 +217,11 @@ try {
     }));
   }
   if (job === "research-find") {
-    await as(job, () => runResearchFind({ repo: pgResearchRepo(pool), llm: llmForJob(llm, "research-plan"), log }));
+    await as(job, async () => {
+      const lj = llmForJob(llm, "research-plan");
+      if (lj && (await held("research-plan"))) return { found: 0, queued: 0, failed: 0 };
+      return runResearchFind({ repo: pgResearchRepo(pool), llm: lj, log, ...(lj ? { maxCalls: await allowance("research-plan") } : {}) });
+    });
   }
   if (job === "video-publish") {
     await as(job, () => runVideoPublish({
@@ -196,13 +253,15 @@ try {
   // Stage S4 (learning team).
   if (job === "course-draft") {
     await as(job, async () => {
-      await fillLessonDrafts();
-      const limit = fitBudget(10, await budget.left(job));
-      if (limit === 0) {
-        log("course-draft: today's model budget is used; drafts wait for tomorrow");
-        return { drafted: 0, failed: 0 };
-      }
-      return runCourseDrafts({ repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit, log });
+      // Held (route failing, free providers nearly used): no new drafts this run, but finished hub jobs are still read.
+      const hold = await held(job);
+      if (!hold) await fillLessonDrafts();
+      const limit = hold ? 0 : fitBudget(10, await allowance(job));
+      if (limit === 0 && !hold) log("course-draft: no model calls left for learning today; drafts wait");
+      return runCourseDrafts({
+        repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit, log,
+        jobs: { jobs: cfg.CONTENT_LLM_JOBS === "on", waitMs: cfg.CONTENT_JOB_WAIT_MS },
+      });
     });
   }
   if (job === "tutor-answer") {
@@ -227,7 +286,8 @@ try {
     });
     // Step R4 (docs/automation/r4-agents.md): the scanners, then the later departments' agents.
     await runR4Agents({
-      tasks, ops, limit: cfg.AGENT_TASKS_PER_RUN, log, left: (j) => budget.left(j),
+      tasks, ops, limit: cfg.AGENT_TASKS_PER_RUN, log, left: allowance,
+      hold: async (j) => (await gate()).hold(j, routeOf(j)),
       deps: {
         llm, siteUrl: cfg.ACADEMY_SITE_URL ?? null,
         images: cfg.SUPABASE_URL && cfg.SUPABASE_SECRET_KEY ? supabaseImageHost(cfg.SUPABASE_URL, cfg.SUPABASE_SECRET_KEY) : null,

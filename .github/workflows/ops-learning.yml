@@ -7,6 +7,8 @@
 #   Variable CONTENT_LLM_MODE      "ollama", "api" or unset (no drafts or answers), as in content-ingest.yml.
 #   Variable CONTENT_LLM_MODEL / CONTENT_LLM_BASE_URL, Secret CONTENT_LLM_API_KEY: as in content-ingest.yml.
 #   Secret   LEARNER_LLM_API_KEY: the hub key for learners' questions; while unset, CONTENT_LLM_API_KEY is used.
+#   Variable CONTENT_LLM_JOBS / CONTENT_JOB_WAIT_MS: as in content-ingest.yml; lesson drafts go to the LLM hub as
+#     background jobs too (docs/automation/agents-24x7.md, "Capacity check"). Learners' questions never do.
 # This repo is public, so its Actions logs are public: the worker logs ids and counts only, never course or learner text.
 name: ops-learning
 on:
@@ -107,6 +109,8 @@ jobs:
           CONTENT_LLM_HUB_SA: ${{ vars.CONTENT_LLM_HUB_SA }}
           CONTENT_LLM_GOOGLE_ACCESS_TOKEN: ${{ steps.hubauth.outputs.access_token }}
           CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_TIMEOUT_MS || (vars.CONTENT_LLM_MODE == 'ollama' && '300000' || '120000') }}
+          CONTENT_LLM_JOBS: ${{ vars.CONTENT_LLM_JOBS }}
+          CONTENT_JOB_WAIT_MS: ${{ vars.CONTENT_JOB_WAIT_MS }}
         run: |
           rc=0
           CONTENT_LLM_API_KEY="${LEARNER_LLM_API_KEY:-$CONTENT_LLM_API_KEY}" node services/content/dist/index.js tutor-answer || rc=1

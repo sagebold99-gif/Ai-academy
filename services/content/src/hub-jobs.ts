@@ -23,7 +23,8 @@ export type HubJob = {
   waiting: number;
   calls?: HubJobCall[];
 };
-export type NewJobCall = { ref: string; system: string; user: string };
+/** temperature: this call's own, over the job's (the hub takes per-call params). */
+export type NewJobCall = { ref: string; system: string; user: string; temperature?: number };
 
 const FINISHED = new Set(["done", "failed", "cancelled"]);
 export const jobFinished = (job: Pick<HubJob, "status">): boolean => FINISHED.has(job.status);
@@ -80,6 +81,7 @@ export function hubJobs(llm: LlmOptions): HubJobsClient {
         ...(llm.cache ? { cache_ttl: 3600 } : {}),
         calls: calls.map((c) => ({
           ref: c.ref,
+          ...(c.temperature !== undefined ? { params: { temperature: c.temperature } } : {}),
           messages: [
             { role: "system", content: c.system },
             { role: "user", content: c.user },
