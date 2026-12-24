@@ -146,7 +146,7 @@ describe("Community manager", () => {
     const yt = net.calls.find((c) => c.url.includes("commentThreads"))!;
     expect(yt.url).toContain("videoId=r4mVideo001");
     expect(yt.headers.authorization).toBe("Bearer yt-access");
-    const ig = net.calls.find((c) => c.url.includes("graph.instagram.com"))!;
+    const ig = net.calls.find((c) => new URL(c.url).host === "graph.instagram.com")!;
     expect(ig.url).toContain("/v24.0/17890000000000911/comments?");
     // Logs and outputs carry counts only, never what people wrote.
     expect(JSON.stringify(r.output)).not.toMatch(/RAG|Great reel/);
