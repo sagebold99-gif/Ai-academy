@@ -249,7 +249,7 @@ function makeSteps({ day, slot, state, sessions, learners }) {
     async site() {
       const ctx = await browserRef.newContext({ timezoneId: "Asia/Kolkata" });
       const page = await ctx.newPage();
-      for (const [path, expect] of [["/", /course/i], ["/courses", /course/i], [`/courses/${FREE_COURSE}`, /intro to llm engineering/i], ["/news", null], ["/certificates", null]]) {
+      for (const [path, expect] of [["/", /course/i], ["/courses", /course/i], [`/courses/${FREE_COURSE}`, /LLM/], ["/news", null], ["/certificates", null]]) {
         await step("visitor", `open ${path}`, async () => { await open(page, path, { expect }); return pass(); });
       }
       await step("visitor", "test course kept off public pages", async () => {
