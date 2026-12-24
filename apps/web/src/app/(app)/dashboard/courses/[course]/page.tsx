@@ -36,7 +36,7 @@ const REVIEW_STATUS = { pending: "Waiting for approval", approved: "Showing on t
 
 export default async function CourseHub({ params }: PageProps<"/dashboard/courses/[course]">) {
   const { course: slug } = await params;
-  await requireUser(`/dashboard/courses/${slug}`);
+  const user = await requireUser(`/dashboard/courses/${slug}`);
   const course = await getCourse(slug);
   if (!course) notFound();
   const prog = await getCourseProgress(course.id);
@@ -53,7 +53,8 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
   const [{ data: sessions }, { data: assignments }, { data: subs }, { data: exams }, { data: scoreRaw }, { data: boardRaw }, { data: reviewRaw }] = await Promise.all([
     supabase.from("live_sessions").select(LIVE_COLUMNS).eq("course_id", course.id).order("starts_at"),
     supabase.from("assignments").select("*").eq("course_id", course.id).order("due_at", { ascending: true, nullsFirst: false }),
-    supabase.from("assignment_submissions").select("*").eq("course_id", course.id),
+    // Own rows only: course editors can read every learner's submissions (assignment_submissions_read).
+    supabase.from("assignment_submissions").select("*").eq("course_id", course.id).eq("user_id", user.id),
     supabase.rpc("learner_course_exams", { _course_id: course.id }),
     supabase.rpc("my_course_score", { _course_id: course.id }),
     supabase.rpc("course_leaderboard", { _course_id: course.id }),
