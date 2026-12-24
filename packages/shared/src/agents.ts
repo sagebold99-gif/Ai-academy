@@ -53,7 +53,7 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   "safety.screen": "Trust and safety screen of a help request",
   "safety.hold": "Help request held by Trust and safety",
   "reliability.check": "Daily health check",
-  "compliance.check": "Weekly compliance check",
+  "compliance.check": "Daily compliance check",
   "finance.check": "Daily finance check",
   "grading.draft": "Draft feedback for a submitted assignment",
   "grading.share": "Suggested feedback and points for the instructor",

@@ -191,6 +191,25 @@ It replaces nothing; the 08:00 digest email stays.
 - The Reliability agent's check moves from weekly to daily (no model calls).
 - A job that hits its team's share waits for the next day and says so in its log; nothing is dropped.
 
+## Every agent, every day
+
+Rishi, 2026-12-25: "All team agent should work daily, support is live 24*7". Migration
+20261226800000_ops_agents_daily.sql gives each agent a duty (`ops.agents.duty`) and its persona's name
+(`ops.agents.persona`, see [personas.md](personas.md)):
+
+| Duty | Agents | How it works |
+| --- | --- | --- |
+| On call, day and night | Ada (tutor), Sam (help desk), Raksha (trust and safety), Disha (dispatcher), Vera (quality gate), Neha (admissions), Priya (grading), Mira (course assistant), Ira (designer), Pia (publisher) | The clock checks every 2 minutes and the agent job runs every 15; they work the moment something arrives. |
+| Daily, on a schedule | Arjun, Satya, Lekha, Nora, Ojas, Rohan, Nikhil, Gauri, Kiran, Kabir, Zoya, Dev, Aarav, Anaya, Sana | Their checks, plans and drafts run every day. Nora's compliance check is now daily (was weekly) and Anaya's planner runs every evening at 18:00 IST (was Sundays). |
+| Weekly | Tanya (newsletter) | Fridays from 09:00 IST, so subscribers get one email a week. |
+
+The morning report's section "Every agent, last 24 hours" has one line per agent: how many runs, "checked, nothing
+to do", "on duty, nothing came in", what it waits for, or "did not run, though it should run every day". A missed daily
+run raises the report's risk to medium and is counted in its summary.
+
+Waiting on the owner: Sana (comments), Pia (posting) and Aarav (views and reach) need the YouTube, Instagram and
+LinkedIn keys in GitHub before they have anything to do.
+
 ## Phase B: three small models of our own
 
 When the owner has the free Oracle Arm server running (steps in the hub plan, linked below), the hub gets three
