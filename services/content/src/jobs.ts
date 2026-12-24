@@ -1,6 +1,7 @@
 import type { ContentRepo, Source } from "./db.js";
 import { parseFeed, parseHn, type FeedEntry } from "./feeds.js";
-import { summarise, type LlmOptions } from "./llm.js";
+import { canUseJobs, hubJobs, jobFinished, waitForJob, type HubJob, type HubJobsClient } from "./hub-jobs.js";
+import { buildUserMessage, extractJson, summarise, summarySchema, SYSTEM_PROMPT, type LlmOptions } from "./llm.js";
 import { canonicalUrl } from "./url.js";
 
 // Generic client name only: no personal or account details go to news sites.
@@ -57,13 +58,26 @@ export async function runIngest(repo: ContentRepo, fetchSource: FetchSource, log
   return stats;
 }
 
-export type SummaryStats = { attempted: number; saved: number; failed: number };
+export type SummaryStats = { attempted: number; saved: number; failed: number; waiting?: number };
 
-export async function runSummaries(repo: ContentRepo, llm: LlmOptions | null, batch: number, log: Log): Promise<SummaryStats> {
+export type SummaryOptions = {
+  /** Send the batch to the LLM hub as a background job (default when the model is reached through the hub dashboard). */
+  jobs?: boolean;
+  /** How long this run waits for its own job before leaving the rest to the next run. */
+  waitMs?: number;
+  client?: HubJobsClient;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+export async function runSummaries(repo: ContentRepo, llm: LlmOptions | null, batch: number, log: Log, opts: SummaryOptions = {}): Promise<SummaryStats> {
   const stats: SummaryStats = { attempted: 0, saved: 0, failed: 0 };
   if (!llm) {
     log("summaries: skipped (CONTENT_LLM_BASE_URL not set)");
     return stats;
+  }
+  if (opts.jobs !== false && canUseJobs(llm)) {
+    const done = await runSummaryJobs(repo, llm, batch, log, opts);
+    if (done) return done;
   }
   for (const story of await repo.nextToSummarise(batch)) {
     stats.attempted++;
@@ -78,5 +92,88 @@ export async function runSummaries(repo: ContentRepo, llm: LlmOptions | null, ba
   }
   if (stats.saved) await repo.refreshScores();
   log(`summaries: ${stats.saved} saved, ${stats.failed} failed (model ${llm.model})`);
+  return stats;
+}
+
+/** The hub job name for news summaries: the content worker's own jobs are found by it on the next run. */
+export const SUMMARY_JOB = "news-summaries";
+
+/**
+ * News summaries as LLM hub jobs (docs/llm-hub.md, "Background jobs"):
+ * 1. finished jobs from earlier runs are read, checked with the same schema as a direct call, saved, and deleted;
+ * 2. stories still waiting in an unfinished job are left alone, and the next stories go to the hub as one new job;
+ * 3. this run waits up to waitMs for that job, and saves it if it finished; otherwise the next run does.
+ * A job is deleted only after all its answers are saved, so a run that stops halfway saves them next time.
+ * Returns null when the hub has no jobs API (an older dashboard), so the caller makes direct calls instead.
+ */
+async function runSummaryJobs(repo: ContentRepo, llm: LlmOptions, batch: number, log: Log, opts: SummaryOptions): Promise<SummaryStats | null> {
+  const stats: SummaryStats = { attempted: 0, saved: 0, failed: 0, waiting: 0 };
+  const client = opts.client ?? hubJobs(llm);
+  const label = llm.model.replace(/^dynamic\//, "");
+
+  const collect = async (id: string): Promise<void> => {
+    const job = await client.get(id);
+    for (const c of job.calls ?? []) {
+      if (!c.ref) continue;
+      if (c.status === "done" && c.content) {
+        try {
+          const parsed = summarySchema.safeParse(extractJson(c.content));
+          if (!parsed.success) throw new Error(`model reply failed checks: ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}`);
+          await repo.saveSummary(c.ref, parsed.data.summary, parsed.data.script, parsed.data.relevance, label);
+          stats.saved++;
+        } catch (e) {
+          stats.failed++;
+          await repo.recordSummaryError(c.ref, (e instanceof Error ? e.message : String(e)).slice(0, 300));
+        }
+      } else {
+        stats.failed++;
+        await repo.recordSummaryError(c.ref, `LLM hub job call ${c.status}: ${(c.error ?? "no answer").slice(0, 200)}`);
+      }
+    }
+    await client.remove(id);
+  };
+
+  let earlier: HubJob[];
+  try {
+    earlier = (await client.list()).filter((j) => j.name === SUMMARY_JOB);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (msg.includes("HTTP 404")) {
+      log("summaries: the LLM hub has no jobs yet; calling it directly");
+      return null;
+    }
+    log(`summaries: couldn't read the LLM hub's jobs (${msg.slice(0, 120)}); stories wait for the next run`);
+    return stats;
+  }
+
+  // Stories already on the hub: not sent again until their job is read.
+  const onHub = new Set<string>();
+  try {
+    for (const j of earlier) {
+      if (jobFinished(j)) {
+        await collect(j.id);
+      } else {
+        for (const c of (await client.get(j.id)).calls ?? []) if (c.ref) onHub.add(c.ref);
+      }
+    }
+
+    const stories = (await repo.nextToSummarise(Math.min(50, batch + onHub.size))).filter((s) => !onHub.has(s.id)).slice(0, batch);
+    if (stories.length) {
+      const job = await client.submit(
+        SUMMARY_JOB,
+        stories.map((s) => ({ ref: s.id, system: SYSTEM_PROMPT, user: buildUserMessage(s) })),
+        0.3,
+      );
+      stats.attempted = stories.length;
+      const now = await waitForJob(client, job.id, opts.waitMs ?? 180_000, opts.sleep ? { sleep: opts.sleep } : {});
+      if (jobFinished(now)) await collect(job.id);
+      else stats.waiting = (stats.waiting ?? 0) + now.waiting;
+    }
+  } catch (e) {
+    log(`summaries: LLM hub job step failed (${(e instanceof Error ? e.message : String(e)).slice(0, 120)}); the rest waits for the next run`);
+  }
+  stats.waiting = (stats.waiting ?? 0) + onHub.size;
+  if (stats.saved) await repo.refreshScores();
+  log(`summaries: ${stats.saved} saved, ${stats.failed} failed, ${stats.waiting} waiting on the LLM hub (model ${label}, background job)`);
   return stats;
 }

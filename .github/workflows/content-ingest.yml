@@ -7,6 +7,8 @@
 #   Secret   CONTENT_LLM_API_KEY   api mode only.
 #   Variable CONTENT_LLM_TIMEOUT_MS optional; 180000 for the LLM hub (docs/llm-hub.md).
 #   Variable CONTENT_LLM_HUB_SA    optional; the academy's Google identity for the private LLM hub (docs/llm-hub.md).
+#   Variable CONTENT_LLM_JOBS      optional; "off" stops sending summaries to the LLM hub as background jobs.
+#   Variable CONTENT_JOB_WAIT_MS   optional; how long a run waits for its job (default 180000; the rest is read next run).
 # This repo is public, so its Actions logs are public: the worker logs counts and errors only, never content or secrets.
 name: content-ingest
 on:
@@ -97,4 +99,7 @@ jobs:
           CONTENT_LLM_GOOGLE_ACCESS_TOKEN: ${{ steps.hubauth.outputs.access_token }}
           # A CPU runner is slow with Llama: allow up to 4 minutes per story.
           CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_TIMEOUT_MS || (vars.CONTENT_LLM_MODE == 'ollama' && '240000' || '120000') }}
+          # Summaries as LLM hub background jobs when the hub dashboard key is used (docs/llm-hub.md).
+          CONTENT_LLM_JOBS: ${{ vars.CONTENT_LLM_JOBS }}
+          CONTENT_JOB_WAIT_MS: ${{ vars.CONTENT_JOB_WAIT_MS }}
         run: node services/content/dist/index.js "$JOB"

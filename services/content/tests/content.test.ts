@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ContentRepo, PendingStory, Source } from "../src/db.js";
 import { parseFeed, parseHn, plainText } from "../src/feeds.js";
+import { canUseJobs, hubJobs, type HubJob, type HubJobsClient } from "../src/hub-jobs.js";
 import { runIngest, runSummaries } from "../src/jobs.js";
 import { chatJson, extractJson, googleIdTokens, llmForJob, summarise } from "../src/llm.js";
 import { canonicalUrl } from "../src/url.js";
@@ -200,5 +201,113 @@ describe("jobs", () => {
     const stats = await runSummaries(repo, { baseUrl: "http://localhost:11434/v1", model: "m", timeoutMs: 5000, fetchImpl: bad }, 5, () => {});
     expect(stats).toEqual({ attempted: 1, saved: 0, failed: 1 });
     expect(log).toEqual(["error:s1:model endpoint answered HTTP 500"]);
+  });
+});
+
+describe("summaries as LLM hub jobs", () => {
+  const hub = { baseUrl: "https://hub.example/v1", model: "hub-json", apiKey: "hubk_test", timeoutMs: 5000 };
+  const reply = JSON.stringify({ summary: "A model shipped today and it matters to learners.", script: "x".repeat(60), relevance: 7 });
+
+  /** A fake hub dashboard: jobs in memory, answers filled in by `finish`. */
+  function fakeHub(opts: { finishOnSubmit?: boolean } = {}) {
+    const jobs = new Map<string, HubJob>();
+    const calls: string[] = [];
+    let n = 0;
+    const client: HubJobsClient = {
+      async submit(name, list) {
+        calls.push(`submit:${name}:${list.map((c) => c.ref).join(",")}`);
+        const id = `job_${++n}`;
+        const job: HubJob = {
+          id, name, status: "queued", total: list.length, done: 0, failed: 0, waiting: list.length,
+          calls: list.map((c) => ({ ref: c.ref, status: "queued", content: null, error: null })),
+        };
+        if (opts.finishOnSubmit) finish(job);
+        jobs.set(id, job);
+        return job;
+      },
+      async list() { return [...jobs.values()]; },
+      async get(id) { return jobs.get(id)!; },
+      async remove(id) { calls.push(`delete:${id}`); jobs.delete(id); },
+    };
+    const finish = (job: HubJob, bad?: string) => {
+      job.status = "done";
+      for (const c of job.calls!) {
+        if (c.ref === bad) Object.assign(c, { status: "failed", error: "provider_error" });
+        else Object.assign(c, { status: "done", content: reply });
+      }
+      job.waiting = 0;
+    };
+    return { client, jobs, calls, finish };
+  }
+
+  it("sends the batch as one job and saves the answers when it finishes", async () => {
+    const pending: PendingStory[] = [{ id: "s1", title: "T1", items: [] }, { id: "s2", title: "T2", items: [] }];
+    const { repo, log } = memRepo([], pending);
+    const h = fakeHub({ finishOnSubmit: true });
+    const stats = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0 });
+    expect(stats).toEqual({ attempted: 2, saved: 2, failed: 0, waiting: 0 });
+    expect(log).toEqual(["saved:s1:7", "saved:s2:7"]);
+    expect(h.calls).toEqual(["submit:news-summaries:s1,s2", "delete:job_1"]);
+  });
+
+  it("leaves an unfinished job for the next run, which saves it and skips its stories", async () => {
+    const pending: PendingStory[] = [{ id: "s1", title: "T1", items: [] }, { id: "s2", title: "T2", items: [] }];
+    const { repo, log } = memRepo([], pending);
+    const h = fakeHub();
+    const first = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0 });
+    expect(first).toEqual({ attempted: 2, saved: 0, failed: 0, waiting: 2 });
+    // Next run, still running: nothing saved, nothing sent twice.
+    const second = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0 });
+    expect(second).toMatchObject({ attempted: 0, saved: 0, waiting: 2 });
+    expect(h.calls).toEqual(["submit:news-summaries:s1,s2"]);
+    // It finishes, with one failed call: the next run saves one and records the other.
+    h.finish(h.jobs.get("job_1")!, "s2");
+    const third = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0 });
+    expect(third).toMatchObject({ saved: 1, failed: 1 });
+    expect(log).toEqual(["saved:s1:7", "error:s2:LLM hub job call failed: provider_error"]);
+    expect(h.calls).toContain("delete:job_1");
+  });
+
+  it("calls the model directly when the hub has no jobs API, or jobs are off", async () => {
+    const pending: PendingStory[] = [{ id: "s1", title: "T", items: [] }];
+    const { repo, log } = memRepo([], pending);
+    const seen: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      seen.push(String(url));
+      if (String(url).endsWith("/jobs")) return new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 });
+      return new Response(JSON.stringify({ choices: [{ message: { content: reply } }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const notes: string[] = [];
+    expect(await runSummaries(repo, { ...hub, fetchImpl }, 5, (m) => notes.push(m))).toEqual({ attempted: 1, saved: 1, failed: 0 });
+    expect(seen).toEqual(["https://hub.example/v1/jobs", "https://hub.example/v1/chat/completions"]);
+    expect(notes[0]).toContain("no jobs yet");
+    seen.length = 0;
+    await runSummaries(repo, { ...hub, fetchImpl }, 5, () => {}, { jobs: false });
+    expect(seen).toEqual(["https://hub.example/v1/chat/completions"]);
+    expect(log).toEqual(["saved:s1:7", "saved:s1:7"]);
+  });
+
+  it("uses jobs only through the dashboard, and never for the private route", () => {
+    expect(canUseJobs(hub)).toBe(true);
+    expect(canUseJobs({ ...hub, model: "hub-private" })).toBe(false);
+    expect(canUseJobs({ ...hub, apiKey: "cf-token" })).toBe(false);
+    expect(canUseJobs({ baseUrl: "http://localhost:11434/v1", model: "llama3.2:3b", timeoutMs: 1000 })).toBe(false);
+    expect(canUseJobs(null)).toBe(false);
+  });
+
+  it("sends the hub key and no answer text in errors", async () => {
+    const seen: { url: string; init: RequestInit }[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      seen.push({ url: String(url), init });
+      return new Response(JSON.stringify({ error: { code: "too_many_jobs", message: "secret prompt echo" } }), { status: 429 });
+    }) as unknown as typeof fetch;
+    const client = hubJobs({ ...hub, fetchImpl });
+    await expect(client.submit("news-summaries", [{ ref: "s1", system: "sys", user: "usr" }], 0.3)).rejects.toThrow(
+      "LLM hub jobs answered HTTP 429 (too_many_jobs)",
+    );
+    const sent = JSON.parse(String(seen[0]!.init.body));
+    expect(sent).toMatchObject({ name: "news-summaries", model: "hub-json", params: { temperature: 0.3, response_format: { type: "json_object" } } });
+    expect(sent.calls[0]).toEqual({ ref: "s1", messages: [{ role: "system", content: "sys" }, { role: "user", content: "usr" }] });
+    expect((seen[0]!.init.headers as Record<string, string>).authorization).toBe("Bearer hubk_test");
   });
 });
