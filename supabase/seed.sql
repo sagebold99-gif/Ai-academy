@@ -2,8 +2,8 @@
 -- Sample content: one learning path ("Applied LLM Engineering") with two published courses,
 -- plus two draft courses.
 --   * "Intro to LLM Engineering"  free,  4 modules, 13 lessons (video, article, lab, quiz)
---   * "Shipping RAG to Production" paid (₹1,50,000 + GST), 6 modules, 20 lessons, 2 free previews
---   * "Agentic System Design"      paid (₹1,50,000 + GST), DRAFT, 6 modules, 19 lessons, not in a path
+--   * "Shipping RAG to Production" paid (₹49,999 + GST), 6 modules, 20 lessons, 2 free previews
+--   * "Agentic System Design"      paid (₹49,999 + GST), DRAFT, 6 modules, 19 lessons, not in a path
 --   * "AI Systems Architecture"    paid (₹1,50,000 + GST), DRAFT, 6 modules, 21 lessons, not in a path
 -- Plus one DRAFT final exam for each of the first three courses (20 questions, 15 per attempt); see the end of this file.
 -- Deterministic UUIDs + upserts => re-runnable without touching learner progress.
@@ -38,7 +38,7 @@ insert into public.courses (id, slug, title, subtitle, description, level, accen
  'The follow-on to Intro to LLM Engineering. We take the toy RAG from the intro course and harden it: document parsing, chunking strategies, hybrid BM25 + vector search on Postgres (pgvector), and cross-encoder reranking. Then we choose models with evidence (embedding models, rerankers and generator LLMs, hosted and open-weight, benchmarked on your own data including Hindi and Hinglish queries), add advanced retrieval (query rewriting, contextual chunks, parent-child and agentic RAG), build an eval harness and production tracing, and cut cost and latency. The capstone is a production RAG service with a design doc you can defend. Live weekend sessions included.',
  'intermediate', 'emerald', array['RAG','pgvector','Embeddings','Rerankers','Evals','MLOps'],
  array['Pick a chunking strategy with evidence','Run hybrid search on Postgres','Choose embedding, reranker and generator models on your own benchmark','Add reranking without blowing latency','Fix retrieval with query rewriting and contextual chunks','Track retrieval and answer quality in production','Cut cost per answer with caching, smaller vectors and routing'],
- 'Rishi Panchal', 15000000, 'published', now())
+ 'Rishi Panchal', 4999900, 'published', now())
 on conflict (id) do update set slug = excluded.slug, title = excluded.title, subtitle = excluded.subtitle,
   description = excluded.description, level = excluded.level, accent = excluded.accent, tags = excluded.tags,
   outcomes = excluded.outcomes, instructor_name = excluded.instructor_name, price_paise = excluded.price_paise,
@@ -949,7 +949,7 @@ on conflict (id) do update set lesson_id = excluded.lesson_id, position = exclud
 
 -- =============================================================================
 -- Agentic System Design (added 2026-12-21). DRAFT: not published, not in a learning path.
--- Price ₹1,50,000 + GST (Rishi, 2026-12-21). Own insert so re-running the seed never
+-- Price ₹49,999 + GST (Rishi, 2026-12-25; was ₹1,50,000). Own insert so re-running the seed never
 -- changes status/published_at once the course is published from the admin pages.
 -- IDs: course ...0003, modules 301-306, lessons 301-319, questions 0000000{lesson}{nn}.
 -- =============================================================================
@@ -959,7 +959,7 @@ insert into public.courses (id, slug, title, subtitle, description, level, accen
  'For engineers who have shipped LLM features and now need systems that plan, call tools and act. We start with when not to build an agent, then cover the agent loop, tool design and MCP, context engineering and memory, multi-agent topologies, guardrails and human approval, agent evals, and the cost and observability work that decides whether an agent survives production. Every module has a hands-on lab or design exercise; the capstone is a design review of your own agentic system. Live weekend sessions included.',
  'advanced', 'amber', array['Agents','Tool use','MCP','Multi-agent','Evals'],
  array['Decide between a workflow and an agent with evidence','Design tools and schemas models use reliably','Engineer context and memory for long-running agents','Pick a multi-agent topology and justify its cost','Add guardrails and human approval for risky actions','Evaluate agents on outcomes, trajectories and cost'],
- 'Rishi Panchal', 15000000, 'draft', null)
+ 'Rishi Panchal', 4999900, 'draft', null)
 on conflict (id) do update set slug = excluded.slug, title = excluded.title, subtitle = excluded.subtitle,
   description = excluded.description, level = excluded.level, accent = excluded.accent, tags = excluded.tags,
   outcomes = excluded.outcomes, instructor_name = excluded.instructor_name, price_paise = excluded.price_paise;
