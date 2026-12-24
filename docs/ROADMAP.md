@@ -11,7 +11,7 @@ in a later phase.
 Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
 after the owner approves the current one.
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-25_
 
 Production test and the plan from here (2026-12-22): [NEXT-STEPS.md](NEXT-STEPS.md). It lists what was tested, the
 bugs fixed, the gaps, and every feature still off (AI Shorts and Reels included) with what Rishi and Claude each do.
@@ -34,6 +34,7 @@ S2 (Planner: weekly plan you approve once, which the writer and video maker foll
 S4 (learning team: lesson and quiz drafts you accept, a tutor that answers learners from the course, reminder emails; all off until switched on) was merged on 2026-12-20 (PR #41): [automation/s4-learning.md](automation/s4-learning.md).
 Version 2 (Rishi, 2026-12-22): 7 departments, a deterministic task runtime with typed hand-offs, scoped memory and one approval desk for the superadmin, on the LLM hub. Design: [automation/departments.md](automation/departments.md). Step R2 (runtime, help-ticket chain, Approvals, Agent memory, Help page; new agents paused): [automation/v2-runtime.md](automation/v2-runtime.md). R3 (earlier agents onto the task table) and R4 (later agents by department) on Rishi's word.
 Phase 0 of the agent-run academy (Rishi, 2026-12-24; pending in its pull request): a clock outside GitHub, health checks on results, jobs that fail loudly, a nightly restore test, separate learner and content model keys. [automation/clock-and-health.md](automation/clock-and-health.md). Phases 1 to 5 each start on Rishi's word.
+Auditor on the clock (2026-12-25, pending in its pull request): the daily audit runs inside the clock's tick instead of waiting for a GitHub start, so it runs without the clock's GitHub token. Migration `20261225090000_ops_auditor_on_clock.sql` waits for Rishi's yes on production.
 
 AI models through the shared LLM hub (repo `rushipanchal2/LLM-hub` (public today; moving it to `sagebold99-gif` and making it private is in [accounts.md](accounts.md)); Rishi, 2026-12-20): the content and
 learning workers can call the hub instead of one free API or Ollama, with each call tagged by job. Switch-over steps:

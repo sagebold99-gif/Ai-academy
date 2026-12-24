@@ -38,6 +38,7 @@ a variable.
 | `CASHFREE_CLIENT_ID` | **Vercel** | Cashfree payments | Cashfree dashboard → Developers → API keys (Test keys for sandbox, Production keys after KYC) → App ID |
 | `CASHFREE_CLIENT_SECRET` | **Vercel** | Cashfree payments and webhook signatures | same page → Secret key. Webhook: Developers → Webhooks → `https://ai-academy-prod.vercel.app/api/payments/cashfree` for Payments and Refunds |
 | `CASHFREE_ENV` | **Vercel** | Cashfree payments | `sandbox` (default) or `production`. Anything else switches Cashfree off. See [cashfree.md](cashfree.md) |
+| `LEGAL_NAME`, `LEGAL_ADDRESS`, `SUPPORT_EMAIL`, `SUPPORT_PHONE`, `GRIEVANCE_OFFICER`, `JURISDICTION_CITY` | **Vercel** (not secret) | terms, privacy, refunds and contact pages | Your business details; unset ones are left off the pages. Redeploy after changing. See [policy-pages.md](policy-pages.md) |
 | `RAZORPAY_KEY_ID` | **Vercel** | Razorpay test mode | Razorpay dashboard in **Test mode** → Account & Settings → API keys. Must start with `rzp_test_`. |
 | `RAZORPAY_KEY_SECRET` | **Vercel** | Razorpay test mode | shown once when you generate the test key above |
 | `RAZORPAY_WEBHOOK_SECRET` | **Vercel** | Razorpay payments and refunds | You choose it. Razorpay test mode → Webhooks → URL `https://ai-academy-sepia.vercel.app/api/payments/razorpay`, events `payment.captured`, `order.paid`, `refund.processed`, same secret. |

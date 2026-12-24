@@ -2,7 +2,8 @@
 #   This is the slow fallback: the website does the same work within minutes (docs/automation/clock-and-health.md).
 #   Every 15 minutes: if any task waits, the Dispatcher, Help desk and Quality gate work through their queues in
 #     hand-off order. Help replies then wait on Admin > Approvals for the superadmin; nothing is sent from here.
-#   Every day at 09:00 IST: the Auditor checks the rules held.
+#   Every day at 09:00 IST: the Auditor checks the rules held. The clock's tick runs the same audit in the database
+#     (supabase/migrations/20261225090000_ops_auditor_on_clock.sql); this is the fallback.
 # The agents start paused in Admin > Agent team; while they are paused, their runs are skipped.
 #   Secret   CONTENT_DATABASE_URL        the content worker's LOGIN user (member of content_service). Unset = the job fails and says so.
 #   Variable CONTENT_LLM_BASE_URL        the llm-hub gateway's address (docs/llm-hub.md)

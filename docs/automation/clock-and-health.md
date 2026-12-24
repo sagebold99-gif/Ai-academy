@@ -18,7 +18,8 @@ Cloudflare Worker "ai-academy-clock", every 2 minutes          deploy/clock-work
   -> POST /api/ops/run {work}       only when a learner waits and the private model route is healthy
                                     tutor questions, then Dispatcher -> Help desk -> Quality gate, in one call
   -> POST /api/ops/run {probe}      one tiny model call every 6 hours; every hour while the route fails
-  -> GitHub workflow_dispatch       emails, news, posts, videos, drafts, digest, audit, backup, when due
+  -> GitHub workflow_dispatch       emails, news, posts, videos, drafts, digest, backup, when due
+  (inside the tick)                 the Auditor, once a day at 09:00 IST: SQL only, so it needs no GitHub token
   -> ntfy                           a check failed for 5 minutes, or recovered; or the website itself is down
 ```
 
@@ -28,6 +29,7 @@ Cloudflare Worker "ai-academy-clock", every 2 minutes          deploy/clock-work
 | Due jobs are claimed in Postgres (`ops.clock_jobs`), not remembered by the Worker | Two overlapping ticks can't start a job twice. A missed daily job runs once when the clock is back. A start GitHub refuses is given back and tried again after 10 minutes |
 | Text agents run in the website, not on GitHub | Minutes instead of hours, no runner to start. It is the same code as the worker (`services/content/src/learner-work.ts`) |
 | Work stops while the private route fails | A task has 3 attempts. An outage now costs one attempt per hourly test, not all three in six minutes |
+| The Auditor runs inside the tick | Its checks are SQL. Before 2026-12-25 it waited for a GitHub start, and the clock had no GitHub token, so it never ran. It is still recorded as the Auditor's run and skipped while the Auditor is off |
 | GitHub's own schedules stay | A slow fallback if the clock stops. Every job is safe to run twice |
 
 ## 3. Health checks
