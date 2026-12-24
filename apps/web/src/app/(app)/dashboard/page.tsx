@@ -70,9 +70,16 @@ export default async function Dashboard() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/learn/${current.slug}`} className={buttonVariants()}>
-                {current.completed ? "Resume" : "Start"} <ArrowRight />
-              </Link>
+              {current.lesson_count > 0 && current.completed >= current.lesson_count ? (
+                // Bug B29: all lessons done, so the next step is the exam and the certificate, not "Resume".
+                <Link href={`/dashboard/courses/${current.slug}`} className={buttonVariants()}>
+                  Exam and certificate <ArrowRight />
+                </Link>
+              ) : (
+                <Link href={`/learn/${current.slug}`} className={buttonVariants()}>
+                  {current.completed ? "Resume" : "Start"} <ArrowRight />
+                </Link>
+              )}
               <Link href={`/dashboard/courses/${current.slug}`} className={buttonVariants({ variant: "outline" })}>Live classes & assignments</Link>
               <Link href={`/courses/${current.slug}`} className={buttonVariants({ variant: "ghost" })}>Syllabus</Link>
             </div>
@@ -85,7 +92,7 @@ export default async function Dashboard() {
       <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat icon={GraduationCap} label="Courses enrolled" value={String(mine.stats.enrolled)} />
         <Stat icon={BookCheck} label="Lessons completed" value={String(mine.stats.lessonsCompleted)} />
-        <Stat icon={Clock} label="Time learned" value={formatMinutes(mine.stats.minutesLearned)} />
+        <Stat icon={Clock} label="Lesson time completed" value={formatMinutes(mine.stats.minutesLearned)} />
         <Stat icon={Target} label="Avg. best quiz score" value={mine.stats.avgQuizPct === null ? "–" : `${mine.stats.avgQuizPct}%`}
           hint={`${mine.stats.quizzesPassed} passed`} />
       </section>

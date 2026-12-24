@@ -127,7 +127,7 @@ export default async function ApprovalsPage() {
                 </div>
               )}
               {canDecide ? (
-                <DecideForm taskId={t.id} reply={text(t.input.reply)} subject={text(t.input.subject, 120)} />
+                <DecideForm taskId={t.id} reply={text(t.input.reply)} subject={text(t.input.subject, 120)} holding={t.input.confident === false} />
               ) : (
                 <div className="rounded-md border p-3">
                   <p className="text-xs font-medium text-muted-foreground">Draft reply</p>

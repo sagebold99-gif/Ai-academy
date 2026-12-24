@@ -85,8 +85,8 @@ select pg_temp.expect(public.learn_instant_save((select id from iq), 'Your code 
   array['b4200000-0000-4000-8000-000000000001'::uuid]) = 'answered', 'a confident grounded answer goes straight out with auto-answer on');
 select pg_temp.expect(public.learn_instant_save((select id from iq), 'Again', true, '{}') is null, 'an answered question is not saved twice');
 select pg_temp.reset_user();
-select pg_temp.expect((select count(*) = 1 from notify.outbox where template = 'tutor_answered' and recipient = 'instant-student@test.in'),
-  'the learner gets the usual email');
+select pg_temp.expect((select count(*) = 0 from notify.outbox where template = 'tutor_answered' and recipient = 'instant-student@test.in'),
+  'no "answer ready" email: the instant answer was on screen (B33)');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000b4a2');
 select pg_temp.expect((select status = 'answered' and answered_by = 'tutor'

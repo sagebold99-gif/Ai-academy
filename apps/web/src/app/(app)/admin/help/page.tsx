@@ -70,7 +70,7 @@ export default async function HelpRequestsPage({ searchParams }: PageProps<"/adm
             <p className="whitespace-pre-wrap">{t.body}</p>
             {t.answer && (
               <div className="rounded-md border bg-muted/40 p-3">
-                <p className="text-xs font-medium text-muted-foreground">Answer{t.answered_at ? `, ${formatDateTime(t.answered_at)}` : ""}</p>
+                <p className="text-xs font-medium text-muted-foreground">{t.status === "open" ? "Holding reply sent. Answer it below when you can." : `Answer${t.answered_at ? `, ${formatDateTime(t.answered_at)}` : ""}`}</p>
                 <p className="mt-1 whitespace-pre-wrap">{t.answer}</p>
               </div>
             )}

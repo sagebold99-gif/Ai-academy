@@ -60,14 +60,19 @@ export function TzField() {
   return <input type="hidden" name="tz" value={tz} />;
 }
 
-/** Renders an ISO time in the viewer's own time zone (server renders IST first). */
+/**
+ * Renders an ISO time in IST, like every other time on the site (bug B33: these used to switch to the browser's zone
+ * after loading). A viewer whose browser is in another zone sees "IST" after it, so the time can't be misread.
+ */
 export function LocalTime({ iso, className }: { iso: string; className?: string }) {
-  const fmt = (tz?: string) =>
-    new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: tz }).format(new Date(iso));
-  const [text, setText] = useState(() => fmt("Asia/Kolkata"));
-  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- browser zone after hydration
-  useEffect(() => setText(fmt()), [iso]);
-  return <time dateTime={iso} className={className}>{text}</time>;
+  const text = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
+  const [suffix, setSuffix] = useState("");
+  useEffect(() => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser's zone is only known after hydration
+    setSuffix(zone === "Asia/Kolkata" || zone === "Asia/Calcutta" ? "" : " IST");
+  }, []);
+  return <time dateTime={iso} className={className}>{text}{suffix}</time>;
 }
 
 /** <input type="datetime-local"> prefilled from an ISO time, shown in the viewer's own zone (IST until hydrated). */

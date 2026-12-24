@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
 import { LocalTime } from "@/components/form-shell";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
@@ -69,6 +70,19 @@ export default async function ExamAttempt({ params }: PageProps<"/dashboard/exam
           </CardContent>
         )}
       </Card>
+
+      {view.mine && view.passed && course && (
+        // Bug B29: after passing, point to the course page, where the certificate is claimed.
+        <Card>
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-base">Next: your certificate</CardTitle>
+              <CardDescription>Your course page shows your overall score and the button to get your certificate once you qualify.</CardDescription>
+            </div>
+            <Link href={`/dashboard/courses/${course.slug}`} className={buttonVariants({ size: "sm" })}>Get my certificate</Link>
+          </CardHeader>
+        </Card>
+      )}
 
       {view.reveal && (
         <ol className="flex flex-col gap-4">

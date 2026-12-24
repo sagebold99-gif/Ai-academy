@@ -12,7 +12,7 @@ function Status({ state }: { state: ActionState }) {
 }
 
 /** Approve (optionally after editing), reject or send back one outward task. Only the superadmin sees the buttons. */
-export function DecideForm({ taskId, reply, subject }: { taskId: number; reply: string; subject: string }) {
+export function DecideForm({ taskId, reply, subject, holding = false }: { taskId: number; reply: string; subject: string; holding?: boolean }) {
   const [state, formAction] = useActionState(decideTask, idleState);
   const errors = state.status === "error" ? state.fieldErrors : undefined;
   if (state.status === "ok") return <Status state={state} />;
@@ -25,11 +25,18 @@ export function DecideForm({ taskId, reply, subject }: { taskId: number; reply: 
         <Textarea id={`reply-${taskId}`} name="reply" defaultValue={reply} rows={6} maxLength={4000} />
         <FieldError errors={errors?.reply} />
       </div>
-      <label className="flex flex-wrap items-center gap-2 text-sm">
-        <input type="checkbox" name="saveNote" />
-        <span>Also save this reply as a help note named</span>
-        <Input name="noteKey" defaultValue={suggestedKey} className="h-8 w-64" maxLength={80} />
-      </label>
+      {holding ? (
+        // Bug B28: a holding reply answers nothing, so it isn't offered as a help note, and the ticket stays open.
+        <p className="text-xs text-muted-foreground">
+          This is a holding reply: the help notes didn&apos;t cover the question. Sending it keeps the ticket open in Admin &gt; Help.
+        </p>
+      ) : (
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          <input type="checkbox" name="saveNote" />
+          <span>Also save this reply as a help note named</span>
+          <Input name="noteKey" defaultValue={suggestedKey} className="h-8 w-64" maxLength={80} />
+        </label>
+      )}
       <FieldError errors={errors?.noteKey} />
       <div className="flex flex-col gap-1">
         <Label htmlFor={`note-${taskId}`}>Note for the agent (needed to send back)</Label>
