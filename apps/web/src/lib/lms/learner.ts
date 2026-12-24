@@ -1,9 +1,15 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/dal";
 import { getCatalog, type CourseCard } from "@/lib/lms/catalog";
 import type { Enrollment, LessonContent, LessonProgress, QuizQuestion } from "@/lib/database.types";
 
-/** Per-user reads. Always the request-scoped client, so RLS scopes everything to the caller. */
+/**
+ * Per-user reads, always with the request-scoped client and always filtered to the caller's own rows.
+ * RLS alone is not enough here: staff can read every learner's enrollments (enrollments_read), so an unfiltered
+ * read showed an admin another learner's enrollment as their own ("Start learning" with no enroll button, then
+ * "enroll to track progress" on Complete & continue).
+ */
 
 export type CourseProgress = {
   enrollment: Enrollment | null;
@@ -12,11 +18,14 @@ export type CourseProgress = {
   lastViewedLessonId: string | null;
 };
 
+const NO_PROGRESS: CourseProgress = { enrollment: null, progress: new Map(), completed: 0, lastViewedLessonId: null };
+
 export async function getCourseProgress(courseId: string): Promise<CourseProgress> {
-  const supabase = await createClient();
+  const [supabase, user] = await Promise.all([createClient(), getSessionUser()]);
+  if (!user) return { ...NO_PROGRESS, progress: new Map() };
   const [{ data: enrollment }, { data: rows }] = await Promise.all([
-    supabase.from("enrollments").select("*").eq("course_id", courseId).maybeSingle(),
-    supabase.from("lesson_progress").select("*").eq("course_id", courseId).order("last_viewed_at", { ascending: false }),
+    supabase.from("enrollments").select("*").eq("course_id", courseId).eq("user_id", user.id).maybeSingle(),
+    supabase.from("lesson_progress").select("*").eq("course_id", courseId).eq("user_id", user.id).order("last_viewed_at", { ascending: false }),
   ]);
   const progress = new Map((rows ?? []).map((r) => [r.lesson_id, r]));
   return {
@@ -41,12 +50,14 @@ export type MyLearning = {
 };
 
 export async function getMyLearning(): Promise<MyLearning> {
-  const supabase = await createClient();
+  const [supabase, user] = await Promise.all([createClient(), getSessionUser()]);
+  const uid = user?.id ?? "00000000-0000-0000-0000-000000000000"; // signed out: matches nothing
   const [{ data: enrollments }, { data: progress }, { data: attempts }, catalog] = await Promise.all([
-    supabase.from("enrollments").select("*").order("enrolled_at", { ascending: false }),
+    supabase.from("enrollments").select("*").eq("user_id", uid).order("enrolled_at", { ascending: false }),
     supabase.from("lesson_progress").select("lesson_id, course_id, completed_at, last_viewed_at, lessons(duration_minutes)")
-      .order("last_viewed_at", { ascending: false }),
-    supabase.from("quiz_attempts").select("lesson_id, score, max_score, passed, created_at").order("created_at", { ascending: false }).limit(50),
+      .eq("user_id", uid).order("last_viewed_at", { ascending: false }),
+    supabase.from("quiz_attempts").select("lesson_id, score, max_score, passed, created_at").eq("user_id", uid)
+      .order("created_at", { ascending: false }).limit(50),
     getCatalog(),
   ]);
   const cards = new Map(catalog.courses.map((c) => [c.id, c]));
