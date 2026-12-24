@@ -14,7 +14,7 @@ Status on 2026-12-24: the site does not show in Google because it asks search en
 ## Opening the site to search engines (launch step)
 
 1. Set `ALLOW_INDEXING=true` (Production) on the Vercel project `ai-academy-prod`.
-2. Redeploy production, since robots.txt and the sitemap are built with the deploy.
+2. Redeploy production, since robots.txt and the sitemap are built with the deploy. `ALLOW_INDEXING` is part of the Turborepo build hash (turbo.json), so the redeploy rebuilds instead of reusing the cached closed robots.txt.
 3. Check https://shipaiacademy.com/robots.txt shows `Allow: /` and https://shipaiacademy.com/sitemap.xml lists pages.
 
 Signed-in areas (`/admin`, `/dashboard`, `/learn`, `/checkout`, ...) stay closed in robots.txt either way, and test
