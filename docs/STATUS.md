@@ -8,6 +8,8 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 ## Summary
 
+_2026-12-25, 1:10 AM IST: certificate redesign PR open (new A4 layout with seal, QR code and LinkedIn sharing; old certificates show in it too): [certificates.md](certificates.md)._
+
 _2026-12-24, 9 PM IST: automation review for running the academy live, with wave A built (live class reminders,
 sitemap; both off until switched on): [automation/live-ops.md](automation/live-ops.md)._
 
