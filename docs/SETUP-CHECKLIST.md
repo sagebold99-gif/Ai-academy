@@ -13,6 +13,12 @@ Rules that still hold: everything is under the sagebold99 account; the project i
 Hobby (free) only. Passwords, app passwords and client secrets are typed by Rishi straight into Supabase, GitHub or
 Vercel, never into a chat or this repo.
 
+> **Update 2026-12-24, 8:30 PM IST:** the readiness suite ([testing/readiness-suite.md](testing/readiness-suite.md)) now
+> checks these items at their source. Its latest results and the ordered list of what's left are in
+> [testing/readiness-2026-12-24.md](testing/readiness-2026-12-24.md), which supersedes the "State today" column below.
+> Done since Dec 22: A1 (custom SMTP), B1 (backups and restore), C1 (exams published), C2 (superadmin), C5, E1 and E2
+> (agents and news run), G1 (business details), G2 (policy pages live; their business details still unset).
+
 ## Already done (no action)
 
 | Item | Checked |
@@ -109,3 +115,4 @@ Use the domain (D3) as the homepage and origin if it is bought first. The Supaba
 
 - 2026-12-22, 1:45 PM IST: checklist written; every state above checked at its source. Domain availability and
   prices checked on Cloudflare's registrar and Vercel Domains.
+- 2026-12-24, 8:30 PM IST: readiness suite added (PR #98) and run; see testing/readiness-2026-12-24.md.
