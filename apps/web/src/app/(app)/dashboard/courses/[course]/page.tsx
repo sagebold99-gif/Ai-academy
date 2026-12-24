@@ -172,16 +172,24 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
               <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
                 <div className="min-w-0">
                   <p className="font-medium">{s.title}</p>
+                  {s.topic && <p className="text-sm">{s.topic}</p>}
                   <p className="text-sm text-muted-foreground"><LocalTime iso={s.starts_at} /> · {s.duration_minutes} min · {PROVIDER_LABEL[s.provider] ?? s.provider}</p>
                   {s.description && <p className="mt-1 whitespace-pre-line text-sm">{s.description}</p>}
                 </div>
-                {l?.cohort_only ? (
-                  <p className="text-sm text-muted-foreground">This class is for the live cohort.</p>
-                ) : l?.join_url ? (
-                  <a href={l.join_url} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>Join now <ExternalLink /></a>
-                ) : (
-                  <p className="text-sm text-muted-foreground">The join link appears 15 minutes before the start. Refresh this page then.</p>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {l?.cohort_only ? (
+                    <p className="text-sm text-muted-foreground">This class is for the live cohort.</p>
+                  ) : l?.join_url ? (
+                    <a href={l.join_url} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>Join now <ExternalLink /></a>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">The join link appears 15 minutes before the start. Refresh this page then.</p>
+                  )}
+                  {!l?.cohort_only && (
+                    <Link href={`/dashboard/courses/${course.slug}/live/${s.id}`} className={buttonVariants({ variant: "outline" })}>
+                      Class page <ArrowRight />
+                    </Link>
+                  )}
+                </div>
               </CardContent>
             </Card>
           );
@@ -194,7 +202,10 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
                 const rec = links.get(s.id)?.recording_url;
                 return (
                   <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <span>{s.title} · <LocalTime iso={s.starts_at} className="text-muted-foreground" /></span>
+                    <span>
+                      <Link href={`/dashboard/courses/${course.slug}/live/${s.id}`} className="hover:underline">{s.title}</Link>
+                      {" · "}<LocalTime iso={s.starts_at} className="text-muted-foreground" />
+                    </span>
                     {rec ? (
                       <a href={rec} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><PlayCircle className="size-4" /> Recording</a>
                     ) : <span className="text-muted-foreground">No recording yet</span>}

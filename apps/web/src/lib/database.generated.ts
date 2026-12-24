@@ -824,6 +824,55 @@ export type Database = {
           },
         ];
       };
+      live_session_materials: {
+        Row: {
+          id: string;
+          session_id: string;
+          course_id: string;
+          kind: "deck" | "notebook" | "notes" | "link";
+          title: string;
+          url: string | null;
+          storage_path: string | null;
+          file_name: string | null;
+          mime_type: string | null;
+          size_bytes: number | null;
+          audience: "learners" | "instructor";
+          position: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          session_id: string;
+          course_id?: string;
+          kind: "deck" | "notebook" | "notes" | "link";
+          title: string;
+          url?: string | null;
+          storage_path?: string | null;
+          file_name?: string | null;
+          mime_type?: string | null;
+          size_bytes?: number | null;
+          audience?: "learners" | "instructor";
+          position?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          title?: string;
+          audience?: "learners" | "instructor";
+          position?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "live_session_materials_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "live_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       live_sessions: {
         Row: {
           course_id: string;
@@ -840,6 +889,10 @@ export type Database = {
           title: string;
           updated_at: string;
           audience: string;
+          topic: string | null;
+          speaker_notes_md: string | null;
+          learner_notes_md: string | null;
+          starter_code: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -857,6 +910,10 @@ export type Database = {
           title: string;
           updated_at?: string;
           audience?: string;
+          topic?: string | null;
+          speaker_notes_md?: string | null;
+          learner_notes_md?: string | null;
+          starter_code?: string | null;
         };
         Update: {
           course_id?: string;
@@ -873,6 +930,10 @@ export type Database = {
           title?: string;
           updated_at?: string;
           audience?: string;
+          topic?: string | null;
+          speaker_notes_md?: string | null;
+          learner_notes_md?: string | null;
+          starter_code?: string | null;
         };
         Relationships: [
           {
@@ -1298,6 +1359,8 @@ export type Database = {
         }[];
       };
       live_session_links: { Args: { _session_id: string }; Returns: Json };
+      live_class_room: { Args: { _session_id: string }; Returns: Json };
+      can_view_live_class: { Args: { _session_id: string; _uid?: string }; Returns: boolean };
       my_certificates: {
         Args: Record<PropertyKey, never>;
         Returns: {

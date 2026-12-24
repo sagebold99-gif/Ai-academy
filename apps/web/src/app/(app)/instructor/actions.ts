@@ -7,6 +7,7 @@ import type { ActionState } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
 import { CATALOG_TAG } from "@/lib/lms/catalog";
 import type { Json } from "@/lib/database.types";
+import { LIVE_FILES_BUCKET } from "@/lib/lms/live-materials";
 import {
   assignmentIdSchema,
   assignmentSchema,
@@ -28,7 +29,13 @@ import {
   lessonCreateSchema,
   lessonIdSchema,
   lessonUpdateSchema,
+  liveClassPrepSchema,
   liveIdSchema,
+  liveMaterialAudienceSchema,
+  liveMaterialFileSchema,
+  liveMaterialIdSchema,
+  liveMaterialLinkSchema,
+  liveMaterialMoveSchema,
   liveRecordingSchema,
   liveSessionSchema,
   liveStatusSchema,
@@ -273,6 +280,7 @@ export const createLiveSession = action({ schema: liveSessionSchema, roles: STAF
     join_url: input.join_url,
     // Sent only when it differs from the default, so scheduling keeps working before migration 20261226300000.
     ...(input.audience === "cohort" ? { audience: "cohort" } : {}),
+    ...(input.topic ? { topic: input.topic } : {}),
   });
   if (error) return fail(error);
   refresh();
@@ -307,6 +315,111 @@ export const deleteLiveSession = action({ schema: liveIdSchema, roles: STAFF }, 
   if (!count) return { status: "error", message: "Forbidden" };
   refresh();
   return { status: "ok", message: "Session deleted" };
+});
+
+// ---------------------------------------------------------------- live class toolkit (migration 20261226800000)
+
+export const saveLiveClassPrep = action({ schema: liveClassPrepSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("live_sessions")
+    .update(
+      {
+        topic: input.topic,
+        speaker_notes_md: input.speaker_notes_md,
+        learner_notes_md: input.learner_notes_md,
+        starter_code: input.starter_code,
+      },
+      { count: "exact" },
+    )
+    .eq("id", input.sessionId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  refresh();
+  return { status: "ok", message: "Class plan saved" };
+});
+
+export const addLiveMaterialLink = action({ schema: liveMaterialLinkSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.from("live_session_materials").insert({
+    session_id: input.sessionId,
+    kind: input.kind,
+    title: input.title,
+    url: input.url,
+    audience: input.audience,
+  });
+  if (error) return fail(error);
+  refresh();
+  return { status: "ok", message: "Added" };
+});
+
+/** Records a file the browser has just uploaded to the class's folder (storage policies checked the upload). */
+export const addLiveMaterialFile = action({ schema: liveMaterialFileSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.from("live_session_materials").insert({
+    session_id: input.sessionId,
+    kind: input.kind,
+    title: input.title,
+    storage_path: input.storage_path,
+    file_name: input.file_name,
+    mime_type: input.mime_type,
+    size_bytes: input.size_bytes,
+    audience: input.audience,
+  });
+  if (error) {
+    await supabase.storage.from(LIVE_FILES_BUCKET).remove([input.storage_path]);
+    return fail(error);
+  }
+  refresh();
+  return { status: "ok", message: "Uploaded" };
+});
+
+export const setLiveMaterialAudience = action({ schema: liveMaterialAudienceSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("live_session_materials")
+    .update({ audience: input.audience }, { count: "exact" })
+    .eq("id", input.materialId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  refresh();
+  return { status: "ok", message: input.audience === "learners" ? "Learners can see it" : "Only instructors can see it" };
+});
+
+export const moveLiveMaterial = action({ schema: liveMaterialMoveSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { data: me } = await supabase.from("live_session_materials").select("id, session_id, position").eq("id", input.materialId).maybeSingle();
+  if (!me) return { status: "error", message: "Forbidden" };
+  const { data: all } = await supabase
+    .from("live_session_materials")
+    .select("id, position")
+    .eq("session_id", me.session_id)
+    .order("position")
+    .order("created_at");
+  const list = all ?? [];
+  const i = list.findIndex((m) => m.id === me.id);
+  const j = input.direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= list.length) return { status: "ok", message: "" };
+  [list[i], list[j]] = [list[j]!, list[i]!];
+  for (const [pos, m] of list.entries()) {
+    if (m.position === pos) continue;
+    const { error } = await supabase.from("live_session_materials").update({ position: pos }).eq("id", m.id);
+    if (error) return fail(error);
+  }
+  refresh();
+  return { status: "ok", message: "Moved" };
+});
+
+export const deleteLiveMaterial = action({ schema: liveMaterialIdSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { data: m } = await supabase.from("live_session_materials").select("id, storage_path").eq("id", input.materialId).maybeSingle();
+  if (!m) return { status: "error", message: "Forbidden" };
+  const { error, count } = await supabase.from("live_session_materials").delete({ count: "exact" }).eq("id", m.id);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  if (m.storage_path) await supabase.storage.from(LIVE_FILES_BUCKET).remove([m.storage_path]);
+  refresh();
+  return { status: "ok", message: "Removed" };
 });
 
 // ---------------------------------------------------------------- assignments
