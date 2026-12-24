@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Input, Textarea } from "@/components/ui/input";
 import { idleState, type ActionState } from "@/lib/action-state";
 import type { LearnSettings } from "@/lib/database.types";
-import { answerQuestion, closeQuestion, decideDraft, requestDraft, saveLearnSettings } from "./actions";
+import { answerQuestion, closeQuestion, decideDraft, requestDraft, saveLearnSettings, saveLiveReminders } from "./actions";
 
 function Status({ state }: { state: ActionState }) {
   if (state.status === "ok") return <p className="text-xs text-muted-foreground">{state.message}</p>;
@@ -36,6 +36,20 @@ export function LearnSettingsForm({ settings }: { settings: LearnSettings }) {
         hint="One email per course at most every 14 days, to learners quiet for 7 to 30 days." />
       <Toggle name="nudgeCertificate" on={settings.nudge_certificate} label="Congratulate learners on a new certificate"
         hint="One email with the link to their certificate." />
+      <div className="flex items-center gap-3">
+        <SubmitButton size="sm" pendingText="Saving…">Save</SubmitButton>
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function LiveRemindersForm({ on }: { on: boolean }) {
+  const [state, formAction] = useActionState(saveLiveReminders, idleState);
+  return (
+    <form action={formAction} className="flex flex-col gap-3">
+      <Toggle name="liveReminders" on={on} label="Remind learners before live classes"
+        hint="An email about a day before and about an hour before each scheduled class, to enrolled learners (cohort-only classes to the cohort). The email links the course page; it never carries the join link. Runs while Learner success is on in Agent team." />
       <div className="flex items-center gap-3">
         <SubmitButton size="sm" pendingText="Saving…">Save</SubmitButton>
         <Status state={state} />

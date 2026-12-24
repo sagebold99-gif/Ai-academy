@@ -138,6 +138,24 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
         html: `<p>Hi ${esc(name)},</p><p>Well done on earning your certificate for ${esc(course)}.</p><p><a href="${esc(link)}">View your certificate</a></p>`,
       };
     }
+    case "live_session_reminder": {
+      // Learner success (migration 20261226400000): a day and an hour before a live class. The join link is not in the
+      // email; it opens on the course page 15 minutes before the class.
+      const course = String(data.courseTitle ?? "your course").slice(0, 160);
+      const session = String(data.sessionTitle ?? "Live class").replace(/[\r\n]+/g, " ").slice(0, 160);
+      const when = String(data.startsAtLabel ?? "").replace(/[\r\n]+/g, " ").slice(0, 60);
+      const soon = data.soon === true;
+      const link = typeof data.courseSlug === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(data.courseSlug) && data.courseSlug.length <= 120
+        ? `${siteUrl}/dashboard/courses/${data.courseSlug}`
+        : `${siteUrl}/dashboard`;
+      const lead = soon ? `Your live class starts in about an hour` : `Reminder: you have a live class coming up`;
+      const at = when ? ` on ${when}` : "";
+      return {
+        subject: soon ? `Starting soon: ${session}` : `Live class${at}: ${session}`,
+        text: `Hi ${name},\n\n${lead}: "${session}" in ${course}${at}.\n\nThe join button opens on the course page 15 minutes before the start:\n${link}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>${esc(lead)}: <b>${esc(session)}</b> in ${esc(course)}${esc(at)}.</p><p>The join button opens on the course page 15 minutes before the start.</p><p><a href="${esc(link)}">Open the course</a></p>`,
+      };
+    }
     // Agent team R4 (academics): approved by the superadmin on Admin > Approvals before it is queued.
     case "instructor_checklist": {
       const course = typeof data.courseTitle === "string" && data.courseTitle ? data.courseTitle.slice(0, 160) : null;

@@ -158,6 +158,21 @@ describe("worker", () => {
     expect(render("certificate_congrats", { code: "../../evil" }, "https://x.in").text).toContain("https://x.in/dashboard/certificates");
   });
 
+  it("renders live class reminders with the course link and no join link", () => {
+    const day = render("live_session_reminder", {
+      fullName: "Asha Rao", courseTitle: "RAG basics", courseSlug: "rag-basics", sessionTitle: "Office <b>hour</b>",
+      startsAtLabel: "Fri 26 Dec, 7:00 PM IST", soon: false,
+    }, "https://x.in");
+    expect(day.subject).toBe("Live class on Fri 26 Dec, 7:00 PM IST: Office <b>hour</b>");
+    expect(day.text).toContain("Hi Asha,");
+    expect(day.text).toContain("https://x.in/dashboard/courses/rag-basics\n");
+    expect(day.html).not.toContain("<b>hour");
+    const soon = render("live_session_reminder", { sessionTitle: "Office hour", courseSlug: "javascript:alert(1)", soon: true }, "https://x.in");
+    expect(soon.subject).toBe("Starting soon: Office hour");
+    expect(soon.text).toContain("about an hour");
+    expect(soon.text).toContain("https://x.in/dashboard\n");
+  });
+
   it("renders the learner support emails with safe links", () => {
     const answered = render("discussion_answered", { fullName: "Asha Rao", title: "Chunking <b>tables</b>", courseSlug: "rag-basics", threadId: "a0000000-0000-4000-8000-000000000001" }, "https://x.in");
     expect(answered.text).toContain("Hi Asha,");

@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireRole } from "@/lib/auth/dal";
 import type { LearnLesson, LearnSettings, LessonDraft, TutorQuestion } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
-import { AnswerQuestionForm, DecideDraftForm, LearnSettingsForm, RequestDraftForm } from "./forms";
+import { AnswerQuestionForm, DecideDraftForm, LearnSettingsForm, LiveRemindersForm, RequestDraftForm } from "./forms";
 
 export const metadata: Metadata = { title: "Learning team" };
 
@@ -79,12 +79,14 @@ function QuestionCard({ q }: { q: TutorQuestion }) {
 export default async function LearningPage() {
   await requireRole(["admin"], "/admin/learning");
   const supabase = await createClient();
-  const [settings, drafts, failed, questions, lessons] = await Promise.all([
+  const [settings, drafts, failed, questions, lessons, live] = await Promise.all([
     supabase.rpc("learn_admin_settings"),
     supabase.rpc("learn_admin_drafts", { _status: "review", _limit: 20 }),
     supabase.rpc("learn_admin_drafts", { _status: "failed", _limit: 10 }),
     supabase.rpc("learn_admin_questions", { _status: "review", _limit: 30 }),
     supabase.rpc("learn_admin_lessons"),
+    // Missing until migration 20261226400000 is applied: the switch then reads as off and the form says so.
+    supabase.rpc("learn_admin_live_reminders"),
   ]);
   if (settings.error || drafts.error || failed.error || questions.error || lessons.error) {
     throw new Error("Failed to load the learning team");
@@ -113,6 +115,13 @@ export default async function LearningPage() {
         </CardHeader>
         <CardContent>
           <LearnSettingsForm settings={s} />
+          <div className="mt-4 border-t border-border pt-4">
+            {live.error ? (
+              <p className="text-xs text-muted-foreground">Live class reminders appear here once their database update is applied.</p>
+            ) : (
+              <LiveRemindersForm on={live.data === true} />
+            )}
+          </div>
         </CardContent>
       </Card>
 

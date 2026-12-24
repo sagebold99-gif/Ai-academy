@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
 import {
-  answerQuestionSchema, closeQuestionSchema, decideDraftSchema, requestDraftSchema, saveLearnSettingsSchema,
+  answerQuestionSchema, closeQuestionSchema, decideDraftSchema, requestDraftSchema, saveLearnSettingsSchema, saveLiveRemindersSchema,
 } from "@/lib/validation/ops";
 
 // learn_admin_* re-check has_role('admin') in SQL and write the audit row in the same transaction.
@@ -22,6 +22,17 @@ export const saveLearnSettings = action(
     const { error } = await supabase.rpc("learn_admin_save_settings", {
       _tutor_enabled: tutorEnabled, _tutor_auto_answer: tutorAutoAnswer, _nudge_inactive: nudgeInactive, _nudge_certificate: nudgeCertificate,
     });
+    if (error) return { status: "error", message: message(error) };
+    done();
+    return { status: "ok", message: "Saved" };
+  },
+);
+
+export const saveLiveReminders = action(
+  { schema: saveLiveRemindersSchema, roles: ["admin"], rateLimit: LIMITS.settings },
+  async ({ liveReminders }) => {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("learn_admin_save_live_reminders", { _on: liveReminders });
     if (error) return { status: "error", message: message(error) };
     done();
     return { status: "ok", message: "Saved" };

@@ -41,6 +41,8 @@ export const saveLearnSettingsSchema = z.object({
   nudgeInactive: checkbox,
   nudgeCertificate: checkbox,
 });
+// Live class reminders (migration 20261226400000).
+export const saveLiveRemindersSchema = z.object({ liveReminders: checkbox });
 export const requestDraftSchema = z.object({
   lessonId: z.uuid(),
   kind: z.enum(["notes", "quiz"]),

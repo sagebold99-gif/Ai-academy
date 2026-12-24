@@ -370,6 +370,8 @@ type LearnFunctions = {
     Args: { _tutor_enabled: boolean; _tutor_auto_answer: boolean; _nudge_inactive: boolean; _nudge_certificate: boolean };
     Returns: undefined;
   };
+  learn_admin_live_reminders: { Args: Record<string, never>; Returns: boolean };
+  learn_admin_save_live_reminders: { Args: { _on: boolean }; Returns: undefined };
   learn_admin_lessons: { Args: Record<string, never>; Returns: LearnLesson[] };
   learn_admin_request_draft: { Args: { _lesson: string; _kind: "notes" | "quiz"; _brief: string | null }; Returns: string };
   learn_admin_drafts: { Args: { _status?: string; _limit?: number }; Returns: LessonDraft[] };
