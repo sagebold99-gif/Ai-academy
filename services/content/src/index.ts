@@ -109,7 +109,8 @@ try {
     await as("ingest", () => runIngest(repo, httpFetcher({ timeoutMs: cfg.CONTENT_FETCH_TIMEOUT_MS, maxItems: cfg.CONTENT_MAX_ITEMS_PER_SOURCE }), log));
   }
   if (job === "summarise" || job === "all") {
-    await as("summarise", () => runSummaries(repo, llmForJob(llm, "summarise"), cfg.CONTENT_SUMMARY_BATCH, log));
+    await as("summarise", () =>
+      runSummaries(repo, llmForJob(llm, "summarise"), cfg.CONTENT_SUMMARY_BATCH, log, { jobs: cfg.CONTENT_LLM_JOBS === "on", waitMs: cfg.CONTENT_JOB_WAIT_MS }));
   }
   if (job === "brand-draft") {
     await as(job, () => runBrandDraft({ repo: pgBrandRepo(pool), llm: llmForJob(llm, job), days: cfg.BRAND_DRAFT_DAYS, log }));

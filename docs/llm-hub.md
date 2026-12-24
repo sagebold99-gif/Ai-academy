@@ -98,6 +98,28 @@ then remove the three shared models from `AI Academy`. While `LEARNER_LLM_API_KE
 To switch back, put the Cloudflare gateway token back in `CONTENT_LLM_API_KEY` and the gateway address back in
 `CONTENT_LLM_BASE_URL`.
 
+### Background jobs for news summaries
+
+_Added 2026-12-24 (Rishi: "Move it to jobs")._ The hub dashboard can take a batch of calls as one background job
+(LLM-hub `docs/jobs.md`). Through the dashboard (a `hubk_` key in `CONTENT_LLM_API_KEY`), the `summarise` step of
+`content-ingest` now works like this (`services/content/src/jobs.ts`, `src/hub-jobs.ts`):
+
+1. It reads its own finished jobs from earlier runs (job name `news-summaries`), checks each answer with the same
+   schema as a direct call, saves it (or records the error, which counts as one of a story's 3 tries), and deletes
+   the job, so the hub keeps no answers.
+2. Stories still waiting in an unfinished job are left alone. The next stories (up to `CONTENT_SUMMARY_BATCH`) go to
+   the hub as one new job, with each story's id as the call's `ref`.
+3. The run waits up to `CONTENT_JOB_WAIT_MS` (3 minutes) for that job and saves it if it finished. If the hub is slow
+   or rate limited, the run ends and the next one (4 hours later) saves the answers.
+
+The hub runs jobs with at most 70% of a day's calls, so the instant tutor and help desk always have the rest. Jobs
+can't use `hub-private` (the hub keeps each request until it runs), so learners' words never go through them: the
+tutor, help desk and quality checks keep calling the hub directly. Without a dashboard key (Ollama, a single free
+API, or the gateway's own address), or with the repo variable `CONTENT_LLM_JOBS` set to `off`, summaries are one
+direct call per story as before. If the dashboard has no jobs yet (HTTP 404), the run calls it directly.
+
+Brand drafts, video scripts and course drafts still call the hub directly; they can move the same way later.
+
 ## Earlier design: LiteLLM on Cloud Run (parked)
 
 The LLM hub is one shared service (a LiteLLM proxy on Cloud Run in Mumbai) that all of Rishi's apps call with the

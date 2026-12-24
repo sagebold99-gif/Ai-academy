@@ -50,7 +50,9 @@ AI models through the shared LLM hub (repo `rushipanchal2/LLM-hub` (public today
 learning workers can call the hub instead of one free API or Ollama, with each call tagged by job. Switch-over steps:
 [llm-hub.md](llm-hub.md). Since 2026-12-22 the workers can also call through the hub's dashboard with the academy's own
 app key (its own limit, every call on the dashboard's Activity page by job); the switch is two GitHub settings, in
-llm-hub.md "Through the hub dashboard".
+llm-hub.md "Through the hub dashboard". Since 2026-12-24 news summaries go to the hub as background jobs and are
+collected when they finish (llm-hub.md "Background jobs for news summaries"); brand drafts, video scripts and course
+drafts can move the same way next.
 
 AI features through the hub (Rishi, 2026-12-22, "think of utilizing LLMhub inside ai academy to enable ai" and "Enable agentic implementation"): what is built, what each feature costs on free plans, the switch-on order and the ranked list of new features are in [ai-features-plan.md](ai-features-plan.md). Rishi picked the instant tutor first (answers in seconds through `hub-private`, off until three Vercel settings): [automation/instant-tutor.md](automation/instant-tutor.md).
 
