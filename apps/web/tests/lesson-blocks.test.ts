@@ -1,0 +1,65 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { Markdown } from "@/components/markdown";
+import { evaluate, formatCalc, parseBlock, runCalc, type CalcBlock } from "@/lib/lms/blocks";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/learn/c/l" }));
+
+const SCENARIO = `title: A demo on Thursday
+Meera asks for a **demo**.
+? What do you say?
+- [best] Offer a walkthrough of real cases
+  > She sees progress.
+  > You keep the scope open.
+- [poor] Promise it
+  > You own a date you can't meet.`;
+const CALC = `title: Cost of delay
+input: late | Late shipments a day | 0 | 500 | 10 | 100
+input: fine | Fine for each | 0 | 2000 | 50 | 500
+output: day = late * fine | Per day | inr
+output: month = day * 26 | Per month | inr`;
+
+describe("lesson blocks", () => {
+  it("parses a scenario with multi-line feedback", () => {
+    const b = parseBlock("scenario", SCENARIO);
+    expect(b).toMatchObject({ question: "What do you say?", body: "Meera asks for a **demo**.",
+      options: [{ rating: "best", feedback: "She sees progress.\nYou keep the scope open." }, { rating: "poor" }] });
+  });
+  it("rejects blocks that would mislead a learner", () => {
+    expect(parseBlock("scenario", SCENARIO.replace("[best]", "[ok]"))).toBeNull();
+    expect(parseBlock("scenario", SCENARIO.replace("  > You own a date you can't meet.", ""))).toBeNull();
+    expect(parseBlock("scenario", "no title here")).toBeNull();
+    expect(parseBlock("practice", "title: x\nprompt only")).toBeNull();
+    expect(parseBlock("calc", CALC.replace("day * 26", "dya * 26"))).toBeNull();
+    expect(parseBlock("calc", CALC.replace("| 100", "| 900"))).toBeNull();
+  });
+  it("runs calculators in order", () => {
+    const b = parseBlock("calc", CALC) as CalcBlock;
+    expect(runCalc(b, { late: 10, fine: 100 })).toEqual([1000, 26000]);
+  });
+  it("evaluates arithmetic only", () => {
+    const s = new Map([["a", 10]]);
+    expect(evaluate("2 + 3 * (a - 4) / 2", s)).toBe(11);
+    expect(evaluate("-a + max(1, 2, ceil(2.1))", s)).toBe(-7);
+    for (const bad of ["a +", "alert(1)", "constructor", "a b", "a.b", "toString(1)", ""]) expect(() => evaluate(bad, s)).toThrow();
+  });
+  it("formats Indian rupees and hides impossible results", () => {
+    expect(formatCalc(1234567, "inr")).toBe("₹12,34,567");
+    expect(formatCalc(1 / 0, "inr")).toBe("–");
+  });
+});
+
+describe("markdown rendering", () => {
+  const html = (md: string) => renderToStaticMarkup(createElement(Markdown, null, md));
+  it("renders blocks as controls and hides the feedback until a choice", () => {
+    const out = html("Before\n\n```scenario\n" + SCENARIO + "\n```\n\nAfter");
+    expect(out).toContain("Your call");
+    expect(out).toContain("<strong>demo</strong>");
+    expect(out).not.toContain("She sees progress");
+  });
+  it("shows a broken block as text and leaves ordinary code alone", () => {
+    expect(html("```scenario\nbroken\n```")).toContain("broken");
+    expect(html("```python\nx = 1\n```")).toMatch(/<pre[^]*hljs/);
+  });
+});
