@@ -25,6 +25,15 @@ A course can now be sold two ways. Nothing changes for a course until its editor
 
 - The course page shows both tiers with "Buy self-paced" and "Join the live cohort". The cohort checkout is
   `/checkout/<course>?tier=cohort`; coupons work on either tier.
+- Course page layout (Rishi, 2026-12-24: the page didn't show that the live cohort is different): a "Two ways to take
+  this course" section opens the main column, with Self-paced and Live cohort side by side. Both cards list the same
+  rows in the same order (start, lessons and labs, quizzes and exam, tutor and discussion, certificate, open live
+  classes, then the three cohort-only rows marked "Cohort only"), with the price, start date, seat cap, details and
+  each tier's own button. The sticky card on the right shows both prices and links down to the comparison; the hero
+  has a "Self-paced or live cohort" chip, and catalog cards a "Live cohort" badge.
+- No cohort price set: the second card says the cohort isn't open for this course and lists what one adds, with a
+  link to Contact. On a free course it says the course has no cohort and names the courses that sell one (if any).
+  The rows live in `apps/web/src/lib/lms/tiers.ts` (tested in `tests/course-tiers.test.ts`).
 - A cohort order's invoice line reads "<course> (live cohort)". Paying enrolls the learner with `tier = 'cohort'`.
 - Seats: cohort enrollments plus other people's open cohort orders (inside their payment window) hold a seat. When
   the cohort is full, cohort checkout stops and self-paced stays on sale.

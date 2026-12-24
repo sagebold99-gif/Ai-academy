@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, Layers } from "lucide-react";
+import { Clock, Layers, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { CourseCover } from "@/components/lms/course-cover";
@@ -21,7 +21,10 @@ export function CourseCard({ course, completed, href }: { course: CourseCardData
       <CourseCover accentName={course.accent} title={course.title} className="h-36" label={LEVEL_LABEL[course.level]} />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap gap-1.5">
-          {course.tags.slice(0, 3).map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}
+          {course.cohort_price_paise != null && (
+            <Badge className="gap-1"><Users className="size-3" aria-hidden />Live cohort</Badge>
+          )}
+          {course.tags.slice(0, course.cohort_price_paise != null ? 2 : 3).map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}
         </div>
         <div className="flex-1">
           <h3 className="font-semibold leading-snug tracking-tight group-hover:text-primary">{course.title}</h3>
@@ -38,7 +41,10 @@ export function CourseCard({ course, completed, href }: { course: CourseCardData
               <span className="inline-flex items-center gap-1"><Layers className="size-3.5" />{course.lesson_count} lessons</span>
               <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />{formatMinutes(course.total_minutes)}</span>
             </span>
-            <PriceTag paise={course.price_paise} />
+            <span className="flex flex-col items-end">
+              <PriceTag paise={course.price_paise} />
+              {course.cohort_price_paise != null && <span className="text-xs text-muted-foreground">self-paced</span>}
+            </span>
           </div>
         )}
       </div>
