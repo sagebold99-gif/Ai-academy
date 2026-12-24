@@ -1,5 +1,6 @@
 "use client";
 import { FieldError, Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
+import { FormStatus } from "@/components/form-status";
 import { SubmitButton } from "@/components/submit-button";
 import { useActionForm } from "@/lib/use-action-form";
 import { INDIAN_STATES } from "@/lib/indian-states";
@@ -34,9 +35,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       {field("gstin", "GSTIN (optional)", <Input id="gstin" name="gstin" defaultValue={profile.gstin ?? ""} maxLength={15} className="uppercase" placeholder="27ABCDE1234F1Z5" />, "For B2B invoices")}
       <div className="flex items-center gap-3 sm:col-span-2">
         <SubmitButton pendingText="Saving…">Save profile</SubmitButton>
-        <p aria-live="polite" className={state.status === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
-          {state.status !== "idle" ? state.message : ""}
-        </p>
+        <FormStatus state={state} />
       </div>
     </form>
   );

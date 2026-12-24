@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
+import { FormStatus } from "@/components/form-status";
 import { SubmitButton } from "@/components/submit-button";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import type { ActionState } from "@/lib/action-state";
@@ -32,9 +33,7 @@ export function FormShell({ action, children, submitLabel, pendingText, classNam
         <div className="flex flex-wrap items-center gap-3">
           <SubmitButton size={size} pendingText={pendingText ?? "Saving…"}>{submitLabel}</SubmitButton>
           {extraButtons}
-          <p aria-live="polite" className={state.status === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
-            {state.status !== "idle" ? state.message : ""}
-          </p>
+          <FormStatus state={state} />
         </div>
       </form>
     </ErrorsCtx.Provider>

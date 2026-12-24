@@ -1,9 +1,13 @@
 "use client";
+import { unstable_isUnrecognizedActionError as isStaleAction } from "next/navigation";
 import { useActionState, useCallback, useLayoutEffect, useRef } from "react";
 import { idleState, type ActionState } from "@/lib/action-state";
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 type Snapshot = { el: Control; value: string; checked: boolean; selected: boolean[] }[];
+
+/** Shown when the site was deployed after this page was opened. */
+export const STALE_PAGE = "Not saved: the site was updated after you opened this page. Copy any long text, reload the page and save again.";
 
 const SKIP = new Set(["hidden", "file", "submit", "button", "reset", "image"]);
 
@@ -49,7 +53,14 @@ export function useActionForm<T = unknown>(
   const wrapped = useCallback(
     async (prev: ActionState, fd: FormData) => {
       snap.current = take(ref.current);
-      return action(prev, fd);
+      try {
+        return await action(prev, fd);
+      } catch (e) {
+        // The tab was opened before a deploy, so the server no longer knows this form. Nothing was saved; keep the
+        // typed values on screen instead of replacing the page with the error screen.
+        if (isStaleAction(e)) return { status: "error", message: STALE_PAGE } satisfies ActionState;
+        throw e;
+      }
     },
     [action],
   );
