@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
-import { decideTaskSchema } from "@/lib/validation/ops";
+import { decideTaskSchema, deskDecideSchema } from "@/lib/validation/ops";
 
 // ops_owner_decide re-checks in SQL that the caller is the superadmin, carries out the approved effect and writes the
 // audit row in the same transaction.
@@ -45,5 +45,18 @@ export const decideTask = action(
     revalidatePath("/admin/approvals");
     revalidatePath("/admin/inbox");
     return { status: "ok", message: `${DONE[String(data)] ?? "Done."}${extra}` };
+  },
+);
+
+// The one waiting list. ops_owner_desk_decide re-checks the superadmin and that the draft is still the one shown, then
+// calls the same function as the item's own page.
+export const decideWaiting = action(
+  { schema: deskDecideSchema, roles: ["admin"], rateLimit: LIMITS.submit },
+  async ({ kind, id, decision, stamp }) => {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("ops_owner_desk_decide", { _kind: kind, _id: id, _decision: decision, _stamp: stamp });
+    if (error) return { status: "error", message: message(error) };
+    // Nothing is revalidated: that would refresh this page too, and the next draft would jump under the next tap.
+    return { status: "ok", message: decision === "approve" ? "Approved." : "Rejected. Nothing goes out." };
   },
 );

@@ -5,6 +5,7 @@ import { verifyRequest, SIGNATURE_HEADER } from "@academy/shared/service-auth";
 import { publicEnv } from "@/lib/env";
 import { serviceDb } from "@/lib/supabase/service";
 import { instantConfig } from "@/lib/tutor-instant";
+import { deskTurn } from "./telegram";
 import { serviceLearnRepo, serviceOpsRepo, serviceTaskRepo } from "./service-repos";
 
 /**
@@ -55,7 +56,9 @@ export async function handleClock(req: Request): Promise<Response> {
   const failed = (code?: string) => Response.json({ error: `database call failed (${code || "no answer"})` }, { status: 500 });
   if (cmd.data.job === "tick") {
     const { data, error } = await db.rpc("ops_svc_tick", { _dispatch: cmd.data.dispatch, _alert: cmd.data.alert });
-    return error ? failed(error.code) : Response.json(data);
+    if (error) return failed(error.code);
+    await deskTurn(db, data);
+    return Response.json(data);
   }
   if (cmd.data.job === "undo") {
     const { error } = await db.rpc("ops_svc_clock_undo", { _keys: cmd.data.keys, _error: cmd.data.error });

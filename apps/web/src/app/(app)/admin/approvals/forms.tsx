@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
 import { idleState, type ActionState } from "@/lib/action-state";
-import { decideTask } from "./actions";
+import { decideTask, decideWaiting } from "./actions";
 
 function Status({ state }: { state: ActionState }) {
   if (state.status === "ok") return <p className="text-xs text-muted-foreground">{state.message}</p>;
@@ -91,6 +91,22 @@ export function RetryForm({ taskId }: { taskId: number }) {
       <input type="hidden" name="taskId" value={taskId} />
       <input type="hidden" name="decision" value="retry" />
       <SubmitButton size="sm" variant="outline" pendingText="…">Try again</SubmitButton>
+      <Status state={state} />
+    </form>
+  );
+}
+
+/** Yes or no to a draft shown whole on the list. */
+export function WaitingForm({ kind, id, stamp, canReject }: { kind: string; id: string; stamp: string; canReject: boolean }) {
+  const [state, formAction] = useActionState(decideWaiting, idleState);
+  if (state.status === "ok") return <Status state={state} />;
+  return (
+    <form action={formAction} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="stamp" value={stamp} />
+      <SubmitButton size="sm" name="decision" value="approve" pendingText="…">Approve</SubmitButton>
+      {canReject && <SubmitButton size="sm" variant="outline" name="decision" value="reject" pendingText="…">Reject</SubmitButton>}
       <Status state={state} />
     </form>
   );

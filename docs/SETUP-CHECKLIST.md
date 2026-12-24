@@ -81,6 +81,10 @@ All on https://github.com/sagebold99-gif/Ai-academy/settings/secrets/actions, si
 
 Six steps, in order, in [automation/clock-and-health.md](automation/clock-and-health.md) section 4 (R, with C checking each).
 
+### Approvals on the phone (phase 1, 2026-12-24)
+
+Four steps, in order, in [automation/approval-desk.md](automation/approval-desk.md) section 5 (R, with C checking each).
+
 ## F. Google, GitHub and LinkedIn sign-in
 
 | # | Step | Owner | State today | How |
