@@ -168,3 +168,8 @@ In the order to do them. Most of Rishi's steps are written out click by click in
   Cashfree is used ahead of Razorpay when both have keys. No database change. Still needed before real sales: Cashfree
   account and KYC (Rishi), policy pages (G2), the GSTIN and state (G1, paid checkout stays closed until then) and a
   host that allows commercial use. See [cashfree.md](cashfree.md).
+- 2026-12-24, 3:30 PM IST: policy pages (branch `feat/policy-pages`), on Rishi's "Draft the pages". `/terms`,
+  `/privacy`, `/refunds` (with delivery) and `/contact`, linked in the footer and at checkout. Business details come
+  from Vercel env vars (`LEGAL_NAME`, `LEGAL_ADDRESS`, `SUPPORT_EMAIL`, `SUPPORT_PHONE`, `GRIEVANCE_OFFICER`,
+  `JURISDICTION_CITY`); unset ones are left out. Refund window, liability cap and retention periods are proposals
+  for Rishi to confirm. See [policy-pages.md](policy-pages.md).

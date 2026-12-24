@@ -68,7 +68,8 @@ Careful: sandbox keys on production would let a test payment unlock a real cours
 
 1. In the Cashfree dashboard, complete activation (KYC). For an individual or unregistered business this is usually PAN,
    Aadhaar and a bank account; Cashfree also reviews the website.
-2. Before activation, the site needs **terms, privacy, refund and contact pages**. They don't exist yet.
+2. Before activation, the site needs **terms, privacy, refund and contact pages**. Drafted on 2026-12-24 at `/terms`,
+   `/privacy`, `/refunds` and `/contact`; fill the business details in Vercel first ([policy-pages.md](policy-pages.md)).
 3. Generate **production** keys and set `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` and `CASHFREE_ENV=production`
    in Vercel, plus the production webhook to the same URL.
 4. Paid checkout still stays closed until Admin > Billing has the seller GSTIN and state (B12). A gateway alone doesn't
