@@ -31,8 +31,8 @@ a variable.
 | `BACKUP_DATABASE_URL` | GitHub repo secret | `db-backup` workflow (nightly) | the same kind of Session pooler string |
 | `BACKUP_PASSPHRASE` | GitHub repo secret | `db-backup` workflow | a new random passphrase of 24+ characters. Keep a copy in a password manager: without it no backup can be opened. |
 | `SUPABASE_SECRET_KEY` | **Vercel** | Cashfree and Razorpay callbacks, instant tutor, operations clock | Supabase → Project Settings → API keys → create a secret key (`sb_secret_…`) |
-| `TUTOR_HUB_URL` | **Vercel** | instant tutor | `https://llm-hub-dashboard.sagebold99.workers.dev/v1` ([automation/instant-tutor.md](automation/instant-tutor.md)) |
-| `TUTOR_HUB_KEY` | **Vercel** | instant tutor | hub dashboard → Apps → AI Academy → Make a key (`hubk_…`) |
+| `TUTOR_HUB_URL` | **Vercel** | instant tutor and Ada ([ada.md](ada.md)) | `https://llm-hub-dashboard.sagebold99.workers.dev/v1` ([automation/instant-tutor.md](automation/instant-tutor.md)) |
+| `TUTOR_HUB_KEY` | **Vercel** | instant tutor and Ada | hub dashboard → Apps → AI Academy → Make a key (`hubk_…`) |
 | `OPS_CLOCK_SECRET` | **Vercel** and the Cloudflare Worker `ai-academy-clock` (same value) | operations clock | a new random value of 32+ characters ([automation/clock-and-health.md](automation/clock-and-health.md)) |
 | `GITHUB_TOKEN` | the Cloudflare Worker `ai-academy-clock` | starting scheduled jobs on time | GitHub fine-grained token: this repository only, Actions read and write |
 | `TELEGRAM_BOT_TOKEN` | **Vercel** | approvals on the superadmin's phone | @BotFather in Telegram → `/newbot` ([automation/approval-desk.md](automation/approval-desk.md)) |
