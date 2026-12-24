@@ -119,9 +119,11 @@ To set up with the move (each is a free tier unless marked):
 
 ## 6. Backups and restore
 
-`.github/workflows/db-backup.yml` runs every night at 02:00 IST and on demand. It dumps our schemas (`public`,
-`notify`, `content`) with structure and data, plus the sign-in accounts (`auth.users`, `auth.identities`, data only),
+`.github/workflows/db-backup.yml` runs every night at 02:00 IST and on demand. It dumps our schemas with
+structure and data: `public`, `notify`, `content`, `ops` (agent team, help tickets) and `learn` (tutor questions,
+drafts). It adds the sign-in accounts (`auth.users`, `auth.identities`, data only),
 encrypts the bundle with AES-256 using `BACKUP_PASSPHRASE`, and keeps it as a workflow artifact for 30 days.
+A migration that creates a new schema must also add it to the `--schema` list in that workflow.
 
 This repository is public, and anyone signed in to GitHub can download a public repository's artifacts. That is why the
 dump is encrypted before upload, the log prints only its size, and the passphrase must be at least 24 characters.
@@ -136,7 +138,7 @@ Optionally require a reviewer on the `backups` environment.
 
 1. Download the artifact from the db-backup run and unzip it to get `db-<time>.dump.gpg`.
 2. Create an empty Supabase project (or a local Postgres) and copy its Session pooler connection string.
-3. Run, with `psql`, `pg_restore` and `gpg` installed:
+3. Run, with `psql` and `pg_restore` 17 or newer (older versions can't read the dump) and `gpg` installed:
 
    ```bash
    DATABASE_URL='<empty database>' BACKUP_PASSPHRASE='<passphrase>' \
@@ -144,7 +146,8 @@ Optionally require a reviewer on the `backups` environment.
    ```
 
    The script refuses a database that already has accounts. It applies every migration, loads the sign-in accounts,
-   then the app data with triggers off (so no welcome emails or audit rows fire twice), and prints row counts.
+   then the app data with triggers off (so no welcome emails or audit rows fire twice), and prints row counts. Rows that
+   the migrations seed (settings, news sources, the agent roster) are replaced by the backup's own.
 4. Point the site at the new project (Supabase URL and publishable key), then set Auth settings as in `docs/deploy.md`.
 
 ## 7. Email worker modes
