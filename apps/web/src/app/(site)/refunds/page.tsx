@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { ContactLine, LegalPage } from "@/components/legal/legal-page";
 import { legalDetails } from "@/lib/legal";
 
@@ -8,7 +10,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/refunds" },
 };
 
-export default function RefundsPage() {
+/** Read at request time, so the business details in Vercel's settings show without a rebuild. */
+async function RefundsContent() {
+  await connection();
   const d = legalDetails();
   return (
     <LegalPage title="Refund and cancellation policy" intro={<p>This page explains how paid courses are delivered, when you can cancel, and how refunds work.</p>}>
@@ -43,5 +47,13 @@ export default function RefundsPage() {
         <p>Approved refunds go back to the method you paid with, through our payment partner. Banks usually take 5 to 7 working days to show it. When a refund is made, your access to that course ends and we issue a credit note against your invoice.</p>
       </section>
     </LegalPage>
+  );
+}
+
+export default function RefundsPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto w-full max-w-3xl px-4 py-10 text-muted-foreground sm:px-6">Loading…</div>}>
+      <RefundsContent />
+    </Suspense>
   );
 }

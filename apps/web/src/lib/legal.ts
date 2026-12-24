@@ -3,8 +3,9 @@ import "server-only";
 /**
  * Business details shown on the terms, privacy, refund and contact pages.
  *
- * They come from server env vars set in Vercel (not secrets), so Rishi can fill or change them without a code change;
- * a redeploy picks them up. Anything left unset is simply not shown, so no page ever prints a placeholder.
+ * They come from server env vars set in Vercel (not secrets), so Rishi can fill or change them without a code change.
+ * The pages read them at request time (await connection()), so new values show after a redeploy without a rebuild of
+ * the page HTML. Anything left unset is simply not shown, so no page ever prints a placeholder.
  *
  *   LEGAL_NAME              Business or seller name as registered (default "AI Academy")
  *   LEGAL_ADDRESS           Postal address for notices

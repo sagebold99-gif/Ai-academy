@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { ContactLine, LegalPage } from "@/components/legal/legal-page";
 import { legalDetails } from "@/lib/legal";
 
@@ -8,7 +10,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-export default function PrivacyPage() {
+/** Read at request time, so the business details in Vercel's settings show without a rebuild. */
+async function PrivacyContent() {
+  await connection();
   const d = legalDetails();
   return (
     <LegalPage
@@ -76,5 +80,13 @@ export default function PrivacyPage() {
         <p>If we change this policy, we&apos;ll update the date above, and for important changes we&apos;ll tell signed-in learners first.</p>
       </section>
     </LegalPage>
+  );
+}
+
+export default function PrivacyPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto w-full max-w-3xl px-4 py-10 text-muted-foreground sm:px-6">Loading…</div>}>
+      <PrivacyContent />
+    </Suspense>
   );
 }

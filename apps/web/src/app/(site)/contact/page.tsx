@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/legal-page";
 import { legalDetails } from "@/lib/legal";
@@ -9,7 +11,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
-export default function ContactPage() {
+/** Read at request time, so the business details in Vercel's settings show without a rebuild. */
+async function ContactContent() {
+  await connection();
   const d = legalDetails();
   return (
     <LegalPage title="Contact us" intro={<p>Questions about a course, a payment, a refund or your account? Here&apos;s how to reach us.</p>}>
@@ -31,5 +35,13 @@ export default function ContactPage() {
         </section>
       )}
     </LegalPage>
+  );
+}
+
+export default function ContactPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto w-full max-w-3xl px-4 py-10 text-muted-foreground sm:px-6">Loading…</div>}>
+      <ContactContent />
+    </Suspense>
   );
 }
