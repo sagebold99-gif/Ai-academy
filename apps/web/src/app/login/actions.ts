@@ -26,8 +26,11 @@ export const requestOtp = action({ schema: otpRequestSchema, roles: "public" }, 
       emailRedirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/link?next=${encodeURIComponent(safeNextPath(next))}`,
     },
   });
-  // Don't reveal whether the account exists; only surface rate limiting.
+  // Don't reveal whether the account exists; only surface rate limiting and a failed send.
   if (error && error.status === 429) return { status: "error", message: "Too many sign-in emails were sent in the last hour. Try again later, or use the newest email you already have." };
+  // A 5xx means Supabase could not send the email at all (for example the SMTP login was refused). Saying
+  // "We emailed you" then sends the learner to an inbox that will stay empty (found 2026-12-24).
+  if (error && (error.status ?? 500) >= 500) return { status: "error", message: "We couldn't send the sign-in email just now. Try again in a few minutes." };
   return { status: "ok", message: "Check your inbox for the sign-in email.", data: { email } };
 });
 

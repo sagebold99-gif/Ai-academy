@@ -60,4 +60,4 @@ The file copy is `supabase/templates/magic_link.html`.
 
 - Authentication > URL Configuration: Site URL `https://ai-academy-prod.vercel.app`, Redirect URLs include
   `https://ai-academy-prod.vercel.app/**`.
-- Authentication > Sign In / Providers > Email: Email OTP Expiration `3600` seconds, Email OTP Length `6`.
+- Authentication > Sign In / Providers > Email: Email OTP Expiration `3600` seconds, Email OTP Length `6` (production was found on `8` on 2026-12-24; the sign-in page accepts 6 to 10 digits, so either works).

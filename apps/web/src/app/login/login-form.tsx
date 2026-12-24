@@ -96,7 +96,7 @@ export function LoginForm({ next, error, providers }: { next: string; error?: st
             <input type="hidden" name="next" value={next} />
             <Label htmlFor="token">Or type the code from the email</Label>
             <Input id="token" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6,10}" required
-              placeholder="6-digit code" aria-invalid={verified.status === "error"} />
+              placeholder="Code from the email" aria-invalid={verified.status === "error"} />
             {verified.status === "error" && <FieldError errors={verified.fieldErrors?.token ?? [verified.message]} />}
             <SubmitButton variant="outline" pendingText="Verifying…">Sign in with code</SubmitButton>
           </form>
