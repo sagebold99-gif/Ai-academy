@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Award, BookOpen, Bot, Brain, CalendarDays, CircleHelp, ClipboardCheck, Compass, GraduationCap, IndianRupee, Inbox, LayoutDashboard, LifeBuoy, LibraryBig, Menu, Newspaper, Receipt, School, ScrollText, Share2, ShieldCheck, Star, UserRound, Users, Wallet, X } from "lucide-react";
+import { Award, BookOpen, Bot, Brain, CalendarDays, CircleHelp, ClipboardCheck, Compass, GraduationCap, Handshake, IndianRupee, Inbox, LayoutDashboard, LifeBuoy, LibraryBig, Menu, MessagesSquare, Newspaper, Receipt, School, ScrollText, Share2, ShieldCheck, Star, UserRound, Users, Wallet, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -13,6 +13,7 @@ const SECTIONS = [
     items: [
       { href: "/dashboard", label: "My learning", icon: LayoutDashboard },
       { href: "/dashboard/certificates", label: "Certificates", icon: Award },
+      { href: "/dashboard/sessions", label: "1:1 sessions", icon: Handshake },
       { href: "/dashboard/orders", label: "Orders", icon: Receipt },
       { href: "/courses", label: "Explore courses", icon: Compass },
       { href: "/paths/applied-llm-engineering", label: "Learning path", icon: BookOpen },
@@ -35,6 +36,8 @@ const SECTIONS = [
       { href: "/admin/approvals", label: "Approvals", icon: ClipboardCheck },
       { href: "/admin/help", label: "Help requests", icon: LifeBuoy },
       { href: "/admin/reviews", label: "Course reviews", icon: Star },
+      { href: "/admin/discussions", label: "Course questions", icon: MessagesSquare },
+      { href: "/admin/sessions", label: "1:1 sessions", icon: Handshake },
       { href: "/admin/team", label: "Agent team", icon: Bot },
       { href: "/admin/memory", label: "Agent memory", icon: Brain },
       { href: "/admin/plan", label: "Weekly plan", icon: CalendarDays },

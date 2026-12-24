@@ -157,4 +157,17 @@ describe("worker", () => {
       .toContain("https://x.in/certificates/AIA-ABCD-EFGH-JKLM");
     expect(render("certificate_congrats", { code: "../../evil" }, "https://x.in").text).toContain("https://x.in/dashboard/certificates");
   });
+
+  it("renders the learner support emails with safe links", () => {
+    const answered = render("discussion_answered", { fullName: "Asha Rao", title: "Chunking <b>tables</b>", courseSlug: "rag-basics", threadId: "a0000000-0000-4000-8000-000000000001" }, "https://x.in");
+    expect(answered.text).toContain("Hi Asha,");
+    expect(answered.text).toContain("https://x.in/dashboard/courses/rag-basics/discussion/a0000000-0000-4000-8000-000000000001");
+    expect(answered.html).not.toContain("<b>");
+    expect(render("discussion_answered", { courseSlug: "javascript:alert(1)", threadId: "x" }, "https://x.in").text).toContain("https://x.in/dashboard\n");
+    const booked = render("session_request_updated", { status: "scheduled", kind: "mock_interview", scheduledAt: "2026-12-30T13:30:00Z" }, "https://x.in");
+    expect(booked.subject).toBe("Your mock interview is booked");
+    expect(booked.text).toContain("30 Dec 2026");
+    expect(booked.text).toContain("https://x.in/dashboard/sessions");
+    expect(render("session_request_updated", { status: "declined", kind: "bogus" }, "https://x.in").subject).toBe("About your 1:1 session request");
+  });
 });

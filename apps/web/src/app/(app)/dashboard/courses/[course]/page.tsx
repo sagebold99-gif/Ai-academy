@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Award, CalendarClock, ClipboardList, ExternalLink, MessageSquareQuote, PlayCircle, Timer, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, CalendarClock, ClipboardList, ExternalLink, Handshake, MessageSquareQuote, MessagesSquare, PlayCircle, Timer, Trophy } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Field, FormShell, LocalTime } from "@/components/form-shell";
 import { Markdown } from "@/components/markdown";
@@ -77,6 +77,10 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
         <h1 className="text-2xl font-semibold tracking-tight">{course.title}</h1>
         <div className="flex flex-wrap gap-2">
           <Link href={`/learn/${course.slug}`} className={buttonVariants({ size: "sm" })}>Continue lessons <ArrowRight /></Link>
+          <Link href={`/dashboard/courses/${course.slug}/discussion`} className={buttonVariants({ size: "sm", variant: "outline" })}><MessagesSquare /> Discussion</Link>
+          {course.price_paise > 0 && (
+            <Link href="/dashboard/sessions" className={buttonVariants({ size: "sm", variant: "outline" })}><Handshake /> Book a 1:1 session</Link>
+          )}
         </div>
       </div>
 
