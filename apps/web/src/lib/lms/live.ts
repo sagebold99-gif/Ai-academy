@@ -12,7 +12,7 @@ export const PROVIDER_LABEL: Record<string, string> = {
   other: "Other",
 };
 
-export type LiveLinks = { join_url: string | null; join_opens_at: string; recording_url: string | null };
+export type LiveLinks = { join_url: string | null; join_opens_at: string; recording_url: string | null; cohort_only?: boolean };
 
 export async function getLiveLinks(sessionId: string): Promise<LiveLinks | null> {
   const supabase = await createClient();

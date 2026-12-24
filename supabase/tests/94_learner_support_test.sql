@@ -38,11 +38,14 @@ end $$;
 select id as free_course from public.courses where slug = 'intro-to-llm-engineering' \gset
 select id as paid_course from public.courses where slug = 'shipping-rag-to-production' \gset
 select id as other_course from public.courses where slug = 'agentic-system-design' \gset
+-- 1:1 sessions come with the live cohort (20261226200000_course_tiers.sql); before that, with any paid course.
 insert into public.enrollments (user_id, course_id, source) values
   ('00000000-0000-0000-0000-0000000000c2', :'paid_course', 'purchase'),
   ('00000000-0000-0000-0000-0000000000c2', :'free_course', 'free'),
   ('00000000-0000-0000-0000-0000000000c3', :'free_course', 'free');
 delete from notify.outbox where template in ('discussion_answered', 'session_request_updated');
+update public.enrollments set tier = 'cohort'
+ where user_id = '00000000-0000-0000-0000-0000000000c2' and course_id = :'paid_course';
 
 -- Discussion: who can join --------------------------------------------------------------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c4');
@@ -102,7 +105,7 @@ select pg_temp.expect_error($q$select public.session_request_submit('mock_interv
 select pg_temp.reset_user();
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c2');
-select pg_temp.expect((select (public.session_request_mine() ->> 'eligible')::boolean), 'a paid-course learner is eligible');
+select pg_temp.expect((select (public.session_request_mine() ->> 'eligible')::boolean), 'a paid (cohort) learner is eligible');
 select pg_temp.expect_error($q$select public.session_request_submit('massage', null, 'Prepare for ML engineer interviews', null)$q$, 'unknown type refused');
 select pg_temp.expect_error(format($q$select public.session_request_submit('capstone_review', %L, 'Review my design doc please', null)$q$,
   :'other_course'), 'a course they are not enrolled in is refused');

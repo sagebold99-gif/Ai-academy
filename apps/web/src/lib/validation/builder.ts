@@ -213,6 +213,7 @@ export const liveSessionSchema = z.object({
   duration_minutes: z.coerce.number().int().min(5).max(600),
   provider: z.enum(LIVE_PROVIDERS),
   join_url: httpsUrl,
+  audience: z.enum(["all", "cohort"]).default("all"),
 });
 export const liveRecordingSchema = z.object({ sessionId: z.uuid(), recording_url: optHttpsUrl });
 export const liveStatusSchema = z.object({ sessionId: z.uuid(), status: z.enum(["scheduled", "cancelled"]) });
@@ -349,3 +350,16 @@ export const reviewSubmitSchema = z.object({
   rating: z.coerce.number().int().min(1, "Pick 1 to 5 stars").max(5, "Pick 1 to 5 stars"),
   body: z.string().trim().min(20, "Write at least 20 characters").max(1500, "Keep it to 1,500 characters"),
 });
+
+/** Course editor: the live cohort tier. An empty price removes the tier; the self-paced price stays in the main form. */
+export const cohortTierSchema = z
+  .object({
+    courseId: z.uuid(),
+    cohort_price_rupees: z.string().trim().max(12).transform((v) => (v === "" ? null : Number(v)))
+      .pipe(z.number().positive("More than zero, or leave it empty").max(10_000_000)
+        .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "At most 2 decimals").nullable()),
+    cohort_starts_on: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"), z.literal("")]).transform((v) => v || null),
+    cohort_seats: z.string().trim().transform((v) => (v === "" ? null : Number(v)))
+      .pipe(z.number().int("Whole number").min(1).max(500).nullable()),
+    cohort_details: z.string().trim().max(1000).transform((v) => (v === "" ? null : v)),
+  });

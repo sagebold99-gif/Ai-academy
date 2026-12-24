@@ -348,6 +348,10 @@ export type Database = {
           tags: string[];
           title: string;
           updated_at: string;
+          cohort_details: string | null;
+          cohort_price_paise: number | null;
+          cohort_seats: number | null;
+          cohort_starts_on: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -367,6 +371,10 @@ export type Database = {
           tags?: string[];
           title: string;
           updated_at?: string;
+          cohort_details?: string | null;
+          cohort_price_paise?: number | null;
+          cohort_seats?: number | null;
+          cohort_starts_on?: string | null;
         };
         Update: {
           accent?: string;
@@ -385,6 +393,10 @@ export type Database = {
           tags?: string[];
           title?: string;
           updated_at?: string;
+          cohort_details?: string | null;
+          cohort_price_paise?: number | null;
+          cohort_seats?: number | null;
+          cohort_starts_on?: string | null;
         };
         Relationships: [
           {
@@ -403,6 +415,7 @@ export type Database = {
           enrolled_at: string;
           source: Database["public"]["Enums"]["enrollment_source"];
           user_id: string;
+          tier: string;
         };
         ComputedFields: never;
         Insert: {
@@ -411,6 +424,7 @@ export type Database = {
           enrolled_at?: string;
           source: Database["public"]["Enums"]["enrollment_source"];
           user_id: string;
+          tier?: string;
         };
         Update: {
           completed_at?: string | null;
@@ -418,6 +432,7 @@ export type Database = {
           enrolled_at?: string;
           source?: Database["public"]["Enums"]["enrollment_source"];
           user_id?: string;
+          tier?: string;
         };
         Relationships: [
           {
@@ -824,6 +839,7 @@ export type Database = {
           status: "scheduled" | "cancelled";
           title: string;
           updated_at: string;
+          audience: string;
         };
         ComputedFields: never;
         Insert: {
@@ -840,6 +856,7 @@ export type Database = {
           status?: "scheduled" | "cancelled";
           title: string;
           updated_at?: string;
+          audience?: string;
         };
         Update: {
           course_id?: string;
@@ -855,6 +872,7 @@ export type Database = {
           status?: "scheduled" | "cancelled";
           title?: string;
           updated_at?: string;
+          audience?: string;
         };
         Relationships: [
           {

@@ -58,19 +58,42 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
   }
 
   const sp = await searchParams;
+  // Live cohort only when the course sells one; anything else is the self-paced tier.
+  const tier = sp.tier === "cohort" && course.cohort_price_paise != null ? "cohort" : "self_paced";
   const rawCoupon = typeof sp.coupon === "string" ? sp.coupon : "";
   const parsedCoupon = rawCoupon.trim() ? couponCode.safeParse(rawCoupon) : null;
   let couponError: string | null = parsedCoupon && !parsedCoupon.success ? "That coupon code is not valid" : null;
   let quote: Quote | null = null;
+  // The cohort tier goes through quote_order_tier (migration 20261226200000); self-paced keeps the original call.
+  const fetchQuote = (coupon: string | null) => tier === "cohort"
+    ? supabase.rpc("quote_order_tier", { _course_id: course.id, _coupon_code: coupon, _tier: "cohort" })
+    : coupon ? supabase.rpc("quote_order", { _course_id: course.id, _coupon_code: coupon }) : supabase.rpc("quote_order", { _course_id: course.id });
+  let quoteError: string | null = null;
   if (parsedCoupon?.success) {
-    const { data, error } = await supabase.rpc("quote_order", { _course_id: course.id, _coupon_code: parsedCoupon.data });
+    const { data, error } = await fetchQuote(parsedCoupon.data);
     if (error) couponError = dbErrorMessage(error);
     else quote = data as unknown as Quote;
   }
   if (!quote) {
-    const { data, error } = await supabase.rpc("quote_order", { _course_id: course.id });
-    if (error) throw new Error(dbErrorMessage(error));
-    quote = data as unknown as Quote;
+    const { data, error } = await fetchQuote(null);
+    if (error) {
+      if (tier !== "cohort") throw new Error(dbErrorMessage(error));
+      quoteError = error.code === "55000" && error.message ? error.message : dbErrorMessage(error);
+    } else quote = data as unknown as Quote;
+  }
+  if (!quote) {
+    return (
+      <Card className="max-w-xl">
+        <CardHeader>
+          <CardTitle>The live cohort of {course.title} can&apos;t be bought right now</CardTitle>
+          <CardDescription>{quoteError ?? "Please try again later."} Nothing has been charged.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Link href={`/checkout/${slug}`} className={buttonVariants()}>Buy self-paced instead</Link>
+          <Link href={`/courses/${slug}`} className={buttonVariants({ variant: "outline" })}>Back to the course</Link>
+        </CardContent>
+      </Card>
+    );
   }
   const provider = activePaymentProvider();
 
@@ -83,8 +106,12 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">{course.title}</CardTitle>
-          <CardDescription>Lifetime access to every lesson, exam and certificate in this course.</CardDescription>
+          <CardTitle className="text-base">{quote.course_title}</CardTitle>
+          <CardDescription>
+            {tier === "cohort"
+              ? "Lifetime access to every lesson, exam and certificate, plus the cohort's live classes and 1:1 sessions with the instructor."
+              : "Lifetime access to every lesson, exam and certificate in this course."}
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           <PriceBreakdown q={quote} />
@@ -99,16 +126,17 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
           )}
 
           <form method="get" className="flex flex-col gap-2">
+            {tier === "cohort" && <input type="hidden" name="tier" value="cohort" />}
             <Label htmlFor="coupon">Coupon code</Label>
             <div className="flex gap-2">
               <Input id="coupon" name="coupon" defaultValue={rawCoupon} placeholder="Optional" maxLength={32} autoComplete="off" className="max-w-60 uppercase" />
               <Button type="submit" variant="outline">Apply</Button>
-              {quote.coupon_code && <Link href={`/checkout/${slug}`} className={buttonVariants({ variant: "ghost" })}>Remove</Link>}
+              {quote.coupon_code && <Link href={tier === "cohort" ? `/checkout/${slug}?tier=cohort` : `/checkout/${slug}`} className={buttonVariants({ variant: "ghost" })}>Remove</Link>}
             </div>
             {couponError && <p role="alert" className="text-sm text-destructive">{couponError}</p>}
           </form>
 
-          <ActionButton action={placeOrder} fields={{ courseId: course.id, courseSlug: slug, coupon: quote.coupon_code ?? "" }}
+          <ActionButton action={placeOrder} fields={{ courseId: course.id, courseSlug: slug, coupon: quote.coupon_code ?? "", tier }}
             size="lg" buttonClassName="w-full sm:w-auto" pendingText="Placing order…">
             {quote.total_paise === 0 ? "Get the course" : "Place order"} <ArrowRight />
           </ActionButton>

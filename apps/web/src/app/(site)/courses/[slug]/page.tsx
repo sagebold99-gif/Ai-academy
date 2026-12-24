@@ -91,13 +91,18 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
       body = (
         <>
           <dl className="grid grid-cols-2 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">Price</dt><dd className="text-right tabular-nums">{formatINR(course.price_paise)}</dd>
+            <dt className="text-muted-foreground">{course.cohort_price_paise != null ? "Self-paced price" : "Price"}</dt><dd className="text-right tabular-nums">{formatINR(course.price_paise)}</dd>
             <dt className="text-muted-foreground">GST (18%, est.)</dt><dd className="text-right tabular-nums">{formatINR(gst)}</dd>
             <dt className="font-medium">Total</dt><dd className="text-right font-semibold tabular-nums">{formatINR(course.price_paise + gst)}</dd>
           </dl>
           <Link href={`/checkout/${course.slug}`} className={buttonVariants({ size: "lg", className: "w-full" })}>
-            Buy now <ArrowRight />
+            {course.cohort_price_paise != null ? "Buy self-paced" : "Buy now"} <ArrowRight />
           </Link>
+          {course.cohort_price_paise != null && (
+            <Link href={`/checkout/${course.slug}?tier=cohort`} className={buttonVariants({ size: "lg", variant: "secondary", className: "w-full" })}>
+              Join the live cohort <ArrowRight />
+            </Link>
+          )}
           {firstPreview && (
             <Link href={`/learn/${course.slug}/${firstPreview.slug}`} className={buttonVariants({ variant: "outline", className: "w-full" })}>
               <PlayCircle /> Watch free preview
@@ -111,6 +116,36 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
   return { body, completedIds, signedIn: !!user };
 }
 
+
+/** Shown in place of the single price when the course also sells a live cohort. */
+function Tiers({ course }: { course: CourseDetail }) {
+  if (course.cohort_price_paise == null) return <div className="text-2xl"><PriceTag paise={course.price_paise} /></div>;
+  const starts = course.cohort_starts_on
+    ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${course.cohort_starts_on}T00:00:00Z`))
+    : null;
+  return (
+    <div className="flex flex-col gap-3 text-sm">
+      <div className="rounded-lg border border-border p-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-medium">Self-paced</span>
+          <span className="text-lg"><PriceTag paise={course.price_paise} /></span>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">Every lesson and lab, the course discussion and the certificate, at your own pace.</p>
+      </div>
+      <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-medium">Live cohort</span>
+          <span className="text-lg"><PriceTag paise={course.cohort_price_paise} /></span>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Everything in self-paced, plus the cohort&apos;s live classes and 1:1 sessions with the instructor.
+          {starts ? ` Starts ${starts}.` : ""}{course.cohort_seats ? ` ${course.cohort_seats} seats.` : ""}
+        </p>
+        {course.cohort_details && <p className="mt-1 whitespace-pre-line text-xs">{course.cohort_details}</p>}
+      </div>
+    </div>
+  );
+}
 
 function Stars({ value, className }: { value: number; className?: string }) {
   return (
@@ -212,7 +247,7 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
             <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-primary/5 lg:sticky lg:top-24">
               <CourseCover accentName={course.accent} title={course.title} className="h-40" size="lg" />
               <div className="flex flex-col gap-4 p-5">
-                <div className="text-2xl"><PriceTag paise={course.price_paise} /></div>
+                <Tiers course={course} />
                 {panel.body}
               </div>
             </div>

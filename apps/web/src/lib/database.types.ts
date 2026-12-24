@@ -5,7 +5,7 @@ import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/share
 import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -567,3 +567,15 @@ export type MySession = {
 };
 export type MySessions = { eligible: boolean; requests: MySession[] };
 export type AdminSessionRequest = Omit<MySession, "course_title"> & { course_title: string | null; full_name: string | null; email: string };
+
+/** Two tiers per course, migration 20261226200000_course_tiers.sql. */
+type TierFunctions = {
+  staff_save_cohort_tier: {
+    Args: { _course_id: string; _price_paise: number | null; _starts_on: string | null; _seats: number | null; _details: string | null };
+    Returns: undefined;
+  };
+  quote_order_tier: { Args: { _course_id: string; _coupon_code: string | null; _tier: CourseTier }; Returns: Json };
+  create_order_tier: { Args: { _course_id: string; _coupon_code: string | null; _tier: CourseTier }; Returns: Json };
+  my_course_tier: { Args: { _course_id: string }; Returns: CourseTier | null };
+};
+export type CourseTier = "self_paced" | "cohort";

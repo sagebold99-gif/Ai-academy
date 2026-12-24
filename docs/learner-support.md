@@ -20,10 +20,10 @@ page on turning the course into a portfolio and a stronger interview.
 
 ## 1:1 sessions
 
-- Where: My learning > 1:1 sessions (`/dashboard/sessions`); a "Book a 1:1 session" button on paid course pages
-  in My learning.
-- Who can ask: learners enrolled in at least one paid course (and staff). Free-course learners see that sessions
-  come with paid courses.
+- Where: My learning > 1:1 sessions (`/dashboard/sessions`); a "Book a 1:1 session" button on the course page in
+  My learning for cohort learners.
+- Who can ask: learners in a course's live cohort (and staff), since 2026-12-24 ([course-tiers.md](course-tiers.md)).
+  Before the tiers it was anyone on a paid course. Others see that sessions come with the live cohort.
 - Kinds: capstone review, mock interview, resume review, career chat, doubt session. Two open requests at a time.
 - Admin > 1:1 sessions: book (date, time and joining link), decline with a note, or mark done. Booking or declining
   emails the learner (template `session_request_updated`). Admin > Inbox counts requests waiting.

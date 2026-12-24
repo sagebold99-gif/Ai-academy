@@ -11,6 +11,7 @@ import {
   assignmentIdSchema,
   assignmentSchema,
   assignmentStatusSchema,
+  cohortTierSchema,
   courseDetailsSchema,
   courseIdOnly,
   createCourseSchema,
@@ -108,6 +109,24 @@ export const saveInstructorProfile = action({ schema: instructorProfileSchema, r
   }
   changed();
   return { status: "ok", message: input.headline || input.bio || input.link_url ? "Saved. It shows on the course page." : "Cleared. Nothing shows on the course page." };
+});
+
+/** The live cohort tier: price, start date, seats and what's included. Separate from the details form on purpose. */
+export const saveCohortTier = action({ schema: cohortTierSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("staff_save_cohort_tier", {
+    _course_id: input.courseId,
+    _price_paise: input.cohort_price_rupees == null ? null : Math.round(input.cohort_price_rupees * 100),
+    _starts_on: input.cohort_starts_on,
+    _seats: input.cohort_seats,
+    _details: input.cohort_details,
+  });
+  if (error) {
+    if (error.code === "PGRST202") return { status: "error", message: "The database update for course tiers isn't applied yet" };
+    return fail(error);
+  }
+  changed();
+  return { status: "ok", message: input.cohort_price_rupees == null ? "Cohort tier removed. Only the self-paced price shows." : "Saved. The course page shows both tiers." };
 });
 
 export const deleteCourse = action({ schema: courseIdOnly, roles: STAFF }, async (input) => {
@@ -252,6 +271,8 @@ export const createLiveSession = action({ schema: liveSessionSchema, roles: STAF
     duration_minutes: input.duration_minutes,
     provider: input.provider,
     join_url: input.join_url,
+    // Sent only when it differs from the default, so scheduling keeps working before migration 20261226200000.
+    ...(input.audience === "cohort" ? { audience: "cohort" } : {}),
   });
   if (error) return fail(error);
   refresh();
