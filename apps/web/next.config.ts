@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
   // Self-hostable: `node .next/standalone/apps/web/server.js` inside Docker (see apps/web/Dockerfile).
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),
+  // The certificate PDF reads its fonts from disk at run time (src/lib/lms/certificate-pdf.ts).
+  serverExternalPackages: ["pdfkit", "fontkit"],
+  outputFileTracingIncludes: { "/certificates/*": ["./src/assets/fonts/*.ttf"], "/certificates/*/pdf": ["./src/assets/fonts/*.ttf"] },
   cacheComponents: true,
   poweredByHeader: false,
   ...(actionOrigins.length ? { experimental: { serverActions: { allowedOrigins: actionOrigins } } } : {}),
