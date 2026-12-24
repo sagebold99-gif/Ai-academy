@@ -3,11 +3,12 @@ import { askModel, DATA_RULE } from "../model.js";
 import type { Handler } from "../runtime.js";
 import { llmForRoute, type LlmOptions } from "../../llm.js";
 import type { AgentSpec } from "../r4.js";
+import { withPersona } from "@academy/shared/personas";
 
-export const GRADING_PROMPT = "grading-draft@1";
+export const GRADING_PROMPT = "grading-draft@2";
 export const GRADING_ROUTE = "hub-private" as const;
 
-export const GRADING_SYSTEM = [
+export const GRADING_SYSTEM = withPersona("grading-assistant", [
   "You help an instructor at an online AI academy grade a learner's assignment. You write a draft the instructor",
   "reads, changes if they like, and gives to the learner.",
   DATA_RULE,
@@ -22,7 +23,7 @@ export const GRADING_SYSTEM = [
   "and say so in the notes.",
   "If an owner_note is given, rewrite the previous draft to follow it.",
   'Reply with one JSON object and nothing else: {"feedback": "...", "points": 0, "rubric_notes": ["..."]}.',
-].join("\n");
+].join("\n"));
 
 export function buildGradingMessage(t: GradingDraftInput): string {
   return JSON.stringify({

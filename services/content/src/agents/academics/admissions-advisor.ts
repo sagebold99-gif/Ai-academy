@@ -3,11 +3,12 @@ import { askModel, DATA_RULE } from "../model.js";
 import type { Handler } from "../runtime.js";
 import { llmForRoute, type LlmOptions } from "../../llm.js";
 import type { AgentSpec } from "../r4.js";
+import { withPersona } from "@academy/shared/personas";
 
-export const ADMISSIONS_PROMPT = "admissions-suggest@1";
+export const ADMISSIONS_PROMPT = "admissions-suggest@2";
 export const ADMISSIONS_ROUTE = "hub-private" as const;
 
-export const ADMISSIONS_SYSTEM = [
+export const ADMISSIONS_SYSTEM = withPersona("admissions-advisor", [
   "You help a person who just signed up at an online AI academy pick where to start.",
   DATA_RULE,
   "You get their headline and bio (their own words) and the academy's catalog. Pick 1 or 2 courses from the catalog",
@@ -16,7 +17,7 @@ export const ADMISSIONS_SYSTEM = [
   "fees or discounts, no links, no promises about jobs or results.",
   "If an owner_note is given, follow it.",
   'Reply with one JSON object and nothing else: {"course_ids": ["..."], "note": "..."}.',
-].join("\n");
+].join("\n"));
 
 export const RULE_NOTE = "These are good first courses at the academy: they start from the basics and build up step by step.";
 

@@ -10,6 +10,8 @@
 - Owner: Rishi. Keep this page, [agent-team.md](agent-team.md), [ROADMAP.md](../ROADMAP.md) and
   [RELEASE-PLAN.md](../RELEASE-PLAN.md) in step in every agent-team pull request.
 
+Each agent's name, manner and rules: [personas.md](personas.md).
+
 ## 1. What changes, in one paragraph
 
 The team is organised into **7 departments** with **26 agents**. Every piece of work becomes a **task** with a type,

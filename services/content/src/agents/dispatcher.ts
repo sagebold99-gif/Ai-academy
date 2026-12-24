@@ -2,8 +2,9 @@ import { CATEGORIES, dispatchAnswer, intakeHelpInput, type Category } from "./co
 import { askModel, DATA_RULE } from "./model.js";
 import type { Handler } from "./runtime.js";
 import type { LlmOptions } from "../llm.js";
+import { withPersona } from "@academy/shared/personas";
 
-export const DISPATCH_PROMPT = "dispatch@1";
+export const DISPATCH_PROMPT = "dispatch@2";
 
 /**
  * Fixed rules, checked in this order; the first match decides. Money comes first so a billing question is never
@@ -23,7 +24,7 @@ export function ruleCategory(text: string): Category | null {
   return CATEGORY_RULES.find((r) => r.pattern.test(text))?.category ?? null;
 }
 
-export const DISPATCH_SYSTEM = [
+export const DISPATCH_SYSTEM = withPersona("dispatcher", [
   "You sort help requests for an online AI academy into one category.",
   DATA_RULE,
   `Categories: ${CATEGORIES.join(", ")}.`,
@@ -31,7 +32,7 @@ export const DISPATCH_SYSTEM = [
   "refunds. technical: something on the site does not work. instructor: teaching or building a course. other: anything else.",
   'Reply with one JSON object and nothing else: {"category": one of the categories, "urgent": true or false}.',
   "urgent is true only when the person cannot use something they need today.",
-].join("\n");
+].join("\n"));
 
 /**
  * The Dispatcher (executive office): screens a new help ticket and routes it to the Help desk with its category.

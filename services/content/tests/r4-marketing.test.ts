@@ -195,7 +195,7 @@ describe("Community manager", () => {
     expect(body.model).toBe("dynamic/hub-fast");
     expect(body.temperature).toBe(0);
     expect(JSON.parse(body.messages[1]!.content)).toMatchObject({ comment: { text: "Which course covers RAG?" }, notes: [{ key: "courses" }] });
-    expect(r.output).toMatchObject({ label: "question", reason: "model", findings: [], _meta: { prompt: "community-sort@1", route: "hub-fast", model: "groq/llama-3.1-8b" } });
+    expect(r.output).toMatchObject({ label: "question", reason: "model", findings: [], _meta: { prompt: "community-sort@2", route: "hub-fast", model: "groq/llama-3.1-8b" } });
     expect(r.handoffs).toHaveLength(1);
     const h = r.handoffs![0]!;
     expect(h.type).toBe("community.reply");
@@ -297,7 +297,7 @@ describe("Email marketer", () => {
     const r = await emailMarketerHandler(llm)(task("email.draft", draftInput), EMPTY);
     expect(llm.requests).toHaveLength(2); // the first answer named a price: one correction round
     expect(String((llm.requests[1]!.body as { messages: { content: string }[] }).messages[1]!.content)).toMatch(/failed these checks/);
-    expect(r.output).toMatchObject({ subject: good.subject, stories: 1, _meta: { prompt: "email-draft@1", route: "hub-json" } });
+    expect(r.output).toMatchObject({ subject: good.subject, stories: 1, _meta: { prompt: "email-draft@2", route: "hub-json" } });
     const h = r.handoffs![0]!;
     expect(h.type).toBe("email.campaign");
     const input = emailCampaignInput.parse(h.input);

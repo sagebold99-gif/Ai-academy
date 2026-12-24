@@ -103,7 +103,7 @@ describe("Dispatcher", () => {
   it("asks the model only when no rule matches, and only for a label", async () => {
     const llm = { ...hub({ category: "other", urgent: false }), model: "hub-private", gateway: "llm-hub-private" };
     const r = await dispatchHandler(llm)(task("intake.help", { ...TICKET, subject: "Hello", body: "I would like to say thanks to everyone" }), EMPTY);
-    expect(r.output).toMatchObject({ category: "other", method: "model", _meta: { prompt: "dispatch@1", model: "groq/gpt-oss-120b" } });
+    expect(r.output).toMatchObject({ category: "other", method: "model", _meta: { prompt: "dispatch@2", model: "groq/gpt-oss-120b" } });
     expect(llm.requests).toHaveLength(1);
     expect(llm.requests[0]!.body.temperature).toBe(0);
     // Rules matched: no model call at all.
@@ -128,7 +128,7 @@ describe("Help desk", () => {
     const r = await supportHandler(llm)(task("support.reply", input), ctx);
     expect(r.handoffs![0]!.type).toBe("quality.check");
     expect(r.handoffs![0]!.input).toMatchObject({ ...input, used_notes: ["help.video-not-loading"], confident: true });
-    expect(r.output._meta).toMatchObject({ prompt: "support-reply@1" });
+    expect(r.output._meta).toMatchObject({ prompt: "support-reply@2" });
     const sent = JSON.parse(String(llm.requests[0]!.body.messages && (llm.requests[0]!.body.messages as { content: string }[])[1]!.content));
     expect(sent.help_notes).toEqual([{ key: "help.video-not-loading", text: "Refresh, then try another browser." }]);
   });

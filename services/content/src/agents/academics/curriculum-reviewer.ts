@@ -4,11 +4,12 @@ import { askModel, DATA_RULE } from "../model.js";
 import type { Handler } from "../runtime.js";
 import { llmForRoute, type LlmOptions } from "../../llm.js";
 import type { AgentSpec } from "../r4.js";
+import { withPersona } from "@academy/shared/personas";
 
-export const CURRICULUM_PROMPT = "curriculum-review@2";
+export const CURRICULUM_PROMPT = "curriculum-review@3";
 export const CURRICULUM_ROUTE = "hub-long" as const;
 
-export const CURRICULUM_SYSTEM = [
+export const CURRICULUM_SYSTEM = withPersona("curriculum-reviewer", [
   "You review the outline of a course at an online AI academy: a draft before it is published, or a published course on its monthly review.",
   DATA_RULE,
   "You get the course's title, level, learning outcomes and its modules and lessons (titles, kinds, durations,",
@@ -17,7 +18,7 @@ export const CURRICULUM_SYSTEM = [
   "Say fail only for a real problem you can point to, and name it in the note (one short sentence).",
   'Reply with one JSON object and nothing else: {"criteria": [{"id": "outcomes_clear", "pass": true or false,',
   '"note": "..."}, ...]} with each criterion exactly once.',
-].join("\n");
+].join("\n"));
 
 export function outlineText(t: CurriculumReviewInput): string {
   const o = t.outline;

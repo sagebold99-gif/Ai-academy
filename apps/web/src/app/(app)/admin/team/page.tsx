@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DEPARTMENT_LABEL } from "@academy/shared/agents";
+import { AUDIENCE_LABEL, PERSONA_VERSION, persona, type Persona } from "@academy/shared/personas";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
@@ -24,6 +25,30 @@ function state(a: TeamAgent, anyRun: boolean): { label: string; variant: "defaul
   // No agent has ever run: the worker that runs them isn't set up yet (docs/automation/v2-runtime.md).
   if (!a.last_run_at) return { label: anyRun ? "On, not run yet" : "On, waiting for the worker", variant: "secondary" };
   return { label: "On", variant: "default" };
+}
+
+/** An agent's persona (docs/automation/personas.md): its manner, work, rules and hand-offs. */
+function PersonaDetails({ p }: { p: Persona }) {
+  const list = (title: string, items: readonly string[]) => (
+    <div>
+      <p className="font-medium text-foreground">{title}</p>
+      <ul className="list-disc pl-5">{items.map((x) => <li key={x}>{x}</li>)}</ul>
+    </div>
+  );
+  return (
+    <details className="text-xs text-muted-foreground">
+      <summary className="cursor-pointer select-none">Persona: {p.name}, {p.role}</summary>
+      <div className="mt-2 flex flex-col gap-2">
+        <p>{p.summary} Manner: {p.tone}. {AUDIENCE_LABEL[p.audience]}.</p>
+        {list("Work", p.actions)}
+        {list("Always", p.dos)}
+        {list("Never", p.donts)}
+        {list("Hand-offs", p.handoffs)}
+        <p><span className="font-medium text-foreground">Waits for you:</span> {p.desk}</p>
+        <p>Persona version {PERSONA_VERSION}.</p>
+      </div>
+    </details>
+  );
 }
 
 export default async function TeamPage() {
@@ -300,17 +325,19 @@ export default async function TeamPage() {
               {list.map((a) => {
                 const st = state(a, anyRun);
                 const m = models.get(a.key);
+                const p = persona(a.key);
                 // An agent that reads people's own words may only use a private route (checked again in SQL and the worker).
                 const choices = routeList.filter((r) => !m?.private_words || r.private);
                 return (
                   <div key={a.key} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{a.name}</span>
+                        <span className="font-medium">{p ? `${p.name} · ${a.name}` : a.name}</span>
                         <Badge variant={st.variant}>{st.label}</Badge>
                         {a.route && <span className="text-xs text-muted-foreground">model: {a.route}{m?.private_words ? " (private only)" : ""}</span>}
                       </div>
                       <p className="text-sm text-muted-foreground">{a.job}</p>
+                      {p && <PersonaDetails p={p} />}
                       {a.built && (
                         <p className="text-xs text-muted-foreground">
                           {a.last_run_at ? `Last run ${formatDateTime(a.last_run_at)}` : "No runs yet"}

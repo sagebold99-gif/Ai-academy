@@ -2,11 +2,12 @@ import { supportAnswer, supportReplyInput, type SupportReplyInput } from "./cont
 import { askModel, DATA_RULE } from "./model.js";
 import { memoryNotes, type Handler, type TaskContext } from "./runtime.js";
 import type { LlmOptions } from "../llm.js";
+import { withPersona } from "@academy/shared/personas";
 
-export const SUPPORT_PROMPT = "support-reply@1";
+export const SUPPORT_PROMPT = "support-reply@2";
 export const HELP_SCOPE = "dept:student-success";
 
-export const SUPPORT_SYSTEM = [
+export const SUPPORT_SYSTEM = withPersona("support-desk", [
   "You draft replies to help requests for an online AI academy that teaches working professionals and students in India.",
   DATA_RULE,
   "Use only the help notes and the request. If the notes don't cover it, say the team is looking into it and will",
@@ -17,7 +18,7 @@ export const SUPPORT_SYSTEM = [
   "If an owner_note or qa_findings are given, rewrite the previous reply to satisfy every one of them.",
   'Reply with one JSON object and nothing else: {"reply": "...", "used_notes": [keys of the notes you used],',
   '"confident": true or false}.',
-].join("\n");
+].join("\n"));
 
 export function buildSupportMessage(t: SupportReplyInput, ctx: TaskContext): string {
   return JSON.stringify({

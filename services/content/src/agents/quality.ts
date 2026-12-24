@@ -2,8 +2,9 @@ import { qualityAnswer, qualityCheckInput, RUBRIC_TEXT, type OwnerBrief, type Qu
 import { askModel, DATA_RULE } from "./model.js";
 import type { ChainLink, Handler } from "./runtime.js";
 import type { LlmOptions } from "../llm.js";
+import { withPersona } from "@academy/shared/personas";
 
-export const QUALITY_PROMPT = "quality-check@1";
+export const QUALITY_PROMPT = "quality-check@2";
 
 /**
  * Code checks, run first and always the same way. Each returns a finding (plain words for the owner and the Help
@@ -32,14 +33,14 @@ export function codeChecks(reply: string, siteHost: string | null): string[] {
   return findings;
 }
 
-export const QUALITY_SYSTEM = [
+export const QUALITY_SYSTEM = withPersona("quality-gate", [
   "You review a reply that an online AI academy is about to send to a person who asked for help.",
   DATA_RULE,
   "Judge the reply against each rule separately:",
   ...Object.entries(RUBRIC_TEXT).map(([id, text]) => `- ${id}: ${text}`),
   'Reply with one JSON object and nothing else: {"rules": [{"id": "answers", "pass": true or false, "note": "why, in',
   'one short sentence"}, ...]} with each of the rules exactly once.',
-].join("\n");
+].join("\n"));
 
 /** How many times the quality gate already failed this ticket's draft in this chain (sent-back rounds count again). */
 export function earlierFails(chain: ChainLink[]): number {

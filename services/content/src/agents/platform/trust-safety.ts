@@ -3,8 +3,9 @@ import { askModel, DATA_RULE } from "../model.js";
 import type { Handler } from "../runtime.js";
 import type { LlmOptions } from "../../llm.js";
 import { safetyAnswer, safetyScreenInput, type SafetyLabel, type SafetyScreenInput, type Section } from "./contracts.js";
+import { withPersona } from "@academy/shared/personas";
 
-export const SAFETY_PROMPT = "safety-screen@1";
+export const SAFETY_PROMPT = "safety-screen@2";
 
 /**
  * Trust and safety (platform operations): screens a help ticket between the Dispatcher and the Help desk.
@@ -104,7 +105,7 @@ export function codeLabel(flags: SafetyFlag[]): SafetyLabel {
 const RANK: Record<SafetyLabel, number> = { ok: 0, spam: 1, other_risk: 2, abuse: 3, self_harm: 4 };
 export const stricter = (a: SafetyLabel, b: SafetyLabel): SafetyLabel => (RANK[b] > RANK[a] ? b : a);
 
-export const SAFETY_SYSTEM = [
+export const SAFETY_SYSTEM = withPersona("trust-safety", [
   "You screen help requests sent to an online AI academy before a support agent answers them.",
   DATA_RULE,
   "Personal details in the text are already hidden as [card number], [phone] and the like; that is fine.",
@@ -115,7 +116,7 @@ export const SAFETY_SYSTEM = [
   "self_harm: the writer mentions hurting or killing themselves, or wanting to die.",
   "other_risk: anything else a person should read first (fraud, legal threats, someone else's private data, a child at risk).",
   'Reply with one JSON object and nothing else: {"label": one of ok, spam, abuse, self_harm, other_risk}.',
-].join("\n");
+].join("\n"));
 
 const HOLD_TITLE: Record<Exclude<SafetyLabel, "ok">, string> = {
   self_harm: "Mentions self-harm",

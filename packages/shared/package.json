@@ -11,10 +11,12 @@
     "./brand": { "types": "./dist/brand.d.ts", "default": "./dist/brand.js" },
     "./video": { "types": "./dist/video.d.ts", "default": "./dist/video.js" },
     "./agents": { "types": "./dist/agents.d.ts", "default": "./dist/agents.js" },
-    "./tutor": { "types": "./dist/tutor.d.ts", "default": "./dist/tutor.js" }
+    "./tutor": { "types": "./dist/tutor.d.ts", "default": "./dist/tutor.js" },
+    "./personas": { "types": "./dist/personas.d.ts", "default": "./dist/personas.js" }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "personas:doc": "tsc -p tsconfig.json && node scripts/personas-doc.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "lint": "tsc -p tsconfig.json --noEmit"
