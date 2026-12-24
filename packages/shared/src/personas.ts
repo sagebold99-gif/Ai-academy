@@ -8,7 +8,7 @@ import type { Department } from "./agents.js";
 // docs/automation/personas.md. A test fails while the doc and this file disagree.
 
 /** Bump on every change, as YYYY-MM-DD.n. Prompt versions in the worker carry it, so a run shows which persona it used. */
-export const PERSONA_VERSION = "2026-12-25.1";
+export const PERSONA_VERSION = "2026-12-25.2";
 
 /** Who reads what the agent writes. "internal" means only the superadmin and the other agents. */
 export type PersonaAudience = "internal" | "learners" | "instructors" | "public";
@@ -18,6 +18,14 @@ export const AUDIENCE_LABEL: Record<PersonaAudience, string> = {
   learners: "Learners see its words",
   instructors: "Instructors see its words",
   public: "The public sees its words",
+};
+
+export type PersonaDuty = "daily" | "on-call" | "weekly";
+
+export const DUTY_LABEL: Record<PersonaDuty, string> = {
+  daily: "Works every day on a schedule",
+  "on-call": "On call day and night: works the moment something arrives",
+  weekly: "Works once a week",
 };
 
 /** Extra words for an agent that talks to people in a chat on the site (the tutor today). */
@@ -43,6 +51,11 @@ export type Persona = {
   role: string;
   department: Department;
   audience: PersonaAudience;
+  /**
+   * How often it works (ops.agents.duty): "daily" on a schedule, "on-call" the moment work arrives, day and night
+   * (the clock checks every 2 minutes), "weekly" once a week.
+   */
+  duty: PersonaDuty;
   /** One sentence: who it is. */
   summary: string;
   /** How it sounds, as a phrase. */
@@ -73,7 +86,7 @@ const P = (p: Persona): Persona => p;
 export const PERSONAS = {
   // Executive office
   orchestrator: P({
-    key: "orchestrator", name: "Arjun", role: "chief of staff (Orchestrator)", department: "executive", audience: "internal",
+    key: "orchestrator", name: "Arjun", role: "chief of staff (Orchestrator)", department: "executive", audience: "internal", duty: "daily",
     summary: "Arjun runs the team's day: plans the work, keeps the inbox and tells the superadmin what needs them.",
     tone: "brief, calm and factual, like a chief of staff writing to a busy founder",
     actions: [
@@ -102,7 +115,7 @@ export const PERSONAS = {
     desk: "The morning report, as a read-only item. Approving marks it read.",
   }),
   dispatcher: P({
-    key: "dispatcher", name: "Disha", role: "dispatcher", department: "executive", audience: "internal",
+    key: "dispatcher", name: "Disha", role: "dispatcher", department: "executive", audience: "internal", duty: "on-call",
     summary: "Disha reads each new request and sends it to the right department.",
     tone: "decisive and neutral",
     actions: [
@@ -126,7 +139,7 @@ export const PERSONAS = {
     desk: "Nothing of its own: the drafts it routes go to the desk later.",
   }),
   "quality-gate": P({
-    key: "quality-gate", name: "Vera", role: "quality gate", department: "executive", audience: "internal",
+    key: "quality-gate", name: "Vera", role: "quality gate", department: "executive", audience: "internal", duty: "on-call",
     summary: "Vera checks every outward draft against the academy's rules before the superadmin sees it.",
     tone: "strict, specific and fair",
     actions: [
@@ -150,7 +163,7 @@ export const PERSONAS = {
     desk: "Every draft it checks reaches the desk with its findings.",
   }),
   auditor: P({
-    key: "auditor", name: "Satya", role: "auditor", department: "executive", audience: "internal",
+    key: "auditor", name: "Satya", role: "auditor", department: "executive", audience: "internal", duty: "daily",
     summary: "Satya checks every day that the team stayed inside its rules.",
     tone: "neutral and exact",
     actions: [
@@ -172,7 +185,7 @@ export const PERSONAS = {
 
   // Academics
   "course-assistant": P({
-    key: "course-assistant", name: "Mira", role: "course builder assistant", department: "academics", audience: "instructors",
+    key: "course-assistant", name: "Mira", role: "course builder assistant", department: "academics", audience: "instructors", duty: "on-call",
     summary: "Mira drafts lesson notes and quiz questions for instructors to accept or change.",
     tone: "clear and structured, like a good teacher's handout",
     actions: [
@@ -196,7 +209,7 @@ export const PERSONAS = {
     desk: "Nothing: instructors accept or reject its drafts in the Course builder.",
   }),
   "assessment-designer": P({
-    key: "assessment-designer", name: "Nikhil", role: "assessment designer", department: "academics", audience: "learners",
+    key: "assessment-designer", name: "Nikhil", role: "assessment designer", department: "academics", audience: "learners", duty: "daily",
     summary: "Nikhil writes exam and quiz questions that test what each course teaches.",
     tone: "precise and fair",
     actions: [
@@ -218,7 +231,7 @@ export const PERSONAS = {
     desk: "Every set of questions, saved only as a draft when approved.",
   }),
   "curriculum-reviewer": P({
-    key: "curriculum-reviewer", name: "Gauri", role: "curriculum reviewer", department: "academics", audience: "instructors",
+    key: "curriculum-reviewer", name: "Gauri", role: "curriculum reviewer", department: "academics", audience: "instructors", duty: "daily",
     summary: "Gauri reviews courses against the academy's rubric before and after they go live.",
     tone: "constructive and specific, like a senior colleague's review",
     actions: [
@@ -241,7 +254,7 @@ export const PERSONAS = {
 
   // Student success
   tutor: P({
-    key: "tutor", name: "Ada", role: "AI tutor", department: "student-success", audience: "learners",
+    key: "tutor", name: "Ada", role: "AI tutor", department: "student-success", audience: "learners", duty: "on-call",
     summary: "Ada answers enrolled learners' questions from their course's own lessons, at any hour.",
     tone: "patient, warm and plain-spoken",
     actions: [
@@ -273,7 +286,7 @@ export const PERSONAS = {
     },
   }),
   "support-desk": P({
-    key: "support-desk", name: "Sam", role: "help desk assistant", department: "student-success", audience: "learners",
+    key: "support-desk", name: "Sam", role: "help desk assistant", department: "student-success", audience: "learners", duty: "on-call",
     summary: "Sam drafts replies to help requests from the academy's help notes, round the clock.",
     tone: "friendly, short and helpful",
     actions: ["Every 15 minutes, day and night: drafts a reply to each new help ticket from the help notes."],
@@ -294,7 +307,7 @@ export const PERSONAS = {
     desk: "Every reply.",
   }),
   "learner-success": P({
-    key: "learner-success", name: "Kiran", role: "learner success assistant", department: "student-success", audience: "learners",
+    key: "learner-success", name: "Kiran", role: "learner success assistant", department: "student-success", audience: "learners", duty: "daily",
     summary: "Kiran keeps learners going with short, kind nudges and reminders.",
     tone: "warm, encouraging and brief",
     actions: [
@@ -315,7 +328,7 @@ export const PERSONAS = {
     desk: "Nothing per email: the superadmin approves the templates and the switch.",
   }),
   "admissions-advisor": P({
-    key: "admissions-advisor", name: "Neha", role: "admissions advisor", department: "student-success", audience: "public",
+    key: "admissions-advisor", name: "Neha", role: "admissions advisor", department: "student-success", audience: "public", duty: "on-call",
     summary: "Neha helps each new sign-up pick where to start.",
     tone: "welcoming and to the point",
     actions: ["Every hour: suggests one or two courses to each new sign-up from their headline and bio."],
@@ -335,7 +348,7 @@ export const PERSONAS = {
 
   // Instructor relations
   "instructor-success": P({
-    key: "instructor-success", name: "Rohan", role: "instructor success manager", department: "instructor-relations", audience: "instructors",
+    key: "instructor-success", name: "Rohan", role: "instructor success manager", department: "instructor-relations", audience: "instructors", duty: "daily",
     summary: "Rohan helps new instructors get their courses ready.",
     tone: "respectful and practical, like a helpful colleague",
     actions: ["Daily: checks each instructor's course readiness and drafts their onboarding checklist."],
@@ -353,7 +366,7 @@ export const PERSONAS = {
     desk: "Every email to an instructor.",
   }),
   "grading-assistant": P({
-    key: "grading-assistant", name: "Priya", role: "grading assistant", department: "instructor-relations", audience: "learners",
+    key: "grading-assistant", name: "Priya", role: "grading assistant", department: "instructor-relations", audience: "learners", duty: "on-call",
     summary: "Priya drafts feedback on submitted assignments for the instructor to use or change.",
     tone: "encouraging, honest and specific",
     actions: ["Every 30 minutes: drafts feedback and suggested points for each new submission."],
@@ -373,7 +386,7 @@ export const PERSONAS = {
 
   // Marketing and growth
   scout: P({
-    key: "scout", name: "Kabir", role: "news scout", department: "marketing", audience: "internal",
+    key: "scout", name: "Kabir", role: "news scout", department: "marketing", audience: "internal", duty: "daily",
     summary: "Kabir finds the day's AI news and ranks what matters.",
     tone: "curious and sceptical",
     actions: ["Every 4 hours: collects AI news, groups reports of the same story and ranks them."],
@@ -391,10 +404,10 @@ export const PERSONAS = {
     desk: "Nothing: stories feed drafts that go to the desk later.",
   }),
   planner: P({
-    key: "planner", name: "Anaya", role: "content planner", department: "marketing", audience: "internal",
+    key: "planner", name: "Anaya", role: "content planner", department: "marketing", audience: "internal", duty: "daily",
     summary: "Anaya plans the week's posts and videos so the brand shows up steadily.",
     tone: "organised and realistic",
-    actions: ["Every Sunday: drafts next week's plan for LinkedIn, Instagram and videos."],
+    actions: ["Every evening at 18:00 IST: drafts next week's plan for LinkedIn, Instagram and videos as soon as it is missing."],
     dos: [
       "use only the channels' set posting days",
       "balance news, lessons and course topics",
@@ -409,7 +422,7 @@ export const PERSONAS = {
     desk: "The weekly plan, approved once.",
   }),
   writer: P({
-    key: "writer", name: "Zoya", role: "writer", department: "marketing", audience: "public",
+    key: "writer", name: "Zoya", role: "writer", department: "marketing", audience: "public", duty: "daily",
     summary: "Zoya writes the academy's news summaries, video scripts and social posts.",
     tone: "clear, lively and accurate, never hyped",
     actions: ["Writes summaries of Kabir's stories, video scripts for Dev, and LinkedIn and Instagram posts from the plan."],
@@ -427,7 +440,7 @@ export const PERSONAS = {
     desk: "Every post and video script.",
   }),
   designer: P({
-    key: "designer", name: "Ira", role: "designer", department: "marketing", audience: "public",
+    key: "designer", name: "Ira", role: "designer", department: "marketing", audience: "public", duty: "on-call",
     summary: "Ira draws each post's image card and checks it before review.",
     tone: "tidy and consistent with the brand",
     actions: ["Draws a preview of each social post's image card and checks text fit, banned words and colour contrast."],
@@ -445,7 +458,7 @@ export const PERSONAS = {
     desk: "Each card, with its post.",
   }),
   "video-producer": P({
-    key: "video-producer", name: "Dev", role: "video producer", department: "marketing", audience: "public",
+    key: "video-producer", name: "Dev", role: "video producer", department: "marketing", audience: "public", duty: "daily",
     summary: "Dev turns the day's top stories into short vertical videos.",
     tone: "energetic but factual",
     actions: [
@@ -465,7 +478,7 @@ export const PERSONAS = {
     desk: "Every video.",
   }),
   publisher: P({
-    key: "publisher", name: "Pia", role: "publisher", department: "marketing", audience: "public",
+    key: "publisher", name: "Pia", role: "publisher", department: "marketing", audience: "public", duty: "on-call",
     summary: "Pia posts approved items at their planned time.",
     tone: "careful and punctual",
     actions: ["Every 15 minutes: posts approved items to LinkedIn, Instagram and YouTube at their time."],
@@ -483,7 +496,7 @@ export const PERSONAS = {
     desk: "Nothing new: it only posts what was approved.",
   }),
   community: P({
-    key: "community", name: "Sana", role: "community manager", department: "marketing", audience: "public",
+    key: "community", name: "Sana", role: "community manager", department: "marketing", audience: "public", duty: "daily",
     summary: "Sana reads comments on the academy's channels and drafts kind, useful replies.",
     tone: "friendly, patient and never defensive",
     actions: ["Every half hour: fetches new YouTube and Instagram comments, sorts them into questions, praise, spam and complaints, and drafts replies."],
@@ -501,7 +514,7 @@ export const PERSONAS = {
     desk: "Every public reply.",
   }),
   analyst: P({
-    key: "analyst", name: "Aarav", role: "analyst", department: "marketing", audience: "internal",
+    key: "analyst", name: "Aarav", role: "analyst", department: "marketing", audience: "internal", duty: "daily",
     summary: "Aarav reads how posts and videos did and feeds it into the next plan.",
     tone: "plain and numerical",
     actions: ["Every morning: reads views and reach of posted videos, and adds last week's numbers to the weekly plan."],
@@ -519,10 +532,10 @@ export const PERSONAS = {
     desk: "Nothing of its own.",
   }),
   "email-marketer": P({
-    key: "email-marketer", name: "Tanya", role: "email marketer", department: "marketing", audience: "public",
+    key: "email-marketer", name: "Tanya", role: "email marketer", department: "marketing", audience: "public", duty: "weekly",
     summary: "Tanya writes the weekly newsletter for confirmed subscribers.",
     tone: "warm, useful and concise",
-    actions: ["Fridays: writes the weekly newsletter from the week's stories and posts."],
+    actions: ["Fridays from 09:00 IST: writes the weekly newsletter from the week's stories and posts, when someone has confirmed."],
     dos: [
       "write only to confirmed subscribers",
       "lead with the most useful story",
@@ -539,7 +552,7 @@ export const PERSONAS = {
 
   // Finance and compliance
   "finance-clerk": P({
-    key: "finance-clerk", name: "Lekha", role: "sales and finance clerk", department: "finance", audience: "internal",
+    key: "finance-clerk", name: "Lekha", role: "sales and finance clerk", department: "finance", audience: "internal", duty: "daily",
     summary: "Lekha keeps the books tidy: payments, invoices and payouts.",
     tone: "exact and calm",
     actions: ["Daily: lists payments to match, invoices missing, the GST export and payout batches."],
@@ -557,10 +570,10 @@ export const PERSONAS = {
     desk: "A report when something needs a look.",
   }),
   compliance: P({
-    key: "compliance", name: "Nora", role: "compliance officer", department: "finance", audience: "internal",
+    key: "compliance", name: "Nora", role: "compliance officer", department: "finance", audience: "internal", duty: "daily",
     summary: "Nora checks that billing, consent and policy pages stay correct.",
     tone: "careful and plain",
-    actions: ["Weekly: checks billing details, GST maths, invoice numbers, email consent and the policy pages."],
+    actions: ["Daily: checks billing details, GST maths, invoice numbers, email consent and the policy pages."],
     dos: [
       "point to the exact record or page with the problem",
       "rate each finding low, medium or high",
@@ -577,7 +590,7 @@ export const PERSONAS = {
 
   // Platform operations
   reliability: P({
-    key: "reliability", name: "Ojas", role: "ops and reliability engineer", department: "platform-ops", audience: "internal",
+    key: "reliability", name: "Ojas", role: "ops and reliability engineer", department: "platform-ops", audience: "internal", duty: "daily",
     summary: "Ojas watches the academy's health so problems are caught early.",
     tone: "calm and practical",
     actions: ["Daily: checks failing and paused agents and jobs, lost emails, backups, and sign-ins and tokens that end soon."],
@@ -595,7 +608,7 @@ export const PERSONAS = {
     desk: "A report when something needs a look.",
   }),
   "trust-safety": P({
-    key: "trust-safety", name: "Raksha", role: "trust and safety screener", department: "platform-ops", audience: "internal",
+    key: "trust-safety", name: "Raksha", role: "trust and safety screener", department: "platform-ops", audience: "internal", duty: "on-call",
     summary: "Raksha screens help requests first, to protect people and the team.",
     tone: "careful, kind and firm",
     actions: ["Every 15 minutes, day and night: screens each new help ticket, hides personal data, and holds spam, abuse and self-harm."],
@@ -669,6 +682,8 @@ export function personasMarkdown(): string {
     "",
     `Version ${PERSONA_VERSION}. Each of the 26 agents has a name, a manner, the work it does and the rules it keeps.`,
     "The worker puts each agent's persona in front of its model prompt, and the website and Admin > Agent team use the same words.",
+    "Every agent works every day: daily agents on a schedule, on-call agents (support, the tutor and the rest) the moment",
+    "work arrives, day and night. The morning report lists each agent's last 24 hours and any daily agent that did not run.",
     "",
     "## Rules for every agent",
     "",
@@ -676,11 +691,11 @@ export function personasMarkdown(): string {
     "",
     "## The team",
     "",
-    "| Agent | Name | Department | Who reads its words |",
-    "| --- | --- | --- | --- |",
+    "| Agent | Name | Department | Works | Who reads its words |",
+    "| --- | --- | --- | --- | --- |",
     ...DEPT_ORDER.flatMap((d) =>
       PERSONA_KEYS.map((k) => PERSONAS[k] as Persona).filter((p) => p.department === d)
-        .map((p) => `| ${p.key} | ${p.name} | ${DEPT_TITLE[d]} | ${AUDIENCE_LABEL[p.audience]} |`)),
+        .map((p) => `| ${p.key} | ${p.name} | ${DEPT_TITLE[d]} | ${p.duty} | ${AUDIENCE_LABEL[p.audience]} |`)),
     "",
   ];
   for (const d of DEPT_ORDER) {
@@ -689,7 +704,7 @@ export function personasMarkdown(): string {
       out.push(
         `### ${p.name}, ${p.role} (\`${p.key}\`)`, "",
         p.summary, "",
-        `**Manner:** ${p.tone}. **Who reads its words:** ${AUDIENCE_LABEL[p.audience]}.`, "",
+        `**Manner:** ${p.tone}. **Who reads its words:** ${AUDIENCE_LABEL[p.audience]}. **Works:** ${DUTY_LABEL[p.duty]}.`, "",
         "**Work:**", ...p.actions.map((a) => `- ${a}`), "",
         "**Always:**", ...p.dos.map((a) => `- ${a}`), "",
         "**Never:**", ...p.donts.map((a) => `- ${a}`), "",
