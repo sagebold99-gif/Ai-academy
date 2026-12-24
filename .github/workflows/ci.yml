@@ -40,6 +40,8 @@ jobs:
       - run: pnpm turbo run typecheck
       - run: pnpm turbo run test
       - run: pnpm turbo run build
+      # The Cloudflare Workers aren't workspace packages; their tests need no install.
+      - run: node --test deploy/clock-worker/index.test.mjs deploy/cloudflare-worker/index.test.mjs
 
   database:
     runs-on: ubuntu-latest

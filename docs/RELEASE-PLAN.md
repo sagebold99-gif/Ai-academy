@@ -219,7 +219,7 @@ The test site on Vercel Hobby must never take real payments (Hobby is non-commer
 
 | # | Item | Owner | Depends on | Notes |
 |---|---|---|---|---|
-| 5.1 | C1 and branding agents setup: `content_app` database role, `CONTENT_DATABASE_URL`, LLM mode variables | R | 1.2 | Steps in `docs/content-engine/c1-news-in.md` and `branding-agents.md`. The scheduled runs skip until then. |
+| 5.1 | C1 and branding agents setup: `content_app` database role, `CONTENT_DATABASE_URL`, LLM mode variables | R | 1.2 | Steps in `docs/content-engine/c1-news-in.md` and `branding-agents.md`. The scheduled runs fail until then (since 2026-12-24 they no longer pass while doing nothing). |
 | 5.2 | C2 setup: `SUPABASE_SECRET_KEY` in the web app for video previews, then "Make video" and a render run | R | 0.2, 5.1 | `docs/content-engine/c2-video.md`. |
 | 5.3 | Instagram: professional account, Meta app and long-lived token | R | 5.2 | Nothing posts without approval on the Videos page. |
 | 5.4 | C3 YouTube Shorts: merged 2026-12-20; YouTube OAuth app set to production in Google Cloud | R | 0.6 | |

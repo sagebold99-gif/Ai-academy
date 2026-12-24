@@ -161,6 +161,9 @@ S0 can run beside S1. S4 can move ahead of S2 and S3 if the first course is the 
 - Writes in the academy's own words with sources credited; AI voice is labelled in captions.
 - Stays inside free limits, and stops with a digest line instead of switching to anything paid.
 
+Since 2026-12-24 the design for running operations end to end starts with
+[clock-and-health.md](clock-and-health.md) (phase 0).
+
 ## 9. Open points for Rishi
 
 1. LinkedIn: personal profile or an academy page (still open from the branding agents).

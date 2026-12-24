@@ -52,6 +52,9 @@ then redeploy. Never paste them in chat.
 Also needed, as for the S4 tutor: Admin > Learning → tutor on. Turn auto-answer on only when you are happy for
 confident, grounded answers to reach learners without your check.
 
+The same settings run the clock's text agents ([clock-and-health.md](clock-and-health.md)): failed and over-limit questions
+are then answered within minutes instead of by the hourly job.
+
 To switch it off: remove `TUTOR_HUB_KEY` and redeploy. Questions then wait for the hourly job again.
 
 ## 4. Limits on free plans

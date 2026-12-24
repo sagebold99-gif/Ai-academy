@@ -34,7 +34,7 @@ Actions:
 Leave `CONTENT_LLM_HUB_SA` unset: it is only for the Cloud Run hub below.
 
 The jobs also need the content database login (secret `CONTENT_DATABASE_URL`, [prod-setup.md](prod-setup.md)
-section 4); without it every AI workflow skips, hub or not.
+section 4); without it every AI workflow fails and says so, hub or not.
 
 Privacy: set the variable `CONTENT_LLM_PRIVATE_GATEWAY` to `llm-hub-private`. Then learners' tutor questions and
 everything in the agent team's help-ticket chain (docs/automation/v2-runtime.md) go only through that gateway (no
@@ -80,6 +80,20 @@ To switch (Rishi, signed in to the dashboard as sagebold99@gmail.com):
    the help desk agents don't use a model.
 5. Run any AI workflow by hand (Actions → the workflow → Run workflow) and check that the call shows on the
    dashboard's **Activity**, filtered to AI Academy.
+
+### Two keys: learners' words and content work
+
+_Added 2026-12-24._ One key for everything means a leaked content key can reach the private route, and news jobs can
+use up the day's calls learners need. So:
+
+| Hub app | Models | Where its key goes |
+|---|---|---|
+| `AI Academy` | `hub-private` only | Vercel `TUTOR_HUB_KEY` (instant tutor, the clock's text agents); GitHub secret `LEARNER_LLM_API_KEY` (a second key of the same app, for the fallback jobs) |
+| `AI Academy content` | `hub-fast`, `hub-json`, `hub-long` | GitHub secret `CONTENT_LLM_API_KEY` |
+
+Order: make the content app and its key, set both GitHub secrets, run `content-ingest` and `ops-agents` once, and only
+then remove the three shared models from `AI Academy`. While `LEARNER_LLM_API_KEY` is unset the jobs use
+`CONTENT_LLM_API_KEY` as before.
 
 To switch back, put the Cloudflare gateway token back in `CONTENT_LLM_API_KEY` and the gateway address back in
 `CONTENT_LLM_BASE_URL`.

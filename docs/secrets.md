@@ -30,9 +30,11 @@ a variable.
 | `PROD_DATABASE_URL` | GitHub **environment** secret in `production-database` (with Rishi as required reviewer) | `db-migrate-prod` workflow, by hand only | Supabase → ai-academy-prod → **Connect** → Session pooler string, with the database password filled in |
 | `BACKUP_DATABASE_URL` | GitHub repo secret | `db-backup` workflow (nightly) | the same kind of Session pooler string |
 | `BACKUP_PASSPHRASE` | GitHub repo secret | `db-backup` workflow | a new random passphrase of 24+ characters. Keep a copy in a password manager: without it no backup can be opened. |
-| `SUPABASE_SECRET_KEY` | **Vercel** | Cashfree and Razorpay callbacks, instant tutor | Supabase → Project Settings → API keys → create a secret key (`sb_secret_…`) |
+| `SUPABASE_SECRET_KEY` | **Vercel** | Cashfree and Razorpay callbacks, instant tutor, operations clock | Supabase → Project Settings → API keys → create a secret key (`sb_secret_…`) |
 | `TUTOR_HUB_URL` | **Vercel** | instant tutor | `https://llm-hub-dashboard.sagebold99.workers.dev/v1` ([automation/instant-tutor.md](automation/instant-tutor.md)) |
 | `TUTOR_HUB_KEY` | **Vercel** | instant tutor | hub dashboard → Apps → AI Academy → Make a key (`hubk_…`) |
+| `OPS_CLOCK_SECRET` | **Vercel** and the Cloudflare Worker `ai-academy-clock` (same value) | operations clock | a new random value of 32+ characters ([automation/clock-and-health.md](automation/clock-and-health.md)) |
+| `GITHUB_TOKEN` | the Cloudflare Worker `ai-academy-clock` | starting scheduled jobs on time | GitHub fine-grained token: this repository only, Actions read and write |
 | `CASHFREE_CLIENT_ID` | **Vercel** | Cashfree payments | Cashfree dashboard → Developers → API keys (Test keys for sandbox, Production keys after KYC) → App ID |
 | `CASHFREE_CLIENT_SECRET` | **Vercel** | Cashfree payments and webhook signatures | same page → Secret key. Webhook: Developers → Webhooks → `https://ai-academy-prod.vercel.app/api/payments/cashfree` for Payments and Refunds |
 | `CASHFREE_ENV` | **Vercel** | Cashfree payments | `sandbox` (default) or `production`. Anything else switches Cashfree off. See [cashfree.md](cashfree.md) |
@@ -56,7 +58,7 @@ runs stay silent.
 
 ## Content engine: AI news and LinkedIn/Instagram agents (PR #6, which now includes #16)
 
-The scheduled workflows run only from `main`, so these matter once #6 is merged. Each workflow does nothing while
+The scheduled workflows run only from `main`, so these matter once #6 is merged. Each workflow fails while
 `CONTENT_DATABASE_URL` is empty, and each network is skipped while its tokens are empty.
 
 | Name | Where | Get the value from |
@@ -66,6 +68,7 @@ The scheduled workflows run only from `main`, so these matter once #6 is merged.
 | `CONTENT_LLM_MODEL` | GitHub repo variable | `llama3.2:3b` for ollama, or the provider's free model name |
 | `CONTENT_LLM_BASE_URL` | GitHub repo variable | api mode only: the provider's OpenAI-compatible base URL |
 | `CONTENT_LLM_API_KEY` | GitHub repo secret | api mode only: the provider's dashboard → API keys |
+| `LEARNER_LLM_API_KEY` | GitHub repo secret | the hub key for learners' own words ([llm-hub.md](llm-hub.md), "Two keys"); while unset, `CONTENT_LLM_API_KEY` is used |
 | `LINKEDIN_ACCESS_TOKEN` | GitHub repo secret | LinkedIn developer portal → your app → OAuth token tool (scope `w_member_social`). Lasts 60 days. |
 | `LINKEDIN_AUTHOR_URN` | GitHub repo secret | `urn:li:person:<sub>`, where `sub` comes from `GET https://api.linkedin.com/v2/userinfo` with the token |
 | `IG_ACCESS_TOKEN` | GitHub repo secret | Meta app dashboard → Instagram API with Instagram Login → long-lived token. Lasts 60 days. |

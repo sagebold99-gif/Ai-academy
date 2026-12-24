@@ -1,0 +1,18 @@
+// The operations clock. Setup: docs/automation/clock-and-health.md, section 4.
+// Secrets (npx wrangler secret put <NAME>, or the Cloudflare dashboard), never in this file:
+//   OPS_CLOCK_SECRET  same value as OPS_CLOCK_SECRET in Vercel (32+ characters)
+//   GITHUB_TOKEN      fine-grained token, this repository only, permission "Actions: read and write"
+//   NTFY_TOPIC_URL    optional: phone alerts, the same topic the repository already uses; NTFY_TOKEN if it needs one
+{
+  "name": "ai-academy-clock",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["*/2 * * * *"] },
+  "vars": {
+    "SITE_URL": "https://ai-academy-prod.vercel.app",
+    "GITHUB_REPO": "sagebold99-gif/ai-academy"
+  },
+  "observability": { "enabled": true }
+}

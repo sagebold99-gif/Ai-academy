@@ -17,6 +17,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@academy/content':
+        specifier: workspace:*
+        version: link:../../services/content
       '@academy/shared':
         specifier: workspace:*
         version: link:../../packages/shared

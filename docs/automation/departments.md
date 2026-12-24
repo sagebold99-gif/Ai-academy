@@ -213,6 +213,7 @@ assistant can move to the hub with settings alone.
 |---|---|---|
 | **R1 (this design)** | This page | this pull request |
 | **R2** | Runtime: departments, task types, tasks and transitions, events, memory, superadmin, approval desk, help tickets, Dispatcher, Help desk, Quality gate, Auditor; Cloudflare gateway client; admin pages (Approvals, Memory, team by department) and a Help page for signed-in users; SQL and worker tests | PR #58 ([v2-runtime.md](v2-runtime.md)) |
+| **Phase 0** | A clock outside GitHub, health checks on results, honest failures, two model keys | [clock-and-health.md](clock-and-health.md) |
 | **R3** | Move the existing agents' approvals (posts, videos, tutor answers, drafts) onto the same task table, so the desk is truly one list | after R2, on Rishi's word |
 | **R4** | Later agents, one department at a time: Trust and safety, Compliance officer, Assessment designer, Curriculum reviewer, Instructor success, Grading assistant, Admissions advisor, then S3, S5 and S6 from agent-team.md | on Rishi's word |
 

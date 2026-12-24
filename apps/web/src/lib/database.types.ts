@@ -330,6 +330,27 @@ type LearnFunctions = {
   };
   learn_instant_save: { Args: { _id: string; _answer: string; _confident: boolean; _sources: string[] }; Returns: string | null };
   learn_instant_failed: { Args: { _id: string; _error: string }; Returns: string | null };
+  // The clock and the text agents that run in the website (service role only), migration 20261224500000.
+  ops_svc_tick: { Args: { _dispatch: boolean; _alert: boolean }; Returns: Json };
+  ops_svc_clock_undo: { Args: { _keys: string[]; _error: string }; Returns: number };
+  ops_svc_clock_ok: { Args: Record<string, never>; Returns: boolean };
+  ops_svc_route_result: { Args: { _ok: boolean; _detail: string | null }; Returns: undefined };
+  ops_svc_run_start: { Args: { _agent: string; _job: string }; Returns: number | null };
+  ops_svc_run_finish: { Args: { _run: number; _ok: boolean; _items: number | null; _error: string | null }; Returns: undefined };
+  ops_svc_task_claim: {
+    Args: { _agent: string; _limit: number };
+    Returns: { id: number; type: string; input: Json; attempts: number; parent_id: number | null; root_id: number }[];
+  };
+  ops_svc_task_context: { Args: { _task: number }; Returns: Json };
+  ops_svc_task_finish: { Args: { _task: number; _output: Json; _handoffs: Json; _memory: Json }; Returns: number[] };
+  ops_svc_task_fail: { Args: { _task: number; _error: string }; Returns: string | null };
+  ops_svc_question_claim: {
+    Args: { _limit: number };
+    Returns: { id: string; question: string; course_title: string; lesson_title: string | null; context: Json; attempt: number }[];
+  };
+  ops_svc_question_save: { Args: { _id: string; _answer: string; _confident: boolean; _sources: string[] }; Returns: string | null };
+  ops_svc_question_failed: { Args: { _id: string; _error: string }; Returns: string | null };
+  ops_admin_health: { Args: Record<string, never>; Returns: HealthCheck[] };
   learn_admin_settings: { Args: Record<string, never>; Returns: LearnSettings[] };
   learn_admin_save_settings: {
     Args: { _tutor_enabled: boolean; _tutor_auto_answer: boolean; _nudge_inactive: boolean; _nudge_certificate: boolean };
@@ -411,6 +432,7 @@ type RuntimeFunctions = {
   help_admin_answer: { Args: { _ticket: string; _answer: string }; Returns: undefined };
   help_admin_close: { Args: { _ticket: string }; Returns: undefined };
 };
+export type HealthCheck = { key: string; label: string; ok: boolean; detail: string | null; failing_since: string | null };
 export type HelpTicket = {
   id: string; subject: string; body: string; status: "open" | "answered" | "closed"; answer: string | null; answered_at: string | null;
   created_at: string;

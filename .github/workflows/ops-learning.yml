@@ -3,9 +3,10 @@
 #     A quick check runs first, and the model only starts when something is waiting.
 #   Every day at 10:30 IST: learner reminder emails, if switched on in Admin > Learning.
 # Everything starts switched off in Admin > Learning; drafts and tutor answers wait for the owner unless they change that.
-#   Secret   CONTENT_DATABASE_URL  the content worker's LOGIN user (member of content_service). Unset = nothing to do.
+#   Secret   CONTENT_DATABASE_URL  the content worker's LOGIN user (member of content_service). Unset = the job fails and says so.
 #   Variable CONTENT_LLM_MODE      "ollama", "api" or unset (no drafts or answers), as in content-ingest.yml.
 #   Variable CONTENT_LLM_MODEL / CONTENT_LLM_BASE_URL, Secret CONTENT_LLM_API_KEY: as in content-ingest.yml.
+#   Secret   LEARNER_LLM_API_KEY: the hub key for learners' questions; while unset, CONTENT_LLM_API_KEY is used.
 # This repo is public, so its Actions logs are public: the worker logs ids and counts only, never course or learner text.
 name: ops-learning
 on:
@@ -43,8 +44,8 @@ jobs:
         id: setup
         run: |
           if [ -z "$DATABASE_URL" ]; then
-            echo "CONTENT_DATABASE_URL is not set; nothing to do (see docs/automation/s4-learning.md)."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::error::CONTENT_DATABASE_URL is not set, so this job did not run (see docs/automation/s4-learning.md)."
+            exit 1
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
@@ -98,6 +99,8 @@ jobs:
         if: steps.pending.outputs.pending != '' && steps.pending.outputs.pending != '0'
         env:
           CONTENT_LLM_API_KEY: ${{ secrets.CONTENT_LLM_API_KEY }}
+          # Learners' own words go out on their own hub key (docs/llm-hub.md, "Two keys").
+          LEARNER_LLM_API_KEY: ${{ secrets.LEARNER_LLM_API_KEY }}
           # LLM hub on Cloudflare's AI Gateway (docs/llm-hub.md): gateway names; unset = the earlier settings.
           CONTENT_LLM_GATEWAY: ${{ vars.CONTENT_LLM_GATEWAY }}
           CONTENT_LLM_PRIVATE_GATEWAY: ${{ vars.CONTENT_LLM_PRIVATE_GATEWAY }}
@@ -106,6 +109,6 @@ jobs:
           CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_TIMEOUT_MS || (vars.CONTENT_LLM_MODE == 'ollama' && '300000' || '120000') }}
         run: |
           rc=0
-          node services/content/dist/index.js tutor-answer || rc=1
+          CONTENT_LLM_API_KEY="${LEARNER_LLM_API_KEY:-$CONTENT_LLM_API_KEY}" node services/content/dist/index.js tutor-answer || rc=1
           node services/content/dist/index.js course-draft || rc=1
           exit $rc
