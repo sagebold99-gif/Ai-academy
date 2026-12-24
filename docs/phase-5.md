@@ -9,7 +9,7 @@ _Status: built, in review. Last updated 2026-12-19. Leaderboards added in their 
 | Grading rules | New **Grading** tab on each course: weights for quizzes, assignments and exams (must add up to 100), overall pass mark, whether every lesson must be finished and every exam passed, and a switch to turn certificates off | "Your score" card on `/dashboard/courses/<slug>` with the overall score, each part, and what is still needed |
 | Scores | Table of every enrolled learner: lessons done, each part, overall score, and whether they can claim or already hold a certificate | Score updates as soon as a quiz, assignment grade or exam result changes |
 | Certificates | Admins can revoke a certificate (reason required) or restore it from the same table | **Get my certificate** button once the rules are met; `/dashboard/certificates` lists them all |
-| Verification | — | Public page `/certificates/<code>` anyone can open to check a certificate, printable or saved as PDF from the browser; `/certificates` looks a code up. Footer link "Verify a certificate" |
+| Verification | — | Public page `/certificates/<code>` anyone can open to check a certificate, printable or saved as PDF from the browser (one A4 landscape page with a QR code back to the page; LinkedIn buttons for the owner, see [certificates.md](certificates.md)); `/certificates` looks a code up. Footer link "Verify a certificate" |
 
 ## How the score is worked out
 
