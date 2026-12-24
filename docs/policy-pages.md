@@ -1,0 +1,57 @@
+# Policy pages: terms, privacy, refunds, contact
+
+_Status: drafted 2026-12-24 (branch `feat/policy-pages`), waiting for Rishi's review. Rishi asked for them on
+2026-12-24 ("Draft the pages") because Cashfree reviews these pages before it activates an account (see
+[cashfree.md](cashfree.md)). This closes item G2 in [SETUP-CHECKLIST.md](SETUP-CHECKLIST.md) once reviewed._
+
+| Page | Path | File |
+| --- | --- | --- |
+| Terms of use | `/terms` | `apps/web/src/app/(site)/terms/page.tsx` |
+| Privacy policy | `/privacy` | `apps/web/src/app/(site)/privacy/page.tsx` |
+| Refund and cancellation policy (includes delivery) | `/refunds` | `apps/web/src/app/(site)/refunds/page.tsx` |
+| Contact us (and grievance officer) | `/contact` | `apps/web/src/app/(site)/contact/page.tsx` |
+
+All four are linked in the site footer. Checkout says that buying a course means accepting the terms and the
+refund policy. The last-updated date is `POLICIES_UPDATED` in `apps/web/src/lib/legal.ts`; change it whenever the
+wording changes.
+
+## Business details (Rishi fills these in Vercel)
+
+The pages read the business details from server env vars in the Vercel project (not secrets). Anything unset is left
+out, so no page shows a placeholder. The pages are built ahead of time, so **redeploy after changing these**.
+
+| Variable | Shown as | Example |
+| --- | --- | --- |
+| `LEGAL_NAME` | The business that runs AI Academy (default "AI Academy") | your name as sole proprietor, or the registered business name |
+| `LEGAL_ADDRESS` | Address on terms and contact pages | full postal address |
+| `SUPPORT_EMAIL` | Support and grievance email | a mailbox you read |
+| `SUPPORT_PHONE` | Support phone | `+91 …` |
+| `GRIEVANCE_OFFICER` | Name on the grievance section (section hidden if unset) | your name |
+| `JURISDICTION_CITY` | "the courts at {city}, India" (default "the courts in India") | your city |
+
+Cashfree's reviewers usually expect a real email, phone and address on the contact page.
+
+## Choices in the draft that are Rishi's to confirm
+
+These are proposals, not decisions. Change them in the page files before merging if they don't fit.
+
+- **Refund window:** full refund within 7 days of paying, if under 20% of lessons are completed and the final exam
+  hasn't been taken. Duplicate payments always refunded. Refunds go back to the original method; banks take 5 to 7
+  working days. (`/refunds`)
+- **Course retirement:** paid access lasts while the course is offered, with at least 60 days' notice before a paid
+  course is retired. (`/terms`)
+- **Liability cap:** the amount paid for the course concerned. (`/terms`)
+- **Reply times:** 2 working days for support; grievances acknowledged within 48 hours and resolved within 30 days.
+- **Data retention:** invoices and payment records 8 years (Indian tax law); other data deleted or anonymised within
+  90 days of an account-closing request; certificates stay verifiable unless the learner asks to cancel them.
+- **Under-18s:** adults only, or with a parent or guardian's consent.
+
+## What the privacy page says about services (checked against the code on 2026-12-24)
+
+Supabase (database), Vercel (website), Cashfree and Razorpay (payments; they get name, email, phone and amount),
+Gmail SMTP (emails), Cloudflare AI Gateway and the model providers behind the LLM hub (AI tutor: the question,
+course and lesson text are sent; the tutor prompt carries no name or email, see `packages/shared/src/tutor.ts`).
+No analytics or advertising cookies are used. Public data: certificate pages (name, course, score) and course
+leaderboards. Update this list and the page if a service is added.
+
+This is a plain-language draft, not legal advice. Having a lawyer or CA read it before real sales is worth it.

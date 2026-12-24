@@ -56,9 +56,13 @@ export function SiteFooter() {
     <footer className="mt-auto border-t print:hidden border-border/60">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <span>© AI Academy · Built in India for working engineers</span>
-        <span className="flex gap-4">
+        <span className="flex flex-wrap gap-x-4 gap-y-1">
           <Link href="/courses" className="hover:text-foreground">Courses</Link>
           <Link href="/certificates" className="hover:text-foreground">Verify a certificate</Link>
+          <Link href="/terms" className="hover:text-foreground">Terms</Link>
+          <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+          <Link href="/refunds" className="hover:text-foreground">Refunds</Link>
+          <Link href="/contact" className="hover:text-foreground">Contact</Link>
           <Suspense fallback={null}>
             <FooterAuthLink />
           </Suspense>
