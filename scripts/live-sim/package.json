@@ -1,0 +1,15 @@
+{
+  "name": "academy-live-sim",
+  "private": true,
+  "type": "module",
+  "description": "3-day simulated live use of AI Academy with [TEST] accounts. See docs/testing/live-sim.md.",
+  "scripts": {
+    "sim": "node sim.mjs",
+    "test": "node --test sim.test.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
+    "pg": "8.23.1",
+    "playwright": "1.66.1"
+  }
+}
