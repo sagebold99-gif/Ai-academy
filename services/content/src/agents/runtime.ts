@@ -12,7 +12,8 @@ import { safeRunError } from "@academy/shared/agents";
 export type ClaimedTask = { id: number; type: string; input: Record<string, unknown>; attempts: number; parent_id: number | null; root_id: number };
 export type ChainLink = { id: number; type: string; output: Record<string, unknown> | null; owner_note: string | null };
 export type MemoryItem = { scope: string; key: string; value: unknown; version: number };
-export type TaskContext = { chain: ChainLink[]; memory: MemoryItem[] };
+/** `on`: agents that are on (built, switched on, not stopped), so a chain can skip an optional step that is off. */
+export type TaskContext = { chain: ChainLink[]; memory: MemoryItem[]; on?: string[] };
 
 export type Handoff = { type: string; input: Record<string, unknown>; key?: string };
 export type MemoryWrite = { scope: string; key: string; value: unknown };
@@ -28,6 +29,8 @@ export interface TaskRepo {
   fail(task: number, error: string): Promise<string | null>;
   pending(): Promise<Record<string, number>>;
   audit(): Promise<number>;
+  /** Runs the scanners that are due (SQL that turns new work into tasks). Not in the website. */
+  scan?(force?: boolean): Promise<Record<string, number>>;
 }
 
 export function pgTaskRepo(pool: pg.Pool): TaskRepo {
@@ -51,7 +54,7 @@ export function pgTaskRepo(pool: pg.Pool): TaskRepo {
     async context(task) {
       const r = await pool.query<{ ctx: TaskContext }>("select ops.task_context($1) as ctx", [task]);
       const ctx = r.rows[0]?.ctx;
-      return { chain: ctx?.chain ?? [], memory: ctx?.memory ?? [] };
+      return { chain: ctx?.chain ?? [], memory: ctx?.memory ?? [], on: ctx?.on ?? [] };
     },
     async finish(task, result) {
       const r = await pool.query<{ ids: string[] }>("select ops.task_finish($1, $2, $3, $4) as ids", [
@@ -70,6 +73,12 @@ export function pgTaskRepo(pool: pg.Pool): TaskRepo {
     async audit() {
       const r = await pool.query<{ n: number }>("select ops.audit_run() as n");
       return r.rows[0]?.n ?? 0;
+    },
+    async scan(force = false) {
+      const r = await pool.query<{ ok: boolean }>("select to_regprocedure('ops.scan_run(boolean)') is not null as ok");
+      if (!r.rows[0]?.ok) return {};
+      const s = await pool.query<{ out: Record<string, number> }>("select ops.scan_run($1) as out", [force]);
+      return s.rows[0]?.out ?? {};
     },
   };
 }

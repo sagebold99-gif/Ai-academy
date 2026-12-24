@@ -21,6 +21,7 @@ import { pgLearnRepo } from "./learn/db.js";
 import { runCourseDrafts, runLearnPending, runNudges, runTutor } from "./learn/jobs.js";
 import { pgTaskRepo } from "./agents/runtime.js";
 import { runHelpDesk } from "./learner-work.js";
+import { runR4Agents } from "./agents/r4.js";
 
 // Usage: node dist/index.js [ingest|summarise|all|brand-draft|brand-publish|video-render|video-publish|youtube-publish|video-insights|video-cleanup|video-sample|ops-digest|plan-week|course-draft|tutor-answer|learner-nudges|learn-pending|agents|agents-pending|audit]
 // (default: all). video-sample needs no database: it renders a built-in story to ./video-sample.
@@ -180,14 +181,32 @@ try {
   }
   // Agent team version 2 (docs/automation/v2-runtime.md): the help-ticket chain, in hand-off order.
   if (job === "agents") {
+    const tasks = pgTaskRepo(pool);
     await runHelpDesk({
-      tasks: pgTaskRepo(pool), ops, llm, limit: cfg.AGENT_TASKS_PER_RUN, log,
+      tasks, ops, llm, limit: cfg.AGENT_TASKS_PER_RUN, log,
       siteHost: cfg.ACADEMY_SITE_URL ? new URL(cfg.ACADEMY_SITE_URL).host : null,
+    });
+    // Step R4 (docs/automation/r4-agents.md): the scanners, then the later departments' agents.
+    await runR4Agents({
+      tasks, ops, limit: cfg.AGENT_TASKS_PER_RUN, log,
+      deps: {
+        llm, siteUrl: cfg.ACADEMY_SITE_URL ?? null,
+        images: cfg.SUPABASE_URL && cfg.SUPABASE_SECRET_KEY ? supabaseImageHost(cfg.SUPABASE_URL, cfg.SUPABASE_SECRET_KEY) : null,
+        youtube: cfg.YT_CLIENT_ID && cfg.YT_CLIENT_SECRET && cfg.YT_REFRESH_TOKEN
+          ? { clientId: cfg.YT_CLIENT_ID, clientSecret: cfg.YT_CLIENT_SECRET, refreshToken: cfg.YT_REFRESH_TOKEN }
+          : null,
+        instagram: cfg.IG_ACCESS_TOKEN && cfg.IG_USER_ID
+          ? { token: cfg.IG_ACCESS_TOKEN, userId: cfg.IG_USER_ID, version: cfg.IG_API_VERSION }
+          : null,
+        fetchImpl: fetch, now: () => new Date(), log,
+      },
     });
   }
   if (job === "agents-pending") {
     // Not an agent's job: tells the workflow whether anything waits. Writes a count, nothing else.
     const tasks = pgTaskRepo(pool);
+    // The scanners first, so work they find counts as waiting (the clock's tick runs them too).
+    if (await tasks.available()) await tasks.scan?.(false).catch(() => ({}));
     const pending = (await tasks.available()) ? await tasks.pending() : {};
     const n = Object.values(pending).reduce((a, b) => a + b, 0);
     log(`agents-pending: ${n} task(s) waiting`);

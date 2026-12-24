@@ -48,6 +48,8 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   "support.reply": "Help desk reply draft",
   "quality.check": "Quality check",
   "support.send": "Help reply to send",
+  "owner.report": "Report for you",
+  // Step R4: each group adds its types below.
 };
 
 /**
@@ -74,6 +76,19 @@ export const AGENT_JOBS = {
   "support-reply": { agent: "support-desk", items: "done" },
   "quality-check": { agent: "quality-gate", items: "done" },
   audit: { agent: "auditor", items: null },
+  // Step R4 (docs/automation/r4-agents.md).
+  "safety-screen": { agent: "trust-safety", items: "done" },
+  "reliability-check": { agent: "reliability", items: "done" },
+  "compliance-check": { agent: "compliance", items: "done" },
+  "finance-check": { agent: "finance-clerk", items: "done" },
+  "assessment-draft": { agent: "assessment-designer", items: "done" },
+  "curriculum-review": { agent: "curriculum-reviewer", items: "done" },
+  "instructor-check": { agent: "instructor-success", items: "done" },
+  "grading-draft": { agent: "grading-assistant", items: "done" },
+  "admissions-suggest": { agent: "admissions-advisor", items: "done" },
+  "design-card": { agent: "designer", items: "done" },
+  community: { agent: "community", items: "done" },
+  "email-draft": { agent: "email-marketer", items: "done" },
 } as const satisfies Record<string, { agent: string; items: string | null }>;
 export type AgentJob = keyof typeof AGENT_JOBS;
 
