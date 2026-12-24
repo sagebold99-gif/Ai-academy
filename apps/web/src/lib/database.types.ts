@@ -366,6 +366,11 @@ type LearnFunctions = {
   ops_owner_stop: { Args: { _stop: boolean }; Returns: undefined };
   ops_llm_budget: { Args: Record<string, never>; Returns: LlmBudgetRow[] };
   ops_llm_budget_set: { Args: { _team: string; _calls: number }; Returns: undefined };
+  // The agent team around the clock, phase A (migration 20261226700000_ops_agents_24x7.sql).
+  ops_svc_agent_routes: { Args: Record<string, never>; Returns: { agent: string; route: string }[] };
+  ops_admin_routes: { Args: Record<string, never>; Returns: LlmRoute[] };
+  ops_admin_agent_models: { Args: Record<string, never>; Returns: AgentModel[] };
+  ops_agent_route_set: { Args: { _agent: string; _route: string }; Returns: undefined };
   ops_admin_health: { Args: Record<string, never>; Returns: HealthCheck[] };
   learn_admin_settings: { Args: Record<string, never>; Returns: LearnSettings[] };
   learn_admin_save_settings: {
@@ -463,6 +468,10 @@ export type PolicyRow = { action: string; label: string; level: PolicyLevel; cei
 export type DeskState = { stopped_at: string | null; linked_at: string | null; send_error: string | null };
 /** public.ops_llm_budget(): the day's model calls per team (docs/automation/llm-budget.md). */
 export type LlmBudgetRow = { team: string; label: string; live: boolean; daily_calls: number; used_today: number };
+/** A model route the worker knows (ops.llm_routes); private routes may carry people's own words. */
+export type LlmRoute = { route: string; label: string; private: boolean };
+/** An agent's route, whether it reads people's own words, and what the worker last found missing for it. */
+export type AgentModel = { key: string; route: string | null; private_words: boolean; waiting_on: string | null; waiting_since: string | null };
 export type HealthCheck = { key: string; label: string; ok: boolean; detail: string | null; failing_since: string | null };
 export type HelpTicket = {
   id: string; subject: string; body: string; status: "open" | "answered" | "closed"; answer: string | null; answered_at: string | null;

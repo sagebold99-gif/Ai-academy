@@ -75,6 +75,23 @@ with AI" (Admin > Learning):
 The filler also runs in the hourly `learn-pending` check, so lessons that still need content count as waiting work
 and the learning workflow starts its model.
 
+## The day plan and the night top-up (phase A of agents-24x7.md)
+
+Migration 20261226700000 adds two daily runs of the Orchestrator, from the clock's tick, that hand out learning work
+up to what the learning team has left (`ops.learning_room()`: `ops.llm_left` less the learning tasks and lesson
+drafts already waiting, one call each):
+
+- **06:00 IST, day plan:** one published course from the review rota (a Curriculum reviewer report), then up to 5
+  exam question batches (10 questions each), keeping one call back for the hourly lesson drafts.
+- **03:30 IST, night top-up:** up to 10 more question batches, then up to 3 more courses from the rota, with what is
+  left before the hub's day ends at 05:30 IST. If marketing has 5 or more calls left and stories wait for a summary,
+  the news job is brought forward; its summaries go through the hub's background jobs as before. Agent tasks don't
+  go through background jobs yet (their handlers call the model directly), so the learning backlog is queued as
+  normal tasks.
+
+Both are recorded in `ops.day_runs` with what they queued, and the morning report lists yesterday's hub use per team
+against its share.
+
 ## Changing a budget
 
 The superadmin sees **Model budget today** on Admin > Agent team: each team's calls used today and its daily share,
@@ -90,7 +107,9 @@ With today's content this is an estimate, not a measurement:
 
 - **Marketing and news:** most of its share. Summaries are up to 25 per run, 6 runs a day, when there are new stories;
   brand drafts, video scripts and the community and email agents add a few calls each.
-- **Learning content:** depends on missing lesson content. In the seed data every lesson of the two published courses
+- **Learning content:** with phase A, about 20 to 60 calls a day while the exam pools fill (two courses short of
+  60 questions need 4 or 5 batches each) and one course review a day, plus whatever lesson drafts are missing; the
+  night top-up spends what is left. It depends on missing lesson content. In the seed data every lesson of the two published courses
   already has notes and every quiz lesson has questions, so the filler has nothing to queue until a course with
   empty lessons is published. The assessment, curriculum, grading and instructor agents use a few calls a day.
 - **Tutor and help desk:** grows with learners; small today.

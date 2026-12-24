@@ -3,8 +3,8 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { idleState, type ActionState } from "@/lib/action-state";
-import type { OpsSettings } from "@/lib/database.types";
-import { claimSuperadmin, connectPhone, disconnectPhone, saveOpsSettings, setAgent, setLlmBudget, setStop } from "./actions";
+import type { LlmRoute, OpsSettings } from "@/lib/database.types";
+import { claimSuperadmin, connectPhone, disconnectPhone, saveOpsSettings, setAgent, setAgentRoute, setLlmBudget, setStop } from "./actions";
 
 function Status({ state }: { state: ActionState }) {
   if (state.status === "ok") return <p className="text-xs text-muted-foreground">{state.message}</p>;
@@ -109,6 +109,28 @@ export function LlmBudgetForm({ team, calls }: { team: string; calls: number }) 
           name="calls" type="number" min={0} max={5000} step={1} defaultValue={calls}
           aria-label="Calls per day" className="h-8 w-24 text-right tabular-nums"
         />
+        <SubmitButton size="sm" variant="outline" pendingText="…">Save</SubmitButton>
+      </div>
+      <Status state={state} />
+    </form>
+  );
+}
+
+/** The superadmin moves an agent to another model route. Agents that read people's own words see only private routes. */
+export function AgentRouteForm({ agentKey, route, routes }: { agentKey: string; route: string; routes: LlmRoute[] }) {
+  const [state, formAction] = useActionState(setAgentRoute, idleState);
+  return (
+    <form action={formAction} className="flex flex-col items-end gap-1">
+      <div className="flex items-center gap-2">
+        <input type="hidden" name="agent" value={agentKey} />
+        <select
+          name="route" defaultValue={route} aria-label="Model route"
+          className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+        >
+          {routes.map((r) => (
+            <option key={r.route} value={r.route}>{r.route}</option>
+          ))}
+        </select>
         <SubmitButton size="sm" variant="outline" pendingText="…">Save</SubmitButton>
       </div>
       <Status state={state} />

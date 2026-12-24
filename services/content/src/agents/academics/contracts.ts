@@ -128,6 +128,15 @@ export const assessmentQuizInput = z.object({
   module_lessons: z.array(textBit).max(10),
 });
 export type AssessmentQuizInput = z.infer<typeof assessmentQuizInput>;
+/** More questions for a published course's final exam (the day plan, docs/automation/agents-24x7.md A2). */
+export const assessmentPoolInput = assessmentExamInput.extend({
+  exam_id: uuid,
+  exam_title: z.string().min(1).max(160),
+  existing_count: z.number().int().min(0).max(200),
+  existing_prompts: z.array(z.string().max(400)).max(200),
+  count: z.number().int().min(1).max(20),
+});
+export type AssessmentPoolInput = z.infer<typeof assessmentPoolInput>;
 
 /** The model's list is checked one question at a time in code (bad ones are dropped), so only its shape is fixed here. */
 export const assessmentAnswer = z.object({ questions: z.array(z.unknown()).min(1).max(40) });
@@ -149,6 +158,8 @@ export const curriculumReviewInput = z.object({
   course_title: z.string().min(1).max(160),
   course_updated_at: z.string().min(10).max(40),
   outline,
+  /** A published course from the review rota (the day plan): the report is for reading, nothing to approve. */
+  published: z.boolean().optional(),
 });
 export type CurriculumReviewInput = z.infer<typeof curriculumReviewInput>;
 

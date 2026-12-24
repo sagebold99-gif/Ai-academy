@@ -66,6 +66,15 @@ export async function handleClock(req: Request): Promise<Response> {
   }
 
   const llm = learnerLlm();
+  if (llm) {
+    // Each agent's model route from the database (docs/automation/agents-24x7.md A1). The worker's code keeps the help
+    // desk agents on private routes whatever this says. Before migration 20261226700000 (or on an error), the code's.
+    const { data: routes, error: routesError } = await db.rpc("ops_svc_agent_routes");
+    if (!routesError && Array.isArray(routes)) {
+      llm.agentRoutes = new Map((routes as { agent: string; route: string }[]).map((r) => [r.agent, r.route]));
+      llm.routeLog = log;
+    }
+  }
   let modelError: string | null;
   if (!llm) {
     modelError = "TUTOR_HUB_URL or TUTOR_HUB_KEY is missing in Vercel";

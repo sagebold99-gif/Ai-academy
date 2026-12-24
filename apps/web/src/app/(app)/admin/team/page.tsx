@@ -4,10 +4,10 @@ import { DEPARTMENT_LABEL } from "@academy/shared/agents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { AgentRun, AuditResult, DeptAgent, DepartmentRow, DeskState, HealthCheck, LlmBudgetRow, OpsSettings, PolicyLevel, PolicyRow, Superadmin, TeamAgent } from "@/lib/database.types";
+import type { AgentModel, AgentRun, AuditResult, DeptAgent, DepartmentRow, DeskState, HealthCheck, LlmBudgetRow, LlmRoute, OpsSettings, PolicyLevel, PolicyRow, Superadmin, TeamAgent } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
-import { AgentSwitch, ClaimSuperadminForm, DigestSettingsForm, LlmBudgetForm, PhoneForm, StopForm } from "./forms";
+import { AgentRouteForm, AgentSwitch, ClaimSuperadminForm, DigestSettingsForm, LlmBudgetForm, PhoneForm, StopForm } from "./forms";
 
 export const metadata: Metadata = { title: "Agent team" };
 
@@ -28,7 +28,7 @@ function state(a: TeamAgent, anyRun: boolean): { label: string; variant: "defaul
 export default async function TeamPage() {
   await requireRole(["admin"], "/admin/team");
   const supabase = await createClient();
-  const [team, runs, settings, depts, owner, audit, health, desk, policy, llmBudget] = await Promise.all([
+  const [team, runs, settings, depts, owner, audit, health, desk, policy, llmBudget, llmRoutes, agentModels] = await Promise.all([
     supabase.rpc("ops_admin_agents"),
     supabase.rpc("ops_admin_runs", { _agent: null, _limit: 15 }),
     supabase.rpc("ops_admin_settings"),
@@ -39,6 +39,8 @@ export default async function TeamPage() {
     supabase.rpc("ops_admin_desk"),
     supabase.rpc("ops_admin_policy"),
     supabase.rpc("ops_llm_budget"),
+    supabase.rpc("ops_admin_routes"),
+    supabase.rpc("ops_admin_agent_models"),
   ]);
   if (team.error || runs.error || settings.error || depts.error || owner.error || audit.error) throw new Error("Failed to load the agent team");
   // Not in the check above: until their migrations are applied, the page still works without these cards.
@@ -48,6 +50,9 @@ export default async function TeamPage() {
   const budget = (llmBudget.data ?? []) as LlmBudgetRow[];
   const budgetTotal = budget.reduce((n, b) => n + b.daily_calls, 0);
   const usedTotal = budget.reduce((n, b) => n + b.used_today, 0);
+  // Missing until migration 20261226700000 is applied: the page then shows routes without the form.
+  const routeList = (llmRoutes.data ?? []) as LlmRoute[];
+  const models = new Map(((agentModels.data ?? []) as AgentModel[]).map((m) => [m.key, m]));
   const checks = (health.data ?? []) as HealthCheck[];
   const agents = (team.data ?? []) as DeptAgent[];
   const departments = (depts.data ?? []) as DepartmentRow[];
@@ -226,13 +231,16 @@ export default async function TeamPage() {
             <CardContent className="flex flex-col divide-y">
               {list.map((a) => {
                 const st = state(a, anyRun);
+                const m = models.get(a.key);
+                // An agent that reads people's own words may only use a private route (checked again in SQL and the worker).
+                const choices = routeList.filter((r) => !m?.private_words || r.private);
                 return (
                   <div key={a.key} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{a.name}</span>
                         <Badge variant={st.variant}>{st.label}</Badge>
-                        {a.route && <span className="text-xs text-muted-foreground">model: {a.route}</span>}
+                        {a.route && <span className="text-xs text-muted-foreground">model: {a.route}{m?.private_words ? " (private only)" : ""}</span>}
                       </div>
                       <p className="text-sm text-muted-foreground">{a.job}</p>
                       {a.built && (
@@ -244,8 +252,16 @@ export default async function TeamPage() {
                         </p>
                       )}
                       {a.last_error && <p className="text-xs text-destructive">Last error: {a.last_error}</p>}
+                      {m?.waiting_on && a.enabled && (
+                        <p className="text-xs text-destructive">
+                          Waiting: {m.waiting_on}{m.waiting_since ? ` (since ${formatDateTime(m.waiting_since)})` : ""}
+                        </p>
+                      )}
                     </div>
-                    {a.built && <AgentSwitch agentKey={a.key} enabled={a.enabled} stopped={!!a.stopped_at} />}
+                    <div className="flex flex-col items-end gap-2">
+                      {a.built && <AgentSwitch agentKey={a.key} enabled={a.enabled} stopped={!!a.stopped_at} />}
+                      {sa?.is_me && a.route && choices.length > 1 && <AgentRouteForm agentKey={a.key} route={a.route} routes={choices} />}
+                    </div>
                   </div>
                 );
               })}

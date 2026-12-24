@@ -65,12 +65,22 @@ export async function runR4Agents(opts: {
       log(`scanners failed (${safeRunError(e)})`);
     }
   }
+  // What an agent waits for goes on its row, so the morning report can list it (docs/automation/agents-24x7.md A4).
+  const waits = async (agent: string, reason: string | null) => {
+    try {
+      await tasks.waits?.(agent, reason);
+    } catch (e) {
+      log(`${agent}: couldn't record what it waits for (${safeRunError(e)})`);
+    }
+  };
   for (const spec of opts.specs ?? R4_AGENTS) {
     const handler = spec.make(deps);
     if (typeof handler === "string") {
       log(`${spec.job}: waits (${handler})`);
+      await waits(spec.agent, handler);
       continue;
     }
+    await waits(spec.agent, null);
     let take = limit;
     if (opts.left) {
       try {

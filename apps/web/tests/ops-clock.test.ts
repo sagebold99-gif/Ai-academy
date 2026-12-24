@@ -112,6 +112,28 @@ describe("what it does", () => {
     expect(done.map((d) => d._handoffs[0].type)).toEqual(["support.reply", "quality.check", "support.send"]);
     expect(calls("ops_svc_route_result")).toEqual([]);
   });
+  it("uses each agent's route from the database, but never a shared one for people's own words", async () => {
+    database();
+    const inner = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (name: string, args: Record<string, unknown>) =>
+      name === "ops_svc_agent_routes"
+        ? { data: [{ agent: "support-desk", route: "slm-qwen-2b" }, { agent: "quality-gate", route: "hub-fast" }], error: null }
+        : inner(name, args));
+    const { RUBRIC_TEXT } = await import("../../../services/content/src/agents/contracts");
+    const ids = Object.keys(RUBRIC_TEXT);
+    const models: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: { body: string }) => {
+      const body = JSON.parse(init.body) as { model: string; messages: { content: string }[] };
+      models.push(body.model);
+      return body.messages[0]!.content.startsWith("You draft replies")
+        ? reply({ reply: "Hi Asha, please use the code we email you to sign in. The AI Academy team", used_notes: ["sign-in"], confident: true })
+        : reply({ rules: ids.map((id) => ({ id, pass: true, note: "fine" })) });
+    }));
+    const res = await send({ job: "work" });
+    expect(await res.json()).toEqual({ ok: true, model_error: null });
+    // The help desk moved to our own model; the quality gate's shared route is ignored (it reads the ticket).
+    expect(models).toEqual(["slm-qwen-2b", "hub-private"]);
+  });
   it("stops at the first model failure and closes the gate for the next tick", async () => {
     database();
     const doFetch = vi.fn(async () => new Response("no", { status: 429 }));

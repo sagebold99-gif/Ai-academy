@@ -30,7 +30,7 @@ export const jobFinished = (job: Pick<HubJob, "status">): boolean => FINISHED.ha
 
 /** Jobs run only through the dashboard (hubk_ key), without the Google-signed private hub, and never on hub-private. */
 export const canUseJobs = (llm: LlmOptions | null): llm is LlmOptions =>
-  Boolean(llm && onHubDashboard(llm) && !llm.idToken && llm.model.replace(/^dynamic\//, "") !== "hub-private");
+  Boolean(llm && onHubDashboard(llm) && !llm.idToken && !llm.model.replace(/^dynamic\//, "").startsWith("hub-private"));
 
 export type HubJobsClient = {
   submit(name: string, calls: NewJobCall[], temperature: number): Promise<HubJob>;

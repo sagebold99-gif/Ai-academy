@@ -1,6 +1,6 @@
 import {
-  assessmentAnswer, assessmentExamInput, assessmentQuizInput, question,
-  type AssessmentExamInput, type AssessmentQuizInput, type OutwardFields, type Question, fitInput,
+  assessmentAnswer, assessmentExamInput, assessmentPoolInput, assessmentQuizInput, question,
+  type AssessmentExamInput, type AssessmentPoolInput, type AssessmentQuizInput, type OutwardFields, type Question, fitInput,
 } from "./contracts.js";
 import { askModel, DATA_RULE } from "../model.js";
 import type { Handler } from "../runtime.js";
@@ -12,7 +12,7 @@ export const ASSESSMENT_ROUTE = "hub-json" as const;
 export const EXAM_SIZE = 20;
 export const QUIZ_SIZE = 5;
 
-export function assessmentSystem(count: number, what: "final exam" | "lesson quiz"): string {
+export function assessmentSystem(count: number, what: "final exam" | "lesson quiz" | "final exam's question pool"): string {
   return [
     `You write multiple-choice questions for a ${what} at an online AI academy.`,
     DATA_RULE,
@@ -25,14 +25,17 @@ export function assessmentSystem(count: number, what: "final exam" | "lesson qui
   ].join("\n");
 }
 
+/** A prompt reduced to letters and digits, to spot the same question twice (as ops.prompt_key does). */
+export const promptKey = (p: string): string => p.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
 /**
  * Checks each question the model wrote and keeps only good ones: 2-6 options with unique ids, the correct ids a
  * non-empty subset of them, the multi flag matching the number of correct options, a prompt and an explanation,
- * and no prompt twice. Returns the kept questions (at most `max`) and how many were dropped.
+ * and no prompt twice (nor one of `existing`). Returns the kept questions (at most `max`) and how many were dropped.
  */
-export function validQuestions(raw: unknown[], max: number): { kept: Question[]; dropped: number } {
+export function validQuestions(raw: unknown[], max: number, existing: string[] = []): { kept: Question[]; dropped: number } {
   const kept: Question[] = [];
-  const seen = new Set<string>();
+  const seen = new Set<string>(existing.map(promptKey));
   for (const r of raw) {
     const p = question.safeParse(r);
     if (!p.success) continue;
@@ -42,7 +45,7 @@ export function validQuestions(raw: unknown[], max: number): { kept: Question[];
     if (new Set(ids).size !== ids.length) continue;
     if (!correct.every((c) => ids.includes(c))) continue;
     if (q.multi !== correct.length > 1) continue;
-    const key = q.prompt.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const key = promptKey(q.prompt);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     kept.push({ ...q, correct_option_ids: correct });
@@ -80,13 +83,28 @@ function quizMessage(t: AssessmentQuizInput): string {
   });
 }
 
+function poolMessage(t: AssessmentPoolInput): string {
+  return JSON.stringify({
+    course: { title: t.course_title, level: t.level, outcomes: t.outcomes },
+    lessons: t.lessons,
+    existing_questions: t.existing_prompts,
+  });
+}
+
+/** For the pool: new questions only, never one of the exam's existing ones in other words. */
+export const POOL_RULE =
+  "The exam already has the questions listed in existing_questions. Write new ones that test other facts or skills; never repeat or reword an existing question.";
+
 /**
- * The Assessment designer (academics): a 20-question final exam for a published course with none, or 5 questions
- * for an empty quiz lesson. Bad questions are dropped in code; fewer than half left fails the task (it is retried).
- * Approving (assessment.save) saves a draft exam or fills the empty quiz; nothing is published.
+ * The Assessment designer (academics): a 20-question final exam for a published course with none, 5 questions for
+ * an empty quiz lesson, or (from the day plan) up to 10 more questions for a final exam's pool of 60. Bad questions
+ * are dropped in code; fewer than half left fails the task (it is retried). Approving (assessment.save) saves a
+ * draft exam, adds the pool's questions to a draft exam (or a draft copy of a published one), or fills the empty
+ * quiz; nothing is published.
  */
 export function assessmentHandler(llm: LlmOptions): Handler {
   return async (task) => {
+    if (task.type === "assessment.pool") return poolResult(llm, assessmentPoolInput.parse(task.input));
     const exam = task.type === "assessment.exam";
     const t = exam ? assessmentExamInput.parse(task.input) : assessmentQuizInput.parse(task.input);
     const count = exam ? EXAM_SIZE : QUIZ_SIZE;
@@ -119,6 +137,33 @@ export function assessmentHandler(llm: LlmOptions): Handler {
       output: { kind: exam ? "exam" : "quiz", questions: kept.length, dropped, _meta: { prompt: ASSESSMENT_PROMPT, route: llm.model, model: a.model } },
       handoffs: [{ type: "assessment.save", input }],
     };
+  };
+}
+
+async function poolResult(llm: LlmOptions, t: AssessmentPoolInput) {
+  const a = await askModel({
+    llm, system: `${assessmentSystem(t.count, "final exam's question pool")}\n${POOL_RULE}`, schema: assessmentAnswer, user: poolMessage(t),
+  });
+  const { kept, dropped } = validQuestions(a.value.questions, t.count, t.existing_prompts);
+  if (kept.length * 2 < t.count || kept.length * 2 < a.value.questions.length) {
+    throw new Error(`only ${kept.length} of ${a.value.questions.length} drafted questions passed the checks`);
+  }
+  const total = t.existing_count + kept.length;
+  const outward: OutwardFields = {
+    owner_brief: {
+      title: `More exam questions: ${t.course_title}`.slice(0, 120),
+      summary: `${kept.length} new questions for "${t.exam_title}", which has ${t.existing_count} (${total} with these; the aim is 60). Approving adds them to the exam if it is a draft nobody has taken, otherwise to a new DRAFT copy of it; learners see no change until you or the instructor publish it.`.slice(0, 600),
+      risk: "low",
+    },
+    sections: questionSections(kept),
+    to: "The course (a draft exam)",
+  };
+  const input = fitInput({
+    kind: "pool", course_id: t.course_id, course_title: t.course_title, exam_id: t.exam_id, questions: kept, ...outward,
+  });
+  return {
+    output: { kind: "pool", questions: kept.length, dropped, _meta: { prompt: ASSESSMENT_PROMPT, route: llm.model, model: a.model } },
+    handoffs: [{ type: "assessment.save", input }],
   };
 }
 

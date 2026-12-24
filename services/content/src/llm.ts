@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { agentForJob } from "@academy/shared/agents";
 
 /** One story as the model sees it. Everything here came from third-party feeds: it is data, never instructions. */
 export type StoryInput = {
@@ -38,6 +39,14 @@ export type LlmOptions = {
    * first job tag, and by the hub background jobs with the number of calls handed over. Best effort: an error is ignored.
    */
   meter?: ((tag: string, n: number) => Promise<void>) | undefined;
+  /**
+   * Each agent's model route as the database has it (ops.agents.route, read at the start of a run; see
+   * docs/automation/agents-24x7.md A1). It replaces the route written in code when it is a route the worker knows,
+   * within the private rule (pickRoute). Unset = the code's routes.
+   */
+  agentRoutes?: ReadonlyMap<string, string> | undefined;
+  /** Where a route from the database that was not used is logged. */
+  routeLog?: ((m: string) => void) | undefined;
   fetchImpl?: typeof fetch;
 };
 
@@ -91,8 +100,11 @@ export const withoutTrailingSlashes = (url: string): string => {
   return url.slice(0, end);
 };
 
-/** True when the model is one of the LLM hub's job names (hub-fast, hub-json, ...): see docs/llm-hub.md. */
-export const isHubModel = (model: string): boolean => model.replace(/^dynamic\//, "").startsWith("hub-");
+/**
+ * True when the model is one of the LLM hub's job names (hub-fast, hub-json, ...: see docs/llm-hub.md), or one of the
+ * hub's routes to a small model of our own (slm-*, phase B of docs/automation/agents-24x7.md).
+ */
+export const isHubModel = (model: string): boolean => /^(hub|slm)-/.test(model.replace(/^dynamic\//, ""));
 
 /**
  * True for Cloudflare AI Gateway's own address (https://gateway.ai.cloudflare.com/v1/<account>/<gateway>/compat),
@@ -145,42 +157,91 @@ export function llmForJob(llm: LlmOptions | null, job: string): LlmOptions | nul
   if (!llm || !isHubModel(llm.model)) return llm;
   // Learners' own words go only to the private route when there is one (docs/automation/departments.md section 9).
   // Through the dashboard, CONTENT_LLM_PRIVATE_GATEWAY set means the academy's app has hub-private open.
-  if (job === "tutor-answer" && onHubDashboard(llm) && llm.privateGateway) {
-    return { ...llm, model: "hub-private", cache: false, tags: [job] };
+  if (job === "tutor-answer") {
+    const route = routeForJob(llm, "hub-private", job);
+    if (onHubDashboard(llm) && (llm.privateGateway || route.startsWith("slm-"))) {
+      return { ...llm, model: route, cache: false, tags: [job] };
+    }
+    if (onCloudflare(llm) && llm.privateGateway) {
+      return { ...onGateway(llm, llm.privateGateway), model: route, cache: false, tags: [job] };
+    }
+    // On the hub without the private route, learners' questions would go through llm-hub, whose Gemini free tier may
+    // use inputs for training. The tutor waits instead (questions stay queued), as the help desk agents do.
+    if (onHubDashboard(llm) || onCloudflare(llm)) return null;
   }
-  if (job === "tutor-answer" && onCloudflare(llm) && llm.privateGateway) {
-    return { ...onGateway(llm, llm.privateGateway), model: "hub-private", cache: false, tags: [job] };
-  }
-  // On the hub without the private route, learners' questions would go through llm-hub, whose Gemini free tier may
-  // use inputs for training. The tutor waits instead (questions stay queued), as the help desk agents do.
-  if (job === "tutor-answer" && (onHubDashboard(llm) || onCloudflare(llm))) return null;
   const name = llm.model.replace(/^dynamic\//, "");
-  const model = (job === "course-draft" || job === "research-plan") && name === "hub-json" ? "hub-long" : name;
-  return { ...llm, model, tags: [job] };
+  const code = (job === "course-draft" || job === "research-plan") && name === "hub-json" ? "hub-long" : name;
+  const model = job === "tutor-answer" ? code : routeForJob(llm, code, job);
+  // A job moved to a private hub route uses the private gateway; without one it keeps the code's route.
+  if (model.startsWith("hub-private")) {
+    if (!llm.privateGateway) return { ...llm, model: code, tags: [job] };
+    return { ...(onCloudflare(llm) ? onGateway(llm, llm.privateGateway) : llm), model, cache: false, tags: [job] };
+  }
+  return { ...llm, model, ...(isPrivateRoute(model) ? { cache: false } : {}), tags: [job] };
 }
 
 export const HUB_ROUTES = ["hub-fast", "hub-json", "hub-long", "hub-private"] as const;
 export type HubRoute = (typeof HUB_ROUTES)[number];
 
 /**
- * The options for one agent of the v2 runtime: its fixed route, a fixed seed, and the answer cache on the shared
- * gateway. hub-private needs the private gateway: without it the agent gets no model (null) rather than sending
- * personal data elsewhere. Without the hub (Ollama or another single API), the configured model is used as it is.
+ * The route names the worker knows: the hub's four, more private hub routes (hub-private-*), and the small models of
+ * our own that phase B adds (slm-*). Kept in step with ops.llm_routes' check (migration 20261226700000).
+ */
+export const ROUTE_NAME = /^(hub-(fast|json|long|private)|hub-private-[a-z0-9][a-z0-9-]{0,30}|slm-[a-z0-9][a-z0-9-]{0,35})$/;
+
+/** A route that may carry people's own words: the private gateway, or a model we host ourselves. */
+export const isPrivateRoute = (route: string): boolean => route.startsWith("hub-private") || route.startsWith("slm-");
+
+/**
+ * The route an agent's calls use: the database's (ops.agents.route) when it is a route the worker knows, otherwise
+ * the code's. The private rule stays in code: an agent whose code route is hub-private reads people's own words, so
+ * a database route that is not private is ignored (and logged), whatever the database says.
+ */
+export function pickRoute(code: string, fromDb: string | null | undefined, who: string, log?: (m: string) => void): string {
+  if (!fromDb || fromDb === code) return code;
+  if (!ROUTE_NAME.test(fromDb)) {
+    log?.(`${who}: route "${fromDb.slice(0, 40)}" from the database is not one the worker knows; using ${code}`);
+    return code;
+  }
+  if (code === "hub-private" && !isPrivateRoute(fromDb)) {
+    log?.(`${who}: reads people's own words, so route ${fromDb} from the database is ignored; using ${code}`);
+    return code;
+  }
+  return fromDb;
+}
+
+/** The database's route for the agent a job belongs to (packages/shared AGENT_JOBS), or the code's. */
+function routeForJob(llm: LlmOptions, code: string, job: string): string {
+  const agent = agentForJob(job)?.agent;
+  if (!agent || !llm.agentRoutes) return code;
+  return pickRoute(code, llm.agentRoutes.get(agent), agent, llm.routeLog);
+}
+
+/**
+ * The options for one agent of the v2 runtime: its route (the database's, within the private rule; see pickRoute),
+ * a fixed seed, and the answer cache on the shared gateway. A route starting hub-private needs the private gateway:
+ * without it the agent gets no model (null) rather than sending personal data elsewhere; so does an agent whose
+ * code route is hub-private on Cloudflare's own gateway. Our own models (slm-*) are never cached. Without the hub
+ * (Ollama or another single API), the configured model is used as it is, and private agents get none.
  */
 export function llmForRoute(llm: LlmOptions | null, route: HubRoute, tag: string): LlmOptions | null {
   if (!llm) return null;
+  const chosen = routeForJob(llm, route, tag);
+  const privateCode = route === "hub-private";
+  const privateGw = chosen.startsWith("hub-private");
+  const cache = !isPrivateRoute(chosen);
   if (onHubDashboard(llm)) {
-    if (route === "hub-private") return llm.privateGateway ? { ...llm, model: route, cache: false, seed: 7, tags: [tag] } : null;
-    return { ...llm, model: route, cache: true, seed: 7, tags: [tag] };
+    if (privateGw) return llm.privateGateway ? { ...llm, model: chosen, cache: false, seed: 7, tags: [tag] } : null;
+    return { ...llm, model: chosen, cache, seed: 7, tags: [tag] };
   }
   if (!onCloudflare(llm)) {
-    if (route === "hub-private") return null;
-    return isHubModel(llm.model) ? { ...llm, model: route, tags: [tag], seed: 7 } : { ...llm, seed: 7 };
+    if (privateCode || isPrivateRoute(chosen)) return null;
+    return isHubModel(llm.model) ? { ...llm, model: chosen, tags: [tag], seed: 7 } : { ...llm, seed: 7 };
   }
-  if (route === "hub-private") {
-    return llm.privateGateway ? { ...onGateway(llm, llm.privateGateway), model: route, cache: false, seed: 7, tags: [tag] } : null;
+  if (privateGw || privateCode) {
+    return llm.privateGateway ? { ...onGateway(llm, llm.privateGateway), model: chosen, cache: false, seed: 7, tags: [tag] } : null;
   }
-  return { ...llm, model: route, cache: true, seed: 7, tags: [tag] };
+  return { ...llm, model: chosen, cache, seed: 7, tags: [tag] };
 }
 
 export const SYSTEM_PROMPT = [

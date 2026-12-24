@@ -20,6 +20,8 @@ Cloudflare Worker "ai-academy-clock", every 2 minutes          deploy/clock-work
   -> POST /api/ops/run {probe}      one tiny model call every 6 hours; every hour while the route fails
   -> GitHub workflow_dispatch       emails, news, posts, videos, drafts, digest, backup, when due
   (inside the tick)                 the Auditor, once a day at 09:00 IST: SQL only, so it needs no GitHub token
+  (inside the tick)                 the Orchestrator's day (agents-24x7.md): night top-up 03:30 IST, day plan and
+                                    morning report 06:00 IST, each once a day; SQL only
   (after the tick)                  the approval desk: Telegram messages, if a phone is connected (approval-desk.md)
   -> ntfy                           a check failed for 5 minutes, or recovered; or the website itself is down
 ```
@@ -31,6 +33,7 @@ Cloudflare Worker "ai-academy-clock", every 2 minutes          deploy/clock-work
 | Text agents run in the website, not on GitHub | Minutes instead of hours, no runner to start. It is the same code as the worker (`services/content/src/learner-work.ts`) |
 | Work stops while the private route fails | A task has 3 attempts. An outage now costs one attempt per hourly test, not all three in six minutes |
 | The Auditor runs inside the tick | Its checks are SQL. Before 2026-12-25 it waited for a GitHub start, and the clock had no GitHub token, so it never ran. It is still recorded as the Auditor's run and skipped while the Auditor is off |
+| The Orchestrator's day runs inside the tick (`ops.day_runs_if_due`, migration 20261226700000) | SQL only, like the Auditor. **03:30 IST** night top-up: whatever the learning share has left goes to backlog tasks, and the news job is brought forward when marketing has calls left and stories wait; it runs only between 03:30 and 05:15 IST (before the hub's day ends at 05:30), so a missed one waits for the next night. **06:00 IST** day plan (one course review from the rota, exam question batches) and the **morning report** on the approval desk; a missed one runs on the first tick after 06:00 the same IST day. Each is recorded as an Orchestrator run and once a day in `ops.day_runs`; skipped while the Orchestrator is off or stopped. The plan and the top-up are also skipped while the stop switch is on; the report still comes and says so |
 | GitHub's own schedules stay | A slow fallback if the clock stops. Every job is safe to run twice |
 
 ## 3. Health checks

@@ -37,7 +37,9 @@ const shortText = z.string().max(300).nullable().optional();
 const isoish = z.string().max(40);
 
 export const reliabilityInput = z.object({
+  /** The ISO week (weekly checks before migration 20261226700000) or the IST date (daily checks). */
   week: z.string().max(20),
+  period: z.enum(["day", "week"]).optional(),
   health: z.array(z.object({ key: z.string().max(40), label: z.string().max(120), ok: z.boolean(), detail: shortText })).max(40),
   agents: z.array(z.object({
     key: z.string().max(40), name: z.string().max(60), stopped: z.boolean(), failures: z.number().int(), last_error: shortText,

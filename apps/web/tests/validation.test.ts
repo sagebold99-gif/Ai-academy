@@ -4,7 +4,7 @@ import { otpVerifySchema } from "@/lib/validation/auth";
 import { setRoleSchema, userSearchSchema } from "@/lib/validation/admin";
 import { formatINR } from "@/lib/utils";
 import {
-  askTutorSchema, decideDraftSchema, decideTaskSchema, helpTicketSchema, istMondays, llmBudgetSchema, makePlanSchema, requestDraftSchema,
+  agentRouteSchema, askTutorSchema, decideDraftSchema, decideTaskSchema, helpTicketSchema, istMondays, llmBudgetSchema, makePlanSchema, requestDraftSchema,
   saveLearnSettingsSchema, saveMemorySchema, updatePlanItemSchema,
 } from "@/lib/validation/ops";
 
@@ -113,6 +113,18 @@ describe("agent team v2 forms", () => {
   it("keeps memory to the team, departments and agents", () => {
     expect(saveMemorySchema.safeParse({ scope: "dept:student-success", key: "help.refunds", text: "Refunds are decided by Rishi." }).success).toBe(true);
     expect(saveMemorySchema.safeParse({ scope: "learner:00000000-0000-0000-0000-000000000000", key: "x", text: "nope" }).success).toBe(false);
+  });
+});
+
+describe("agent route form", () => {
+  it("takes a known agent shape and only route names the worker knows", () => {
+    expect(agentRouteSchema.parse({ agent: "curriculum-reviewer", route: "hub-json" })).toEqual({ agent: "curriculum-reviewer", route: "hub-json" });
+    expect(agentRouteSchema.safeParse({ agent: "tutor", route: "slm-qwen-2b" }).success).toBe(true);
+    expect(agentRouteSchema.safeParse({ agent: "tutor", route: "hub-private-small" }).success).toBe(true);
+    expect(agentRouteSchema.safeParse({ agent: "tutor", route: "gpt-4" }).success).toBe(false);
+    expect(agentRouteSchema.safeParse({ agent: "tutor", route: "hub-vision" }).success).toBe(false);
+    expect(agentRouteSchema.safeParse({ agent: "tutor", route: "" }).success).toBe(false);
+    expect(agentRouteSchema.safeParse({ agent: "Tutor; drop", route: "hub-fast" }).success).toBe(false);
   });
 });
 
