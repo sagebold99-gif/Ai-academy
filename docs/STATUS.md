@@ -96,7 +96,7 @@ and the signed-in prefetch error found on 2026-12-22, 12:30 PM IST are in the lo
 | Sign in with GitHub and LinkedIn | #32 | Merged 2026-12-20; buttons stay hidden until the owner switches each provider on (`docs/social-sign-in.md`) |
 | Trust basics: test courses out of lists, About the instructor, moderated reviews, honest live-class copy | #88 | Merged and live 2026-12-24; migration applied to prod (`docs/trust-basics.md`) |
 | Learner support: course discussion, 1:1 session requests, career help page | #89 | Merged and live 2026-12-24; migration applied to prod (`docs/learner-support.md`) |
-| Two tiers per course: self-paced and live cohort | (this PR) | Open 2026-12-24; needs migration 20261226200000 on prod after merge (`docs/course-tiers.md`) |
+| Two tiers per course: self-paced and live cohort | #93 | Merged and live 2026-12-24; migration 20261226300000 applied to prod; prices are Rishi's (`docs/course-tiers.md`) |
 
 ## Rishi's to-do, in order
 

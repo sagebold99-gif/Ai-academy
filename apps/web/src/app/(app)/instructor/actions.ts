@@ -271,7 +271,7 @@ export const createLiveSession = action({ schema: liveSessionSchema, roles: STAF
     duration_minutes: input.duration_minutes,
     provider: input.provider,
     join_url: input.join_url,
-    // Sent only when it differs from the default, so scheduling keeps working before migration 20261226200000.
+    // Sent only when it differs from the default, so scheduling keeps working before migration 20261226300000.
     ...(input.audience === "cohort" ? { audience: "cohort" } : {}),
   });
   if (error) return fail(error);
