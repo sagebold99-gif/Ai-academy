@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Award, CalendarClock, ClipboardList, ExternalLink, PlayCircle, Timer, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, CalendarClock, ClipboardList, ExternalLink, Handshake, MessageSquareQuote, MessagesSquare, PlayCircle, Timer, Trophy } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Field, FormShell, LocalTime } from "@/components/form-shell";
 import { Markdown } from "@/components/markdown";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input, Textarea } from "@/components/ui/input";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import type { MyReview } from "@/lib/database.types";
 import { requireUser } from "@/lib/auth/dal";
 import { getCourse } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
@@ -16,7 +17,7 @@ import { getLiveLinks, LIVE_COLUMNS, nowMs, PROVIDER_LABEL, sessionEnds } from "
 import type { CourseScore, Leaderboard } from "@/lib/lms/scoring";
 import { createClient } from "@/lib/supabase/server";
 import { startExam } from "../../exams/actions";
-import { claimCertificate, setLeaderboardOptIn, submitAssignment } from "./actions";
+import { claimCertificate, setLeaderboardOptIn, submitAssignment, submitReview } from "./actions";
 
 export const metadata: Metadata = { title: "Course progress" };
 
@@ -30,6 +31,8 @@ function ScorePart({ label, pct, weight }: { label: string; pct: number | null; 
 }
 
 const STATUS = { submitted: "Waiting for grading", graded: "Graded", returned: "Returned for revision" } as const;
+
+const REVIEW_STATUS = { pending: "Waiting for approval", approved: "Showing on the course page", hidden: "Not shown" } as const;
 
 export default async function CourseHub({ params }: PageProps<"/dashboard/courses/[course]">) {
   const { course: slug } = await params;
@@ -47,14 +50,16 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
   }
 
   const supabase = await createClient();
-  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: exams }, { data: scoreRaw }, { data: boardRaw }] = await Promise.all([
+  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: exams }, { data: scoreRaw }, { data: boardRaw }, { data: reviewRaw }] = await Promise.all([
     supabase.from("live_sessions").select(LIVE_COLUMNS).eq("course_id", course.id).order("starts_at"),
     supabase.from("assignments").select("*").eq("course_id", course.id).order("due_at", { ascending: true, nullsFirst: false }),
     supabase.from("assignment_submissions").select("*").eq("course_id", course.id),
     supabase.rpc("learner_course_exams", { _course_id: course.id }),
     supabase.rpc("my_course_score", { _course_id: course.id }),
     supabase.rpc("course_leaderboard", { _course_id: course.id }),
+    supabase.rpc("review_mine", { _course_id: course.id }), // null until migration 20261224600000 is applied
   ]);
+  const myReview = reviewRaw as MyReview | null;
   const score = scoreRaw as unknown as CourseScore | null;
   const board = boardRaw as unknown as Leaderboard | null;
   const now = nowMs();
@@ -72,6 +77,10 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
         <h1 className="text-2xl font-semibold tracking-tight">{course.title}</h1>
         <div className="flex flex-wrap gap-2">
           <Link href={`/learn/${course.slug}`} className={buttonVariants({ size: "sm" })}>Continue lessons <ArrowRight /></Link>
+          <Link href={`/dashboard/courses/${course.slug}/discussion`} className={buttonVariants({ size: "sm", variant: "outline" })}><MessagesSquare /> Discussion</Link>
+          {course.price_paise > 0 && (
+            <Link href="/dashboard/sessions" className={buttonVariants({ size: "sm", variant: "outline" })}><Handshake /> Book a 1:1 session</Link>
+          )}
         </div>
       </div>
 
@@ -295,6 +304,36 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
           );
         })}
       </section>
+      {myReview && (myReview.can_review || myReview.review) && (
+        <section className="flex flex-col gap-3">
+          <h2 className="flex items-center gap-2 text-lg font-semibold"><MessageSquareQuote className="size-5 text-primary" /> Your review</h2>
+          <Card>
+            <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+              <CardDescription>
+                Help other engineers decide. Your first name and last initial show with it, after the team approves it.
+              </CardDescription>
+              {myReview.review && <Badge variant={myReview.review.status === "approved" ? "default" : "secondary"}>{REVIEW_STATUS[myReview.review.status]}</Badge>}
+            </CardHeader>
+            <CardContent>
+              {myReview.can_review ? (
+                <FormShell action={submitReview} submitLabel={myReview.review ? "Update review" : "Send review"} pendingText="Sending…">
+                  <input type="hidden" name="courseId" value={course.id} />
+                  <Field id="review-rating" name="rating" label="Rating">
+                    <NativeSelect id="review-rating" name="rating" defaultValue={String(myReview.review?.rating ?? 5)} className="w-40">
+                      {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} star{n === 1 ? "" : "s"}</option>)}
+                    </NativeSelect>
+                  </Field>
+                  <Field id="review-body" name="body" label="What was it like?" hint="20 to 1,500 characters. Editing sends it back for approval.">
+                    <Textarea id="review-body" name="body" minLength={20} maxLength={1500} defaultValue={myReview.review?.body ?? ""} className="min-h-28" />
+                  </Field>
+                </FormShell>
+              ) : (
+                <p className="text-sm text-muted-foreground">Finish at least one lesson to review this course.</p>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      )}
     </div>
   );
 }

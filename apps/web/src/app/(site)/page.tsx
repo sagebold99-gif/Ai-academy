@@ -1,19 +1,48 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { ArrowRight, Award, CalendarClock, Code2, Sparkles } from "lucide-react";
+import { ArrowRight, Award, CalendarClock, Code2, Sparkles, Timer } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCard } from "@/components/lms/course-card";
 import { PathCard } from "@/components/lms/path-card";
-import { getCatalog } from "@/lib/lms/catalog";
+import { getCatalog, getSiteLive } from "@/lib/lms/catalog";
 
-const FEATURES = [
-  { icon: Code2, title: "Labs, not lectures", body: "Every module ships a runnable notebook on free Colab or Kaggle GPUs." },
-  { icon: CalendarClock, title: "Live on weekends", body: "Saturday and Sunday live sessions with the instructor, recorded for replay." },
-  { icon: Sparkles, title: "Instant feedback", body: "Auto-graded checkpoints with explanations. Retake until it sticks." },
-  { icon: Award, title: "Verifiable certificates", body: "QR-verifiable certificates tied to your graded work." },
-];
+const LABS = { icon: Code2, title: "Labs, not lectures", body: "Every module ships a runnable notebook on free Colab or Kaggle GPUs." };
+// Mention live classes only while one is actually on the calendar; otherwise say what is true today.
+const LIVE = { icon: CalendarClock, title: "Live classes", body: "Live sessions with the instructor, recorded for replay. See each course for the next date." };
+const SELF_PACED = { icon: Timer, title: "Learn at your pace", body: "Lessons are self-paced. Pick up where you left off on any device." };
+const FEEDBACK = { icon: Sparkles, title: "Instant feedback", body: "Auto-graded checkpoints with explanations. Retake until it sticks." };
+const CERTS = { icon: Award, title: "Verifiable certificates", body: "QR-verifiable certificates tied to your graded work." };
+
+async function Features() {
+  await connection();
+  const live = await getSiteLive();
+  const items = [LABS, live.upcoming > 0 ? LIVE : SELF_PACED, FEEDBACK, CERTS];
+  return (
+    <>
+      {items.map(({ icon: Icon, title, body }) => (
+        <div key={title} className="flex gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="size-4.5" /></span>
+          <div>
+            <p className="font-medium">{title}</p>
+            <p className="text-sm text-muted-foreground">{body}</p>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+async function Pitch() {
+  await connection();
+  const live = await getSiteLive();
+  return (
+    <p className="animate-fade-up max-w-2xl text-lg text-muted-foreground [animation-delay:120ms]">
+      Hands-on courses{live.upcoming > 0 ? ", live classes" : ""}, auto-graded labs and verifiable certificates, taught by a practising AI engineer.
+    </p>
+  );
+}
 
 async function Catalog() {
   await connection();
@@ -66,15 +95,15 @@ export default function Home() {
         <div className="absolute left-1/2 top-0 -z-10 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-500/25 via-violet-500/20 to-fuchsia-500/25 blur-3xl" />
         <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-4 pb-20 pt-20 sm:px-6 sm:pt-28">
           <span className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
-            <span className="size-1.5 rounded-full bg-success" /> New cohort: Applied LLM Engineering
+            <span className="size-1.5 rounded-full bg-success" /> Free intro course open now
           </span>
           <h1 className="animate-fade-up max-w-3xl text-4xl font-semibold tracking-tight [animation-delay:60ms] sm:text-6xl">
             Ship production AI,{" "}
             <span className="bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 bg-clip-text text-transparent">not notebooks.</span>
           </h1>
-          <p className="animate-fade-up max-w-2xl text-lg text-muted-foreground [animation-delay:120ms]">
-            Hands-on courses, weekend live classes, auto-graded labs and verifiable certificates, taught by a practising AI engineer.
-          </p>
+          <Suspense fallback={<p className="max-w-2xl text-lg text-muted-foreground">Hands-on courses, auto-graded labs and verifiable certificates, taught by a practising AI engineer.</p>}>
+            <Pitch />
+          </Suspense>
           <div className="animate-fade-up flex flex-wrap gap-3 [animation-delay:180ms]">
             <Link href="/courses/intro-to-llm-engineering" className={buttonVariants({ size: "lg" })}>
               Start the free course <ArrowRight />
@@ -86,15 +115,9 @@ export default function Home() {
 
       <section className="border-y border-border/60 bg-muted/30">
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-          {FEATURES.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="flex gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="size-4.5" /></span>
-              <div>
-                <p className="font-medium">{title}</p>
-                <p className="text-sm text-muted-foreground">{body}</p>
-              </div>
-            </div>
-          ))}
+          <Suspense fallback={<Skeleton className="h-16 sm:col-span-2 lg:col-span-4" />}>
+            <Features />
+          </Suspense>
         </div>
       </section>
 

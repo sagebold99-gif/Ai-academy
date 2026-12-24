@@ -23,6 +23,7 @@ import {
   leaderboardToggleSchema,
   revokeCertificateSchema,
   gradeSchema,
+  instructorProfileSchema,
   lessonCreateSchema,
   lessonIdSchema,
   lessonUpdateSchema,
@@ -90,6 +91,23 @@ export const updateCourseDetails = action({ schema: courseDetailsSchema, roles: 
   if (!count) return { status: "error", message: "Forbidden" };
   changed();
   return { status: "ok", message: "Saved" };
+});
+
+/** "About the instructor" on the public course page. Separate from the details form, so the main save never depends on it. */
+export const saveInstructorProfile = action({ schema: instructorProfileSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("staff_save_instructor_profile", {
+    _course_id: input.courseId,
+    _headline: input.headline,
+    _bio: input.bio,
+    _link_url: input.link_url,
+  });
+  if (error) {
+    if (error.code === "PGRST202") return { status: "error", message: "The database update for instructor profiles isn't applied yet" };
+    return fail(error);
+  }
+  changed();
+  return { status: "ok", message: input.headline || input.bio || input.link_url ? "Saved. It shows on the course page." : "Cleared. Nothing shows on the course page." };
 });
 
 export const deleteCourse = action({ schema: courseIdOnly, roles: STAFF }, async (input) => {

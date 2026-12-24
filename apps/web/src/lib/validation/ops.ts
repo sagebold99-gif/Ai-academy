@@ -102,3 +102,9 @@ export const answerTicketSchema = z.object({
   answer: z.string().trim().min(2, "Write the answer").max(4000, "Keep the answer to 4,000 characters"),
 });
 export const closeTicketSchema = z.object({ ticketId: z.uuid() });
+
+/** Admin > Reviews: which tab, and approve or hide one review. */
+export const reviewStatusQuerySchema = z.object({
+  status: z.enum(["pending", "approved", "hidden", "all"]).catch("pending").default("pending"),
+});
+export const reviewDecideSchema = z.object({ reviewId: z.uuid(), decision: z.enum(["approve", "hide"]) });

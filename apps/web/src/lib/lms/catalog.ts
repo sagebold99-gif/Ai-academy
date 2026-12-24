@@ -2,7 +2,8 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { PostgrestClient } from "@supabase/postgrest-js";
 import { publicEnv } from "@/lib/env";
-import type { Course, CourseModule, Database, LearningPath, Lesson } from "@/lib/database.types";
+import { isTestCourse } from "@/lib/lms/format";
+import type { Course, CourseModule, CoursePublicExtras, Database, LearningPath, Lesson, SiteLiveSummary } from "@/lib/database.types";
 
 /**
  * Public catalog reads. Session-less (anon key) so results are identical for every visitor and can be
@@ -45,6 +46,8 @@ async function withStats(courses: Course[]): Promise<CourseCard[]> {
   }));
 }
 
+export { isTestCourse };
+
 export async function getCatalog(): Promise<{ paths: PathDetail[]; courses: CourseCard[] }> {
   "use cache";
   cacheLife("minutes");
@@ -55,7 +58,7 @@ export async function getCatalog(): Promise<{ paths: PathDetail[]; courses: Cour
     db.from("courses").select("*").order("published_at", { ascending: true }).then(unwrap),
     db.from("learning_path_courses").select("*").order("position").then(unwrap),
   ]);
-  const cards = await withStats(courses);
+  const cards = await withStats(courses.filter((c) => !isTestCourse(c)));
   const byId = new Map(cards.map((c) => [c.id, c]));
   return {
     courses: cards,
@@ -91,6 +94,39 @@ export async function getCourse(slug: string): Promise<CourseDetail | null> {
     modules: modules.map((m) => ({ ...m, lessons: lessons.filter((l) => l.module_id === m.id) })),
     paths: links.flatMap((l) => (l.learning_paths ? [l.learning_paths] : [])),
   };
+}
+
+const NO_EXTRAS: CoursePublicExtras = { instructor: null, review_count: 0, rating_avg: null, reviews: [], next_live: null };
+
+/**
+ * Instructor profile, approved reviews and the next live class for a course page. Shows nothing (rather than
+ * failing the page) when the database doesn't have migration 20261224600000 yet or the read fails.
+ */
+export async function getCourseExtras(courseId: string): Promise<CoursePublicExtras> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+  const { data, error } = await anon().rpc("course_public_extras", { _course_id: courseId });
+  if (error || !data) return NO_EXTRAS;
+  const x = data as Partial<CoursePublicExtras>;
+  return {
+    instructor: x.instructor ?? null,
+    review_count: Number(x.review_count ?? 0),
+    rating_avg: x.rating_avg == null ? null : Number(x.rating_avg),
+    reviews: Array.isArray(x.reviews) ? x.reviews : [],
+    next_live: x.next_live ?? null,
+  };
+}
+
+/** Live classes scheduled soon, so marketing copy mentions them only while one exists. Zero on any failure. */
+export async function getSiteLive(): Promise<SiteLiveSummary> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+  const { data, error } = await anon().rpc("site_live_summary");
+  if (error || !data) return { upcoming: 0, next_starts_at: null };
+  const x = data as Partial<SiteLiveSummary>;
+  return { upcoming: Number(x.upcoming ?? 0), next_starts_at: x.next_starts_at ?? null };
 }
 
 /** Flattened lesson order across modules: drives prev/next and "continue". */

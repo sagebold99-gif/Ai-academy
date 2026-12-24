@@ -4,9 +4,11 @@ import { Field, FormShell } from "@/components/form-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { getEditableCourse } from "@/lib/lms/builder";
+import type { InstructorProfile } from "@/lib/database.types";
+import { createClient } from "@/lib/supabase/server";
 import { LEVEL_LABEL } from "@/lib/lms/format";
 import { ACCENTS, LEVELS } from "@/lib/validation/builder";
-import { deleteCourse, updateCourseDetails } from "../../../actions";
+import { deleteCourse, saveInstructorProfile, updateCourseDetails } from "../../../actions";
 
 export const metadata: Metadata = { title: "Course details · Instructor" };
 
@@ -14,6 +16,9 @@ export default async function CourseDetails({ params }: PageProps<"/instructor/c
   const { id } = await params;
   const c = await getEditableCourse(id);
   const canDelete = c.status !== "published" && !c.hasEnrollments;
+  // Null when the database doesn't have the instructor profile update yet: the form still shows, empty.
+  const { data: profileRaw } = await (await createClient()).rpc("staff_instructor_profile", { _course_id: c.id });
+  const profile: InstructorProfile = { headline: null, bio: null, link_url: null, ...(profileRaw ?? {}) };
 
   return (
     <div className="flex flex-col gap-6">
@@ -46,6 +51,30 @@ export default async function CourseDetails({ params }: PageProps<"/instructor/c
             <Field name="tags" label="Tags" hint="Comma separated, up to 10"><Input id="tags" name="tags" defaultValue={c.tags.join(", ")} maxLength={400} /></Field>
             <Field name="price_rupees" label="Price in ₹, before GST" hint="0 makes the course free. Buyers pay this plus 18% GST at checkout, once the seller GSTIN is saved.">
               <Input id="price_rupees" name="price_rupees" type="number" min={0} step="0.01" defaultValue={(c.price_paise / 100).toFixed(2)} />
+            </Field>
+          </FormShell>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">About the instructor</CardTitle>
+          <CardDescription>
+            Shown on the public course page under the instructor&apos;s name. Write only what is true and you are happy
+            for buyers to read. Leave everything empty and the section stays hidden.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FormShell action={saveInstructorProfile} submitLabel="Save instructor profile" className="grid gap-5">
+            <input type="hidden" name="courseId" value={c.id} />
+            <Field name="headline" label="Headline" hint="One line, for example your current role">
+              <Input id="headline" name="headline" defaultValue={profile.headline ?? ""} maxLength={160} />
+            </Field>
+            <Field name="bio" label="Short bio" hint="What you have built and why you teach this. Up to 2,000 characters">
+              <Textarea id="bio" name="bio" defaultValue={profile.bio ?? ""} maxLength={2000} className="min-h-32" />
+            </Field>
+            <Field name="link_url" label="Profile link" hint="Optional, for example LinkedIn or GitHub. Must start with https://">
+              <Input id="link_url" name="link_url" type="url" defaultValue={profile.link_url ?? ""} maxLength={300} />
             </Field>
           </FormShell>
         </CardContent>

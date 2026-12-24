@@ -21,6 +21,14 @@ retrieval, evals, cost, capstone) and *Agentic System Design* (₹1,50,000 + GST
 *AI Systems Architecture* for AI architects (6 modules / 21 lessons, draft, ₹1,50,000 + GST), was added the same day.
 Outlines and how to publish: [courses.md](courses.md).
 
+Trust basics on course pages (Rishi, 2026-12-24, after the market gap report; pending in its pull request): test courses
+left out of public lists, an "About the instructor" section, moderated learner reviews, and live-class claims that follow
+the calendar. [trust-basics.md](trust-basics.md).
+
+Learner support (Rishi, 2026-12-24, same ask; pending in its pull request): a discussion per course answered by the
+instructor, 1:1 session requests (capstone review, mock interview, resume review, career chat, doubt session) for
+paid-course learners, and a career help page. [learner-support.md](learner-support.md).
+
 Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
 
 Agent team that runs content, marketing, learner support and admin work, with one approval inbox (plan, 2026-12-20):
@@ -30,8 +38,8 @@ S2 (Planner: weekly plan you approve once, which the writer and video maker foll
 S4 (learning team: lesson and quiz drafts you accept, a tutor that answers learners from the course, reminder emails; all off until switched on) was merged on 2026-12-20 (PR #41): [automation/s4-learning.md](automation/s4-learning.md).
 Version 2 (Rishi, 2026-12-22): 7 departments, a deterministic task runtime with typed hand-offs, scoped memory and one approval desk for the superadmin, on the LLM hub. Design: [automation/departments.md](automation/departments.md). Step R2 (runtime, help-ticket chain, Approvals, Agent memory, Help page; new agents paused): [automation/v2-runtime.md](automation/v2-runtime.md). R3 (earlier agents onto the task table) and R4 (later agents by department) on Rishi's word.
 Phase 0 of the agent-run academy (Rishi, 2026-12-24; pending in its pull request): a clock outside GitHub, health checks on results, jobs that fail loudly, a nightly restore test, separate learner and content model keys. [automation/clock-and-health.md](automation/clock-and-health.md). Phases 1 to 5 each start on Rishi's word.
-Auditor on the clock (2026-12-25, pending in its pull request): the daily audit runs inside the clock's tick instead of waiting for a GitHub start, so it runs without the clock's GitHub token. Migration `20261225090000_ops_auditor_on_clock.sql` waits for Rishi's yes on production.
-Step R4 (Rishi, 2026-12-24, "Complete the agentic implementation feature and push"; pending in its pull request, after #87): the 12 later agents are built, all switched off: Trust and safety, Ops and reliability, Compliance officer, Sales and finance clerk, Assessment designer, Curriculum reviewer, Instructor success, Grading assistant, Admissions advisor, Designer, Community manager, Email marketer (with a `/newsletter` sign-up). Scanners turn new work into tasks; everything outward still waits on Admin > Approvals. [automation/r4-agents.md](automation/r4-agents.md).
+Auditor on the clock (2026-12-25, merged in #87): the daily audit runs inside the clock's tick instead of waiting for a GitHub start, so it runs without the clock's GitHub token. Migration `20261225090000_ops_auditor_on_clock.sql` waits for Rishi's yes on production.
+Step R4 (Rishi, 2026-12-24, "Complete the agentic implementation feature and push"; pending in PR #90): the 12 later agents are built, all switched off: Trust and safety, Ops and reliability, Compliance officer, Sales and finance clerk, Assessment designer, Curriculum reviewer, Instructor success, Grading assistant, Admissions advisor, Designer, Community manager, Email marketer (with a `/newsletter` sign-up). Scanners turn new work into tasks; everything outward still waits on Admin > Approvals. [automation/r4-agents.md](automation/r4-agents.md).
 
 AI models through the shared LLM hub (repo `rushipanchal2/LLM-hub` (public today; moving it to `sagebold99-gif` and making it private is in [accounts.md](accounts.md)); Rishi, 2026-12-20): the content and
 learning workers can call the hub instead of one free API or Ollama, with each call tagged by job. Switch-over steps:

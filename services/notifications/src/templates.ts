@@ -169,6 +169,42 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
     }
     case "generic":
       return { subject: String(data.subject ?? "AI Academy"), text: String(data.text ?? ""), html: `<p>${esc(data.text)}</p>` };
+    case "discussion_answered": {
+      // Learner support: the instructor answered a question in a course discussion. The answer stays on the site.
+      const title = String(data.title ?? "your question").slice(0, 160);
+      const okSlug = typeof data.courseSlug === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(data.courseSlug) && data.courseSlug.length <= 120;
+      const okId = typeof data.threadId === "string" && /^[0-9a-f-]{36}$/.test(data.threadId);
+      const link = okSlug && okId ? `${siteUrl}/dashboard/courses/${data.courseSlug}/discussion/${data.threadId}` : `${siteUrl}/dashboard`;
+      return {
+        subject: "Your course question has an answer",
+        text: `Hi ${name},\n\nThe instructor answered "${title}". Read it here:\n${link}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>The instructor answered &ldquo;${esc(title)}&rdquo;.</p><p><a href="${esc(link)}">Read the answer</a></p>`,
+      };
+    }
+    case "session_request_updated": {
+      // Learner support: an admin scheduled or declined a 1:1 session request. Details stay on the site.
+      const labels: Record<string, string> = {
+        capstone_review: "capstone review", mock_interview: "mock interview", resume_review: "resume review",
+        career_chat: "career chat", doubt_session: "doubt session",
+      };
+      const kind = labels[String(data.kind)] ?? "1:1 session";
+      const link = `${siteUrl}/dashboard/sessions`;
+      const when = typeof data.scheduledAt === "string" && !Number.isNaN(Date.parse(data.scheduledAt))
+        ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(data.scheduledAt)) + " IST"
+        : null;
+      if (data.status === "scheduled") {
+        return {
+          subject: `Your ${kind} is booked`,
+          text: `Hi ${name},\n\nYour ${kind} is booked${when ? ` for ${when}` : ""}. The joining link and any notes are here:\n${link}\n`,
+          html: `<p>Hi ${esc(name)},</p><p>Your ${esc(kind)} is booked${when ? ` for ${esc(when)}` : ""}.</p><p><a href="${esc(link)}">See the joining link and notes</a></p>`,
+        };
+      }
+      return {
+        subject: `About your ${kind} request`,
+        text: `Hi ${name},\n\nWe couldn't take your ${kind} request this time. There's a note for you here:\n${link}\n`,
+        html: `<p>Hi ${esc(name)},</p><p>We couldn't take your ${esc(kind)} request this time.</p><p><a href="${esc(link)}">Read the note</a></p>`,
+      };
+    }
     default:
       throw new PermanentError(`unknown template: ${template}`);
   }
