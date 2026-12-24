@@ -1,0 +1,121 @@
+# 3-day simulated live use of AI Academy with the [TEST] accounts. See docs/testing/live-sim.md.
+#
+# Four runs a day (IST): 09:00 morning, 13:00 midday, 19:10 class (day-2 class at 19:15), 22:00 evening.
+# Day 1 is the first scheduled run after this file reaches main; after day 3 the runs stop at the first step.
+# Results go to the branch sim/live-results (log.md, one JSON file per run) and to each run's summary.
+#
+# Pull requests that change the harness run it in smoke mode: sign in and read pages, nothing submitted.
+#
+# Secrets: SIM_SUPABASE_SECRET_KEY (falls back to SUPABASE_SECRET_KEY): needed to make sign-in links for the
+#          [TEST] accounts without sending email. SIM_DATABASE_URL (falls back to READINESS_DATABASE_URL),
+#          optional: read-only agent team checks.
+name: live-sim
+on:
+  schedule:
+    - cron: "30 3 * * *"
+    - cron: "30 7 * * *"
+    - cron: "40 13 * * *"
+    - cron: "30 16 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full acts on the site; smoke only signs in and reads pages"
+        type: choice
+        options: [full, smoke]
+        default: full
+      day:
+        description: "Force a day (1-3), blank for the clock"
+        required: false
+      slot:
+        description: "Force a slot, blank for the clock"
+        type: choice
+        options: ["", morning, midday, class, evening]
+        default: ""
+  pull_request:
+    paths: ["scripts/live-sim/**", ".github/workflows/live-sim.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-sim
+  cancel-in-progress: false
+
+jobs:
+  sim:
+    # Never with a fork's code: the job holds a Supabase secret key.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # push to the sim/live-results branch only
+    env:
+      RESULTS_BRANCH: sim/live-results
+      MODE: ${{ github.event_name == 'pull_request' && 'smoke' || inputs.mode || 'full' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+
+      - name: Get the results branch
+        run: |
+          if git fetch --depth=1 origin "$RESULTS_BRANCH"; then
+            git worktree add -B "$RESULTS_BRANCH" sim-results "origin/$RESULTS_BRANCH"
+          else
+            git worktree add --orphan -b "$RESULTS_BRANCH" sim-results
+          fi
+
+      - name: Finished already?
+        id: status
+        run: echo "state=$(node scripts/live-sim/status.mjs sim-results)" >> "$GITHUB_OUTPUT"
+
+      - name: Install
+        if: steps.status.outputs.state == 'run' || env.MODE == 'smoke'
+        working-directory: scripts/live-sim
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Unit tests
+        if: steps.status.outputs.state == 'run' || env.MODE == 'smoke'
+        working-directory: scripts/live-sim
+        run: npm test
+
+      - name: Simulate
+        if: steps.status.outputs.state == 'run' || env.MODE == 'smoke'
+        working-directory: scripts/live-sim
+        env:
+          SIM_SITE_URL: ${{ vars.ACADEMY_SITE_URL || 'https://shipaiacademy.com' }}
+          SIM_SUPABASE_SECRET_KEY: ${{ secrets.SIM_SUPABASE_SECRET_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SIM_DATABASE_URL: ${{ secrets.SIM_DATABASE_URL }}
+          READINESS_DATABASE_URL: ${{ secrets.READINESS_DATABASE_URL }}
+          DAY: ${{ inputs.day }}
+          SLOT: ${{ inputs.slot }}
+        run: |
+          set -o pipefail
+          node sim.mjs --results ../../sim-results --mode "$MODE" ${DAY:+--day "$DAY"} ${SLOT:+--slot "$SLOT"} 2>&1 | tee ../../sim-run.log
+
+      - name: Save results to the results branch
+        if: always() && (steps.status.outputs.state == 'run' || env.MODE == 'smoke')
+        working-directory: sim-results
+        run: |
+          git config user.name "academy-live-sim"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "live-sim: ${MODE} run ${GITHUB_RUN_ID}"
+          for i in 1 2 3; do
+            git push origin "HEAD:$RESULTS_BRANCH" && exit 0
+            git pull --rebase origin "$RESULTS_BRANCH"
+          done
+          exit 1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && (steps.status.outputs.state == 'run' || env.MODE == 'smoke')
+        with:
+          name: live-sim-${{ github.run_id }}
+          path: |
+            sim-run.log
+            sim-results/**/*.json
+          retention-days: 14
