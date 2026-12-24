@@ -52,8 +52,10 @@ Emails already in the queue go out on the first run if they are under 72 hours o
 - GitHub turns off scheduled jobs in a public repo after 60 days with no commits. A commit, or re-enabling the job
   under Actions, starts it again.
 
-## Later: a domain and Resend
+## Now: the domain and Resend (2026-12-24)
 
-Once a domain is bought ([custom-domain.md](custom-domain.md)), a verified domain sender gets fewer emails sent to
-spam than a Gmail address. Either set `SMTP_HOST=smtp.resend.com`, `SMTP_USER=resend` and `SMTP_PASS` = a Resend
+shipaiacademy.com is verified in Resend ([custom-domain.md](custom-domain.md)). Rishi added the GitHub secret
+`RESEND_API_KEY` and set the variable `EMAIL_FROM` to `AI Academy <noreply@shipaiacademy.com>`, so the job sends
+through Resend's API (the log line says `"sender":"resend"`). Resend free: 100 emails a day, 3,000 a month, shared
+with sign-in codes. The other way to use Resend is SMTP: set `SMTP_HOST=smtp.resend.com`, `SMTP_USER=resend` and `SMTP_PASS` = a Resend
 API key, or add the secret `RESEND_API_KEY` to the job, which then uses Resend's API instead of SMTP.
