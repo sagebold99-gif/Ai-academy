@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, MonitorPlay, NotebookPen } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Field, FormShell, LocalTime, TzField } from "@/components/form-shell";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { getEditableCourse } from "@/lib/lms/builder";
@@ -36,6 +38,7 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
             <input type="hidden" name="courseId" value={course.id} />
             <TzField />
             <Field name="title" label="Title" className="sm:col-span-2"><Input id="title" name="title" required minLength={3} maxLength={160} placeholder="Week 1 office hours" /></Field>
+            <Field name="topic" label="Topic (optional)" className="sm:col-span-2"><Input id="topic" name="topic" maxLength={200} placeholder="Chunking strategies and their trade-offs" /></Field>
             <Field name="starts_at" label="Starts at (your local time)"><Input id="starts_at" name="starts_at" type="datetime-local" required /></Field>
             <Field name="duration_minutes" label="Length in minutes"><Input id="duration_minutes" name="duration_minutes" type="number" min={5} max={600} defaultValue={60} /></Field>
             <Field name="provider" label="Meeting app">
@@ -67,6 +70,7 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium">{s.title}</p>
+                    {s.topic && <p className="text-sm">{s.topic}</p>}
                     <p className="text-sm text-muted-foreground">
                       <LocalTime iso={s.starts_at} /> · {s.duration_minutes} min · {PROVIDER_LABEL[s.provider] ?? s.provider}
                     </p>
@@ -80,6 +84,16 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
                       </a>
                     )}
                   </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link href={`/instructor/courses/${course.id}/live/${s.id}`} className={buttonVariants({ size: "sm", variant: "outline" })}>
+                    <NotebookPen /> Notes, deck and notebooks
+                  </Link>
+                  {!cancelled && (
+                    <Link href={`/instructor/courses/${course.id}/live/${s.id}/teach`} className={buttonVariants({ size: "sm" })}>
+                      <MonitorPlay /> Teach
+                    </Link>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-end gap-3">
                   <FormShell action={setLiveRecording} submitLabel="Save recording" size="sm" className="flex-1 sm:flex-row sm:items-end">

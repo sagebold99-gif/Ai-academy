@@ -1,8 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
-/** Columns anyone who can see the course may read. join_url/recording_url are not granted; use live_session_links. */
-export const LIVE_COLUMNS = "id, course_id, title, description, starts_at, duration_minutes, provider, status" as const;
+/** Columns anyone who can see the course may read. join_url/recording_url and the class notes are not granted; use live_session_links and live_class_room. */
+export const LIVE_COLUMNS = "id, course_id, title, topic, description, starts_at, duration_minutes, provider, status" as const;
 
 export const PROVIDER_LABEL: Record<string, string> = {
   google_meet: "Google Meet",

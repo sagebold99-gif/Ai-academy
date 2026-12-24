@@ -214,7 +214,43 @@ export const liveSessionSchema = z.object({
   provider: z.enum(LIVE_PROVIDERS),
   join_url: httpsUrl,
   audience: z.enum(["all", "cohort"]).default("all"),
+  topic: optText(200).optional(),
 });
+/** Live class toolkit: the class plan (topic, speaker notes, class notes, starter code). */
+const optCode = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .transform((v) => (v.trim() === "" ? null : v.replace(/\r\n/g, "\n")));
+export const liveClassPrepSchema = z.object({
+  sessionId: z.uuid(),
+  topic: optText(200),
+  speaker_notes_md: optText(50_000),
+  learner_notes_md: optText(50_000),
+  starter_code: optCode(20_000),
+});
+export const LIVE_MATERIAL_KINDS = ["deck", "notebook", "notes", "link"] as const;
+export const LIVE_MATERIAL_AUDIENCES = ["learners", "instructor"] as const;
+export const liveMaterialLinkSchema = z.object({
+  sessionId: z.uuid(),
+  kind: z.enum(LIVE_MATERIAL_KINDS),
+  title: z.string().trim().min(2, "At least 2 characters").max(160),
+  url: z.string().trim().max(1000).regex(/^https:\/\/\S+$/, "Must start with https://"),
+  audience: z.enum(LIVE_MATERIAL_AUDIENCES).default("learners"),
+});
+export const liveMaterialFileSchema = z.object({
+  sessionId: z.uuid(),
+  kind: z.enum(LIVE_MATERIAL_KINDS),
+  title: z.string().trim().min(2, "At least 2 characters").max(160),
+  storage_path: z.string().max(500).regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[a-z0-9][a-z0-9._-]*$/, "Bad file path"),
+  file_name: z.string().trim().min(1).max(200),
+  mime_type: z.string().max(120),
+  size_bytes: z.coerce.number().int().min(0).max(26_214_400),
+  audience: z.enum(LIVE_MATERIAL_AUDIENCES).default("learners"),
+});
+export const liveMaterialAudienceSchema = z.object({ materialId: z.uuid(), audience: z.enum(LIVE_MATERIAL_AUDIENCES) });
+export const liveMaterialIdSchema = z.object({ materialId: z.uuid() });
+export const liveMaterialMoveSchema = z.object({ materialId: z.uuid(), direction: z.enum(["up", "down"]) });
 export const liveRecordingSchema = z.object({ sessionId: z.uuid(), recording_url: optHttpsUrl });
 export const liveStatusSchema = z.object({ sessionId: z.uuid(), status: z.enum(["scheduled", "cancelled"]) });
 export const liveIdSchema = z.object({ sessionId: z.uuid() });

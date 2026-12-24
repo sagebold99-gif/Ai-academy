@@ -1,0 +1,53 @@
+# Live class toolkit
+
+Rishi asked on 2026-12-25 (01:00 IST): an instructor who takes a live class should have the class topic, speaker
+notes, deck and notebooks in one place, with live code (an in-browser runner or Colab notebooks) and notes, and every
+essential function enabled.
+
+## What an instructor can do
+
+On **Instructor > Course builder > a course > Live sessions**:
+
+1. Schedule a class with an optional **topic** (shown to learners with the title).
+2. Open **Notes, deck and notebooks** for a class (the class plan page) and add:
+   - **Speaker notes** (Markdown). Only the course's instructors and admins can read them.
+   - **Class notes** for learners (Markdown) and **starter code** for the Python runner.
+   - **Materials**, each either a link or an uploaded file, shown to learners or marked "Only instructors":
+     - Google Slides, Docs, Drive files and Canva designs show inside the page. Slides also get "Present full screen".
+     - GitHub notebook links render in the page, run in the browser and get "Open in Colab".
+     - Colab links open in a new tab (Colab refuses to be shown inside other sites).
+     - Uploads up to 25 MB: PDF and PowerPoint decks, `.ipynb` notebooks, `.py`, notes, images, CSV. PDFs and images
+       show in the page; notebooks render and run in the page and can be downloaded for Colab.
+   - Reorder items, hide or show them to learners, remove them.
+3. Press **Teach** (or **Start teaching**) for the teaching console: the deck and notebooks as tabs, a **Live code**
+   tab with the Python runner, the speaker notes and agenda beside them, a class clock (starts in, minutes in, minutes
+   left, turns amber in the last 5 minutes) and the meeting link.
+
+Learners open **Class page** from their course page under Live classes. They see the topic, agenda, class notes,
+learner materials and a **Try the code** runner, plus the join link 15 minutes before the start and the recording
+after. They never see speaker notes or instructor-only items, and cohort-only classes stay closed to self-paced
+learners.
+
+## How it works
+
+- **Database** (`supabase/migrations/20261226900000_live_class_toolkit.sql`): new `live_sessions` columns `topic`,
+  `speaker_notes_md`, `learner_notes_md`, `starter_code`; table `live_session_materials`; function
+  `live_class_room(session)` returns what the caller may see; private storage bucket `live-class-files` with files at
+  `<course>/<session>/<file>`. Only course editors write; a learner reads a file only through a learner-visible item
+  of a class they may join. Tests: `supabase/tests/99_zz_live_class_toolkit_test.sql`.
+- **Uploads** go from the browser straight to Supabase Storage, so large files never pass through a Vercel function.
+  The page shows them through signed links that last 3 hours.
+- **Python runner** (`apps/web/src/lib/python/runner.ts`): Pyodide 314.0.8 (CPython 3.14 in WebAssembly) in a Web
+  Worker, loaded from jsDelivr only when someone first presses Run (about 10 MB, then cached by the browser). No server
+  cost, nothing touches the database. numpy, pandas, matplotlib and the other Pyodide packages load when imported;
+  matplotlib charts show as images. One Python session per page, so notebook cells and the scratch pad share
+  variables like one Jupyter kernel. **Stop** ends the session (the only way to halt an endless loop). `input()` and
+  network access from Python are not supported.
+- **Pages**: `/instructor/courses/[id]/live/[sessionId]` (class plan), `/instructor/courses/[id]/live/[sessionId]/teach`
+  (teaching console), `/dashboard/courses/[course]/live/[sessionId]` (learner class page).
+
+## Limits and next steps
+
+- Google Slides speaker notes stay in Google Slides; paste the ones you need into the speaker notes here.
+- Google files must be shared as "Anyone with the link can view" for learners to see them.
+- A shared whiteboard, live polls, and saving a learner's code are not built yet.
