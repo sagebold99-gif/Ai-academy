@@ -40,6 +40,14 @@
 
 The help chain is now Dispatcher → Trust and safety (when on) → Help desk → Quality gate → you.
 
+**The stop switch** ([approval-desk.md](approval-desk.md), `/stop` in Telegram or Admin > Agent team) also holds these
+agents' sending (Rishi, 2026-12-24, "Yes, add it"; migration `20261226200000_ops_r4_stop_switch.sql`):
+
+- Comment replies you approved are not posted while it is on. A reply already being posted finishes.
+- The newsletter, course suggestions and instructor checklists stay in the email outbox and go out when it is off.
+- Approving still works while stopped; drafting, checks and reports go on. Emails people ask for themselves (sign-up
+  confirmation, welcome, help answers) are not held.
+
 ## 3. Where things live
 
 | Piece | Path |
