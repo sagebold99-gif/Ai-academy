@@ -43,6 +43,7 @@ export default async function MyCertificates() {
                 </CardDescription>
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/certificates/${c.code}`} className={buttonVariants({ size: "sm" })}>View and share</Link>
+                  {!c.revoked && <a href={`/certificates/${c.code}/pdf`} className={buttonVariants({ size: "sm", variant: "outline" })}>Download PDF</a>}
                   {c.course_slug && <Link href={`/dashboard/courses/${c.course_slug}`} className={buttonVariants({ size: "sm", variant: "outline" })}>Course</Link>}
                 </div>
               </CardHeader>

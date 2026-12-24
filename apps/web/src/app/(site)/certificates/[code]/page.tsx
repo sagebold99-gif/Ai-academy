@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CertificateDocument } from "@/components/lms/certificate-document";
 import { CertificateShareActions } from "@/components/lms/certificate-share-actions";
 import { getSessionUser } from "@/lib/auth/dal";
+import { canDrawCertificatePdf } from "@/lib/lms/certificate-pdf";
 import { verifyCertificate } from "@/lib/lms/certificates";
 import {
   certificateDisplayUrl,
@@ -66,7 +67,7 @@ async function Certificate({ params }: { params: Promise<{ code: string }> }) {
     );
   }
   const url = certificateUrl(publicEnv.NEXT_PUBLIC_SITE_URL, cert.code);
-  const owner = !cert.revoked && (await isOwner(cert.code));
+  const [owner, hasPdf] = cert.revoked ? [false, false] : await Promise.all([isOwner(cert.code), canDrawCertificatePdf(cert)]);
   return (
     <div className="flex flex-col gap-5">
       {cert.revoked ? (
@@ -87,9 +88,10 @@ async function Certificate({ params }: { params: Promise<{ code: string }> }) {
         <aside className="flex flex-col gap-4 print:hidden">
           {!cert.revoked && (
             <section className="flex flex-col gap-3 rounded-xl border bg-card p-5">
-              <h2 className="text-base font-semibold">{owner ? "Share your certificate" : "Save or share"}</h2>
+              <h2 className="text-base font-semibold">{owner ? "Your certificate" : "Download or share"}</h2>
               <CertificateShareActions
                 url={url}
+                pdfUrl={hasPdf ? `/certificates/${encodeURIComponent(cert.code)}/pdf` : undefined}
                 linkedIn={
                   owner
                     ? {
@@ -99,7 +101,6 @@ async function Certificate({ params }: { params: Promise<{ code: string }> }) {
                     : undefined
                 }
               />
-              <p className="text-xs text-muted-foreground">Save as PDF opens your browser&apos;s print window. Pick &ldquo;Save as PDF&rdquo; there.</p>
             </section>
           )}
           <section className="rounded-xl border bg-card p-5">
