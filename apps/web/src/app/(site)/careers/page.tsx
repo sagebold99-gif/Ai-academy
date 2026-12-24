@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "Career help",
   description: "How to turn an AI Academy course into a portfolio, a better resume and a stronger interview for AI engineering roles.",
+  alternates: { canonical: "/careers" },
 };
 
 const TOPICS: { course: string; slug: string; points: string[] }[] = [

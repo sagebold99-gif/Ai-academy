@@ -24,7 +24,7 @@ courses carry `noindex`.
 
 The root layout sets `metadataBase` from `NEXT_PUBLIC_SITE_URL`, so canonical links on every copy of the site
 (including the old `ai-academy-prod.vercel.app` address) point to `https://shipaiacademy.com`. The home page and
-`/courses` set their own canonical.
+`/courses`, `/careers`, every course page and every learning path page set their own canonical.
 
 ## Google Search Console (Rishi signs in)
 
@@ -37,3 +37,10 @@ The root layout sets `metadataBase` from `NEXT_PUBLIC_SITE_URL`, so canonical li
 6. Open URL inspection, paste `https://shipaiacademy.com/`, press **Request indexing**.
 
 A new site usually takes a few days to two weeks to appear. Search `site:shipaiacademy.com` in Google to check.
+
+## Done on 2026-12-25 (IST)
+
+- `ALLOW_INDEXING=true` on Vercel production; turbo.json passes it to the build (PR #111). robots.txt allows `/` and keeps the
+  signed-in areas closed; `/sitemap.xml` lists 13 pages.
+- Domain property shipaiacademy.com verified in Search Console (Google's TXT record is in Cloudflare DNS) and
+  `https://shipaiacademy.com/sitemap.xml` submitted. A Domain property needs the full sitemap address, not `sitemap.xml`.
