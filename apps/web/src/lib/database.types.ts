@@ -5,7 +5,7 @@ import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/share
 import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -466,4 +466,39 @@ export type ResearchAdminView = {
   settings: { enabled: boolean; per_day: number; max_age_days: number; updated_at: string };
   topics: ResearchTopic[];
   papers: ResearchPaper[];
+};
+
+/** Trust basics on course pages (market gap report), migration 20261224600000_trust_basics.sql. */
+type TrustFunctions = {
+  course_public_extras: { Args: { _course_id: string }; Returns: CoursePublicExtras | null };
+  site_live_summary: { Args: Record<string, never>; Returns: SiteLiveSummary };
+  staff_instructor_profile: { Args: { _course_id: string }; Returns: InstructorProfile & { updated_at: string | null } };
+  staff_save_instructor_profile: {
+    Args: { _course_id: string; _headline: string | null; _bio: string | null; _link_url: string | null };
+    Returns: undefined;
+  };
+  review_mine: { Args: { _course_id: string }; Returns: MyReview };
+  review_submit: { Args: { _course_id: string; _rating: number; _body: string }; Returns: ReviewStatus };
+  review_admin_list: { Args: { _status?: ReviewStatusFilter; _limit?: number }; Returns: AdminReview[] };
+  review_admin_decide: { Args: { _review: string; _action: "approve" | "hide" }; Returns: ReviewStatus };
+};
+export type InstructorProfile = { headline: string | null; bio: string | null; link_url: string | null };
+export type PublicReview = { rating: number; body: string; author: string; created_at: string };
+export type CoursePublicExtras = {
+  instructor: InstructorProfile | null;
+  review_count: number;
+  rating_avg: number | null;
+  reviews: PublicReview[];
+  next_live: { title: string; starts_at: string; duration_minutes: number } | null;
+};
+export type SiteLiveSummary = { upcoming: number; next_starts_at: string | null };
+export type ReviewStatus = "pending" | "approved" | "hidden";
+export type ReviewStatusFilter = ReviewStatus | "all";
+export type MyReview = {
+  can_review: boolean;
+  review: { rating: number; body: string; status: ReviewStatus; updated_at: string } | null;
+};
+export type AdminReview = {
+  id: string; course_id: string; course_title: string; rating: number; body: string; status: ReviewStatus;
+  author_label: string; email: string; created_at: string; updated_at: string; decided_at: string | null;
 };

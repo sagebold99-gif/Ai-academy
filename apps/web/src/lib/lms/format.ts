@@ -1,4 +1,4 @@
-import type { CourseLevel, LessonKind } from "@/lib/database.types";
+import type { Course, CourseLevel, LessonKind } from "@/lib/database.types";
 
 export const LEVEL_LABEL: Record<CourseLevel, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
 export const KIND_LABEL: Record<LessonKind, string> = { video: "Video", article: "Reading", quiz: "Quiz", lab: "Hands-on lab" };
@@ -24,3 +24,11 @@ export const ACCENT: Record<string, { cover: string; soft: string; text: string;
   sky:     { cover: "from-sky-600 via-cyan-500 to-emerald-400",     soft: "bg-sky-500/10", text: "text-sky-600 dark:text-sky-300",        ring: "ring-sky-500/30",     bar: "bg-sky-500" },
 };
 export const accent = (name: string) => ACCENT[name] ?? ACCENT.indigo;
+
+/**
+ * Test courses (title starting "[TEST]", or a slug starting "test-") stay reachable by their own link for
+ * testing, but never show in the catalog, the home page or a learning path.
+ */
+export function isTestCourse(c: Pick<Course, "title" | "slug">): boolean {
+  return /^\s*\[test\]/i.test(c.title) || c.slug.startsWith("test-");
+}

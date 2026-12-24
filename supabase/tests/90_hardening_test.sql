@@ -40,9 +40,11 @@ insert into t select 'anon_fns', coalesce(jsonb_agg(p.proname order by p.proname
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
    -- news_feed: the public AI news page (track C stage C4); it returns only posts that already went out publicly.
-   and p.proname not in ('is_staff', 'verify_certificate', 'news_feed');
+   -- course_public_extras, site_live_summary: course and home pages (trust basics); published courses, approved
+   -- reviews and live-class dates only, never join links or emails.
+   and p.proname not in ('is_staff', 'verify_certificate', 'news_feed', 'course_public_extras', 'site_live_summary');
 select pg_temp.expect((select v = '[]'::jsonb from t where k = 'anon_fns'),
-  'anonymous visitors can run only is_staff, verify_certificate and news_feed: ' || (select v::text from t where k = 'anon_fns'));
+  'anonymous visitors can run only is_staff, verify_certificate, news_feed and the course page reads: ' || (select v::text from t where k = 'anon_fns'));
 
 insert into t select 'internal', coalesce(jsonb_agg(p.proname order by p.proname), '[]')
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace

@@ -11,7 +11,7 @@ in a later phase.
 Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
 after the owner approves the current one.
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-24_
 
 Production test and the plan from here (2026-12-22): [NEXT-STEPS.md](NEXT-STEPS.md). It lists what was tested, the
 bugs fixed, the gaps, and every feature still off (AI Shorts and Reels included) with what Rishi and Claude each do.
@@ -20,6 +20,10 @@ Course catalog (2026-12-21): *Shipping RAG to Production* grew to 6 modules / 20
 retrieval, evals, cost, capstone) and *Agentic System Design* (₹1,50,000 + GST) was added as a draft. A fourth course,
 *AI Systems Architecture* for AI architects (6 modules / 21 lessons, draft, ₹1,50,000 + GST), was added the same day.
 Outlines and how to publish: [courses.md](courses.md).
+
+Trust basics on course pages (Rishi, 2026-12-24, after the market gap report; pending in its pull request): test courses
+left out of public lists, an "About the instructor" section, moderated learner reviews, and live-class claims that follow
+the calendar. [trust-basics.md](trust-basics.md).
 
 Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
 

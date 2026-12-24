@@ -94,6 +94,7 @@ and the signed-in prefetch error found on 2026-12-22, 12:30 PM IST are in the lo
 | Old repo's Dec 19 changes | #19 | One check waits on Dependency graph being turned on |
 | Cloud Run deploy, keyless GitHub sign-in, private email service | #25 | Merged 2026-12-20 |
 | Sign in with GitHub and LinkedIn | #32 | Merged 2026-12-20; buttons stay hidden until the owner switches each provider on (`docs/social-sign-in.md`) |
+| Trust basics: test courses out of lists, About the instructor, moderated reviews, honest live-class copy | (this PR) | Open 2026-12-24; needs migration 20261224600000 on prod after merge (`docs/trust-basics.md`) |
 
 ## Rishi's to-do, in order
 
