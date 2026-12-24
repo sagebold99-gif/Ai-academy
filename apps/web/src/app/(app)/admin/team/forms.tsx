@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { idleState, type ActionState } from "@/lib/action-state";
 import type { OpsSettings } from "@/lib/database.types";
-import { claimSuperadmin, saveOpsSettings, setAgent } from "./actions";
+import { claimSuperadmin, connectPhone, disconnectPhone, saveOpsSettings, setAgent, setStop } from "./actions";
 
 function Status({ state }: { state: ActionState }) {
   if (state.status === "ok") return <p className="text-xs text-muted-foreground">{state.message}</p>;
@@ -58,6 +58,40 @@ export function ClaimSuperadminForm() {
   return (
     <form action={formAction} className="flex items-center gap-3">
       <SubmitButton size="sm" pendingText="…">Make me the superadmin</SubmitButton>
+      <Status state={state} />
+    </form>
+  );
+}
+
+export function PhoneForm({ connected }: { connected: boolean }) {
+  const [state, connect] = useActionState(connectPhone, idleState);
+  const [off, disconnect] = useActionState(disconnectPhone, idleState);
+  const url = state.status === "ok" ? (state.data as { url?: string } | undefined)?.url : undefined;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <form action={connect}>
+          <SubmitButton size="sm" variant={connected ? "outline" : "default"} pendingText="…">{connected ? "Connect another phone" : "Connect my phone"}</SubmitButton>
+        </form>
+        {connected && (
+          <form action={disconnect}>
+            <SubmitButton size="sm" variant="outline" pendingText="…">Disconnect</SubmitButton>
+          </form>
+        )}
+      </div>
+      <Status state={state} />
+      {url && <a href={url} target="_blank" rel="noreferrer" className="break-all underline">{url}</a>}
+      <Status state={off} />
+    </div>
+  );
+}
+
+export function StopForm({ stopped }: { stopped: boolean }) {
+  const [state, formAction] = useActionState(setStop, idleState);
+  return (
+    <form action={formAction} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="stop" value={stopped ? "false" : "true"} />
+      <SubmitButton size="sm" variant={stopped ? "default" : "destructive"} pendingText="…">{stopped ? "Start again" : "Stop everything"}</SubmitButton>
       <Status state={state} />
     </form>
   );

@@ -20,6 +20,7 @@ Cloudflare Worker "ai-academy-clock", every 2 minutes          deploy/clock-work
   -> POST /api/ops/run {probe}      one tiny model call every 6 hours; every hour while the route fails
   -> GitHub workflow_dispatch       emails, news, posts, videos, drafts, digest, backup, when due
   (inside the tick)                 the Auditor, once a day at 09:00 IST: SQL only, so it needs no GitHub token
+  (after the tick)                  the approval desk: Telegram messages, if a phone is connected (approval-desk.md)
   -> ntfy                           a check failed for 5 minutes, or recovered; or the website itself is down
 ```
 
@@ -91,5 +92,7 @@ Phase 0 is done when a test ticket and a tutor question are answered end to end 
 | Route, commands, database access | `apps/web/src/app/api/ops/run/`, `apps/web/src/lib/ops/` |
 | Backup, restore test, recording results | `.github/workflows/db-backup.yml`, `supabase/scripts/restore-drill.sh`, `record-beat.sh` |
 | Tests | `supabase/tests/92_clock_health_test.sql`, `apps/web/tests/ops-clock.test.ts` |
+
+Phase 1 builds on this: [approval-desk.md](approval-desk.md).
 
 If another migration later replaces `ops.inbox_items()`, it must keep the `health` line.

@@ -4,10 +4,10 @@ import { TASK_STATE_LABEL, TASK_TYPE_LABEL } from "@academy/shared/agents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { AgentTask, Superadmin } from "@/lib/database.types";
+import type { AgentTask, Superadmin, WaitingItem } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
-import { DecideForm, RetryForm } from "./forms";
+import { DecideForm, RetryForm, WaitingForm } from "./forms";
 
 export const metadata: Metadata = { title: "Approvals" };
 
@@ -18,16 +18,19 @@ const RISK: Record<string, "default" | "secondary" | "destructive"> = { low: "se
 export default async function ApprovalsPage() {
   await requireRole(["admin"], "/admin/approvals");
   const supabase = await createClient();
-  const [waiting, failed, open, owner] = await Promise.all([
+  const [waiting, failed, open, owner, desk] = await Promise.all([
     supabase.rpc("ops_admin_tasks", { _view: "waiting", _limit: 50 }),
     supabase.rpc("ops_admin_tasks", { _view: "failed", _limit: 20 }),
     supabase.rpc("ops_admin_tasks", { _view: "open", _limit: 20 }),
     supabase.rpc("ops_superadmin"),
+    supabase.rpc("ops_admin_waiting"),
   ]);
   if (waiting.error || failed.error || open.error || owner.error) throw new Error("Failed to load approvals");
   const sa = ((owner.data ?? []) as Superadmin[])[0] ?? null;
   const canDecide = sa?.is_me === true;
   const tasks = (waiting.data ?? []) as AgentTask[];
+  // Agent tasks have their own cards below. Not in the check above: until its migration is applied the page works without the list.
+  const others = ((desk.data ?? []) as WaitingItem[]).filter((w) => w.kind !== "task");
   const failures = (failed.data ?? []) as AgentTask[];
   const working = (open.data ?? []) as AgentTask[];
 
@@ -36,7 +39,7 @@ export default async function ApprovalsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Approvals</h1>
         <p className="text-sm text-muted-foreground">
-          Agent work that reaches someone outside the team waits here. Only the superadmin can approve it; approving carries it out at once.
+          Everything that waits for a yes is on this page. Only the superadmin can approve; approving carries it out at once, or at its planned time.
           Plan: <code>docs/automation/departments.md</code>.
         </p>
         {!canDecide && (
@@ -47,7 +50,10 @@ export default async function ApprovalsPage() {
         )}
       </div>
 
-      {tasks.length === 0 && (
+      {desk.error && (
+        <p className="text-sm text-destructive">Posts, plans, drafts and reviews can&apos;t be listed here right now. They are still on their own pages, linked from the Inbox.</p>
+      )}
+      {tasks.length === 0 && others.length === 0 && (
         <Card>
           <CardContent className="py-6 text-sm text-muted-foreground">Nothing waits for your approval.</CardContent>
         </Card>
@@ -91,6 +97,30 @@ export default async function ApprovalsPage() {
           </Card>
         );
       })}
+
+      {others.map((w) => (
+        <Card key={`${w.kind}-${w.id}`}>
+          <CardHeader>
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-base">{w.title}</CardTitle>
+              {w.critical && <Badge variant="destructive">critical</Badge>}
+            </div>
+            <CardDescription>
+              {w.label !== w.title ? `${w.label} · ` : ""}waiting since {formatDateTime(w.created_at)}
+              {w.due_at ? ` · planned for ${formatDateTime(w.due_at)}, expires unposted after that` : ""}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 text-sm">
+            {w.body && <p className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-md border p-3">{w.body}</p>}
+            <div className="flex flex-wrap items-center gap-3">
+              {canDecide && w.decidable && <WaitingForm key={w.stamp} kind={w.kind} id={w.id} stamp={w.stamp} canReject={w.can_reject} />}
+              <Link href={/^\/[a-z0-9/_-]*$/i.test(w.href) ? w.href : "/admin"} className="underline">
+                {w.decidable ? "Open to edit" : "Open to decide"}
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
 
       {failures.length > 0 && (
         <Card>

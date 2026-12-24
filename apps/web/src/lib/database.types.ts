@@ -350,6 +350,20 @@ type LearnFunctions = {
   };
   ops_svc_question_save: { Args: { _id: string; _answer: string; _confident: boolean; _sources: string[] }; Returns: string | null };
   ops_svc_question_failed: { Args: { _id: string; _error: string }; Returns: string | null };
+  ops_svc_desk_turn: { Args: Record<string, never>; Returns: Json };
+  ops_svc_desk_sent: { Args: { _notice: number | null; _message: number | null; _error: string | null }; Returns: undefined };
+  ops_svc_desk_tap: { Args: { _chat: number; _code: string; _decision: "approve" | "reject" }; Returns: Json };
+  ops_svc_desk_link: { Args: { _chat: number; _code: string }; Returns: boolean };
+  ops_svc_desk_stop: { Args: { _chat: number }; Returns: boolean };
+  ops_svc_desk_list: { Args: { _chat: number }; Returns: Json };
+  ops_admin_waiting: { Args: Record<string, never>; Returns: WaitingItem[] };
+  ops_admin_policy: { Args: Record<string, never>; Returns: PolicyRow[] };
+  ops_admin_desk: { Args: Record<string, never>; Returns: DeskState[] };
+  ops_admin_week: { Args: Record<string, never>; Returns: Json };
+  ops_owner_desk_decide: { Args: { _kind: string; _id: string; _decision: string; _stamp: string }; Returns: undefined };
+  ops_owner_desk_code: { Args: Record<string, never>; Returns: string };
+  ops_owner_desk_unlink: { Args: Record<string, never>; Returns: undefined };
+  ops_owner_stop: { Args: { _stop: boolean }; Returns: undefined };
   ops_admin_health: { Args: Record<string, never>; Returns: HealthCheck[] };
   learn_admin_settings: { Args: Record<string, never>; Returns: LearnSettings[] };
   learn_admin_save_settings: {
@@ -432,6 +446,14 @@ type RuntimeFunctions = {
   help_admin_answer: { Args: { _ticket: string; _answer: string }; Returns: undefined };
   help_admin_close: { Args: { _ticket: string }; Returns: undefined };
 };
+/** The approval desk, migration 20261226100000_ops_desk.sql. */
+export type WaitingItem = {
+  kind: string; id: string; label: string; title: string; body: string | null; critical: boolean; decidable: boolean;
+  can_reject: boolean; created_at: string; due_at: string | null; href: string; stamp: string;
+};
+export type PolicyLevel = "ask" | "delayed" | "sampled" | "alone";
+export type PolicyRow = { action: string; label: string; level: PolicyLevel; ceiling: PolicyLevel; critical: boolean };
+export type DeskState = { stopped_at: string | null; linked_at: string | null; send_error: string | null };
 export type HealthCheck = { key: string; label: string; ok: boolean; detail: string | null; failing_since: string | null };
 export type HelpTicket = {
   id: string; subject: string; body: string; status: "open" | "answered" | "closed"; answer: string | null; answered_at: string | null;

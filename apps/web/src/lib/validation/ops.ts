@@ -82,6 +82,24 @@ export const decideTaskSchema = z
     message: "Name the help note with lower-case letters, digits, dots and dashes",
     path: ["noteKey"],
   });
+/** One yes or no on the approval desk. `stamp` is the draft as it was shown. */
+export const deskDecideSchema = z.object({
+  kind: z.enum(["plan", "post", "tutor", "draft", "review"]),
+  id: z.uuid(),
+  decision: z.enum(["approve", "reject"]),
+  stamp: z.string().regex(/^[0-9a-f]{32}$/),
+});
+export const connectPhoneSchema = z.object({});
+export const stopSwitchSchema = z.object({ stop: z.enum(["true", "false"]).transform((v) => v === "true") });
+/** public.ops_admin_week() */
+export const weekSchema = z.object({
+  decided: z.array(z.object({ label: z.string(), yes: z.number(), no: z.number(), changed: z.number(), expired: z.number(), phone: z.number() })),
+  median_hours: z.number().nullable(),
+  waiting: z.number(),
+  next_plan: z.object({ week_start: z.string(), status: z.string() }).nullable(),
+  faults: z.array(z.object({ label: z.string(), detail: z.string().nullable() })),
+  samples: z.array(z.object({ id: z.string(), question: z.string(), answer: z.string(), course: z.string(), answered_at: z.string() })),
+});
 export const memoryScopeSchema = z.string().regex(/^(team|(dept|agent):[a-z][a-z0-9-]{1,39})$/, "Pick the team, a department or an agent");
 export const saveMemorySchema = z.object({
   scope: memoryScopeSchema,

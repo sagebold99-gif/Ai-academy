@@ -5,7 +5,7 @@ import type { Database } from "@/lib/database.types";
 
 /**
  * Service-role database client for payment callbacks (capture, webhook events, gateway refunds), the instant tutor and
- * the signed operations clock (lib/ops).
+ * the operations clock and the Telegram desk (lib/ops), which both check who is calling first.
  * It bypasses RLS, so it is never handed to a page and never used with anything the browser chose
  * without first checking it with the gateway. Returns null when SUPABASE_SECRET_KEY is not set.
  */

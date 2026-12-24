@@ -4,12 +4,14 @@ import { DEPARTMENT_LABEL } from "@academy/shared/agents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { AgentRun, AuditResult, DeptAgent, DepartmentRow, HealthCheck, OpsSettings, Superadmin, TeamAgent } from "@/lib/database.types";
+import type { AgentRun, AuditResult, DeptAgent, DepartmentRow, DeskState, HealthCheck, OpsSettings, PolicyLevel, PolicyRow, Superadmin, TeamAgent } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
-import { AgentSwitch, ClaimSuperadminForm, DigestSettingsForm } from "./forms";
+import { AgentSwitch, ClaimSuperadminForm, DigestSettingsForm, PhoneForm, StopForm } from "./forms";
 
 export const metadata: Metadata = { title: "Agent team" };
+
+const LEVEL: Record<PolicyLevel, string> = { ask: "Asks you", delayed: "Waits, then goes", sampled: "Goes, you check samples", alone: "Works alone" };
 
 function state(a: TeamAgent, anyRun: boolean): { label: string; variant: "default" | "secondary" | "outline" | "destructive" } {
   if (!a.built) return { label: "Later stage", variant: "outline" };
@@ -23,7 +25,7 @@ function state(a: TeamAgent, anyRun: boolean): { label: string; variant: "defaul
 export default async function TeamPage() {
   await requireRole(["admin"], "/admin/team");
   const supabase = await createClient();
-  const [team, runs, settings, depts, owner, audit, health] = await Promise.all([
+  const [team, runs, settings, depts, owner, audit, health, desk, policy] = await Promise.all([
     supabase.rpc("ops_admin_agents"),
     supabase.rpc("ops_admin_runs", { _agent: null, _limit: 15 }),
     supabase.rpc("ops_admin_settings"),
@@ -31,9 +33,13 @@ export default async function TeamPage() {
     supabase.rpc("ops_superadmin"),
     supabase.rpc("ops_admin_audit"),
     supabase.rpc("ops_admin_health"),
+    supabase.rpc("ops_admin_desk"),
+    supabase.rpc("ops_admin_policy"),
   ]);
   if (team.error || runs.error || settings.error || depts.error || owner.error || audit.error) throw new Error("Failed to load the agent team");
-  // Not in the check above: until its migration is applied, the page still works without the card.
+  // Not in the check above: until their migrations are applied, the page still works without these cards.
+  const phone = ((desk.data ?? []) as DeskState[])[0] ?? null;
+  const rules = (policy.data ?? []) as PolicyRow[];
   const checks = (health.data ?? []) as HealthCheck[];
   const agents = (team.data ?? []) as DeptAgent[];
   const departments = (depts.data ?? []) as DepartmentRow[];
@@ -84,6 +90,47 @@ export default async function TeamPage() {
           </p>
         </CardContent>
       </Card>
+
+      {phone && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Phone and stop switch</CardTitle>
+            <CardDescription>
+              {phone.linked_at ? `Telegram connected ${formatDateTime(phone.linked_at)}.` : "Telegram is not connected."} What waits for you comes
+              to your phone from 08:00 to 22:00; critical work is decided here only. Plan: <code>docs/automation/approval-desk.md</code>.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 text-sm">
+            {phone.send_error && phone.linked_at && <p className="text-destructive">The last message was not delivered: {phone.send_error}</p>}
+            {sa?.is_me && <PhoneForm connected={!!phone.linked_at} />}
+            <div className="flex flex-col gap-2 border-t pt-4">
+              <p className={phone.stopped_at ? "text-destructive" : undefined}>
+                {phone.stopped_at
+                  ? `Stopped since ${formatDateTime(phone.stopped_at)}: posts, videos and automatic tutor answers are held.`
+                  : "Running. Stopping holds approved posts and videos, and makes every tutor answer wait for you."}
+              </p>
+              {sa?.is_me && <StopForm stopped={!!phone.stopped_at} />}
+            </div>
+            {rules.length > 0 && (
+              <details className="border-t pt-4">
+                <summary className="cursor-pointer">What asks you, and what may ever go without you ({rules.length} kinds of action)</summary>
+                <ul className="mt-2 flex flex-col divide-y">
+                  {rules.map((r) => (
+                    <li key={r.action} className="flex flex-wrap items-center gap-2 py-2">
+                      <span>{r.label}</span>
+                      <Badge variant={r.level === "ask" ? "secondary" : "default"}>{LEVEL[r.level]}</Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {r.ceiling === r.level ? "and stays that way" : `may later become: ${LEVEL[r.ceiling].toLowerCase()}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-muted-foreground">Anything not on this list asks you.</p>
+              </details>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {checks.length > 0 && (
         <Card>
