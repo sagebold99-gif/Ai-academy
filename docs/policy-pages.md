@@ -35,9 +35,10 @@ Cashfree's reviewers usually expect a real email, phone and address on the conta
 
 These are proposals, not decisions. Change them in the page files before merging if they don't fit.
 
-- **Refund window:** full refund within 7 days of paying, if under 20% of lessons are completed and the final exam
-  hasn't been taken. Duplicate payments always refunded. Refunds go back to the original method; banks take 5 to 7
-  working days. (`/refunds`)
+- **Refunds (decided by Rishi, 2026-12-24 and 25):** course fees are non-refundable. Money still goes back for a
+  duplicate or wrong charge, a payment with no course access, or where the law requires it. The checkout says so next
+  to the button, and Ada's help article (`apps/web/src/lib/ada/knowledge.ts`) says the same: change them together.
+  Have a lawyer or CA read this before real sales. (`/refunds`)
 - **Course retirement:** paid access lasts while the course is offered, with at least 60 days' notice before a paid
   course is retired. (`/terms`)
 - **Liability cap:** the amount paid for the course concerned. (`/terms`)

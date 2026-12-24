@@ -157,7 +157,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     href: "/refunds",
     audience: "all",
     keywords: "refund money back cancel cancellation charged twice double payment return",
-    body: "You can ask for a full refund within 7 days of paying, if you have completed less than 20% of the course's lessons and have not taken its final exam or received its certificate. After that, payments aren't refundable, except where the law requires it or the course couldn't be delivered as described. If you paid twice for the same order, the extra payment is refunded in full whenever you tell us. To ask, send a help request with your order (from your order page). Refunds go back to the method you paid with; banks usually take 5 to 7 working days, and access to that course ends. Ada can't approve refunds: a person on the team decides.",
+    body: "Course fees are non-refundable, so read the course page and try any free preview lessons before you buy. You can cancel an order for free any time before paying. Money is still returned if you were charged twice or charged the wrong amount, if you were charged but couldn't be given access to the course, or where the law requires it. To report a wrong charge, send a help request with your order number (from your order page). Returned money goes back to the method you paid with; banks usually take 5 to 7 working days, and access to a refunded course ends. Ada can't approve refunds: a person on the team decides.",
   },
   {
     id: "affiliate",

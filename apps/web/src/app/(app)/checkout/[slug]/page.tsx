@@ -146,7 +146,7 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
                 ? `You'll pay securely with ${provider.label} on the next step.`
                 : "Online payment isn't switched on yet. Placing the order gives you an order number and holds this price; the academy team can confirm a direct UPI or bank payment against it, and you get access and a GST invoice as soon as they do."}
               {" "}Buying a course means you accept the <Link href="/terms" className="underline">terms of use</Link> and the{" "}
-              <Link href="/refunds" className="underline">refund policy</Link>.
+              <Link href="/refunds" className="underline">refund policy</Link>. Course fees are non-refundable.
             </p>
           )}
         </CardContent>

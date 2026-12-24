@@ -24,7 +24,7 @@ export type LegalDetails = {
 };
 
 /** The date shown as "last updated" on every policy page. Change it whenever the wording changes. */
-export const POLICIES_UPDATED = "24 December 2026";
+export const POLICIES_UPDATED = "25 December 2026";
 
 const EMAIL = /^[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]+$/;
 const PHONE = /^\+?[0-9 ()-]{8,20}$/;

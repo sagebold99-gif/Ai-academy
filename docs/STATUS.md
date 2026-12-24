@@ -10,6 +10,8 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 _2026-12-25: interactive lesson blocks PR open (scenarios, writing practice, calculators, checklists inside lesson Markdown; no database change). Needed before the Forward Deployed AI Engineer course is published: [interactive-lessons.md](interactive-lessons.md)._
 
+_2026-12-25: one-click certificate PDF download merged (#125; certificate page and My certificates): [certificates.md](certificates.md#pdf-download)._
+
 _2026-12-25, 2 AM IST: 3-day live simulation merged (#119; four runs a day as the [TEST] learner, instructor and admin, every page swept for each role, results and enhancements as comments on the issue "Live simulation results (3-day test)"; day 1 is the 09:00 IST run on Dec 25; #121 makes results survive the branch ruleset): [testing/live-sim.md](testing/live-sim.md)._
 
 _2026-12-25: Ada floating support assistant PR open (Ask Ada on every page, streamed answers, 6 read-only tools on the person's own data, help desk hand-off; lesson tutor instant for all 10 daily questions): [ada.md](ada.md)._

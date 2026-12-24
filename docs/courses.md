@@ -12,8 +12,8 @@ Lessons can hold scenarios, writing practice, calculators and checklists: [inter
 | Course | Slug | Price | Status | Modules / lessons | Path |
 |---|---|---|---|---|---|
 | Intro to LLM Engineering | `intro-to-llm-engineering` | Free | Published | 4 / 13 | Applied LLM Engineering (1) |
-| Shipping RAG to Production | `shipping-rag-to-production` | ₹1,50,000 + 18% GST | Published | 6 / 20 | Applied LLM Engineering (2) |
-| Agentic System Design | `agentic-system-design` | ₹1,50,000 + 18% GST | **Draft** | 6 / 19 | Not in a path yet |
+| Shipping RAG to Production | `shipping-rag-to-production` | ₹49,999 + 18% GST | Published | 6 / 20 | Applied LLM Engineering (2) |
+| Agentic System Design | `agentic-system-design` | ₹49,999 + 18% GST | **Draft** | 6 / 19 | Not in a path yet |
 | AI Systems Architecture | `ai-systems-architecture` | ₹1,50,000 + 18% GST | **Draft** | 6 / 21 | Not in a path yet |
 
 ## Shipping RAG to Production (expanded 2026-12-21)
@@ -40,7 +40,7 @@ months. Review modules 3 and 6 about every quarter.
 
 ## Agentic System Design (new, draft)
 
-Level advanced. Price ₹1,50,000 + GST (Rishi, 2026-12-21). Seeded as **draft**, so learners cannot see it until it is
+Level advanced. Price ₹49,999 + GST (Rishi, 2026-12-25; was ₹1,50,000). Seeded as **draft**, so learners cannot see it until it is
 published. Its seed insert never changes `status` or `published_at`, so publishing it in the app sticks even if the
 seed is re-run.
 
