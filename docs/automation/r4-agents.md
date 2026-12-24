@@ -5,7 +5,7 @@
   Admin > Agent team and approves its first items.
 - Asked for by Rishi on 2026-12-24 ("Complete the agentic implementation feature and push"). Design:
   [departments.md](departments.md) (step R4 of its section 10). Runtime: [v2-runtime.md](v2-runtime.md).
-- Builds on PR #87 (the Auditor runs from the clock). Merge that one first.
+- Builds on PR #87 (the Auditor runs from the clock), merged on 2026-12-24.
 - Owner: Rishi. Keep this page, [departments.md](departments.md), [ROADMAP.md](../ROADMAP.md) in step in every
   agent-team pull request.
 
@@ -57,7 +57,7 @@ The help chain is now Dispatcher → Trust and safety (when on) → Help desk �
 
 Nothing here changes production until you say so.
 
-1. **Merge PR #87 first**, then this pull request.
+1. **Merge** this pull request (#87 is merged).
 2. **Production database**: apply the five migrations in order (`20261225090000` from #87, then `20261225100000` to
    `20261225130000`) with the `db-migrate-prod` workflow, or say "apply R4 to prod". The agents stay off.
 3. **Switch agents on one at a time** in Admin > Agent team. The ones with no model or settings can start at once:
@@ -70,8 +70,8 @@ Nothing here changes production until you say so.
    - Community manager: `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (with the `youtube.force-ssl` scope),
      and/or `IG_ACCESS_TOKEN`, `IG_USER_ID` (with `instagram_business_manage_comments`). Without them it waits.
    - Newsletter and instructor or admissions emails need the email sender running (already in the setup guide).
-5. **Policy pages**: the Compliance officer will report that `/terms`, `/privacy`, `/refunds` and `/contact` are
-   missing until those pages exist (they are also needed before real sales).
+5. **Policy pages**: `/terms`, `/privacy`, `/refunds` and `/contact` came with PR #86; the Compliance officer checks
+   those same addresses each week and reports any that stop answering.
 
 ## 5. Limits for now
 
