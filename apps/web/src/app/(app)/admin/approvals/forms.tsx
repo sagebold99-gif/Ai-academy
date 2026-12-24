@@ -46,6 +46,44 @@ export function DecideForm({ taskId, reply, subject }: { taskId: number; reply: 
   );
 }
 
+/**
+ * Approve, reject or send back one outward task of the later agents (step R4). The draft, when the task has one, can
+ * be edited before approving. Reports for the superadmin only have "Mark as read".
+ */
+export function AgentDecideForm({ taskId, draft, draftLabel, canSendBack, isReport }: {
+  taskId: number; draft: string | null; draftLabel: string; canSendBack: boolean; isReport: boolean;
+}) {
+  const [state, formAction] = useActionState(decideTask, idleState);
+  const errors = state.status === "error" ? state.fieldErrors : undefined;
+  if (state.status === "ok") return <Status state={state} />;
+  return (
+    <form action={formAction} className="flex flex-col gap-3">
+      <input type="hidden" name="taskId" value={taskId} />
+      <input type="hidden" name="field" value="draft" />
+      {draft !== null && (
+        <div className="flex flex-col gap-1">
+          <Label htmlFor={`draft-${taskId}`}>{draftLabel} (edit before approving if you like)</Label>
+          <Textarea id={`draft-${taskId}`} name="reply" defaultValue={draft} rows={8} maxLength={4000} />
+          <FieldError errors={errors?.reply} />
+        </div>
+      )}
+      {canSendBack && (
+        <div className="flex flex-col gap-1">
+          <Label htmlFor={`note-${taskId}`}>Note for the agent (needed to send back)</Label>
+          <Input id={`note-${taskId}`} name="note" maxLength={1000} />
+          <FieldError errors={errors?.note} />
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <SubmitButton size="sm" name="decision" value="approve" pendingText="…">{isReport ? "Mark as read" : "Approve"}</SubmitButton>
+        {canSendBack && <SubmitButton size="sm" variant="outline" name="decision" value="send_back" pendingText="…">Send back</SubmitButton>}
+        {!isReport && <SubmitButton size="sm" variant="outline" name="decision" value="reject" pendingText="…">Reject</SubmitButton>}
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}
+
 export function RetryForm({ taskId }: { taskId: number }) {
   const [state, formAction] = useActionState(decideTask, idleState);
   return (

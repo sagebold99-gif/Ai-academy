@@ -48,7 +48,36 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   "support.reply": "Help desk reply draft",
   "quality.check": "Quality check",
   "support.send": "Help reply to send",
+  "owner.report": "Report for you",
+  // Step R4 (docs/automation/r4-agents.md).
+  "safety.screen": "Trust and safety screen of a help request",
+  "safety.hold": "Help request held by Trust and safety",
+  "reliability.check": "Weekly health check",
+  "compliance.check": "Weekly compliance check",
+  "finance.check": "Daily finance check",
+  "grading.draft": "Draft feedback for a submitted assignment",
+  "grading.share": "Suggested feedback and points for the instructor",
+  "assessment.exam": "Draft a final exam for a course with none",
+  "assessment.quiz": "Draft questions for an empty quiz",
+  "assessment.save": "Save drafted exam or quiz questions",
+  "curriculum.review": "Review a changed draft course",
+  "instructor.check": "Checklist for an instructor",
+  "instructor.send": "Email a checklist to an instructor",
+  "admissions.suggest": "Pick courses for a new sign-up",
+  "admissions.send": "Email course suggestions to a new sign-up",
+  "design.card": "Preview and check a post's image card",
+  "community.pull": "Fetch new YouTube and Instagram comments",
+  "community.sort": "Label a comment and draft a reply",
+  "community.reply": "Reply to a public comment",
+  "community.post": "Post an approved comment reply",
+  "email.draft": "Write the weekly newsletter",
+  "email.campaign": "Weekly newsletter to subscribers",
 };
+
+/** Outward types the superadmin can send back with a note (ops.task_types.revise_type is set). */
+export const SEND_BACK_TYPES: ReadonlySet<string> = new Set([
+  "support.send", "safety.hold", "grading.share", "instructor.send", "admissions.send", "community.reply", "email.campaign",
+]);
 
 /**
  * Which agent each worker job belongs to, and which number in the job's result counts as "items done".
@@ -74,6 +103,19 @@ export const AGENT_JOBS = {
   "support-reply": { agent: "support-desk", items: "done" },
   "quality-check": { agent: "quality-gate", items: "done" },
   audit: { agent: "auditor", items: null },
+  // Step R4 (docs/automation/r4-agents.md).
+  "safety-screen": { agent: "trust-safety", items: "done" },
+  "reliability-check": { agent: "reliability", items: "done" },
+  "compliance-check": { agent: "compliance", items: "done" },
+  "finance-check": { agent: "finance-clerk", items: "done" },
+  "assessment-draft": { agent: "assessment-designer", items: "done" },
+  "curriculum-review": { agent: "curriculum-reviewer", items: "done" },
+  "instructor-check": { agent: "instructor-success", items: "done" },
+  "grading-draft": { agent: "grading-assistant", items: "done" },
+  "admissions-suggest": { agent: "admissions-advisor", items: "done" },
+  "design-card": { agent: "designer", items: "done" },
+  community: { agent: "community", items: "done" },
+  "email-draft": { agent: "email-marketer", items: "done" },
 } as const satisfies Record<string, { agent: string; items: string | null }>;
 export type AgentJob = keyof typeof AGENT_JOBS;
 

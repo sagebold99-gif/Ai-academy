@@ -3,6 +3,7 @@ import { dispatchHandler } from "./agents/dispatcher.js";
 import { qualityHandler } from "./agents/quality.js";
 import { runAgent, type Handler, type TaskRepo } from "./agents/runtime.js";
 import { supportHandler } from "./agents/support.js";
+import { safetyHandler } from "./agents/platform/trust-safety.js";
 import type { LearnRepo } from "./learn/db.js";
 import { runTutor } from "./learn/jobs.js";
 import { chatJson, llmForRoute, type LlmOptions } from "./llm.js";
@@ -13,7 +14,7 @@ export type { LearnRepo, LlmOptions, OpsRepo, TaskRepo };
 type Log = (m: string) => void;
 
 /**
- * The help-ticket chain in hand-off order. The GitHub worker (index.ts) and the website (POST /api/ops/run) both run
+ * The help-ticket chain in hand-off order (Dispatcher, Trust and safety, Help desk, Quality gate). The GitHub worker (index.ts) and the website (POST /api/ops/run) both run
  * exactly this. Help tickets hold people's own words, so every model call uses hub-private or none at all.
  * `keepGoing` is asked before each agent, so a run with a time limit stops between agents, never inside a task.
  */
@@ -27,6 +28,10 @@ export async function runHelpDesk(opts: {
     if (keepGoing()) await asAgent(ops, job, () => runAgent({ agent, repo: tasks, handler, limit, log }), log);
   };
   await step("dispatch", "dispatcher", dispatchHandler(llmForRoute(llm, "hub-private", "dispatch")));
+  // Trust and safety (step R4) gets tickets only while it is on; its own words check needs the private route too.
+  const safetyLlm = llmForRoute(llm, "hub-private", "safety-screen");
+  if (safetyLlm) await step("safety-screen", "trust-safety", safetyHandler(safetyLlm));
+  else log("safety-screen: no private LLM hub gateway is set (CONTENT_LLM_PRIVATE_GATEWAY); its tasks wait");
   const supportLlm = llmForRoute(llm, "hub-private", "support-reply");
   if (supportLlm) await step("support-reply", "support-desk", supportHandler(supportLlm));
   else log("support-reply: no private LLM hub gateway is set (CONTENT_LLM_PRIVATE_GATEWAY); drafts wait");

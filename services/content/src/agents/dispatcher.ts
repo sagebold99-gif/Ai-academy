@@ -35,10 +35,11 @@ export const DISPATCH_SYSTEM = [
 
 /**
  * The Dispatcher (executive office): screens a new help ticket and routes it to the Help desk with its category.
- * With no model available it still routes, by rules alone (unmatched tickets become "other").
+ * With no model available it still routes, by rules alone (unmatched tickets become "other"). While Trust and safety
+ * is on, the ticket goes to it first (safety.screen), and it passes clean tickets on to the Help desk.
  */
 export function dispatchHandler(llm: LlmOptions | null): Handler {
-  return async (task) => {
+  return async (task, ctx) => {
     const t = intakeHelpInput.parse(task.input);
     const text = `${t.subject}\n${t.body}`;
     let category = ruleCategory(text);
@@ -55,7 +56,7 @@ export function dispatchHandler(llm: LlmOptions | null): Handler {
     const final: Category = category ?? "other";
     return {
       output: { category: final, urgent, method, _meta: { prompt: DISPATCH_PROMPT, route: method === "model" ? llm?.model ?? null : null, model } },
-      handoffs: [{ type: "support.reply", input: { ...t, category: final, urgent } }],
+      handoffs: [{ type: ctx.on?.includes("trust-safety") ? "safety.screen" : "support.reply", input: { ...t, category: final, urgent } }],
     };
   };
 }

@@ -16,6 +16,10 @@
 
 ![The AI Academy agent team](agent-team.png)
 
+
+> Step R4 (2026-12-24): the Community manager, Email marketer (newsletter), Designer previews, Sales and finance clerk
+> and Ops and reliability weekly check are built on the version 2 runtime, switched off until Rishi turns them on:
+> [r4-agents.md](r4-agents.md).
 ## 1. The idea in one paragraph
 
 The academy is run by a small team of narrow agents, each doing one job well, plus one **orchestrator** that plans

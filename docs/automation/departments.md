@@ -37,7 +37,7 @@ changes.
 ## 3. The departments
 
 Status: **built** = on `main` (switched off until set up), **this build** = in the build pull request (section 10),
-**later** = listed on the Agent team page, not built yet.
+**R4** = built in step R4 ([r4-agents.md](r4-agents.md)), switched off until Rishi turns it on.
 
 ### 3.1 Executive office (`executive`)
 
@@ -58,8 +58,8 @@ course) accepts it.
 | Agent | Job | Model route | Status |
 |---|---|---|---|
 | **Course assistant** (`course-assistant`) | Lesson notes and quiz questions from a lesson's context | `hub-long` | built (S4) |
-| **Assessment designer** (`assessment-designer`) | Question banks and final exams, kept as drafts | `hub-json` | later |
-| **Curriculum reviewer** (`curriculum-reviewer`) | Reviews a course an instructor submits against the academy's rubric before Rishi publishes it | `hub-long` | later |
+| **Assessment designer** (`assessment-designer`) | Question banks and final exams, kept as drafts | `hub-json` | R4 |
+| **Curriculum reviewer** (`curriculum-reviewer`) | Reviews a course an instructor submits against the academy's rubric before Rishi publishes it | `hub-long` | R4 |
 
 ### 3.3 Student success (`student-success`)
 
@@ -68,33 +68,34 @@ course) accepts it.
 | **Tutor** (`tutor`) | Answers enrolled learners from the course's own lessons | `hub-private` | built (S4) |
 | **Learner success** (`learner-success`) | Reminders for quiet learners, certificate congratulations | none | built (S4) |
 | **Help desk** (`support-desk`) | Drafts replies to help tickets (account, course access, billing questions, technical problems) from the help notes in memory. Never promises refunds or changes anything itself | `hub-private` | this build |
-| **Admissions advisor** (`admissions-advisor`) | Suggests a course or path to a new sign-up from their stated goal | `hub-fast` | later |
+| **Admissions advisor** (`admissions-advisor`) | Suggests a course or path to a new sign-up from their stated goal | `hub-private` (bios are people's own words) | R4 |
 
 ### 3.4 Instructor relations (`instructor-relations`)
 
 | Agent | Job | Model route | Status |
 |---|---|---|---|
-| **Instructor success** (`instructor-success`) | Onboarding checklist for new instructors, course readiness checks | `hub-fast` | later |
-| **Grading assistant** (`grading-assistant`) | Drafts feedback on submitted assignments for the instructor to use or change | `hub-private` | later |
+| **Instructor success** (`instructor-success`) | Onboarding checklist for new instructors, course readiness checks | `hub-fast` | R4 |
+| **Grading assistant** (`grading-assistant`) | Drafts feedback on submitted assignments for the instructor to use or change | `hub-private` | R4 |
 
 ### 3.5 Marketing and growth (`marketing`)
 
 Unchanged from [agent-team.md](agent-team.md) section 2.2: Scout, Planner, Writer, Designer, Video producer,
 Publisher, Community manager, Analyst, Email marketer. Every public post still waits for Rishi on its own page.
+The Designer (previews), Community manager and Email marketer (newsletter) were built in step R4.
 
 ### 3.6 Finance and compliance (`finance`)
 
 | Agent | Job | Model route | Status |
 |---|---|---|---|
-| **Sales and finance clerk** (`finance-clerk`) | Suggests payment matches, prepares GST exports and payout batches. Never marks money as received or paid | none | later |
-| **Compliance officer** (`compliance`) | Checks policy pages, invoice details, email consent and unsubscribe lines, data requests | `hub-json` | later |
+| **Sales and finance clerk** (`finance-clerk`) | Suggests payment matches, prepares GST exports and payout batches. Never marks money as received or paid | none | R4 |
+| **Compliance officer** (`compliance`) | Checks policy pages, invoice details, email consent and unsubscribe lines, data requests | none (code checks) | R4 |
 
 ### 3.7 Platform operations (`platform-ops`)
 
 | Agent | Job | Model route | Status |
 |---|---|---|---|
-| **Ops and reliability** (`reliability`) | Weekly health check: failed jobs, token end dates, backups | none | later |
-| **Trust and safety** (`trust-safety`) | Screens text that people write (questions, tickets, course text) for abuse, spam and personal data before other agents use it | `hub-private` | later (the Dispatcher's rules do basic screening now) |
+| **Ops and reliability** (`reliability`) | Weekly health check: failed jobs, token end dates, backups | none | R4 |
+| **Trust and safety** (`trust-safety`) | Screens text that people write (questions, tickets, course text) for abuse, spam and personal data before other agents use it | `hub-private` | R4 |
 
 ## 4. Tasks: one state machine for every agent
 
@@ -215,7 +216,7 @@ assistant can move to the hub with settings alone.
 | **R2** | Runtime: departments, task types, tasks and transitions, events, memory, superadmin, approval desk, help tickets, Dispatcher, Help desk, Quality gate, Auditor; Cloudflare gateway client; admin pages (Approvals, Memory, team by department) and a Help page for signed-in users; SQL and worker tests | PR #58 ([v2-runtime.md](v2-runtime.md)) |
 | **Phase 0** | A clock outside GitHub, health checks on results, honest failures, two model keys | [clock-and-health.md](clock-and-health.md) |
 | **R3** | Move the existing agents' approvals (posts, videos, tutor answers, drafts) onto the same task table, so the desk is truly one list | after R2, on Rishi's word |
-| **R4** | Later agents, one department at a time: Trust and safety, Compliance officer, Assessment designer, Curriculum reviewer, Instructor success, Grading assistant, Admissions advisor, then S3, S5 and S6 from agent-team.md | on Rishi's word |
+| **R4** | The 12 later agents: Trust and safety, Ops and reliability, Compliance officer, Sales and finance clerk, Assessment designer, Curriculum reviewer, Instructor success, Grading assistant, Admissions advisor, Designer, Community manager, Email marketer | built, switched off ([r4-agents.md](r4-agents.md)) |
 
 Each step switches nothing on by itself: new agents start paused, and nothing reaches a person until Rishi turns an
 agent on and approves its first items.

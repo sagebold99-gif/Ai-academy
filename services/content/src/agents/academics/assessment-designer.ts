@@ -1,0 +1,132 @@
+import {
+  assessmentAnswer, assessmentExamInput, assessmentQuizInput, question,
+  type AssessmentExamInput, type AssessmentQuizInput, type OutwardFields, type Question, fitInput,
+} from "./contracts.js";
+import { askModel, DATA_RULE } from "../model.js";
+import type { Handler } from "../runtime.js";
+import { llmForRoute, type LlmOptions } from "../../llm.js";
+import type { AgentSpec } from "../r4.js";
+
+export const ASSESSMENT_PROMPT = "assessment-draft@1";
+export const ASSESSMENT_ROUTE = "hub-json" as const;
+export const EXAM_SIZE = 20;
+export const QUIZ_SIZE = 5;
+
+export function assessmentSystem(count: number, what: "final exam" | "lesson quiz"): string {
+  return [
+    `You write multiple-choice questions for a ${what} at an online AI academy.`,
+    DATA_RULE,
+    `Write exactly ${count} questions that test the course outcomes and the lesson texts you get. Use only facts in`,
+    "the texts; do not test trivia. Each question has 2 to 6 options with short ids (a, b, c, d...), one or more",
+    "correct options, and a one or two sentence explanation of the right answer. Set multi to true only when more",
+    "than one option is correct, and then say \"Choose all that apply.\" in the prompt. No two prompts may be the same.",
+    'Reply with one JSON object and nothing else: {"questions": [{"prompt": "...", "multi": false, "options":',
+    '[{"id": "a", "text": "..."}, {"id": "b", "text": "..."}], "correct_option_ids": ["a"], "explanation": "..."}]}.',
+  ].join("\n");
+}
+
+/**
+ * Checks each question the model wrote and keeps only good ones: 2-6 options with unique ids, the correct ids a
+ * non-empty subset of them, the multi flag matching the number of correct options, a prompt and an explanation,
+ * and no prompt twice. Returns the kept questions (at most `max`) and how many were dropped.
+ */
+export function validQuestions(raw: unknown[], max: number): { kept: Question[]; dropped: number } {
+  const kept: Question[] = [];
+  const seen = new Set<string>();
+  for (const r of raw) {
+    const p = question.safeParse(r);
+    if (!p.success) continue;
+    const q = p.data;
+    const ids = q.options.map((o) => o.id);
+    const correct = [...new Set(q.correct_option_ids)];
+    if (new Set(ids).size !== ids.length) continue;
+    if (!correct.every((c) => ids.includes(c))) continue;
+    if (q.multi !== correct.length > 1) continue;
+    const key = q.prompt.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    kept.push({ ...q, correct_option_ids: correct });
+    if (kept.length >= max) break;
+  }
+  return { kept, dropped: raw.length - kept.length };
+}
+
+/** The questions as plain text for the superadmin, in sections of 5. */
+export function questionSections(qs: Question[]): { label: string; text: string }[] {
+  const out: { label: string; text: string }[] = [];
+  for (let i = 0; i < qs.length && out.length < 7; i += 5) {
+    const part = qs.slice(i, i + 5).map((q, j) => [
+      `${i + j + 1}. ${q.prompt}`,
+      ...q.options.map((o) => `   ${q.correct_option_ids.includes(o.id) ? "[x]" : "[ ]"} ${o.id}) ${o.text}`),
+      `   Why: ${q.explanation}`,
+    ].join("\n")).join("\n\n");
+    out.push({ label: `Questions ${i + 1}-${Math.min(i + 5, qs.length)}`, text: part.slice(0, 3000) });
+  }
+  return out;
+}
+
+/** The exam's time limit, as the approval's effect sets it (2 minutes a question, 10 to 120). */
+export const examMinutes = (n: number) => Math.min(120, Math.max(10, n * 2));
+
+function examMessage(t: AssessmentExamInput): string {
+  return JSON.stringify({ course: { title: t.course_title, level: t.level, outcomes: t.outcomes }, lessons: t.lessons });
+}
+
+function quizMessage(t: AssessmentQuizInput): string {
+  return JSON.stringify({
+    course: { title: t.course_title, level: t.level },
+    module: { title: t.module_title, other_lessons: t.module_lessons },
+    quiz_lesson: { title: t.lesson_title, text: t.lesson_text },
+  });
+}
+
+/**
+ * The Assessment designer (academics): a 20-question final exam for a published course with none, or 5 questions
+ * for an empty quiz lesson. Bad questions are dropped in code; fewer than half left fails the task (it is retried).
+ * Approving (assessment.save) saves a draft exam or fills the empty quiz; nothing is published.
+ */
+export function assessmentHandler(llm: LlmOptions): Handler {
+  return async (task) => {
+    const exam = task.type === "assessment.exam";
+    const t = exam ? assessmentExamInput.parse(task.input) : assessmentQuizInput.parse(task.input);
+    const count = exam ? EXAM_SIZE : QUIZ_SIZE;
+    const a = await askModel({
+      llm, system: assessmentSystem(count, exam ? "final exam" : "lesson quiz"), schema: assessmentAnswer,
+      user: exam ? examMessage(t as AssessmentExamInput) : quizMessage(t as AssessmentQuizInput),
+    });
+    const { kept, dropped } = validQuestions(a.value.questions, count);
+    if (kept.length * 2 < count || kept.length * 2 < a.value.questions.length) {
+      throw new Error(`only ${kept.length} of ${a.value.questions.length} drafted questions passed the checks`);
+    }
+    const where = exam ? `the course "${t.course_title}"` : `the quiz "${(t as AssessmentQuizInput).lesson_title}" in "${t.course_title}"`;
+    const outward: OutwardFields = {
+      owner_brief: {
+        title: (exam ? `Draft final exam: ${t.course_title}` : `Quiz questions: ${(t as AssessmentQuizInput).lesson_title}`).slice(0, 120),
+        summary: (exam
+          ? `${kept.length} questions for ${where}. Approving saves them as a DRAFT exam (${examMinutes(kept.length)} minutes, pass mark 60%, 2 attempts); publishing it stays with you or the instructor.`
+          : `${kept.length} questions for ${where}, which has none. Approving adds them to the quiz, which learners then see.`).slice(0, 600),
+        risk: exam ? "low" : "medium",
+      },
+      sections: questionSections(kept),
+      to: exam ? "The course (a draft exam)" : "Learners of the course (quiz questions)",
+    };
+    const input = fitInput({
+      kind: exam ? "exam" : "quiz", course_id: t.course_id, course_title: t.course_title,
+      ...(exam ? {} : { lesson_id: (t as AssessmentQuizInput).lesson_id, lesson_title: (t as AssessmentQuizInput).lesson_title }),
+      questions: kept, ...outward,
+    });
+    return {
+      output: { kind: exam ? "exam" : "quiz", questions: kept.length, dropped, _meta: { prompt: ASSESSMENT_PROMPT, route: llm.model, model: a.model } },
+      handoffs: [{ type: "assessment.save", input }],
+    };
+  };
+}
+
+export const assessmentDesigner: AgentSpec = {
+  agent: "assessment-designer",
+  job: "assessment-draft",
+  make: (d) => {
+    const llm = llmForRoute(d.llm, ASSESSMENT_ROUTE, "assessment-draft");
+    return llm ? assessmentHandler(llm) : "no model route (hub-json)";
+  },
+};

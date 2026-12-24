@@ -16,15 +16,28 @@ const DONE: Record<string, string> = {
   queued: "Queued again. Its agent tries at its next run.",
 };
 
+// Step R4 types: what approving does depends on the type and is described on the card.
+const GENERIC_DONE: Record<string, string> = {
+  approved: "Approved and carried out.",
+  rejected: "Rejected. Nothing was sent.",
+  sent_back: "Sent back. The agent redrafts it with your note at its next run.",
+  queued: "Queued again. Its agent tries at its next run.",
+};
+
 export const decideTask = action(
   { schema: decideTaskSchema, roles: ["admin"], rateLimit: LIMITS.submit },
-  async ({ taskId, decision, note, reply, saveNote, noteKey }) => {
+  async ({ taskId, decision, note, reply, field, saveNote, noteKey }) => {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("ops_owner_decide", {
-      _task: taskId, _decision: decision, _note: note || null, _edited: decision === "approve" && reply ? { reply } : null,
+      _task: taskId, _decision: decision, _note: note || null, _edited: decision === "approve" && reply ? { [field]: reply } : null,
     });
     if (error) return { status: "error", message: message(error) };
     let extra = "";
+    if (field === "draft") {
+      revalidatePath("/admin/approvals");
+      revalidatePath("/admin/inbox");
+      return { status: "ok", message: GENERIC_DONE[String(data)] ?? "Done." };
+    }
     if (decision === "approve" && saveNote && reply) {
       const saved = await supabase.rpc("ops_owner_save_memory", { _scope: "dept:student-success", _key: noteKey, _text: reply });
       extra = saved.error ? ` The help note was not saved: ${message(saved.error)}` : " Saved as a help note for next time.";

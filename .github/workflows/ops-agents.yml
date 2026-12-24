@@ -10,7 +10,13 @@
 #   Variable CONTENT_LLM_PRIVATE_GATEWAY llm-hub-private (help tickets use only this one)
 #   Secret   LEARNER_LLM_API_KEY         the hub key for people's own words (hub-private only); while unset,
 #                                        CONTENT_LLM_API_KEY is used (docs/llm-hub.md, "Two keys")
-#   Variable ACADEMY_SITE_URL            the academy's address (links to it are allowed in replies)
+#   Variable ACADEMY_SITE_URL            the academy's address (links to it are allowed in replies; the Compliance
+#                                        officer checks the policy pages there)
+# Step R4 (docs/automation/r4-agents.md): the same run then does the scanners and the later agents' queues.
+#   Secrets  SUPABASE_URL, SUPABASE_SECRET_KEY       Designer: uploads image-card previews (checks run without them)
+#   Secrets  YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN   Community manager: YouTube comments (needs the
+#                                        youtube.force-ssl scope); unset = it waits
+#   Secrets  IG_ACCESS_TOKEN, IG_USER_ID       Community manager: Instagram comments (instagram_business_manage_comments)
 # This repo is public, so its Actions logs are public: the worker logs ids, types and counts only, never what people wrote.
 name: ops-agents
 on:
@@ -81,4 +87,12 @@ jobs:
           CONTENT_LLM_PRIVATE_GATEWAY: ${{ vars.CONTENT_LLM_PRIVATE_GATEWAY }}
           CONTENT_LLM_TIMEOUT_MS: ${{ vars.CONTENT_LLM_TIMEOUT_MS || '120000' }}
           ACADEMY_SITE_URL: ${{ vars.ACADEMY_SITE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_API_VERSION: ${{ vars.IG_API_VERSION || 'v24.0' }}
         run: node services/content/dist/index.js agents

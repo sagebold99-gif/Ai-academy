@@ -24,6 +24,9 @@
 
 ## 2. The first chain: a help ticket
 
+Since step R4, Trust and safety screens each request between the Dispatcher and the Help desk while it is on
+([r4-agents.md](r4-agents.md)).
+
 ```
 person writes on /dashboard/help
   -> intake.help    Dispatcher     rules pick the category (billing first); the model picks a label only if no rule matches

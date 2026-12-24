@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
+import { marketingRpc, signedPreviewLink, type BrandPreview } from "@/lib/marketing";
 import type { BrandChannel, BrandPost, BrandPostStatus, BrandSettings } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -31,12 +32,17 @@ export default async function BrandPostsPage({ searchParams }: PageProps<"/admin
   await requireRole(["admin"], "/admin/content/brand");
   const { view } = brandViewSchema.parse(await searchParams);
   const supabase = await createClient();
-  const [posts, settings] = await Promise.all([
+  const [posts, settings, designed] = await Promise.all([
     supabase.rpc("content_admin_brand_posts", { _view: view, _limit: 100 }),
     supabase.rpc("content_admin_brand_settings"),
+    // The Designer's previews (agent team R4). Before that migration is applied the call fails: show none.
+    marketingRpc(supabase, "content_admin_brand_previews", {}),
   ]);
   if (posts.error || settings.error) throw new Error("Failed to load posts");
   const list = (posts.data ?? []) as BrandPost[];
+  const shown = (designed.error ? [] : (designed.data ?? [])).filter((d) => list.some((p) => p.id === d.post_id));
+  const previews = new Map(await Promise.all(shown.map(async (d) =>
+    [d.post_id, { ...d, link: await signedPreviewLink(d.preview_path) }] as const)));
   const s = settings.data as BrandSettings;
   const count = (v: BrandView) => VIEW_STATUSES[v].reduce((n, st) => n + (s.counts?.[st] ?? 0), 0);
   const withImage = Object.fromEntries(s.channels.map((c) => [c.platform, c.with_image]));
@@ -94,6 +100,7 @@ export default async function BrandPostsPage({ searchParams }: PageProps<"/admin
           const showImage = p.platform === "instagram" || withImage[p.platform];
           const label = p.kind === "fact" && p.fact_kind ? FACT_LABEL[p.fact_kind] : CARD_LABEL[p.kind];
           const source = p.fact_title ? `About: ${p.fact_title}` : p.story_title ? `News: ${p.story_title}` : "AI tip";
+          const design = previews.get(p.id);
           return (
             <Card key={p.id}>
               <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
@@ -110,15 +117,24 @@ export default async function BrandPostsPage({ searchParams }: PageProps<"/admin
               </CardHeader>
               <CardContent className="grid gap-4 md:grid-cols-[220px_1fr]">
                 {showImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- inline SVG preview, not a remote image
-                  <img
-                    src={svgDataUrl(brandCardSvg({
-                      academyName: s.profile.academy_name, headline: p.image_headline || p.body.split("\n")[0]!.slice(0, 80),
-                      subline: p.image_subline, label, footer: cardFooter(s.profile.website_url), color: s.profile.brand_color,
-                    }))}
-                    alt={`Image for this post: ${p.image_headline ?? ""}`}
-                    width={220} height={275} className="rounded-md border"
-                  />
+                  <div className="grid content-start gap-2">
+                    {design?.link && design.current ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- a signed link to the private bucket, valid for an hour
+                      <img src={design.link} alt={`The Designer's preview of this post's image: ${p.image_headline ?? ""}`}
+                        width={220} height={275} className="rounded-md border" />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element -- inline SVG preview, not a remote image
+                      <img
+                        src={svgDataUrl(brandCardSvg({
+                          academyName: s.profile.academy_name, headline: p.image_headline || p.body.split("\n")[0]!.slice(0, 80),
+                          subline: p.image_subline, label, footer: cardFooter(s.profile.website_url), color: s.profile.brand_color,
+                        }))}
+                        alt={`Image for this post: ${p.image_headline ?? ""}`}
+                        width={220} height={275} className="rounded-md border"
+                      />
+                    )}
+                    {design && <DesignNotes design={design} />}
+                  </div>
                 ) : <div className="hidden md:block" />}
                 <div className="grid gap-3 text-sm">
                   {editable ? (
@@ -140,5 +156,31 @@ export default async function BrandPostsPage({ searchParams }: PageProps<"/admin
         })}
       </div>
     </>
+  );
+}
+
+/** The Designer's checks under the card (agent team R4). */
+function DesignNotes({ design }: { design: BrandPreview & { link: string | null } }) {
+  const findings = design.design_findings ?? [];
+  return (
+    <div className="grid gap-1 text-xs">
+      <p className="text-muted-foreground">
+        {!design.current
+          ? "Designer's checks of an earlier version (the post was edited since)"
+          : design.link
+            ? "Designer's preview"
+            : design.preview_path
+              ? "Designer's checks (the preview image can't be shown here)"
+              : "Designer's checks (no image was uploaded)"}
+        {`, ${formatDateTime(design.previewed_at)}`}
+      </p>
+      {findings.length === 0 ? (
+        <p className="text-success">The card passed every check.</p>
+      ) : (
+        <ul className="list-disc pl-4 text-destructive">
+          {findings.map((f) => <li key={f}>{f}</li>)}
+        </ul>
+      )}
+    </div>
   );
 }

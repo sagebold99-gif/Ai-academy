@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { getEditableCourse } from "@/lib/lms/builder";
+import type { GradingSuggestion } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { createAssignment, deleteAssignment, gradeSubmission, setAssignmentStatus } from "../../../actions";
 
@@ -25,6 +26,14 @@ export default async function Assignments({ params }: PageProps<"/instructor/cou
     supabase.rpc("staff_course_roster", { _course_id: course.id }),
   ]);
   const who = new Map((roster ?? []).map((r) => [r.user_id, r.full_name || r.email]));
+  // The grading assistant's suggestions the superadmin approved (only for submissions waiting for a grade).
+  const waitingSubs = (subs ?? []).filter((s) => s.status === "submitted").slice(0, 50);
+  const suggestions = new Map(
+    (await Promise.all(waitingSubs.map(async (s) => {
+      const { data } = await supabase.rpc("grading_suggestion", { _submission: s.id });
+      return [s.id, data?.[0] ?? null] as const;
+    }))).filter((e): e is readonly [string, GradingSuggestion] => e[1] !== null),
+  );
   const lessons = course.modules.flatMap((m) => m.lessons);
 
   return (
@@ -104,6 +113,15 @@ export default async function Assignments({ params }: PageProps<"/instructor/cou
                     <a href={s.link_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex w-fit items-center gap-1 break-all text-sm text-primary hover:underline">
                       {s.link_url} <ExternalLink className="size-3.5 shrink-0" />
                     </a>
+                  )}
+                  {suggestions.has(s.id) && (
+                    <div className="rounded-md bg-muted/50 p-3 text-sm">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        Suggested by the grading assistant · {suggestions.get(s.id)!.points} of {a.max_points} points
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap">{suggestions.get(s.id)!.feedback}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">A suggestion only: your grade and feedback below are what the learner sees.</p>
+                    </div>
                   )}
                   <FormShell action={gradeSubmission} submitLabel={s.status === "graded" ? "Update grade" : "Save grade"} size="sm" className="grid gap-3 sm:grid-cols-[8rem_1fr]">
                     <input type="hidden" name="submissionId" value={s.id} />

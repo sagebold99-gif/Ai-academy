@@ -74,6 +74,8 @@ export const decideTaskSchema = z
     decision: z.enum(["approve", "reject", "send_back", "retry"]),
     note: z.string().trim().max(1000, "Keep the note to 1,000 characters").default(""),
     reply: z.string().trim().max(4000, "Keep the reply to 4,000 characters").default(""),
+    // Which field of the task the edited text replaces: help replies use "reply", step R4 types use "draft".
+    field: z.enum(["reply", "draft"]).default("reply"),
     saveNote: checkbox.default(false),
     noteKey: z.string().trim().max(80).default(""),
   })
