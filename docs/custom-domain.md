@@ -1,57 +1,68 @@
 # The academy's own domain
 
-_Updated 2026-12-22, 1:45 PM IST. Production runs on Vercel Hobby (project `ai-academy-prod`), so sections 1 and 2
-are the current plan. Nothing has been bought yet: buying is Rishi's yes. The Cloud Run route further down is parked
-with Cloud Run._
+_Updated 2026-12-24, 11:50 PM IST. **shipaiacademy.com is live.** The site, the LLM hub, business mail (Zoho) and app
+mail (Resend) all run on it, on free plans. The domain itself is the only paid item._
 
-## 1. Which domain
+## What is live
 
-Checked 2026-12-22 on Cloudflare's registrar (the sagebold99 Cloudflare account) and on Vercel Domains. Prices are
-per year in US dollars; Cloudflare sells at cost with no markup.
+| Piece | Where | Notes |
+|---|---|---|
+| Domain | Namecheap (sagebold99 account) | Bought 2026-12-24, renews 2027-12-24 at about $19.98, auto-renew on, WHOIS privacy on |
+| DNS | Cloudflare Free (sagebold99 account), zone `shipaiacademy.com` | Namecheap nameservers set to `piers.ns.cloudflare.com` and `sandy.ns.cloudflare.com`. SSL mode Full (strict) |
+| Website | Vercel `ai-academy-prod` | `shipaiacademy.com` is the main address; `www` redirects to it; `ai-academy-prod.vercel.app` still works. Vercel issues and renews the certificates |
+| LLM hub | Cloudflare Worker `llm-hub-dashboard` | `https://hub.shipaiacademy.com` (custom domain on the Worker). The old `*.workers.dev` address still works |
+| Business mail | Zoho Mail Forever Free (India data centre, mailadmin.zoho.in) | One mailbox `rishi@shipaiacademy.com` (super admin) with aliases `hello@`, `support@`, `billing@`, `noreply@`, `student@`, `instructor@`, `admin-test@` |
+| App mail | Resend free (sagebold99 account, region Ireland) | Sends as `noreply@shipaiacademy.com` for sign-in codes (Supabase SMTP) and app emails (GitHub job) |
 
-| Domain | Free? | Cloudflare: first year / renewal | Vercel: first year / renewal | Note |
-|---|---|---|---|---|
-| **shipaiacademy.com** | Yes | **11.17 / 11.17** | 11.90 / 11.90 | Recommended. Same name as the growth plan; `.com` is what people type |
-| buildaiacademy.com | Yes | 11.17 / 11.17 | 11.90 / 11.90 | Plainer, broader name |
-| learnshipai.com | Yes | 11.17 / 11.17 | 11.90 / 11.90 | Short, but "learn" first |
-| boldsageacademy.com | Yes | 11.17 / 11.17 | 11.90 / 11.90 | Matches the Boldsage organization name |
-| shipaiacademy.dev | Yes | 8.20 / 12.20 | 9.99 / 13.00 | Cheapest first year; reads as a developer site |
-| shipai.academy | Yes | 42.20 / 42.20 | 21.99 / 44.00 | Short, but about 4 times the yearly cost |
-| shipaiacademy.io | Yes | 32.00 / 50.00 | 14.99 / 66.70 | Renewal is expensive |
-| shipai.dev, aiacademyhq.com | Taken | | | |
+### DNS records in Cloudflare (all "DNS only", grey cloud)
 
-`.in` names can't be bought at Cloudflare or Vercel (neither sells `.in`). If a `.in` is wanted later, buy it at
-another registrar and forward it to the `.com`.
+| Type | Name | Value | For |
+|---|---|---|---|
+| A | `@` | `216.198.79.1` and `64.29.17.1` | Vercel |
+| CNAME | `www` | the project-specific `*.vercel-dns-017.com` name Vercel shows | Vercel |
+| AAAA | `hub` | `100::` (proxied, made by the Worker custom domain) | LLM hub |
+| MX | `@` | `mx.zoho.in` 10, `mx2.zoho.in` 20, `mx3.zoho.in` 50 | Zoho incoming mail |
+| TXT | `@` | `v=spf1 include:zohomail.in ~all` | SPF for Zoho |
+| TXT | `@` | `zoho-verification=...` | Zoho domain check |
+| TXT | `zmail._domainkey` | Zoho's DKIM key | DKIM for Zoho |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:rishi@shipaiacademy.com` | DMARC, report-only for now |
+| TXT | `resend._domainkey` | Resend's DKIM key | DKIM for Resend |
+| CNAME | `send` | `send.forge.rmta.net` | Resend sending (SPF and bounces on the `send` subdomain) |
+| CNAME | `rsend` | `rsend-euw1.forge.rmta.net` | Resend sending |
 
-**Why Cloudflare:** lowest renewal price, the account already exists under sagebold99, DNS is free and stays there
-(Cloudflare's registrar keeps DNS on Cloudflare), Email Routing gives a free `support@` address that forwards to Gmail,
-and Resend's records go in the same place. Vercel's own registrar is 0.73 a year dearer and puts DNS on Vercel.
+Resend's optional receiving MX was **not** added: Zoho owns incoming mail for the root domain, and a second MX would
+split it.
 
-A custom domain works on Vercel Hobby at no cost. Hobby stays non-commercial, so the domain doesn't change that: a
-paid host is still needed before real payments.
+### App settings that point at the domain
 
-## 2. Connect it to production on Vercel (after it is bought)
+- Vercel `ai-academy-prod`: `NEXT_PUBLIC_SITE_URL=https://shipaiacademy.com`, `TUTOR_HUB_URL=https://hub.shipaiacademy.com/v1`.
+- Supabase `ai-academy-prod` > Authentication > URL Configuration: Site URL `https://shipaiacademy.com`, with
+  `https://shipaiacademy.com/**` and the old `https://ai-academy-prod.vercel.app/**` under Redirect URLs (set by Rishi).
+- Supabase > Authentication > SMTP: `smtp.resend.com`, port 465, user `resend`, password = a Resend API key, sender
+  `AI Academy <noreply@shipaiacademy.com>` (set by Rishi).
+- GitHub secret `RESEND_API_KEY` and variable `EMAIL_FROM=AI Academy <noreply@shipaiacademy.com>` for the notify-email job.
+- Google OAuth client for the hub: `https://hub.shipaiacademy.com/auth/callback` added as a redirect URI.
+- Still on the old address: GitHub variable `ACADEMY_SITE_URL` (change it to `https://shipaiacademy.com`).
 
-1. **Add to the project.** Vercel > `ai-academy-prod` > Settings > Domains > Add `shipaiacademy.com` (and
-   `www.shipaiacademy.com`, set to redirect to the main name). Claude can do this with the Vercel connector on
-   Rishi's word.
-2. **DNS in Cloudflare.** Vercel shows the records it wants (an `A` record for the main name and a `CNAME` for `www`,
-   with project-specific values). Add exactly those in Cloudflare > the domain > DNS, with the proxy **off** (grey
-   cloud, "DNS only") so Vercel can issue the certificate. Claude can add them with the Cloudflare connector on
-   Rishi's word.
-3. **Check.** Vercel shows "Valid Configuration"; `https://shipaiacademy.com/api/health` answers `{"ok":true}`.
-4. **Point the app at it.** Vercel variable `NEXT_PUBLIC_SITE_URL` = `https://shipaiacademy.com` (production), then
-   redeploy. Supabase > ai-academy-prod > Authentication > URL Configuration: Site URL `https://shipaiacademy.com`;
-   keep `https://ai-academy-prod.vercel.app/**` and add `https://shipaiacademy.com/**` under Redirect URLs. GitHub
-   variable `ACADEMY_SITE_URL` to the same address.
-5. **Email.** Cloudflare > Email > Email Routing: `support@shipaiacademy.com` → the sagebold99 Gmail. Resend: add
-   the domain, put its DNS records in Cloudflare, then switch Supabase's custom SMTP from Gmail to Resend (host
-   `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key, sender
-   `noreply@shipaiacademy.com`). Resend free: 100 emails a day, 3,000 a month.
-6. **Social sign-in apps** (if made before the domain): add the new address as an authorized origin or homepage. The
-   Supabase callback address doesn't change.
+### Tests on 2026-12-24
 
-The rest of this page is the earlier Cloud Run plan, parked until a paid host is needed.
+- `https://shipaiacademy.com` and `https://www.shipaiacademy.com` load the site over HTTPS.
+- `https://hub.shipaiacademy.com/auth/login` reaches Google's account chooser with no redirect error.
+- Mail from Gmail to all 7 Zoho addresses arrived. Mail from `rishi@` to Gmail landed in the inbox with SPF, DKIM and
+  DMARC all passing.
+- A sign-in code sent through Resend to the test student reached the Gmail inbox from `noreply@shipaiacademy.com`
+  within 25 seconds, and the code signed in.
+
+### Free-plan limits and things to watch
+
+- **Renewal price:** Namecheap renews `.com` at about $19.98 a year, against $11.17 at Cloudflare's registrar. Moving
+  the domain to Cloudflare is allowed 60 days after purchase (from about 2027-02-22) and adds a year.
+- **Zoho free:** 5 users, 5 GB each, one domain, web and mobile apps only. No IMAP, POP, SMTP or automatic forwarding,
+  so an app can't send or read through Zoho. Codes sent to Zoho addresses can't be read by Claude.
+- **Resend free:** 100 emails a day and 3,000 a month, shared by sign-in codes and app emails. One domain.
+- **DMARC** is `p=none` (reports only). Move to `p=quarantine` after a few weeks of clean reports.
+- **Vercel Hobby** is for non-commercial use; a paid host is still needed before real sales.
+- **Cloudflare SSL** is Full (strict). Keep the Vercel records grey-clouded, or certificates can't renew.
 
 ## Parked: in front of Cloud Run
 

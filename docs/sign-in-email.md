@@ -1,6 +1,6 @@
 # Email sign-in: how it works and what to set up
 
-Updated 2026-12-22. Production: https://ai-academy-prod.vercel.app, Supabase project ai-academy-prod.
+Updated 2026-12-24. Production: https://shipaiacademy.com, Supabase project ai-academy-prod.
 
 ## What went wrong (2026-12-22)
 
@@ -28,7 +28,11 @@ Supabase's auth logs showed three separate causes:
 
 ### 1. Custom SMTP sender (needed before anyone outside the Supabase team can sign in)
 
-Free option with no domain: Gmail SMTP from sagebold99@gmail.com, up to about 500 emails a day.
+**Now (2026-12-24): Resend.** Host `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key,
+sender `noreply@shipaiacademy.com`, name `AI Academy`. Resend free allows 100 emails a day and 3,000 a month. A test
+code to the [TEST] student arrived in under 25 seconds and signed in. Domain setup: [custom-domain.md](custom-domain.md).
+
+Earlier, before the domain, it used Gmail SMTP from sagebold99@gmail.com (about 500 emails a day):
 
 1. In the sagebold99 Google account, turn on 2-Step Verification, then create an App password
    (Google Account > Security > App passwords). Keep it private; paste it only into Supabase.
@@ -58,6 +62,6 @@ The file copy is `supabase/templates/magic_link.html`.
 
 ### 3. Check these settings
 
-- Authentication > URL Configuration: Site URL `https://ai-academy-prod.vercel.app`, Redirect URLs include
-  `https://ai-academy-prod.vercel.app/**`.
+- Authentication > URL Configuration: Site URL `https://shipaiacademy.com`, Redirect URLs include
+  `https://shipaiacademy.com/**` and `https://ai-academy-prod.vercel.app/**`.
 - Authentication > Sign In / Providers > Email: Email OTP Expiration `3600` seconds, Email OTP Length `6` (production was found on `8` on 2026-12-24; the sign-in page accepts 6 to 10 digits, so either works).
