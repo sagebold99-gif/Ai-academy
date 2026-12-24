@@ -17,7 +17,8 @@ live site, for three days, as the `[TEST]` accounts in [test-accounts.md](test-a
 | 19:10 | class (the day-2 class starts 19:15) |
 | 22:00 | evening |
 
-Day 1 is the first scheduled run after the workflow reaches `main`; that first run always uses the day-1 morning plan.
+Day 1 is the first scheduled full run after the workflow reaches `main`; that first run always uses the day-1 morning
+plan.
 After day 3 each run stops at its first step, so the workflow can be deleted any time after.
 
 | Day | Learners | Instructor | Admin |
@@ -64,10 +65,12 @@ Each failed step and each sweep finding is recorded with the enhancement it call
 
 ## Results
 
-- Branch **`sim/live-results`**: `log.md` (every run as a table, newest at the bottom, with its findings), `day-N/`
-  (one JSON file per run), `state.json` (start day and run counts), `smoke/` (pull request runs), `logs/` (each run's
-  own output and which job step failed, so a broken run can be read without opening Actions).
-- Each run's summary page on GitHub Actions shows the same table; the raw log is the run's artifact for 14 days.
+- Issue **"Live simulation results (3-day test)"** (the workflow opens it on its first run): one comment per run with
+  the table of steps, the findings with their enhancements, which job steps failed and the end of the run's log. The
+  newest comment written by the workflow also holds the state (start day, runs so far); comments by anyone else are
+  ignored. The branch ruleset doesn't let workflows push branches, which is why results live in an issue.
+- Smoke runs on a pull request comment on that pull request instead.
+- Each run's summary page on GitHub Actions shows the same table; the raw files are the run's artifact for 14 days.
 - Claude writes a daily summary from these and the agent team's own records, and a final report with the
   enhancements list after day 3.
 
