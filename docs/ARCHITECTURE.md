@@ -1,6 +1,10 @@
 # Architecture
 
 Snapshot of what exists, what is missing and where the platform is going. As of 18 December 2026.
+
+> **Newer picture (2026-12-24):** how the academy runs itself today (clock, 26 agents, approval desk), the gaps for
+> running it live and what to connect next are in [automation/live-ops.md](automation/live-ops.md). Sections 1 and 2
+> below are kept as the 18 December record.
 Update this file in the same PR as any change to modules, services, data or hosting.
 
 ![AI Academy architecture: today, gaps, final application, plan and collaboration](architecture.png)

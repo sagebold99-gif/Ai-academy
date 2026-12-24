@@ -94,6 +94,8 @@ Vercel Hobby is for non-commercial use. Before Cashfree (or Razorpay) goes live 
 server path or a paid Vercel plan.
 
 ## Open follow-ups
+- [ ] Running the academy live (2026-12-24): wave A built (live class reminders, sitemap); waves B and C wait on
+      Rishi's word, see [automation/live-ops.md](automation/live-ops.md) section 5.
 - [ ] Deploy workflow (`.github/workflows/deploy.yml`) on the new repo: GHCR images now publish under `sagebold99-gif`;
       check package permissions once a server exists. Old note: `notifications-image` push to GHCR fails with `denied` (run 50258326919). Likely the
       package `ai-academy-notifications` is not linked to this repo or Actions lacks write access to it

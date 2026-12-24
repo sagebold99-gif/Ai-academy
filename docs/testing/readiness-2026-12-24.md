@@ -59,7 +59,7 @@ connectors on Rishi's word).
 |---|---|---|---|---|
 | 16 | Cashfree KYC and production keys | R | sandbox not set up yet | Cashfree dashboard, after steps 2 to 5 |
 | 17 | A host that allows selling | R | Vercel Hobby is for non-commercial use | Vercel Pro, or another host, before the first real payment |
-| 18 | Open the site to search engines | R on launch day; C adds a sitemap | robots.txt closes the site (right while private); `/sitemap.xml` is 404 | Vercel `ALLOW_INDEXING=true` |
+| 18 | Open the site to search engines | R on launch day; sitemap added 2026-12-24 ([../automation/live-ops.md](../automation/live-ops.md) A2), empty until indexing is on | robots.txt closes the site (right while private); `/sitemap.xml` is 404 | Vercel `ALLOW_INDEXING=true` |
 
 ## Other findings
 
