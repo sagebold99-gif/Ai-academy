@@ -14,13 +14,15 @@ console.log = () => {};
 afterEach(() => { globalThis.fetch = realFetch; });
 process.on("exit", () => { console.log = realLog; });
 
+const isSite = (c) => new URL(c.url).host === "site.test";
+
 /** Records every call; `site` answers the website, `other` everything else. */
 function stub(site, other = () => new Response(null, { status: 204 })) {
   const calls = [];
   globalThis.fetch = async (url, init) => {
     const call = { url: String(url), headers: init.headers, body: init.body };
     calls.push(call);
-    return call.url.startsWith("https://site.test") ? site(JSON.parse(init.body), call) : other(call);
+    return isSite(call) ? site(JSON.parse(init.body), call) : other(call);
   };
   return calls;
 }
@@ -46,11 +48,11 @@ test("starts due workflows, work and probes", async () => {
   const start = [{ key: "news", workflow: "content-ingest.yml", inputs: { job: "all" } }];
   const calls = stub((b) => Response.json(b.job === "tick" ? { ...quiet, work: true, probe: true, start } : { ok: true }));
   await tick(env, at(4), noWait);
-  const gh = calls.find((c) => c.url.startsWith("https://api.github.com"));
+  const gh = calls.find((c) => new URL(c.url).host === "api.github.com");
   assert.equal(gh.url, "https://api.github.com/repos/o/r/actions/workflows/content-ingest.yml/dispatches");
   assert.deepEqual(JSON.parse(gh.body), { ref: "main", inputs: { job: "all" } });
   assert.equal(gh.headers.authorization, "Bearer gh");
-  assert.deepEqual(calls.filter((c) => c.url.startsWith("https://site.test")).map((c) => JSON.parse(c.body).job).sort(), ["probe", "tick", "work"]);
+  assert.deepEqual(calls.filter((c) => isSite(c)).map((c) => JSON.parse(c.body).job).sort(), ["probe", "tick", "work"]);
 });
 
 test("gives a job back when GitHub refuses, and never starts a workflow off its list", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatRequest, llmForJob, llmForRoute, modelFor, onHubDashboard, type LlmOptions } from "../src/llm.js";
+import { chatRequest, llmForJob, llmForRoute, modelFor, onHubDashboard, withoutTrailingSlashes, type LlmOptions } from "../src/llm.js";
 
 // The academy can call the LLM hub through its dashboard with its own app key (docs/llm-hub.md, "Through the hub dashboard").
 const dash: LlmOptions = {
@@ -56,4 +56,10 @@ describe("hub dashboard mode", () => {
     // Other jobs on the hub are unchanged.
     expect(llmForJob(dash, "summarise")).not.toBeNull();
   });
+});
+
+it("drops trailing slashes from the base URL, quickly even on a very long run", () => {
+  expect(withoutTrailingSlashes("https://hub.test/v1//")).toBe("https://hub.test/v1");
+  expect(withoutTrailingSlashes("https://hub.test/v1")).toBe("https://hub.test/v1");
+  expect(withoutTrailingSlashes(`${"/".repeat(100_000)}x`)).toHaveLength(100_001);
 });
