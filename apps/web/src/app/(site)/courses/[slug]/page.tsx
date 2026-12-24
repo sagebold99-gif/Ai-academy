@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { ArrowRight, CalendarClock, Check, Clock, ExternalLink, GraduationCap, Layers, PlayCircle, Star, UserRound } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, Clock, ExternalLink, GraduationCap, Layers, PlayCircle, Star, Timer, UserRound, Users } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { LocalTime } from "@/components/form-shell";
 import { Badge } from "@/components/ui/badge";
@@ -11,12 +12,13 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCover } from "@/components/lms/course-cover";
 import { Curriculum } from "@/components/lms/curriculum";
-import { PriceTag } from "@/components/lms/course-card";
+import { TierCompare, TierSummary, TIERS_ANCHOR, type TierKey } from "@/components/lms/tier-compare";
 import { getSessionUser } from "@/lib/auth/dal";
-import { getCourse, getCourseExtras, isTestCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
+import { getCatalog, getCourse, getCourseExtras, isTestCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
 import type { CoursePublicExtras } from "@/lib/database.types";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { LEVEL_LABEL, formatMinutes, pct } from "@/lib/lms/format";
+import { courseOffer, type CourseOffer } from "@/lib/lms/tiers";
 import { formatINR, plural } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { enrollCourse } from "@/app/learn/actions";
@@ -35,27 +37,49 @@ async function paidCheckoutOpen(): Promise<boolean> {
   return !error && data === true;
 }
 
-async function EnrollPanel({ course }: { course: CourseDetail }) {
+type Ctas = { selfPaced: React.ReactNode; cohort: React.ReactNode };
+
+async function EnrollPanel({ course, offer }: { course: CourseDetail; offer: CourseOffer }) {
   const user = await getSessionUser();
   const firstPreview = lessonOrder(course).find((l) => l.is_preview);
   const gst = Math.round(course.price_paise * 0.18);
+  const preview = firstPreview && (
+    <Link href={`/learn/${course.slug}/${firstPreview.slug}`} className={buttonVariants({ variant: "outline", className: "w-full" })}>
+      <PlayCircle /> Watch free preview
+    </Link>
+  );
 
   let body: React.ReactNode;
+  let ctas: Ctas = { selfPaced: null, cohort: null };
   let completedIds = new Set<string>();
+  let enrolledTier: TierKey | null = null;
   if (!user) {
+    const login = (label: string, variant?: "secondary") => (
+      <Link href={`/login?next=${encodeURIComponent(`/courses/${course.slug}`)}`} className={buttonVariants({ size: "lg", variant, className: "w-full" })}>
+        {label} <ArrowRight />
+      </Link>
+    );
     body = (
       <>
-        <Link href={`/login?next=${encodeURIComponent(`/courses/${course.slug}`)}`} className={buttonVariants({ size: "lg", className: "w-full" })}>
-          {course.price_paise === 0 ? "Sign in to start free" : "Sign in to preview"} <ArrowRight />
-        </Link>
+        {login(course.price_paise === 0 ? "Sign in to start free" : "Sign in to preview")}
         <p className="text-center text-xs text-muted-foreground">Sign in with an email link. No password.</p>
       </>
     );
+    ctas = {
+      selfPaced: login(course.price_paise === 0 ? "Sign in to start free" : "Sign in to choose self-paced", "secondary"),
+      cohort: offer.cohort ? login("Sign in to join the cohort") : null,
+    };
   } else {
     const prog = await getCourseProgress(course.id);
     completedIds = new Set([...prog.progress.values()].filter((p) => p.completed_at).map((p) => p.lesson_id));
     if (prog.enrollment) {
+      enrolledTier = prog.enrollment.tier === "cohort" ? "cohort" : "self_paced";
       const p = pct(prog.completed, course.lesson_count);
+      const go = (
+        <Link href={`/learn/${course.slug}`} className={buttonVariants({ size: "lg", className: "w-full" })}>
+          {prog.completed === 0 ? "Start learning" : "Continue learning"} <ArrowRight />
+        </Link>
+      );
       body = (
         <>
           <div className="flex items-center justify-between text-sm">
@@ -63,88 +87,66 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
             <span className="tabular-nums text-muted-foreground">{prog.completed}/{course.lesson_count} lessons</span>
           </div>
           <Progress value={p} />
-          <Link href={`/learn/${course.slug}`} className={buttonVariants({ size: "lg", className: "w-full" })}>
-            {prog.completed === 0 ? "Start learning" : "Continue learning"} <ArrowRight />
-          </Link>
+          {offer.cohort && <p className="text-xs text-muted-foreground">Your plan: {enrolledTier === "cohort" ? "Live cohort" : "Self-paced"}</p>}
+          {go}
         </>
       );
-    } else if (course.price_paise === 0) {
-      body = (
-        <ActionButton action={enrollCourse} fields={{ courseId: course.id, courseSlug: course.slug }} size="lg" buttonClassName="w-full" pendingText="Enrolling…">
-          Enroll for free <ArrowRight />
-        </ActionButton>
+      // Moving from self-paced to the cohort is a manual step for now (docs/course-tiers.md), through the Help page.
+      const move = offer.cohort && (
+        <Link href="/dashboard/help" className={buttonVariants({ variant: "outline", className: "w-full" })}>Ask to move to the cohort</Link>
       );
-    } else if (!(await paidCheckoutOpen())) {
-      body = (
-        <>
-          <p className="text-sm text-muted-foreground">
-            This course isn&apos;t on sale yet. Please check back soon.
-          </p>
-          {firstPreview && (
-            <Link href={`/learn/${course.slug}/${firstPreview.slug}`} className={buttonVariants({ variant: "outline", className: "w-full" })}>
-              <PlayCircle /> Watch free preview
-            </Link>
-          )}
-        </>
-      );
+      ctas = enrolledTier === "cohort" ? { selfPaced: null, cohort: go } : { selfPaced: go, cohort: move || null };
     } else {
-      body = (
-        <>
-          <dl className="grid grid-cols-2 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">{course.cohort_price_paise != null ? "Self-paced price" : "Price"}</dt><dd className="text-right tabular-nums">{formatINR(course.price_paise)}</dd>
-            <dt className="text-muted-foreground">GST (18%, est.)</dt><dd className="text-right tabular-nums">{formatINR(gst)}</dd>
-            <dt className="font-medium">Total</dt><dd className="text-right font-semibold tabular-nums">{formatINR(course.price_paise + gst)}</dd>
-          </dl>
-          <Link href={`/checkout/${course.slug}`} className={buttonVariants({ size: "lg", className: "w-full" })}>
-            {course.cohort_price_paise != null ? "Buy self-paced" : "Buy now"} <ArrowRight />
+      // Paid checkout is closed until the seller's details are saved; only ask when something here is paid.
+      const needsCheckout = course.price_paise > 0 || offer.cohort != null;
+      const open = needsCheckout && (await paidCheckoutOpen());
+      const notOnSale = <p className="text-sm text-muted-foreground">Not on sale yet. Please check back soon.</p>;
+      const cohortCta = offer.cohort
+        ? (open
+            ? <Link href={`/checkout/${course.slug}?tier=cohort`} className={buttonVariants({ size: "lg", className: "w-full" })}>Join the live cohort <ArrowRight /></Link>
+            : notOnSale)
+        : null;
+      if (course.price_paise === 0) {
+        const enroll = (
+          <ActionButton action={enrollCourse} fields={{ courseId: course.id, courseSlug: course.slug }} size="lg" buttonClassName="w-full" pendingText="Enrolling…">
+            Enroll for free <ArrowRight />
+          </ActionButton>
+        );
+        body = <>{enroll}{offer.cohort && open && cohortCta}</>;
+        ctas = { selfPaced: enroll, cohort: cohortCta };
+      } else if (!open) {
+        body = (
+          <>
+            <p className="text-sm text-muted-foreground">
+              This course isn&apos;t on sale yet. Please check back soon.
+            </p>
+            {preview}
+          </>
+        );
+        ctas = { selfPaced: notOnSale, cohort: cohortCta };
+      } else {
+        const buySelf = (variant?: "secondary") => (
+          <Link href={`/checkout/${course.slug}`} className={buttonVariants({ size: "lg", variant, className: "w-full" })}>
+            {offer.cohort ? "Buy self-paced" : "Buy now"} <ArrowRight />
           </Link>
-          {course.cohort_price_paise != null && (
-            <Link href={`/checkout/${course.slug}?tier=cohort`} className={buttonVariants({ size: "lg", variant: "secondary", className: "w-full" })}>
-              Join the live cohort <ArrowRight />
-            </Link>
-          )}
-          {firstPreview && (
-            <Link href={`/learn/${course.slug}/${firstPreview.slug}`} className={buttonVariants({ variant: "outline", className: "w-full" })}>
-              <PlayCircle /> Watch free preview
-            </Link>
-          )}
-        </>
-      );
+        );
+        body = (
+          <>
+            <dl className="grid grid-cols-2 gap-y-1 text-sm">
+              <dt className="text-muted-foreground">{offer.cohort ? "Self-paced price" : "Price"}</dt><dd className="text-right tabular-nums">{formatINR(course.price_paise)}</dd>
+              <dt className="text-muted-foreground">GST (18%, est.)</dt><dd className="text-right tabular-nums">{formatINR(gst)}</dd>
+              <dt className="font-medium">Total</dt><dd className="text-right font-semibold tabular-nums">{formatINR(course.price_paise + gst)}</dd>
+            </dl>
+            {offer.cohort ? <>{cohortCta}{buySelf("secondary")}</> : buySelf()}
+            {preview}
+          </>
+        );
+        ctas = { selfPaced: buySelf(offer.cohort ? "secondary" : undefined), cohort: cohortCta };
+      }
     }
   }
 
-  return { body, completedIds, signedIn: !!user };
-}
-
-
-/** Shown in place of the single price when the course also sells a live cohort. */
-function Tiers({ course }: { course: CourseDetail }) {
-  if (course.cohort_price_paise == null) return <div className="text-2xl"><PriceTag paise={course.price_paise} /></div>;
-  const starts = course.cohort_starts_on
-    ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${course.cohort_starts_on}T00:00:00Z`))
-    : null;
-  return (
-    <div className="flex flex-col gap-3 text-sm">
-      <div className="rounded-lg border border-border p-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="font-medium">Self-paced</span>
-          <span className="text-lg"><PriceTag paise={course.price_paise} /></span>
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">Every lesson and lab, the course discussion and the certificate, at your own pace.</p>
-      </div>
-      <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="font-medium">Live cohort</span>
-          <span className="text-lg"><PriceTag paise={course.cohort_price_paise} /></span>
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Everything in self-paced, plus the cohort&apos;s live classes and 1:1 sessions with the instructor.
-          {starts ? ` Starts ${starts}.` : ""}{course.cohort_seats ? ` ${course.cohort_seats} seats.` : ""}
-        </p>
-        {course.cohort_details && <p className="mt-1 whitespace-pre-line text-xs">{course.cohort_details}</p>}
-      </div>
-    </div>
-  );
+  return { body, ctas, completedIds, enrolledTier, signedIn: !!user };
 }
 
 function Stars({ value, className }: { value: number; className?: string }) {
@@ -210,7 +212,17 @@ function Reviews({ extras }: { extras: CoursePublicExtras }) {
 async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">["params"] }) {
   const course = await getCourse((await params).slug);
   if (!course) notFound();
-  const [panel, extras] = await Promise.all([EnrollPanel({ course }), getCourseExtras(course.id)]);
+  // The cohort's "Starts"/"Started" label reads today's date, so this part renders per request.
+  await connection();
+  const offer = courseOffer(course);
+  const [panel, extras, cohortCourses] = await Promise.all([
+    EnrollPanel({ course, offer }),
+    getCourseExtras(course.id),
+    // A free course points to the courses that sell a live cohort, so "free" is never read as live teaching.
+    offer.selfPaced.free && !offer.cohort
+      ? getCatalog().then(({ courses }) => courses.filter((c) => c.id !== course.id && c.cohort_price_paise != null).map((c) => ({ slug: c.slug, title: c.title })))
+      : Promise.resolve([]),
+  ]);
   const enrolledOrFree = (l: { is_preview: boolean }) => panel.signedIn && (l.is_preview || course.price_paise === 0);
 
   return (
@@ -241,13 +253,22 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
                 <LocalTime iso={extras.next_live.starts_at} />
               </p>
             )}
-            <div className="flex flex-wrap gap-1.5">{course.tags.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}</div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {offer.cohort ? (
+                <a href={`#${TIERS_ANCHOR}`} className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Users className="size-3.5" aria-hidden /> Self-paced or live cohort
+                </a>
+              ) : (
+                <Badge variant="outline"><Timer className="mr-1 size-3.5" aria-hidden />{offer.selfPaced.free ? "Free · self-paced" : "Self-paced"}</Badge>
+              )}
+              {course.tags.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}
+            </div>
           </div>
           <aside className="lg:row-span-2">
             <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-primary/5 lg:sticky lg:top-24">
               <CourseCover accentName={course.accent} title={course.title} className="h-40" size="lg" />
               <div className="flex flex-col gap-4 p-5">
-                <Tiers course={course} />
+                <TierSummary offer={offer} />
                 {panel.body}
               </div>
             </div>
@@ -257,6 +278,7 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
 
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-10">
+          <TierCompare offer={offer} ctas={panel.ctas} enrolledTier={panel.enrolledTier} cohortCourses={cohortCourses} />
           <section className="rounded-2xl border border-border bg-card p-6">
             <h2 className="mb-4 text-lg font-semibold tracking-tight">What you will learn</h2>
             <ul className="grid gap-3 sm:grid-cols-2">
