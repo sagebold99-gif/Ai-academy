@@ -46,6 +46,8 @@ delete from public.assignment_submissions;
 update content.brand_channels set enabled = false, last_error = null, token_expires_on = null;
 update content.video_settings set instagram_enabled = false, youtube_enabled = false, last_error = null, youtube_last_error = null;
 update ops.agents set enabled = true, stopped_at = null, consecutive_failures = 0, last_error = null;
+-- The unbuilt-agent checks below use the Community manager; R4 builds it, so mark it unbuilt for this test only.
+update ops.agents set built = false where key = 'community';
 
 select pg_temp.expect((select count(*) = 26 from ops.agents), 'the whole team is listed (26 agents in 7 departments)');
 select pg_temp.expect((select not digest_enabled and digest_replaces_review_mail from ops.settings),

@@ -118,7 +118,7 @@ describe("what it does", () => {
     vi.stubGlobal("fetch", doFetch);
     await send({ job: "work" });
     expect(doFetch).toHaveBeenCalledTimes(1);
-    expect(calls("ops_svc_task_claim").map((c) => c._agent)).toEqual(["dispatcher", "support-desk"]);
+    expect(calls("ops_svc_task_claim").map((c) => c._agent)).toEqual(["dispatcher", "trust-safety", "support-desk"]);
     expect(calls("ops_svc_task_fail")).toHaveLength(1);
     expect(calls("ops_svc_route_result")).toEqual([{ _ok: false, _detail: "model endpoint answered HTTP 429" }]);
   });

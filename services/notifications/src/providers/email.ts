@@ -10,7 +10,7 @@ export class ResendEmail implements Provider {
   }
   async send(to: string, msg: Rendered, idempotencyKey?: string) {
     const { data, error } = await this.client.emails.send(
-      { from: this.from, to, subject: msg.subject, text: msg.text, html: msg.html },
+      { from: this.from, to, subject: msg.subject, text: msg.text, html: msg.html, ...(msg.headers ? { headers: msg.headers } : {}) },
       idempotencyKey ? { idempotencyKey } : undefined,
     );
     if (error) {
@@ -49,6 +49,8 @@ export class SmtpEmail implements Provider {
     try {
       const info = await this.transport.sendMail({
         from: this.from, to, subject: msg.subject, text: msg.text, html: msg.html,
+        // Extra headers a template sets (the newsletter's List-Unsubscribe).
+        ...(msg.headers ? { headers: msg.headers } : {}),
         // Lets the receiving server drop a repeat of the same message after a crash between send and markSent.
         messageId: idempotencyKey ? `<${idempotencyKey.replace(/[^A-Za-z0-9._-]/g, "-")}@ai-academy.outbox>` : undefined,
       });

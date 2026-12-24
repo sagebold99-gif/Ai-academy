@@ -1,4 +1,5 @@
-export type Rendered = { subject: string; text: string; html: string };
+/** headers: extra mail headers (List-Unsubscribe on the newsletter), passed on by the email providers. */
+export type Rendered = { subject: string; text: string; html: string; headers?: Record<string, string> };
 
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -91,6 +92,33 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
         html: `<p>Hi ${esc(name)},</p><p>We've answered your help request &ldquo;${esc(subject)}&rdquo;.</p><p><a href="${esc(link)}">Read the answer</a></p>`,
       };
     }
+    // Agent team R4, Email marketer: the newsletter's double opt-in. Only the link's owner can confirm.
+    case "newsletter_confirm": {
+      const token = typeof data.token === "string" && /^[0-9a-f]{64}$/.test(data.token) ? data.token : null;
+      if (!token) throw new PermanentError("newsletter_confirm needs a token");
+      const link = `${siteUrl}/newsletter/confirm?token=${token}`;
+      return {
+        subject: "Confirm your AI Academy newsletter",
+        text: `Hi,\n\nSomeone (we hope you) asked for the AI Academy newsletter at this address. To start getting it on Fridays, confirm here:\n${link}\n\nIf it wasn't you, ignore this email: we won't write again.\n`,
+        html: `<p>Hi,</p><p>Someone (we hope you) asked for the AI Academy newsletter at this address. To start getting it on Fridays, confirm here:</p><p><a href="${esc(link)}">Confirm my subscription</a></p><p>If it wasn't you, ignore this email: we won't write again.</p>`,
+      };
+    }
+    // The weekly newsletter the superadmin approved: plain text, with why they get it and the unsubscribe link.
+    case "newsletter": {
+      const token = typeof data.unsubscribeToken === "string" && /^[0-9a-f]{64}$/.test(data.unsubscribeToken) ? data.unsubscribeToken : null;
+      const body = typeof data.body === "string" ? data.body.trim().slice(0, 6000) : "";
+      // Never send a newsletter that can't be unsubscribed from.
+      if (!token || !body) throw new PermanentError("newsletter needs a body and an unsubscribe token");
+      const subject = String(data.subject ?? "This week at AI Academy").replace(/[\r\n]+/g, " ").slice(0, 150);
+      const unsubscribe = `${siteUrl}/newsletter/unsubscribe?token=${token}`;
+      const why = `You get this email because you signed up for the AI Academy newsletter at ${siteUrl}/newsletter and confirmed your address.`;
+      return {
+        subject,
+        text: `${body}\n\n--\n${why}\nUnsubscribe: ${unsubscribe}\n`,
+        html: `${body.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}<hr><p style="font-size:12px;color:#64748b">${esc(why)} <a href="${esc(unsubscribe)}">Unsubscribe</a></p>`,
+        headers: { "List-Unsubscribe": `<${unsubscribe}>` },
+      };
+    }
     case "learner_inactive": {
       const course = String(data.courseTitle ?? "your course").slice(0, 160);
       const link = `${siteUrl}${slugPath(data.courseSlug)}`;
@@ -108,6 +136,35 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
         subject: `Congratulations on finishing ${course}`,
         text: `Hi ${name},\n\nWell done on earning your certificate for ${course}. You can view and share it here:\n${link}\n`,
         html: `<p>Hi ${esc(name)},</p><p>Well done on earning your certificate for ${esc(course)}.</p><p><a href="${esc(link)}">View your certificate</a></p>`,
+      };
+    }
+    // Agent team R4 (academics): approved by the superadmin on Admin > Approvals before it is queued.
+    case "instructor_checklist": {
+      const course = typeof data.courseTitle === "string" && data.courseTitle ? data.courseTitle.slice(0, 160) : null;
+      const items = (Array.isArray(data.items) ? (data.items as unknown[]) : []).map((i) => String(i ?? "").slice(0, 300)).filter(Boolean).slice(0, 12);
+      const note = String(data.note ?? "").slice(0, 600);
+      const link = `${siteUrl}/instructor`;
+      const intro = course ? `Here is where "${course}" stands against the academy's course checklist:` : "Here is a short list to get your first course ready:";
+      return {
+        subject: course ? `Your course checklist: ${course}` : "Getting started as an AI Academy instructor",
+        text: `Hi ${name},\n\n${note ? `${note}\n\n` : ""}${intro}\n${items.map((i) => `- ${i}`).join("\n")}\n\nOpen your courses: ${link}\n`,
+        html: `<p>Hi ${esc(name)},</p>${note ? `<p>${esc(note)}</p>` : ""}<p>${esc(intro)}</p><ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul><p><a href="${esc(link)}">Open your courses</a></p>`,
+      };
+    }
+    case "admissions_suggestion": {
+      // No prices, and only links to the academy's own course pages.
+      const courses = (Array.isArray(data.courses) ? (data.courses as unknown[]) : [])
+        .filter((c): c is { title: unknown; slug: unknown } => typeof c === "object" && c !== null)
+        .map((c) => ({ title: String(c.title ?? "").slice(0, 160), slug: String(c.slug ?? "") }))
+        .filter((c) => c.title && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(c.slug) && c.slug.length <= 120)
+        .slice(0, 2);
+      if (courses.length === 0) throw new PermanentError("admissions_suggestion needs at least one course");
+      const note = String(data.note ?? "").slice(0, 600);
+      const why = "You're getting this one-time email because you signed up at AI Academy.";
+      return {
+        subject: courses.length === 1 ? `A course to start with: ${courses[0]!.title}` : "Two courses to start with at AI Academy",
+        text: `Hi ${name},\n\n${note ? `${note}\n\n` : ""}${courses.map((c) => `- ${c.title}: ${siteUrl}/courses/${c.slug}`).join("\n")}\n\n${why}\n`,
+        html: `<p>Hi ${esc(name)},</p>${note ? `<p>${esc(note)}</p>` : ""}<ul>${courses.map((c) => `<li><a href="${esc(`${siteUrl}/courses/${c.slug}`)}">${esc(c.title)}</a></li>`).join("")}</ul><p style="color:#666;font-size:12px">${esc(why)}</p>`,
       };
     }
     case "generic":

@@ -431,7 +431,10 @@ type RuntimeFunctions = {
   help_admin_tickets: { Args: { _status?: HelpStatusFilter; _limit?: number }; Returns: AdminHelpTicket[] };
   help_admin_answer: { Args: { _ticket: string; _answer: string }; Returns: undefined };
   help_admin_close: { Args: { _ticket: string }; Returns: undefined };
+  // Agent team R4 (academics), migration 20261225120000_ops_r4_academics.sql
+  grading_suggestion: { Args: { _submission: string }; Returns: GradingSuggestion[] };
 };
+export type GradingSuggestion = { feedback: string; points: number };
 export type HealthCheck = { key: string; label: string; ok: boolean; detail: string | null; failing_since: string | null };
 export type HelpTicket = {
   id: string; subject: string; body: string; status: "open" | "answered" | "closed"; answer: string | null; answered_at: string | null;

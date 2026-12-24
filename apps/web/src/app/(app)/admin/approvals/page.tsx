@@ -1,18 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TASK_STATE_LABEL, TASK_TYPE_LABEL } from "@academy/shared/agents";
+import { SEND_BACK_TYPES, TASK_STATE_LABEL, TASK_TYPE_LABEL } from "@academy/shared/agents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
 import type { AgentTask, Superadmin } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
-import { DecideForm, RetryForm } from "./forms";
+import { AgentDecideForm, DecideForm, RetryForm } from "./forms";
 
 export const metadata: Metadata = { title: "Approvals" };
 
 const text = (v: unknown, max = 4000) => (typeof v === "string" ? v.slice(0, max) : "");
 const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 20) : []);
+/** Readable parts of a step R4 task: [{label, text}], at most 8. */
+const sections = (v: unknown) =>
+  (Array.isArray(v) ? v : [])
+    .filter((x): x is { label: unknown; text: unknown } => typeof x === "object" && x !== null)
+    .map((x) => ({ label: text(x.label, 80), text: text(x.text, 3000) }))
+    .filter((x) => x.label || x.text)
+    .slice(0, 8);
 const RISK: Record<string, "default" | "secondary" | "destructive"> = { low: "secondary", medium: "default", high: "destructive" };
 
 export default async function ApprovalsPage() {
@@ -67,6 +74,40 @@ export default async function ApprovalsPage() {
                 {TASK_TYPE_LABEL[t.type] ?? t.type} · task {t.id} · waiting since {formatDateTime(t.created_at)}
               </CardDescription>
             </CardHeader>
+            {t.type !== "support.send" ? (
+            <CardContent className="flex flex-col gap-4 text-sm">
+              <p>{text(brief.summary, 600)}</p>
+              {text(t.input.to, 120) && <p className="text-xs text-muted-foreground">Reaches: {text(t.input.to, 120)}</p>}
+              {sections(t.input.sections).map((sec, i) => (
+                <div key={i} className="rounded-md border p-3">
+                  <p className="text-xs font-medium text-muted-foreground">{sec.label}</p>
+                  <p className="mt-1 whitespace-pre-wrap">{sec.text}</p>
+                </div>
+              ))}
+              {findings.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">Checks that need a look</p>
+                  <ul className="list-disc pl-5">{findings.map((f, i) => <li key={i}>{f}</li>)}</ul>
+                </div>
+              )}
+              {canDecide ? (
+                <AgentDecideForm
+                  taskId={t.id}
+                  draft={typeof t.input.draft === "string" ? text(t.input.draft) : null}
+                  draftLabel={text(t.input.draft_label, 60) || "Draft"}
+                  canSendBack={SEND_BACK_TYPES.has(t.type)}
+                  isReport={t.type === "owner.report"}
+                />
+              ) : (
+                typeof t.input.draft === "string" && (
+                  <div className="rounded-md border p-3">
+                    <p className="text-xs font-medium text-muted-foreground">{text(t.input.draft_label, 60) || "Draft"}</p>
+                    <p className="mt-1 whitespace-pre-wrap">{text(t.input.draft)}</p>
+                  </div>
+                )
+              )}
+            </CardContent>
+            ) : (
             <CardContent className="flex flex-col gap-4 text-sm">
               <p>{text(brief.summary, 600)}</p>
               <div className="rounded-md border p-3">
@@ -88,6 +129,7 @@ export default async function ApprovalsPage() {
                 </div>
               )}
             </CardContent>
+            )}
           </Card>
         );
       })}
