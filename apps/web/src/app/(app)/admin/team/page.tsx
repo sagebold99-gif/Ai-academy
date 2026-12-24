@@ -200,7 +200,7 @@ export default async function TeamPage() {
                         <p className="text-xs text-muted-foreground">
                           {a.last_run_at ? `Last run ${formatDateTime(a.last_run_at)}` : "No runs yet"}
                           {a.last_ok_at ? ` · last good run ${formatDateTime(a.last_ok_at)}` : ""}
-                          {` · ${a.runs_7d} runs in 7 days`}
+                          {` · ${a.runs_7d} ${a.runs_7d === 1 ? "run" : "runs"} in 7 days`}
                           {a.failed_7d > 0 ? `, ${a.failed_7d} failed` : ""}
                         </p>
                       )}

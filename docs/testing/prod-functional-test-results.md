@@ -165,3 +165,58 @@ All of it is labelled `[TEST]` and can be removed when Rishi decides.
   lessons, one quiz question and one draft assignment.
 - Admin: nothing changed. The superadmin seat is still empty because the claim failed (B10).
 - No order was placed and no email went to anyone outside Rishi's inbox; 4 sign-in emails were sent to the test addresses.
+
+## Round 2: 2026-12-24, 8:30 to 9:30 PM IST
+
+Rishi asked: "test entire app thoroughly". Same three `[TEST]` accounts, same rules (nothing paid, published or sent to
+anyone outside the academy's own inboxes). Live build `7f81744` (PR #97 enrol fix included). The read-only service
+checks of the same evening are in [readiness-2026-12-24.md](readiness-2026-12-24.md).
+
+### What worked
+
+- **Admin** (as `[TEST] Admin`): all 25 admin pages and their tabs load with no error, none over about 2 s; filters on
+  Users, Help, Reviews, Sessions, Billing, Audit work; phone width has a working menu.
+- **Course builder**: create a draft course, modules, lessons (video and quiz), edit, reorder, delete, quiz ticks kept
+  after save and reload, details, outcomes, tags, cohort tier (validation on seats), instructor profile (https only),
+  assignment, draft exam with questions and settings, grading weights must add up to 100, live session on a draft
+  course (no email). Every save 1 to 3 s. The three real courses' builder pages load (20, 19 and 13 lessons).
+- **Learner** (as `[TEST] Student`): course pages with both tiers, lesson player (video and reading), "Complete &
+  continue", progress 2/13 to 13/13 everywhere, quizzes (fail, explanations, retake, best score counts), instant tutor
+  answered in about 5 s and correctly, final exam (timer, autosave, 15/15), certificate `AIA-AJ4F-5LPR-GXZJ` issued and
+  verifiable, bad certificate code says not found, help request sent, profile saved, role guards send a learner from
+  /admin and /instructor to a 403 page, course discussion post (enrolled learners only), phone width fine.
+- **Sign-in**: email code sign-in works (8-digit code from the custom sender).
+
+### Bugs (round 2)
+
+| # | Severity | Where | Bug | Status |
+|---|---|---|---|---|
+| B23 | High | Admin > Users & roles | Any admin could suspend the superadmin or remove their roles, in one click with no confirm | **Fixed in PR**: database guard (migration `20261226500000`, needs applying on production) + confirm prompts |
+| B24 | Medium | Locked lesson in a paid course | "Checkout arrives in Phase 3" and a disabled "Buy now · coming soon", while checkout is live; the free-preview banner had no buy link for paid courses | **Fixed in PR**: both link to checkout |
+| B25 | Medium | Course builder header | "Preview" on a draft course opens a 404 (the public page only shows published courses) | **Fixed in PR**: drafts say the public page appears once published; published courses show "View live page". A real draft preview is enhancement E14 |
+| B26 | Medium | Course builder, Admin > Courses | Delete lesson, delete module (with all its lessons), publish and unpublish happen with no confirm | **Fixed in PR**: confirm prompts |
+| B27 | Medium | Admin > Agent team > Health | "The private model route answers" shows OK with the detail "not tested yet" | **Fixed in PR** (same migration) |
+| B28 | Medium | Help (learner and admin) | A holding reply ("Our team is looking into your request…") marks the ticket "Answered", and it was saved as a Student success memory note the help desk reuses | Open: Rishi to delete the test note in Admin > Agent memory; status logic to change |
+| B29 | Medium | Course flow | The last lesson says "Passing completes the course" but the certificate also needs the final exam; the exam result page has no link to claim the certificate; the dashboard keeps "Resume" at 100% | Open (lesson text is course content; links are code) |
+| B30 | Medium | Agent team vs Learning team | Tutor card says you check answers before they go out, but "Send confident tutor answers without my review" is on | Open: Rishi decides the setting; the card should follow it |
+| B31 | Low | Certificate | Printed text said "Verify at /certificates" with no site address | **Fixed in PR**: full address with the code |
+| B32 | Low | Agent team, Learning team | "1 runs in 7 days", "1 questions" | **Fixed in PR** |
+| B33 | Low | Several | Times in the browser's time zone on exam, discussion, billing and profile pages but IST elsewhere; "Time learned" is the sum of lesson lengths; tutor sends an "answer ready" email even when the answer showed on screen; video "Firecracker vs. GVisor" stuck at "Waiting to be made"; ISO dates on a few admin cards; audit log cuts ids to 8 characters; slug not filled from title; quiz error doesn't say which question | Open |
+| B34 | Low | Course content | Both paid course descriptions say "Live weekend sessions included" while the cohort is "Not open" | Open: Rishi's copy |
+
+### Enhancements (round 2)
+
+| # | Idea |
+|---|---|
+| E14 | A staff-only preview of a draft course and of a draft exam ("Preview as learner") |
+| E15 | A "Progress to certificate" step on the last lesson and exam result, with the claim button |
+| E16 | Show seller name and GSTIN on the checkout summary |
+
+### Test data added in round 2
+
+- Draft course `[TEST] Course builder check` (`/courses/test-course-builder-check`) with a module, two lessons, a quiz
+  question, a draft assignment, a draft exam, a ₹1000 test cohort tier and a live session `[TEST] Live class check`.
+- `[TEST] Student`: Intro to LLM Engineering 13/13, quiz attempts, one exam attempt (100%), certificate
+  `AIA-AJ4F-5LPR-GXZJ`, tutor question "[TEST] What is a context window?", help request "[TEST] Help request from
+  functional test", headline "[TEST] headline", discussion thread "[TEST] discussion check".
+- `[TEST] Functional test course` from round 1 is **published**; unpublishing it is Rishi's call.

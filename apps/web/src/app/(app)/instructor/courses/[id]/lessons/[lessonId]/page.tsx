@@ -97,7 +97,8 @@ export default async function LessonEditor({ params }: PageProps<"/instructor/co
       )}
 
       {!published && (
-        <ActionButton action={deleteLesson} fields={{ lessonId: lesson.id }} variant="outline" size="sm" pendingText="Deleting…" className="items-start">
+        <ActionButton action={deleteLesson} fields={{ lessonId: lesson.id }} variant="outline" size="sm" pendingText="Deleting…" className="items-start"
+          confirm={`Delete the lesson "${lesson.title}"? Its notes, quiz and learners' progress on it are removed.`}>
           Delete this lesson
         </ActionButton>
       )}
