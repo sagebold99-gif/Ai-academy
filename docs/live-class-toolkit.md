@@ -30,7 +30,7 @@ learners.
 
 ## How it works
 
-- **Database** (`supabase/migrations/20261226800000_live_class_toolkit.sql`): new `live_sessions` columns `topic`,
+- **Database** (`supabase/migrations/20261226900000_live_class_toolkit.sql`): new `live_sessions` columns `topic`,
   `speaker_notes_md`, `learner_notes_md`, `starter_code`; table `live_session_materials`; function
   `live_class_room(session)` returns what the caller may see; private storage bucket `live-class-files` with files at
   `<course>/<session>/<file>`. Only course editors write; a learner reads a file only through a learner-visible item

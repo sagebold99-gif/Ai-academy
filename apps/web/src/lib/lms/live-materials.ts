@@ -43,7 +43,7 @@ export type LiveRoom = {
 
 // ---------------------------------------------------------------- files
 
-/** File types the bucket takes (supabase migration 20261226800000), keyed by extension. */
+/** File types the bucket takes (supabase migration 20261226900000), keyed by extension. */
 const FILE_TYPES: Record<string, { mime: string; kind: MaterialKind }> = {
   pdf: { mime: "application/pdf", kind: "deck" },
   pptx: { mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", kind: "deck" },

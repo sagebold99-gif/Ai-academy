@@ -101,7 +101,7 @@ describe("what it does", () => {
     const doFetch = vi.fn(async (_url: string, init: { body: string }) => {
       const body = JSON.parse(init.body) as { model: string; messages: { content: string }[] };
       expect(body.model).toBe("hub-private");
-      return body.messages[0]!.content.startsWith("You draft replies")
+      return body.messages[0]!.content.includes("\nYou draft replies")
         ? reply({ reply: "Hi Asha, please use the code we email you to sign in. The AI Academy team", used_notes: ["sign-in"], confident: true })
         : reply({ rules: ids.map((id) => ({ id, pass: true, note: "fine" })) });
     });
@@ -125,7 +125,7 @@ describe("what it does", () => {
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: { body: string }) => {
       const body = JSON.parse(init.body) as { model: string; messages: { content: string }[] };
       models.push(body.model);
-      return body.messages[0]!.content.startsWith("You draft replies")
+      return body.messages[0]!.content.includes("\nYou draft replies")
         ? reply({ reply: "Hi Asha, please use the code we email you to sign in. The AI Academy team", used_notes: ["sign-in"], confident: true })
         : reply({ rules: ids.map((id) => ({ id, pass: true, note: "fine" })) });
     }));

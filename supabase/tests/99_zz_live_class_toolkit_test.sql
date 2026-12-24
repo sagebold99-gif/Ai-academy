@@ -1,4 +1,4 @@
--- Live class toolkit (migration 20261226800000): topic, speaker notes, class notes, starter code, materials and files.
+-- Live class toolkit (migration 20261226900000): topic, speaker notes, class notes, starter code, materials and files.
 -- Speaker notes and instructor-only items stay with course editors; learners see learner items for classes they
 -- may join (cohort-only classes need the cohort tier); files follow their material rows.
 \set ON_ERROR_STOP on

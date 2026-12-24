@@ -290,12 +290,12 @@ select pg_temp.expect((:'rep'::jsonb #>> '{owner_brief,title}') like 'Agent team
                   and (:'rep'::jsonb #>> '{owner_brief,risk}') = 'high',
   'its title counts the day; a stopped agent makes it high');
 select pg_temp.expect((select jsonb_agg(s ->> 'label') from jsonb_array_elements(:'rep'::jsonb -> 'sections') s)
-                      = '["Departments, last 24 hours","Paused agents","Waiting on a key or stuck","Hub use yesterday","Waiting on you","Today''s plan"]',
+                      = '["Departments, last 24 hours","Every agent, last 24 hours","Waiting on a key or stuck","Hub use yesterday","Waiting on you","Today''s plan"]',
   'six sections');
 create temp table sec as select s ->> 'label' as label, s ->> 'text' as text from jsonb_array_elements(:'rep'::jsonb -> 'sections') s;
 select pg_temp.expect((select text like '%Platform operations: 0 done, 1 failed%' from sec where label = 'Departments, last 24 hours'),
   'per department: tasks done and failed');
-select pg_temp.expect((select text like '%Scout stopped 3 hours ago after failing: model endpoint answered HTTP 429%' from sec where label = 'Paused agents'),
+select pg_temp.expect((select text like '%(Scout): stopped 3 hours ago after failing: model endpoint answered HTTP 429%' from sec where label = 'Every agent, last 24 hours'),
   'a paused agent with its last error');
 select pg_temp.expect((select text like '%Instructor success waits: no model route (hub-fast) is set (since 2 days ago)%' from sec where label = 'Waiting on a key or stuck'),
   'an agent waiting on a key');
@@ -430,7 +430,7 @@ select pg_temp.reset_user();
 select ops.morning_report((now() at time zone 'Asia/Kolkata')::date + 1, null) as cap_report_id \gset
 select input as cap_rep from ops.tasks where id = :cap_report_id \gset
 select pg_temp.expect((select jsonb_agg(s ->> 'label') from jsonb_array_elements(:'cap_rep'::jsonb -> 'sections') s)
-                      = '["Departments, last 24 hours","Paused agents","Waiting on a key or stuck","Hub use yesterday","Hub capacity","Waiting on you","Today''s plan"]',
+                      = '["Departments, last 24 hours","Every agent, last 24 hours","Waiting on a key or stuck","Hub use yesterday","Hub capacity","Waiting on you","Today''s plan"]',
   'with a check in the last 24 hours, the report has a Hub capacity section after the hub''s use');
 select (select s ->> 'text' from jsonb_array_elements(:'cap_rep'::jsonb -> 'sections') s where s ->> 'label' = 'Hub capacity') as cap_text \gset
 select pg_temp.expect(:'cap_text' like 'Last check under an hour ago, for the hub''s day %'

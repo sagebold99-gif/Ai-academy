@@ -9,10 +9,10 @@
 Before: a learner asks under a lesson, the question waits for the hourly `ops-learning` job, and an email says when
 the answer is there (usually within a few hours).
 
-After: for a learner's first 3 questions a day, the website answers right away, usually in a few seconds. The
+After: for every question a learner asks (up to 10 a day; it was the first 3 until 2026-12-25), the website answers right away, usually in a few seconds. The
 answer shows under the lesson at once when it is confident, grounded in a lesson and auto-answer is on in
-Admin > Learning; otherwise it waits for a teacher, as before. Questions 4 to 10 of the day, and any instant answer
-that fails, go to the hourly job exactly as today. Nothing changes while the three settings are missing.
+Admin > Learning; otherwise it waits for a teacher, as before. Any instant answer that fails goes to the hourly job
+exactly as today. Nothing changes while the three settings are missing.
 
 ## 2. How it works
 
@@ -59,7 +59,8 @@ To switch it off: remove `TUTOR_HUB_KEY` and redeploy. Questions then wait for t
 
 ## 4. Limits on free plans
 
-- 3 instant answers per learner a day (`INSTANT_PER_DAY` in `tutor-instant.ts`), 10 questions a day in total.
+- 10 instant answers per learner a day (`INSTANT_PER_DAY` in `tutor-instant.ts`), which is every question a learner
+  may ask (10 a day). It was 3 until 2026-12-25, when Rishi asked not to delay model calls; see [../ada.md](../ada.md).
 - The `AI Academy` app on the hub: 500 calls a day, shared with the GitHub jobs. The private route's free capacity is
   a few hundred calls a day (see [../ai-features-plan.md](../ai-features-plan.md) section 4).
 - Each call has a 25-second limit; a slow or failed call goes to the hourly job.

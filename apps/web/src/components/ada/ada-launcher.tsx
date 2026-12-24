@@ -1,0 +1,59 @@
+"use client";
+import { lazy, Suspense, useCallback, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { MessageCircleQuestion } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+// The floating "Ask Ada" button on every page. It is the only part of Ada in the page's own JavaScript: the panel,
+// the chat logic and everything else load on the first hover, focus or press (React.lazy), and nothing is fetched
+// until the panel opens. Docs: docs/ada.md.
+
+const loadPanel = () => import("./ada-panel");
+const AdaPanel = lazy(loadPanel);
+
+/** No Ada while an exam is being taken: she would be a way round the exam's rules. */
+export function hiddenOn(path: string): boolean {
+  return /^\/dashboard\/exams\/[^/]+/.test(path);
+}
+
+/** Lesson pages have a sticky quiz bar at the bottom, so the button sits higher there. */
+export function raisedOn(path: string): boolean {
+  return /^\/learn\/[^/]+\/[^/]+/.test(path);
+}
+
+export function AdaLauncher() {
+  const path = usePathname() ?? "/";
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    // Back to the button, so keyboard users stay where they were.
+    requestAnimationFrame(() => buttonRef.current?.focus());
+  }, []);
+
+  if (hiddenOn(path)) return null;
+
+  return (
+    <>
+      {!open && (
+        <button ref={buttonRef} type="button" aria-label="Ask Ada, the AI assistant" aria-haspopup="dialog"
+          onPointerEnter={loadPanel} onFocus={loadPanel}
+          onClick={() => { setMounted(true); setOpen(true); }}
+          className={cn(raisedOn(path) ? "bottom-28 sm:bottom-28" : "bottom-4 sm:bottom-5", "fixed right-4 z-50 flex items-center gap-2 rounded-full bg-primary py-2.5 pl-3 pr-4 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none sm:right-5 print:hidden")}>
+          <MessageCircleQuestion className="size-5" aria-hidden />
+          <span className="hidden sm:inline">Ask Ada</span>
+        </button>
+      )}
+      {/* Kept mounted after the first open, so closing and opening again keeps the conversation and any answer in progress. */}
+      {mounted && (
+        <div hidden={!open}>
+          <Suspense fallback={null}>
+            <AdaPanel open={open} onClose={close} />
+          </Suspense>
+        </div>
+      )}
+    </>
+  );
+}

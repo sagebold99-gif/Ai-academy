@@ -317,7 +317,7 @@ export const deleteLiveSession = action({ schema: liveIdSchema, roles: STAFF }, 
   return { status: "ok", message: "Session deleted" };
 });
 
-// ---------------------------------------------------------------- live class toolkit (migration 20261226800000)
+// ---------------------------------------------------------------- live class toolkit (migration 20261226900000)
 
 export const saveLiveClassPrep = action({ schema: liveClassPrepSchema, roles: STAFF }, async (input) => {
   const supabase = await createClient();

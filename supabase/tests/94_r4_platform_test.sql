@@ -80,7 +80,7 @@ select pg_temp.expect((select count(*) = 3 from ops.task_types
   'the three checks hand off only to owner.report');
 select pg_temp.expect((select count(*) = 3 from ops.scanners
                         where (key, agent, fn) in (('reliability-daily', 'reliability', 'scan_reliability'),
-                                                   ('compliance-weekly', 'compliance', 'scan_compliance'),
+                                                   ('compliance-daily', 'compliance', 'scan_compliance'),
                                                    ('finance-daily', 'finance-clerk', 'scan_finance'))),
   'the three scanners are registered');
 
@@ -221,15 +221,15 @@ update ops.agents set built = true where key = 'learner-success';
 
 -- Scanners --------------------------------------------------------------------------
 update ops.scanners set last_run_at = null, last_error = null;
-select pg_temp.expect((select not (ops.scan_run(true) ?| array['reliability-daily', 'compliance-weekly', 'finance-daily'])),
+select pg_temp.expect((select not (ops.scan_run(true) ?| array['reliability-daily', 'compliance-daily', 'finance-daily'])),
   'scanners of agents that are off do not run');
 select pg_temp.expect((select count(*) = 0 from ops.tasks where type in ('compliance.check', 'finance.check')), 'and create nothing');
 update ops.agents set enabled = true, stopped_at = null where key in ('reliability', 'compliance', 'finance-clerk');
-select pg_temp.expect((select ops.scan_run(false) @> '{"compliance-weekly": 1, "finance-daily": 1, "reliability-daily": 1}'::jsonb),
+select pg_temp.expect((select ops.scan_run(false) @> '{"compliance-daily": 1, "finance-daily": 1, "reliability-daily": 1}'::jsonb),
   'each scanner creates its task');
 select pg_temp.expect((select count(*) = 0 from ops.scanners where last_error is not null
-                        and key in ('reliability-daily', 'compliance-weekly', 'finance-daily')), 'no scanner failed');
-select pg_temp.expect((select ops.scan_run(true) @> '{"compliance-weekly": 0, "finance-daily": 0, "reliability-daily": 0}'::jsonb),
+                        and key in ('reliability-daily', 'compliance-daily', 'finance-daily')), 'no scanner failed');
+select pg_temp.expect((select ops.scan_run(true) @> '{"compliance-daily": 0, "finance-daily": 0, "reliability-daily": 0}'::jsonb),
   'running again the same day and week creates nothing new');
 select pg_temp.expect((select count(*) = 1 from ops.tasks where type = 'finance.check' and state = 'queued'
                         and idem_key = 'finance:' || to_char((now() at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD')),
