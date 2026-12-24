@@ -120,6 +120,13 @@ direct call per story as before. If the dashboard has no jobs yet (HTTP 404), th
 
 Brand drafts, video scripts and course drafts still call the hub directly; they can move the same way later.
 
+### The day's budget per team
+
+_Added 2026-12-25._ The worker splits the app's 500 calls a day between teams (live work 150 and never stopped,
+marketing and news 180, learning content 140, everything else 30), counts each call it makes or hands to a job, and
+sizes its batches by what the team has left until 00:00 UTC. `CONTENT_SUMMARY_BATCH` now defaults to 25. The
+superadmin changes the shares on Admin > Agent team. Details: [automation/llm-budget.md](automation/llm-budget.md).
+
 ## Earlier design: LiteLLM on Cloud Run (parked)
 
 The LLM hub is one shared service (a LiteLLM proxy on Cloud Run in Mumbai) that all of Rishi's apps call with the

@@ -1,9 +1,10 @@
 "use client";
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
+import { Input } from "@/components/ui/input";
 import { idleState, type ActionState } from "@/lib/action-state";
 import type { OpsSettings } from "@/lib/database.types";
-import { claimSuperadmin, connectPhone, disconnectPhone, saveOpsSettings, setAgent, setStop } from "./actions";
+import { claimSuperadmin, connectPhone, disconnectPhone, saveOpsSettings, setAgent, setLlmBudget, setStop } from "./actions";
 
 function Status({ state }: { state: ActionState }) {
   if (state.status === "ok") return <p className="text-xs text-muted-foreground">{state.message}</p>;
@@ -92,6 +93,24 @@ export function StopForm({ stopped }: { stopped: boolean }) {
     <form action={formAction} className="flex flex-wrap items-center gap-3">
       <input type="hidden" name="stop" value={stopped ? "false" : "true"} />
       <SubmitButton size="sm" variant={stopped ? "default" : "destructive"} pendingText="…">{stopped ? "Start again" : "Stop everything"}</SubmitButton>
+      <Status state={state} />
+    </form>
+  );
+}
+
+/** The superadmin changes one team's model calls per day. */
+export function LlmBudgetForm({ team, calls }: { team: string; calls: number }) {
+  const [state, formAction] = useActionState(setLlmBudget, idleState);
+  return (
+    <form action={formAction} className="flex flex-col items-end gap-1">
+      <div className="flex items-center gap-2">
+        <input type="hidden" name="team" value={team} />
+        <Input
+          name="calls" type="number" min={0} max={5000} step={1} defaultValue={calls}
+          aria-label="Calls per day" className="h-8 w-24 text-right tabular-nums"
+        />
+        <SubmitButton size="sm" variant="outline" pendingText="…">Save</SubmitButton>
+      </div>
       <Status state={state} />
     </form>
   );

@@ -4,12 +4,15 @@ import { DEPARTMENT_LABEL } from "@academy/shared/agents";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { AgentRun, AuditResult, DeptAgent, DepartmentRow, DeskState, HealthCheck, OpsSettings, PolicyLevel, PolicyRow, Superadmin, TeamAgent } from "@/lib/database.types";
+import type { AgentRun, AuditResult, DeptAgent, DepartmentRow, DeskState, HealthCheck, LlmBudgetRow, OpsSettings, PolicyLevel, PolicyRow, Superadmin, TeamAgent } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
-import { AgentSwitch, ClaimSuperadminForm, DigestSettingsForm, PhoneForm, StopForm } from "./forms";
+import { AgentSwitch, ClaimSuperadminForm, DigestSettingsForm, LlmBudgetForm, PhoneForm, StopForm } from "./forms";
 
 export const metadata: Metadata = { title: "Agent team" };
+
+/** The academy app's daily call limit on the LLM hub (docs/llm-hub.md). */
+const HUB_DAILY_CALLS = 500;
 
 const LEVEL: Record<PolicyLevel, string> = { ask: "Asks you", delayed: "Waits, then goes", sampled: "Goes, you check samples", alone: "Works alone" };
 
@@ -25,7 +28,7 @@ function state(a: TeamAgent, anyRun: boolean): { label: string; variant: "defaul
 export default async function TeamPage() {
   await requireRole(["admin"], "/admin/team");
   const supabase = await createClient();
-  const [team, runs, settings, depts, owner, audit, health, desk, policy] = await Promise.all([
+  const [team, runs, settings, depts, owner, audit, health, desk, policy, llmBudget] = await Promise.all([
     supabase.rpc("ops_admin_agents"),
     supabase.rpc("ops_admin_runs", { _agent: null, _limit: 15 }),
     supabase.rpc("ops_admin_settings"),
@@ -35,11 +38,16 @@ export default async function TeamPage() {
     supabase.rpc("ops_admin_health"),
     supabase.rpc("ops_admin_desk"),
     supabase.rpc("ops_admin_policy"),
+    supabase.rpc("ops_llm_budget"),
   ]);
   if (team.error || runs.error || settings.error || depts.error || owner.error || audit.error) throw new Error("Failed to load the agent team");
   // Not in the check above: until their migrations are applied, the page still works without these cards.
   const phone = ((desk.data ?? []) as DeskState[])[0] ?? null;
   const rules = (policy.data ?? []) as PolicyRow[];
+  // Superadmin only (others get an error and no card), and missing until migration 20261226600000 is applied.
+  const budget = (llmBudget.data ?? []) as LlmBudgetRow[];
+  const budgetTotal = budget.reduce((n, b) => n + b.daily_calls, 0);
+  const usedTotal = budget.reduce((n, b) => n + b.used_today, 0);
   const checks = (health.data ?? []) as HealthCheck[];
   const agents = (team.data ?? []) as DeptAgent[];
   const departments = (depts.data ?? []) as DepartmentRow[];
@@ -155,6 +163,37 @@ export default async function TeamPage() {
                 </li>
               ))}
             </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      {budget.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Model budget today</CardTitle>
+            <CardDescription>
+              The LLM hub allows the academy {HUB_DAILY_CALLS} model calls a day, from 00:00 UTC (5:30 AM IST). Each team uses its share; when
+              it is used, that team&apos;s work waits for the next day. Tutor and help desk calls are counted but never held back.{" "}
+              {usedTotal} of {budgetTotal} used so far today.
+              {budgetTotal > HUB_DAILY_CALLS ? ` The shares add up to more than the hub's ${HUB_DAILY_CALLS}, so the hub may refuse calls late in the day.` : ""}{" "}
+              Plan: <code>docs/automation/llm-budget.md</code>.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col divide-y text-sm">
+            {budget.map((b) => (
+              <div key={b.team} className="flex flex-wrap items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>{b.label}</span>
+                    {!b.live && b.used_today >= b.daily_calls && <Badge variant="secondary">Used for today</Badge>}
+                  </div>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {b.used_today} / {b.daily_calls} calls today
+                  </span>
+                </div>
+                {sa?.is_me && <LlmBudgetForm team={b.team} calls={b.daily_calls} />}
+              </div>
+            ))}
           </CardContent>
         </Card>
       )}

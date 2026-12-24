@@ -25,7 +25,7 @@ const schema = z.object({
   AGENT_TASKS_PER_RUN: z.coerce.number().int().min(1).max(50).default(10),
   CONTENT_MAX_ITEMS_PER_SOURCE: z.coerce.number().int().min(1).max(200).default(30),
   CONTENT_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(15_000),
-  CONTENT_SUMMARY_BATCH: z.coerce.number().int().min(1).max(50).default(10),
+  CONTENT_SUMMARY_BATCH: z.coerce.number().int().min(1).max(50).default(25),
   // Through the LLM hub dashboard (a hubk_ key), news summaries go to the hub as one background job per run and are
   // collected when they finish (docs/llm-hub.md, "Background jobs"). "off" goes back to one direct call per story.
   CONTENT_LLM_JOBS: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["on", "off"]).default("on")),

@@ -4,7 +4,7 @@ import { otpVerifySchema } from "@/lib/validation/auth";
 import { setRoleSchema, userSearchSchema } from "@/lib/validation/admin";
 import { formatINR } from "@/lib/utils";
 import {
-  askTutorSchema, decideDraftSchema, decideTaskSchema, helpTicketSchema, istMondays, makePlanSchema, requestDraftSchema,
+  askTutorSchema, decideDraftSchema, decideTaskSchema, helpTicketSchema, istMondays, llmBudgetSchema, makePlanSchema, requestDraftSchema,
   saveLearnSettingsSchema, saveMemorySchema, updatePlanItemSchema,
 } from "@/lib/validation/ops";
 
@@ -113,5 +113,16 @@ describe("agent team v2 forms", () => {
   it("keeps memory to the team, departments and agents", () => {
     expect(saveMemorySchema.safeParse({ scope: "dept:student-success", key: "help.refunds", text: "Refunds are decided by Rishi." }).success).toBe(true);
     expect(saveMemorySchema.safeParse({ scope: "learner:00000000-0000-0000-0000-000000000000", key: "x", text: "nope" }).success).toBe(false);
+  });
+});
+
+describe("model budget form", () => {
+  it("takes a known team shape and 0 to 5000 whole calls", () => {
+    expect(llmBudgetSchema.parse({ team: "marketing", calls: "180" })).toEqual({ team: "marketing", calls: 180 });
+    expect(llmBudgetSchema.safeParse({ team: "learning", calls: "0" }).success).toBe(true);
+    expect(llmBudgetSchema.safeParse({ team: "learning", calls: "5001" }).success).toBe(false);
+    expect(llmBudgetSchema.safeParse({ team: "learning", calls: "-1" }).success).toBe(false);
+    expect(llmBudgetSchema.safeParse({ team: "learning", calls: "2.5" }).success).toBe(false);
+    expect(llmBudgetSchema.safeParse({ team: "Learning; drop", calls: "10" }).success).toBe(false);
   });
 });

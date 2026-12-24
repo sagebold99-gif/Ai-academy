@@ -6,7 +6,8 @@ import { runResearchFind, runResearchRender, runResearchSample } from "./researc
 import { parseTopics } from "./research/topics.js";
 import { pgRepo } from "./db.js";
 import { httpFetcher, runIngest, runSummaries } from "./jobs.js";
-import { googleIdTokens, llmForJob } from "./llm.js";
+import { googleIdTokens, isHubModel, llmForJob, onCloudflare, onHubDashboard } from "./llm.js";
+import { budgetMeter, fitBudget, pgBudgetRepo } from "./budget.js";
 import { pgBrandRepo } from "./brand/db.js";
 import { supabaseImageHost } from "./brand/image.js";
 import { runBrandDraft, runBrandPublish } from "./brand/jobs.js";
@@ -85,7 +86,9 @@ const repo = pgRepo(pool);
 // Stage S1 (agent team): each job runs as its agent, which the owner can switch off on Admin > Agent team.
 const ops = pgOpsRepo(pool);
 const as = <T>(name: string, fn: () => Promise<T>) => asAgent(ops, name, fn, log);
-const llm = cfg.CONTENT_LLM_BASE_URL
+// The day's model budget (docs/automation/llm-budget.md): calls to the LLM hub count against their team's share.
+const budget = pgBudgetRepo(pool);
+const llmBase = cfg.CONTENT_LLM_BASE_URL
   ? {
       baseUrl: cfg.CONTENT_LLM_BASE_URL,
       model: cfg.CONTENT_LLM_MODEL,
@@ -103,14 +106,31 @@ const llm = cfg.CONTENT_LLM_BASE_URL
       privateGateway: cfg.CONTENT_LLM_PRIVATE_GATEWAY,
     }
   : null;
+// Only calls to the hub are counted: a local model (Ollama) has no daily limit.
+const llm = llmBase && (onHubDashboard(llmBase) || onCloudflare(llmBase) || isHubModel(llmBase.model))
+  ? { ...llmBase, meter: budgetMeter(budget) }
+  : llmBase;
+/** Lesson drafts the filler may queue per run (the course assistant writes up to 10 per hourly run). */
+const FILL_PER_RUN = 20;
+/** Queues lesson drafts for published lessons with no notes or quiz, within today's learning budget. */
+async function fillLessonDrafts(): Promise<number> {
+  // The learn-pending step runs before the workflow sets the model's address, so LLM_MODE says whether one will run.
+  const modelOn = Boolean(llm) || ["api", "ollama"].includes(process.env.LLM_MODE ?? "");
+  if (!modelOn || !(await budget.available())) return 0;
+  const n = await budget.fillDrafts(fitBudget(FILL_PER_RUN, await budget.left("course-draft")));
+  if (n) log(`course-draft: queued ${n} lesson draft(s) for review`);
+  return n;
+}
 
 try {
   if (job === "ingest" || job === "all") {
     await as("ingest", () => runIngest(repo, httpFetcher({ timeoutMs: cfg.CONTENT_FETCH_TIMEOUT_MS, maxItems: cfg.CONTENT_MAX_ITEMS_PER_SOURCE }), log));
   }
   if (job === "summarise" || job === "all") {
+    const batch = fitBudget(cfg.CONTENT_SUMMARY_BATCH, await budget.left("summarise"));
+    if (batch === 0) log("summarise: today's model budget is used; new stories wait for tomorrow");
     await as("summarise", () =>
-      runSummaries(repo, llmForJob(llm, "summarise"), cfg.CONTENT_SUMMARY_BATCH, log, { jobs: cfg.CONTENT_LLM_JOBS === "on", waitMs: cfg.CONTENT_JOB_WAIT_MS }));
+      runSummaries(repo, llmForJob(llm, "summarise"), batch, log, { jobs: cfg.CONTENT_LLM_JOBS === "on", waitMs: cfg.CONTENT_JOB_WAIT_MS }));
   }
   if (job === "brand-draft") {
     await as(job, () => runBrandDraft({ repo: pgBrandRepo(pool), llm: llmForJob(llm, job), days: cfg.BRAND_DRAFT_DAYS, log }));
@@ -167,7 +187,15 @@ try {
   }
   // Stage S4 (learning team).
   if (job === "course-draft") {
-    await as(job, () => runCourseDrafts({ repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit: 3, log }));
+    await as(job, async () => {
+      await fillLessonDrafts();
+      const limit = fitBudget(10, await budget.left(job));
+      if (limit === 0) {
+        log("course-draft: today's model budget is used; drafts wait for tomorrow");
+        return { drafted: 0, failed: 0 };
+      }
+      return runCourseDrafts({ repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit, log });
+    });
   }
   if (job === "tutor-answer") {
     await as(job, () => runTutor({ repo: pgLearnRepo(pool), llm: llmForJob(llm, job), limit: 10, log }));
@@ -176,7 +204,9 @@ try {
     await as(job, () => runNudges(pgLearnRepo(pool), log));
   }
   if (job === "learn-pending") {
-    // Not an agent's job: it only tells the workflow whether to start a model. Writes a count, nothing else.
+    // Not an agent's job: it only tells the workflow whether to start a model. The filler runs first, so lessons
+    // still missing notes or a quiz count as waiting (as the scanners do for agents-pending).
+    await fillLessonDrafts().catch((e) => log(`course-draft: filler skipped (${e instanceof Error ? e.message.slice(0, 120) : "error"})`));
     const n = await runLearnPending(pgLearnRepo(pool), log);
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `pending=${n}\n`);
   }
@@ -189,7 +219,7 @@ try {
     });
     // Step R4 (docs/automation/r4-agents.md): the scanners, then the later departments' agents.
     await runR4Agents({
-      tasks, ops, limit: cfg.AGENT_TASKS_PER_RUN, log,
+      tasks, ops, limit: cfg.AGENT_TASKS_PER_RUN, log, left: (j) => budget.left(j),
       deps: {
         llm, siteUrl: cfg.ACADEMY_SITE_URL ?? null,
         images: cfg.SUPABASE_URL && cfg.SUPABASE_SECRET_KEY ? supabaseImageHost(cfg.SUPABASE_URL, cfg.SUPABASE_SECRET_KEY) : null,

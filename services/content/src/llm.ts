@@ -33,8 +33,23 @@ export type LlmOptions = {
   cache?: boolean | undefined;
   /** Sent as the request's seed, for providers that support it (agent calls use a fixed one). */
   seed?: number | undefined;
+  /**
+   * Counts calls against the day's model budget (docs/automation/llm-budget.md): called once per HTTP call with the
+   * first job tag, and by the hub background jobs with the number of calls handed over. Best effort: an error is ignored.
+   */
+  meter?: ((tag: string, n: number) => Promise<void>) | undefined;
   fetchImpl?: typeof fetch;
 };
+
+/** Counts n calls for the options' first job tag, if a meter is installed. Never throws. */
+export async function meterCalls(opts: Pick<LlmOptions, "meter" | "tags">, n: number, tag = opts.tags?.[0] ?? "untagged"): Promise<void> {
+  if (!opts.meter || n <= 0) return;
+  try {
+    await opts.meter(tag, n);
+  } catch {
+    // best effort
+  }
+}
 
 /**
  * Google ID tokens for the private LLM hub, minted as the academy's hub identity with the IAM Credentials API and
@@ -263,7 +278,13 @@ export async function chatJsonWithModel(
   const headers = init.headers as Record<string, string>;
   // The private hub: Cloud Run checks the Google token here, so Authorization stays free for the hub key.
   if (opts.idToken) headers["x-serverless-authorization"] = `Bearer ${await opts.idToken()}`;
-  const res = await doFetch(url, { ...init, headers, signal: AbortSignal.timeout(opts.timeoutMs) });
+  let res: Response;
+  try {
+    res = await doFetch(url, { ...init, headers, signal: AbortSignal.timeout(opts.timeoutMs) });
+  } finally {
+    // The call went out (or may have): it counts against the day's budget, answered or not.
+    await meterCalls(opts, 1);
+  }
   if (!res.ok) {
     // Status only: provider error bodies can echo request details.
     throw new Error(`model endpoint answered HTTP ${res.status}`);

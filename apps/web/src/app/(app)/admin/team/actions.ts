@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { botToken, prepareBot } from "@/lib/ops/telegram";
 import { createClient } from "@/lib/supabase/server";
-import { claimSuperadminSchema, connectPhoneSchema, saveOpsSettingsSchema, setAgentSchema, stopSwitchSchema } from "@/lib/validation/ops";
+import { claimSuperadminSchema, connectPhoneSchema, llmBudgetSchema, saveOpsSettingsSchema, setAgentSchema, stopSwitchSchema } from "@/lib/validation/ops";
 
 // ops_admin_* re-check has_role('admin') in SQL and write the audit row in the same transaction.
 const message = (err: { code?: string; message?: string }) =>
@@ -68,4 +68,13 @@ export const setStop = action({ schema: stopSwitchSchema, roles: ["admin"], rate
   if (error) return { status: "error", message: message(error) };
   revalidatePath("/admin/team");
   return { status: "ok", message: stop ? "Stopped. Nothing goes out by itself." : "Running again. Approved work whose time has come goes out now." };
+});
+
+/** One team's share of the LLM hub's daily calls. ops_llm_budget_set re-checks the superadmin and writes the audit row. */
+export const setLlmBudget = action({ schema: llmBudgetSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async ({ team, calls }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ops_llm_budget_set", { _team: team, _calls: calls });
+  if (error) return { status: "error", message: error.code === "22023" && error.message ? error.message : message(error) };
+  revalidatePath("/admin/team");
+  return { status: "ok", message: `Saved: ${calls} calls a day from now on.` };
 });
