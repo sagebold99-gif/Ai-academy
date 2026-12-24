@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { AdaLauncher } from "@/components/ada/ada-launcher";
 import { ThemeProvider } from "@/components/theme";
 import "./globals.css";
+import { SITE_NAME } from "@/lib/seo";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -12,8 +13,12 @@ export const metadata: Metadata = {
   // Absolute base for canonical and social links, so every copy of the site (shipaiacademy.com, www, the old
   // ai-academy-prod.vercel.app address) tells search engines that shipaiacademy.com is the real one.
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: { default: "AI Academy", template: "%s · AI Academy" },
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  applicationName: SITE_NAME,
   description: "Learn applied AI engineering: courses, live classes, exams and verifiable certificates.",
+  // Link previews. The image comes from app/opengraph-image.tsx unless a page sets its own.
+  openGraph: { siteName: SITE_NAME, type: "website", locale: "en_IN" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

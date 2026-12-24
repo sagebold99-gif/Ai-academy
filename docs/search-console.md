@@ -44,3 +44,13 @@ A new site usually takes a few days to two weeks to appear. Search `site:shipaia
   signed-in areas closed; `/sitemap.xml` lists 13 pages.
 - Domain property shipaiacademy.com verified in Search Console (Google's TXT record is in Cloudflare DNS) and
   `https://shipaiacademy.com/sitemap.xml` submitted. A Domain property needs the full sitemap address, not `sitemap.xml`.
+
+## Brand name and structured data (2026-12-25)
+
+- Search engines and link previews use the name **Ship AI Academy** (`apps/web/src/lib/seo.tsx`), which matches the
+  domain. Page text still says "AI Academy"; only titles and metadata changed.
+- The home page carries `WebSite` and `Organization` JSON-LD with that name (alternate names: AI Academy, shipaiacademy).
+- Each published course page carries `Course` JSON-LD (name, description, provider). No price is included, so
+  test prices never reach Google. Test courses get none.
+- `app/opengraph-image.tsx` (and `twitter-image.tsx`) give every page a 1200×630 preview image.
+- Check with Google's Rich Results Test (https://search.google.com/test/rich-results) on a course page after deploy.
