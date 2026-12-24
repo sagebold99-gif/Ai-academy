@@ -35,6 +35,7 @@ a variable.
 | `TUTOR_HUB_KEY` | **Vercel** | instant tutor | hub dashboard → Apps → AI Academy → Make a key (`hubk_…`) |
 | `OPS_CLOCK_SECRET` | **Vercel** and the Cloudflare Worker `ai-academy-clock` (same value) | operations clock | a new random value of 32+ characters ([automation/clock-and-health.md](automation/clock-and-health.md)) |
 | `GITHUB_TOKEN` | the Cloudflare Worker `ai-academy-clock` | starting scheduled jobs on time | GitHub fine-grained token: this repository only, Actions read and write |
+| `TELEGRAM_BOT_TOKEN` | **Vercel** | approvals on the superadmin's phone | @BotFather in Telegram → `/newbot` ([automation/approval-desk.md](automation/approval-desk.md)) |
 | `CASHFREE_CLIENT_ID` | **Vercel** | Cashfree payments | Cashfree dashboard → Developers → API keys (Test keys for sandbox, Production keys after KYC) → App ID |
 | `CASHFREE_CLIENT_SECRET` | **Vercel** | Cashfree payments and webhook signatures | same page → Secret key. Webhook: Developers → Webhooks → `https://ai-academy-prod.vercel.app/api/payments/cashfree` for Payments and Refunds |
 | `CASHFREE_ENV` | **Vercel** | Cashfree payments | `sandbox` (default) or `production`. Anything else switches Cashfree off. See [cashfree.md](cashfree.md) |

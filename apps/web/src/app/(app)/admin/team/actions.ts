@@ -1,8 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
+import { botToken, prepareBot } from "@/lib/ops/telegram";
 import { createClient } from "@/lib/supabase/server";
-import { claimSuperadminSchema, saveOpsSettingsSchema, setAgentSchema } from "@/lib/validation/ops";
+import { claimSuperadminSchema, connectPhoneSchema, saveOpsSettingsSchema, setAgentSchema, stopSwitchSchema } from "@/lib/validation/ops";
 
 // ops_admin_* re-check has_role('admin') in SQL and write the audit row in the same transaction.
 const message = (err: { code?: string; message?: string }) =>
@@ -36,4 +37,35 @@ export const claimSuperadmin = action({ schema: claimSuperadminSchema, roles: ["
   revalidatePath("/admin/team");
   revalidatePath("/admin/approvals");
   return { status: "ok", message: "You are the superadmin. Agent work now waits for your approval on Approvals." };
+});
+
+/** A one-time link that ties the superadmin's private Telegram chat to the approval desk. The database hands out the code. */
+export const connectPhone = action({ schema: connectPhoneSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async () => {
+  const token = botToken();
+  if (!token) return { status: "error", message: "TELEGRAM_BOT_TOKEN is missing in the website's settings, or is not a bot token." };
+  const supabase = await createClient();
+  const { data: code, error } = await supabase.rpc("ops_owner_desk_code");
+  if (error) return { status: "error", message: message(error) };
+  try {
+    const bot = await prepareBot(token);
+    return { status: "ok", message: "Open this link on your phone within 15 minutes and press Start.", data: { url: `https://t.me/${bot}?start=${code}` } };
+  } catch (e) {
+    return { status: "error", message: e instanceof Error ? `${e.message}. Check the token and try again.` : "Telegram can't be reached." };
+  }
+});
+
+export const disconnectPhone = action({ schema: connectPhoneSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async () => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ops_owner_desk_unlink");
+  if (error) return { status: "error", message: message(error) };
+  revalidatePath("/admin/team");
+  return { status: "ok", message: "Disconnected. Buttons in old messages no longer work." };
+});
+
+export const setStop = action({ schema: stopSwitchSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async ({ stop }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ops_owner_stop", { _stop: stop });
+  if (error) return { status: "error", message: message(error) };
+  revalidatePath("/admin/team");
+  return { status: "ok", message: stop ? "Stopped. Nothing goes out by itself." : "Running again. Approved work whose time has come goes out now." };
 });
