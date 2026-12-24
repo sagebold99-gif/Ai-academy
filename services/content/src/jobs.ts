@@ -1,7 +1,7 @@
 import type { ContentRepo, Source } from "./db.js";
 import { parseFeed, parseHn, type FeedEntry } from "./feeds.js";
 import { canUseJobs, hubJobs, jobFinished, waitForJob, type HubJob, type HubJobsClient } from "./hub-jobs.js";
-import { buildUserMessage, extractJson, summarise, summarySchema, SYSTEM_PROMPT, type LlmOptions } from "./llm.js";
+import { buildUserMessage, extractJson, meterCalls, summarise, summarySchema, SYSTEM_PROMPT, type LlmOptions } from "./llm.js";
 import { canonicalUrl } from "./url.js";
 
 // Generic client name only: no personal or account details go to news sites.
@@ -79,7 +79,8 @@ export async function runSummaries(repo: ContentRepo, llm: LlmOptions | null, ba
     const done = await runSummaryJobs(repo, llm, batch, log, opts);
     if (done) return done;
   }
-  for (const story of await repo.nextToSummarise(batch)) {
+  // batch 0: today's model budget for news is used; earlier hub jobs are still collected above.
+  for (const story of batch > 0 ? await repo.nextToSummarise(batch) : []) {
     stats.attempted++;
     try {
       const s = await summarise(story, llm);
@@ -157,13 +158,17 @@ async function runSummaryJobs(repo: ContentRepo, llm: LlmOptions, batch: number,
       }
     }
 
-    const stories = (await repo.nextToSummarise(Math.min(50, batch + onHub.size))).filter((s) => !onHub.has(s.id)).slice(0, batch);
+    const stories = batch > 0
+      ? (await repo.nextToSummarise(Math.min(50, batch + onHub.size))).filter((s) => !onHub.has(s.id)).slice(0, batch)
+      : [];
     if (stories.length) {
       const job = await client.submit(
         SUMMARY_JOB,
         stories.map((s) => ({ ref: s.id, system: SYSTEM_PROMPT, user: buildUserMessage(s) })),
         0.3,
       );
+      // Each story is one call the hub makes for us: count them against the day's budget.
+      await meterCalls(llm, stories.length);
       stats.attempted = stories.length;
       const now = await waitForJob(client, job.id, opts.waitMs ?? 180_000, opts.sleep ? { sleep: opts.sleep } : {});
       if (jobFinished(now)) await collect(job.id);

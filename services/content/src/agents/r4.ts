@@ -45,6 +45,11 @@ export const R4_AGENTS: AgentSpec[] = [...platformAgents, ...academicsAgents, ..
  */
 export async function runR4Agents(opts: {
   tasks: TaskRepo; ops: OpsRepo; deps: R4Deps; limit: number; specs?: AgentSpec[]; log: (m: string) => void;
+  /**
+   * Model calls the job's team has left today (docs/automation/llm-budget.md). Each agent takes at most that many
+   * tasks; at 0 its tasks wait in the queue for tomorrow. Unset = no budget (as before).
+   */
+  left?: (job: string) => Promise<number>;
 }): Promise<void> {
   const { tasks, ops, deps, limit, log } = opts;
   if (!(await tasks.available())) {
@@ -66,8 +71,21 @@ export async function runR4Agents(opts: {
       log(`${spec.job}: waits (${handler})`);
       continue;
     }
+    let take = limit;
+    if (opts.left) {
+      try {
+        take = Math.max(0, Math.min(limit, Math.floor(await opts.left(spec.job))));
+      } catch (e) {
+        // The budget couldn't be read: carry on as before rather than stop the team.
+        log(`${spec.job}: couldn't read today's model budget (${safeRunError(e)})`);
+      }
+      if (take === 0) {
+        log(`${spec.job}: today's model budget is used; waits for tomorrow`);
+        continue;
+      }
+    }
     try {
-      await asAgent(ops, spec.job, () => runAgent({ agent: spec.agent, repo: tasks, handler, limit, log }), log);
+      await asAgent(ops, spec.job, () => runAgent({ agent: spec.agent, repo: tasks, handler, limit: take, log }), log);
     } catch (e) {
       log(`${spec.job}: ${safeRunError(e)}`);
     }

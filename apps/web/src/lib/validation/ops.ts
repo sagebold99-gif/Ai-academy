@@ -95,6 +95,11 @@ export const deskDecideSchema = z.object({
 });
 export const connectPhoneSchema = z.object({});
 export const stopSwitchSchema = z.object({ stop: z.enum(["true", "false"]).transform((v) => v === "true") });
+/** public.ops_llm_budget_set(): one team's model calls per day (docs/automation/llm-budget.md). */
+export const llmBudgetSchema = z.object({
+  team: z.string().regex(/^[a-z][a-z0-9-]{1,29}$/),
+  calls: z.coerce.number().int("Whole calls only").min(0, "At least 0").max(5000, "At most 5000"),
+});
 /** public.ops_admin_week() */
 export const weekSchema = z.object({
   decided: z.array(z.object({ label: z.string(), yes: z.number(), no: z.number(), changed: z.number(), expired: z.number(), phone: z.number() })),

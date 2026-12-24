@@ -364,6 +364,8 @@ type LearnFunctions = {
   ops_owner_desk_code: { Args: Record<string, never>; Returns: string };
   ops_owner_desk_unlink: { Args: Record<string, never>; Returns: undefined };
   ops_owner_stop: { Args: { _stop: boolean }; Returns: undefined };
+  ops_llm_budget: { Args: Record<string, never>; Returns: LlmBudgetRow[] };
+  ops_llm_budget_set: { Args: { _team: string; _calls: number }; Returns: undefined };
   ops_admin_health: { Args: Record<string, never>; Returns: HealthCheck[] };
   learn_admin_settings: { Args: Record<string, never>; Returns: LearnSettings[] };
   learn_admin_save_settings: {
@@ -459,6 +461,8 @@ export type WaitingItem = {
 export type PolicyLevel = "ask" | "delayed" | "sampled" | "alone";
 export type PolicyRow = { action: string; label: string; level: PolicyLevel; ceiling: PolicyLevel; critical: boolean };
 export type DeskState = { stopped_at: string | null; linked_at: string | null; send_error: string | null };
+/** public.ops_llm_budget(): the day's model calls per team (docs/automation/llm-budget.md). */
+export type LlmBudgetRow = { team: string; label: string; live: boolean; daily_calls: number; used_today: number };
 export type HealthCheck = { key: string; label: string; ok: boolean; detail: string | null; failing_since: string | null };
 export type HelpTicket = {
   id: string; subject: string; body: string; status: "open" | "answered" | "closed"; answer: string | null; answered_at: string | null;

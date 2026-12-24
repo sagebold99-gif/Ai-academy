@@ -54,6 +54,8 @@ llm-hub.md "Through the hub dashboard". Since 2026-12-24 news summaries go to th
 collected when they finish (llm-hub.md "Background jobs for news summaries"); brand drafts, video scripts and course
 drafts can move the same way next.
 
+The day's model budget (Rishi, 2026-12-25: use the hub's 500 calls every day, mostly for marketing and learning content, with a reserve for live work; pending in its pull request, migration `20261226600000_ops_llm_budget.sql` needs Rishi's yes on production after merge): the worker counts each hub call per team (live 150, never stopped; marketing 180; learning 140; everything else 30), sizes batches by what is left today, and queues AI drafts for published lessons with no notes or quiz into the instructors' review queue. The superadmin changes shares on Admin > Agent team. [automation/llm-budget.md](automation/llm-budget.md).
+
 AI features through the hub (Rishi, 2026-12-22, "think of utilizing LLMhub inside ai academy to enable ai" and "Enable agentic implementation"): what is built, what each feature costs on free plans, the switch-on order and the ranked list of new features are in [ai-features-plan.md](ai-features-plan.md). Rishi picked the instant tutor first (answers in seconds through `hub-private`, off until three Vercel settings): [automation/instant-tutor.md](automation/instant-tutor.md).
 
 ## Phases

@@ -83,6 +83,10 @@ Nothing here changes production until you say so.
 
 ## 5. Limits for now
 
+- Each run, an agent takes at most as many tasks as its team has model calls left today
+  ([llm-budget.md](llm-budget.md)). When the share is used, the log says it waits for tomorrow and its tasks stay
+  queued. The checks that use no model are never held back.
+
 - Direct-payment matching lists open orders by order number and amount; real matching needs a bank statement import.
 - Commissions have no "approved" state, so the payout suggestion counts commissions past their hold date.
 - The Community manager reads the newest 50 top-level comments per video and treats any web address as a spam sign.
