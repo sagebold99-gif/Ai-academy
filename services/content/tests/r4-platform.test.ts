@@ -119,7 +119,7 @@ describe("Trust and safety handler", () => {
     expect(llm.requests).toHaveLength(1);
     expect(userText(llm.requests[0]!)).not.toMatch(/4111/);
     expect(llm.requests[0]!.body.temperature).toBe(0);
-    expect(r.output).toMatchObject({ label: "ok", held: false, redacted: true, _meta: { prompt: "safety-screen@1", route: "hub-private", model: "groq/gpt-oss-120b" } });
+    expect(r.output).toMatchObject({ label: "ok", held: false, redacted: true, _meta: { prompt: "safety-screen@2", route: "hub-private", model: "groq/gpt-oss-120b" } });
   });
 
   it("holds spam the rules found even when the model says ok", async () => {

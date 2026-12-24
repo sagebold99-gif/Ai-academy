@@ -130,7 +130,7 @@ describe("Grading assistant", () => {
     expect(notes).toMatch(/after the due date/);
     expect(notes).toMatch(/did not open it/);
     expectOutward(share.input);
-    expect(r.output).toMatchObject({ points: 50, _meta: { prompt: "grading-draft@1", route: "hub-private", model: "groq/gpt-oss-120b" } });
+    expect(r.output).toMatchObject({ points: 50, _meta: { prompt: "grading-draft@2", route: "hub-private", model: "groq/gpt-oss-120b" } });
   });
 
   it("asks again when the feedback isn't 2 to 6 sentences, and passes the superadmin's note on a redraft", async () => {

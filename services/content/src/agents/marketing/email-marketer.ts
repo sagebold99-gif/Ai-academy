@@ -3,6 +3,7 @@ import type { LlmOptions } from "../../llm.js";
 import { askModel, DATA_RULE } from "../model.js";
 import type { Handler } from "../runtime.js";
 import { emailDraftInput, type BrandFields, type EmailDraftInput } from "./contracts.js";
+import { withPersona } from "@academy/shared/personas";
 
 /**
  * Email marketer (marketing): the weekly newsletter. The Friday scanner (ops.scan_newsletter) brings the week's picked
@@ -13,7 +14,7 @@ import { emailDraftInput, type BrandFields, type EmailDraftInput } from "./contr
  * The email adds the unsubscribe line and why the person gets it (services/notifications template "newsletter").
  */
 
-export const EMAIL_PROMPT = "email-draft@1";
+export const EMAIL_PROMPT = "email-draft@2";
 export const MAX_WORDS = 400;
 export const PER_DAY = 90;
 
@@ -61,7 +62,7 @@ export function newsletterAnswer(brand: BrandFields) {
 }
 
 export function emailSystem(brand: BrandFields): string {
-  return [
+  return withPersona("email-marketer", [
     `You write the weekly email newsletter of ${brand.academy_name}, an online academy that teaches practical AI to`,
     "working professionals and students in India.",
     DATA_RULE,
@@ -74,7 +75,7 @@ export function emailSystem(brand: BrandFields): string {
     `"The ${brand.academy_name} team". Do not add an unsubscribe line: the email adds it. ${MAX_WORDS - 50} words at most.`,
     "If an owner_note is given, rewrite the previous draft so it meets every point of the note.",
     'Reply with one JSON object and nothing else: {"subject": "under 80 characters", "body": "the email text"}.',
-  ].join("\n");
+  ].join("\n"));
 }
 
 export function emailUserMessage(t: EmailDraftInput): string {

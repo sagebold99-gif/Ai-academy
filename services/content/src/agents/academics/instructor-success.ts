@@ -4,11 +4,12 @@ import { askModel, DATA_RULE } from "../model.js";
 import type { Handler } from "../runtime.js";
 import { llmForRoute, type LlmOptions } from "../../llm.js";
 import type { AgentSpec } from "../r4.js";
+import { withPersona } from "@academy/shared/personas";
 
-export const INSTRUCTOR_PROMPT = "instructor-opening@1";
+export const INSTRUCTOR_PROMPT = "instructor-opening@2";
 export const INSTRUCTOR_ROUTE = "hub-fast" as const;
 
-export const INSTRUCTOR_SYSTEM = [
+export const INSTRUCTOR_SYSTEM = withPersona("instructor-success", [
   "You write one short, friendly opening line for an email from an online AI academy to one of its instructors.",
   DATA_RULE,
   "The email's checklist follows your line, so do not list or repeat the checklist items. One or two sentences,",
@@ -16,7 +17,7 @@ export const INSTRUCTOR_SYSTEM = [
   "about money, dates or publishing.",
   "If an owner_note is given, rewrite the previous line to follow it.",
   'Reply with one JSON object and nothing else: {"opening": "..."}.',
-].join("\n");
+].join("\n"));
 
 /** Used when no model is set up: the checklist is the point, and it never needs a model. */
 export function defaultOpening(kind: InstructorCheckInput["kind"], ready: boolean): string {

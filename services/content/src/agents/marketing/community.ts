@@ -10,6 +10,7 @@ import {
   communityPostInput, communityPullInput, communitySortInput, rewriteAnswer, sortAnswer,
   type BrandFields, type CommentFields, type CommentLabel, type CommentPlatform, type CommunitySortInput,
 } from "./contracts.js";
+import { withPersona } from "@academy/shared/personas";
 
 /**
  * Community manager (marketing). Three task types, one handler:
@@ -23,7 +24,7 @@ import {
  * Comments are other people's words: they reach the model as JSON data. Nothing is ever hidden or deleted.
  */
 
-export const SORT_PROMPT = "community-sort@1";
+export const SORT_PROMPT = "community-sort@2";
 export const MAX_NEW_PER_PULL = 25;
 const ID_RE = /^[A-Za-z0-9_.-]{3,120}$/;
 const TIMEOUT_MS = 30_000;
@@ -197,7 +198,7 @@ export function spamRule(text: string): string | null {
 }
 
 export function sortSystem(brand: BrandFields): string {
-  return [
+  return withPersona("community", [
     `You look after the comments on ${brand.academy_name}'s YouTube videos and Instagram posts. The academy teaches`,
     "practical AI to working professionals and students in India.",
     DATA_RULE,
@@ -214,16 +215,16 @@ export function sortSystem(brand: BrandFields): string {
     "discounts, dates, jobs, placements or results. Never ask for contact details. No links except the academy's site.",
     "For a complaint, thank them and say the team will look into it; never argue.",
     'Reply with one JSON object and nothing else: {"label": "question|complaint|praise|spam|other", "reply": "..." or null}.',
-  ].join("\n");
+  ].join("\n"));
 }
 
-const REWRITE_SYSTEM = (brand: BrandFields) => [
+const REWRITE_SYSTEM = (brand: BrandFields) => withPersona("community", [
   `You rewrite a reply to a comment on ${brand.academy_name}'s YouTube or Instagram so it meets the owner's note.`,
   DATA_RULE,
   `Voice: ${brand.voice || "Friendly, clear and practical. No hype."}`,
   "One to three short sentences, under 300 characters. Never promise prices, discounts, dates, jobs or results.",
   'Reply with one JSON object and nothing else: {"reply": "..."}.',
-].join("\n");
+].join("\n"));
 
 const hostOf = (u: string | null | undefined) => {
   try {

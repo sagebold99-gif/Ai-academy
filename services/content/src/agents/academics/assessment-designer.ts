@@ -6,14 +6,15 @@ import { askModel, DATA_RULE } from "../model.js";
 import type { Handler } from "../runtime.js";
 import { llmForRoute, type LlmOptions } from "../../llm.js";
 import type { AgentSpec } from "../r4.js";
+import { withPersona } from "@academy/shared/personas";
 
-export const ASSESSMENT_PROMPT = "assessment-draft@1";
+export const ASSESSMENT_PROMPT = "assessment-draft@2";
 export const ASSESSMENT_ROUTE = "hub-json" as const;
 export const EXAM_SIZE = 20;
 export const QUIZ_SIZE = 5;
 
 export function assessmentSystem(count: number, what: "final exam" | "lesson quiz" | "final exam's question pool"): string {
-  return [
+  return withPersona("assessment-designer", [
     `You write multiple-choice questions for a ${what} at an online AI academy.`,
     DATA_RULE,
     `Write exactly ${count} questions that test the course outcomes and the lesson texts you get. Use only facts in`,
@@ -22,7 +23,7 @@ export function assessmentSystem(count: number, what: "final exam" | "lesson qui
     "than one option is correct, and then say \"Choose all that apply.\" in the prompt. No two prompts may be the same.",
     'Reply with one JSON object and nothing else: {"questions": [{"prompt": "...", "multi": false, "options":',
     '[{"id": "a", "text": "..."}, {"id": "b", "text": "..."}], "correct_option_ids": ["a"], "explanation": "..."}]}.',
-  ].join("\n");
+  ].join("\n"));
 }
 
 /** A prompt reduced to letters and digits, to spot the same question twice (as ops.prompt_key does). */
