@@ -21,13 +21,17 @@ retrieval, evals, cost, capstone) and *Agentic System Design* (₹1,50,000 + GST
 *AI Systems Architecture* for AI architects (6 modules / 21 lessons, draft, ₹1,50,000 + GST), was added the same day.
 Outlines and how to publish: [courses.md](courses.md).
 
-Trust basics on course pages (Rishi, 2026-12-24, after the market gap report; pending in its pull request): test courses
+Trust basics on course pages (Rishi, 2026-12-24, after the market gap report; merged and live as #88): test courses
 left out of public lists, an "About the instructor" section, moderated learner reviews, and live-class claims that follow
 the calendar. [trust-basics.md](trust-basics.md).
 
-Learner support (Rishi, 2026-12-24, same ask; pending in its pull request): a discussion per course answered by the
+Learner support (Rishi, 2026-12-24, same ask; merged and live as #89): a discussion per course answered by the
 instructor, 1:1 session requests (capstone review, mock interview, resume review, career chat, doubt session) for
 paid-course learners, and a career help page. [learner-support.md](learner-support.md).
+
+Two tiers per course (Rishi, 2026-12-24, "Two tiers per course"; pending in its pull request): a self-paced price and an
+optional live cohort price per course, with seats, cohort-only live classes and 1:1 sessions for the cohort.
+[course-tiers.md](course-tiers.md).
 
 Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
 

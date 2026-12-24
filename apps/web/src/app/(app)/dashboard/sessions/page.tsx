@@ -52,7 +52,7 @@ export default async function SessionsPage() {
         <h1 className="text-2xl font-semibold tracking-tight">1:1 sessions</h1>
         <p className="text-sm text-muted-foreground">
           Book time with the instructor for a capstone review, a mock interview, a resume review, a career chat or a doubt
-          session. Sessions come with paid courses. Tell us what you need and when suits you, and you&apos;ll get an email
+          session. Sessions come with the live cohort of a course. Tell us what you need and when suits you, and you&apos;ll get an email
           once a time is set.
         </p>
       </div>
@@ -69,7 +69,7 @@ export default async function SessionsPage() {
       {!mine.eligible ? (
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 py-5 text-sm">
-            <span>1:1 sessions come with paid courses. Free-course learners can ask in the course discussion or the Help page.</span>
+            <span>1:1 sessions come with the live cohort of a course. Self-paced and free-course learners can ask in the course discussion or on the Help page.</span>
             <Link href="/courses" className={buttonVariants({ size: "sm", variant: "outline" })}>See courses</Link>
           </CardContent>
         </Card>

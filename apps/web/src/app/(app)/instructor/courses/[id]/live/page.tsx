@@ -43,6 +43,12 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
                 {LIVE_PROVIDERS.map((p) => <option key={p} value={p}>{PROVIDER_LABEL[p]}</option>)}
               </NativeSelect>
             </Field>
+            <Field name="audience" label="Who can join" hint="Live cohort only needs the cohort tier on this course">
+              <NativeSelect id="audience" name="audience" defaultValue="all">
+                <option value="all">Everyone enrolled</option>
+                <option value="cohort">Live cohort only</option>
+              </NativeSelect>
+            </Field>
             <Field name="join_url" label="Meeting link"><Input id="join_url" name="join_url" type="url" required pattern="https://.*" maxLength={500} placeholder="https://meet.google.com/…" /></Field>
             <Field name="description" label="Agenda" className="sm:col-span-2"><Textarea id="description" name="description" maxLength={2000} className="min-h-16" /></Field>
           </FormShell>

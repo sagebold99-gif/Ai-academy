@@ -78,7 +78,7 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
         <div className="flex flex-wrap gap-2">
           <Link href={`/learn/${course.slug}`} className={buttonVariants({ size: "sm" })}>Continue lessons <ArrowRight /></Link>
           <Link href={`/dashboard/courses/${course.slug}/discussion`} className={buttonVariants({ size: "sm", variant: "outline" })}><MessagesSquare /> Discussion</Link>
-          {course.price_paise > 0 && (
+          {prog.enrollment.tier === "cohort" && (
             <Link href="/dashboard/sessions" className={buttonVariants({ size: "sm", variant: "outline" })}><Handshake /> Book a 1:1 session</Link>
           )}
         </div>
@@ -174,7 +174,9 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
                   <p className="text-sm text-muted-foreground"><LocalTime iso={s.starts_at} /> · {s.duration_minutes} min · {PROVIDER_LABEL[s.provider] ?? s.provider}</p>
                   {s.description && <p className="mt-1 whitespace-pre-line text-sm">{s.description}</p>}
                 </div>
-                {l?.join_url ? (
+                {l?.cohort_only ? (
+                  <p className="text-sm text-muted-foreground">This class is for the live cohort.</p>
+                ) : l?.join_url ? (
                   <a href={l.join_url} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>Join now <ExternalLink /></a>
                 ) : (
                   <p className="text-sm text-muted-foreground">The join link appears 15 minutes before the start. Refresh this page then.</p>

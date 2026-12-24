@@ -8,7 +8,7 @@ import type { InstructorProfile } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { LEVEL_LABEL } from "@/lib/lms/format";
 import { ACCENTS, LEVELS } from "@/lib/validation/builder";
-import { deleteCourse, saveInstructorProfile, updateCourseDetails } from "../../../actions";
+import { deleteCourse, saveCohortTier, saveInstructorProfile, updateCourseDetails } from "../../../actions";
 
 export const metadata: Metadata = { title: "Course details · Instructor" };
 
@@ -49,8 +49,36 @@ export default async function CourseDetails({ params }: PageProps<"/instructor/c
             </Field>
             <Field name="instructor_name" label="Instructor name shown to learners"><Input id="instructor_name" name="instructor_name" defaultValue={c.instructor_name ?? ""} maxLength={120} /></Field>
             <Field name="tags" label="Tags" hint="Comma separated, up to 10"><Input id="tags" name="tags" defaultValue={c.tags.join(", ")} maxLength={400} /></Field>
-            <Field name="price_rupees" label="Price in ₹, before GST" hint="0 makes the course free. Buyers pay this plus 18% GST at checkout, once the seller GSTIN is saved.">
+            <Field name="price_rupees" label="Self-paced price in ₹, before GST" hint="0 makes the course free. Buyers pay this plus 18% GST at checkout, once the seller GSTIN is saved. The live cohort price is set below.">
               <Input id="price_rupees" name="price_rupees" type="number" min={0} step="0.01" defaultValue={(c.price_paise / 100).toFixed(2)} />
+            </Field>
+          </FormShell>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Live cohort tier</CardTitle>
+          <CardDescription>
+            Sell a live cohort next to the self-paced course. Cohort learners also get the live classes you mark
+            &quot;Live cohort only&quot; and can book 1:1 sessions. Leave the price empty to sell self-paced only.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FormShell action={saveCohortTier} submitLabel="Save cohort tier" className="grid gap-5 sm:grid-cols-2">
+            <input type="hidden" name="courseId" value={c.id} />
+            <Field name="cohort_price_rupees" label="Cohort price in ₹, before GST" hint="Empty means no cohort tier">
+              <Input id="cohort_price_rupees" name="cohort_price_rupees" type="number" min={1} step="0.01"
+                defaultValue={c.cohort_price_paise == null ? "" : (c.cohort_price_paise / 100).toFixed(2)} />
+            </Field>
+            <Field name="cohort_starts_on" label="Next cohort starts on" hint="Optional">
+              <Input id="cohort_starts_on" name="cohort_starts_on" type="date" defaultValue={c.cohort_starts_on ?? ""} />
+            </Field>
+            <Field name="cohort_seats" label="Seats" hint="Optional. Sales stop when it's full">
+              <Input id="cohort_seats" name="cohort_seats" type="number" min={1} max={500} defaultValue={c.cohort_seats ?? ""} />
+            </Field>
+            <Field name="cohort_details" label="What the cohort includes" hint="One or two lines buyers see, for example the weekly class time" className="sm:col-span-2">
+              <Textarea id="cohort_details" name="cohort_details" maxLength={1000} defaultValue={c.cohort_details ?? ""} />
             </Field>
           </FormShell>
         </CardContent>

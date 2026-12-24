@@ -63,8 +63,8 @@ export default function CareersPage() {
           <Briefcase className="size-5 text-primary" />
           <h2 className="font-semibold">Ask for a 1:1 session</h2>
           <p className="text-sm text-muted-foreground">
-            Learners on paid courses can ask for a capstone review, a mock interview, a resume review, a career chat or a
-            doubt session with the instructor.
+            Learners in a course&apos;s live cohort can ask for a capstone review, a mock interview, a resume review, a career
+            chat or a doubt session with the instructor.
           </p>
           <Link href="/dashboard/sessions" className="mt-auto inline-flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline">
             Ask for a session <ArrowRight className="size-4" />

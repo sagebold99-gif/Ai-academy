@@ -15,7 +15,12 @@ export const optCoupon = z.union([z.literal(""), couponCode]).optional().default
 
 export const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
-export const checkoutSchema = z.object({ courseId: z.uuid(), courseSlug: slug, coupon: optCoupon });
+export const checkoutSchema = z.object({
+  courseId: z.uuid(),
+  courseSlug: slug,
+  coupon: optCoupon,
+  tier: z.enum(["self_paced", "cohort"]).default("self_paced"),
+});
 export const orderIdSchema = z.object({ orderId: z.uuid() });
 
 const gatewayId = z.string().trim().max(100).regex(/^[A-Za-z0-9_]*$/, "Bad id");
