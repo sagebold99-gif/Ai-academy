@@ -27,7 +27,12 @@ export async function generateMetadata({ params }: PageProps<"/courses/[slug]">)
   const course = await getCourse((await params).slug);
   if (!course) return { title: "Course not found" };
   // Test courses open by link for testing, but search engines shouldn't list them.
-  return { title: course.title, description: course.subtitle ?? undefined, ...(isTestCourse(course) ? { robots: { index: false, follow: false } } : {}) };
+  return {
+    title: course.title,
+    description: course.subtitle ?? undefined,
+    alternates: { canonical: `/courses/${course.slug}` },
+    ...(isTestCourse(course) ? { robots: { index: false, follow: false } } : {}),
+  };
 }
 
 /** Paid checkout is closed until the seller's GSTIN and state are saved in Admin > Billing (bug B12). */
