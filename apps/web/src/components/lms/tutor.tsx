@@ -12,7 +12,9 @@ export async function TutorBox({ lessonId }: { lessonId: string }) {
   const mine = await supabase.rpc("learn_my_questions", { _lesson: lessonId });
   const questions = (mine.data ?? []) as MyQuestion[];
   const note = instantConfig()
-    ? `Your first ${INSTANT_PER_DAY} questions each day are usually answered in seconds, later ones within a few hours. Up to 10 a day.`
+    ? INSTANT_PER_DAY >= 10
+      ? "Answers usually come in seconds. Up to 10 questions a day."
+      : `Your first ${INSTANT_PER_DAY} questions each day are usually answered in seconds, later ones within a few hours. Up to 10 a day.`
     : "Answers usually come within a few hours, and we email you. Up to 10 questions a day.";
   return <TutorChat lessonId={lessonId} persona={TUTOR_PERSONA} questions={questions} note={note} />;
 }

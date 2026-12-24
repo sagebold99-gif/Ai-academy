@@ -93,7 +93,7 @@ describe("answerNow", () => {
     rpc.mockResolvedValueOnce({ data: [question], error: null }).mockResolvedValueOnce({ data: "answered", error: null });
     const doFetch = modelReply({ answer: "Your code runs the tool.", confident: true, lesson_ids: [lesson] });
     expect(await answerNow(question.id, doFetch as unknown as typeof fetch)).toBe("answered");
-    expect(rpc).toHaveBeenNthCalledWith(1, "learn_instant_claim", { _id: question.id, _daily: 3 });
+    expect(rpc).toHaveBeenNthCalledWith(1, "learn_instant_claim", { _id: question.id, _daily: 10 });
     expect(rpc).toHaveBeenNthCalledWith(2, "learn_instant_save", {
       _id: question.id, _answer: "Your code runs the tool.", _confident: true, _sources: [lesson],
     });

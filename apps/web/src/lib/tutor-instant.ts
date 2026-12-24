@@ -7,8 +7,12 @@ import { serviceDb } from "@/lib/supabase/service";
 // Anything that goes wrong leaves the question for the worker, so the learner is never worse off than before.
 // It is off unless all three server settings are present: SUPABASE_SECRET_KEY, TUTOR_HUB_URL, TUTOR_HUB_KEY.
 
-/** Instant answers per learner a day; the rest wait for the hourly worker (the private route's free tier is small). */
-export const INSTANT_PER_DAY = 3;
+/**
+ * Instant answers per learner a day. 10 = every question a learner may ask (learn_ask allows 10 a day, and
+ * learn_instant_claim caps this at 10), so no question waits for the worker unless the hub call fails.
+ * Was 3 until 2026-12-25 (Rishi: "dont delay llm calls, utilise as required").
+ */
+export const INSTANT_PER_DAY = 10;
 /** The only route learners' words may use. */
 export const TUTOR_ROUTE = "hub-private";
 const TIMEOUT_MS = 25_000;
