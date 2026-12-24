@@ -71,3 +71,10 @@ describe("personas stay in step with the database and the docs", () => {
     expect(doc).toBe(personasMarkdown() + "\n");
   });
 });
+
+describe("personas match the database rows", () => {
+  const sql = readFileSync(fileURLToPath(new URL("../../../supabase/migrations/20261226800000_ops_agents_daily.sql", import.meta.url)), "utf8");
+  it("sets each agent's persona name and duty as this file has them", () => {
+    for (const p of all) expect(sql).toContain(`('${p.key}', '${p.name}', '${p.duty}')`);
+  });
+});

@@ -3,7 +3,7 @@ import { complianceInput, type ComplianceInput, type Finding, type Section } fro
 import { inr, reportResult } from "./report.js";
 
 /**
- * Compliance officer (finance and compliance): the weekly check, by fixed rules, with no model. The scanner
+ * Compliance officer (finance and compliance): the daily check (weekly before migration 20261226800000), by fixed rules, with no model. The scanner
  * (ops.scan_compliance) brings billing settings, GST maths, invoice numbering and consent facts; this handler also
  * looks at the policy pages on the live site. A page that answers "not found" is a finding; a page it could not
  * reach is only noted ("could not check"), never reported as missing.

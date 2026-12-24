@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DEPARTMENT_LABEL } from "@academy/shared/agents";
-import { AUDIENCE_LABEL, PERSONA_VERSION, persona, type Persona } from "@academy/shared/personas";
+import { AUDIENCE_LABEL, DUTY_LABEL, PERSONA_VERSION, persona, type Persona } from "@academy/shared/personas";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
@@ -39,7 +39,7 @@ function PersonaDetails({ p }: { p: Persona }) {
     <details className="text-xs text-muted-foreground">
       <summary className="cursor-pointer select-none">Persona: {p.name}, {p.role}</summary>
       <div className="mt-2 flex flex-col gap-2">
-        <p>{p.summary} Manner: {p.tone}. {AUDIENCE_LABEL[p.audience]}.</p>
+        <p>{p.summary} Manner: {p.tone}. {AUDIENCE_LABEL[p.audience]}. {DUTY_LABEL[p.duty]}.</p>
         {list("Work", p.actions)}
         {list("Always", p.dos)}
         {list("Never", p.donts)}
