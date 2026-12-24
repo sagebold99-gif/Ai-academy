@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRight, Check, Clock, GraduationCap, Layers, PlayCircle, UserRound } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, Clock, ExternalLink, GraduationCap, Layers, PlayCircle, Star, UserRound } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
+import { LocalTime } from "@/components/form-shell";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -12,7 +13,8 @@ import { CourseCover } from "@/components/lms/course-cover";
 import { Curriculum } from "@/components/lms/curriculum";
 import { PriceTag } from "@/components/lms/course-card";
 import { getSessionUser } from "@/lib/auth/dal";
-import { getCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
+import { getCourse, getCourseExtras, isTestCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
+import type { CoursePublicExtras } from "@/lib/database.types";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { LEVEL_LABEL, formatMinutes, pct } from "@/lib/lms/format";
 import { formatINR, plural } from "@/lib/utils";
@@ -21,7 +23,9 @@ import { enrollCourse } from "@/app/learn/actions";
 
 export async function generateMetadata({ params }: PageProps<"/courses/[slug]">): Promise<Metadata> {
   const course = await getCourse((await params).slug);
-  return course ? { title: course.title, description: course.subtitle ?? undefined } : { title: "Course not found" };
+  if (!course) return { title: "Course not found" };
+  // Test courses open by link for testing, but search engines shouldn't list them.
+  return { title: course.title, description: course.subtitle ?? undefined, ...(isTestCourse(course) ? { robots: { index: false, follow: false } } : {}) };
 }
 
 /** Paid checkout is closed until the seller's GSTIN and state are saved in Admin > Billing (bug B12). */
@@ -107,10 +111,71 @@ async function EnrollPanel({ course }: { course: CourseDetail }) {
   return { body, completedIds, signedIn: !!user };
 }
 
+
+function Stars({ value, className }: { value: number; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-0.5 ${className ?? ""}`} aria-label={`${value} out of 5`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Star key={i} className={`size-4 ${i <= Math.round(value) ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"}`} />
+      ))}
+    </span>
+  );
+}
+
+/** Only what the instructor saved. No profile saved: just the name, if the course has one. */
+function AboutInstructor({ name, extras }: { name: string | null; extras: CoursePublicExtras }) {
+  const p = extras.instructor;
+  if (!p && !name) return null;
+  return (
+    <section className="rounded-2xl border border-border bg-card p-6">
+      <h2 className="mb-3 text-lg font-semibold tracking-tight">About the instructor</h2>
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><UserRound className="size-5" /></span>
+        <div className="flex min-w-0 flex-col gap-1">
+          {name && <p className="font-medium">{name}</p>}
+          {p?.headline && <p className="text-sm text-muted-foreground">{p.headline}</p>}
+          {p?.bio && <p className="mt-2 whitespace-pre-line text-sm">{p.bio}</p>}
+          {p?.link_url && (
+            <a href={p.link_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline">
+              Profile <ExternalLink className="size-3.5" />
+            </a>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Approved reviews only. Nothing at all until the first one is approved: no empty stars, no "0 reviews". */
+function Reviews({ extras }: { extras: CoursePublicExtras }) {
+  if (extras.review_count === 0 || extras.reviews.length === 0) return null;
+  return (
+    <section>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <h2 className="text-lg font-semibold tracking-tight">What learners say</h2>
+        <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+          {extras.rating_avg != null && <Stars value={extras.rating_avg} />}
+          {extras.rating_avg?.toFixed(1)} from {plural(extras.review_count, "review")}
+        </span>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {extras.reviews.map((r) => (
+          <li key={`${r.author}-${r.created_at}`} className="flex flex-col gap-2 rounded-xl border border-border p-4">
+            <Stars value={r.rating} />
+            <p className="whitespace-pre-line text-sm">{r.body}</p>
+            <p className="text-xs text-muted-foreground">{r.author}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted-foreground">Reviews come from enrolled learners who finished at least one lesson.</p>
+    </section>
+  );
+}
+
 async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">["params"] }) {
   const course = await getCourse((await params).slug);
   if (!course) notFound();
-  const panel = await EnrollPanel({ course });
+  const [panel, extras] = await Promise.all([EnrollPanel({ course }), getCourseExtras(course.id)]);
   const enrolledOrFree = (l: { is_preview: boolean }) => panel.signedIn && (l.is_preview || course.price_paise === 0);
 
   return (
@@ -131,7 +196,16 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
               <span className="inline-flex items-center gap-1.5"><Layers className="size-4" />{plural(course.module_count, "module")} · {plural(course.lesson_count, "lesson")}</span>
               <span className="inline-flex items-center gap-1.5"><Clock className="size-4" />{formatMinutes(course.total_minutes)}</span>
               {course.instructor_name && <span className="inline-flex items-center gap-1.5"><UserRound className="size-4" />{course.instructor_name}</span>}
+              {extras.review_count > 0 && extras.rating_avg != null && (
+                <span className="inline-flex items-center gap-1.5"><Star className="size-4 fill-amber-400 text-amber-400" />{extras.rating_avg.toFixed(1)} ({plural(extras.review_count, "review")})</span>
+              )}
             </div>
+            {extras.next_live && (
+              <p className="inline-flex flex-wrap items-center gap-1.5 text-sm">
+                <CalendarClock className="size-4 text-primary" /> Next live class: {extras.next_live.title},{" "}
+                <LocalTime iso={extras.next_live.starts_at} />
+              </p>
+            )}
             <div className="flex flex-wrap gap-1.5">{course.tags.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}</div>
           </div>
           <aside className="lg:row-span-2">
@@ -167,6 +241,8 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
             </div>
             <Curriculum course={course} completed={panel.completedIds} canOpen={enrolledOrFree} />
           </section>
+          <AboutInstructor name={course.instructor_name} extras={extras} />
+          <Reviews extras={extras} />
         </div>
       </div>
     </>

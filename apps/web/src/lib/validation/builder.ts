@@ -332,3 +332,20 @@ export const revokeCertificateSchema = z
     reason: z.string().trim().max(500).optional().default(""),
   })
   .refine((v) => !v.revoked || v.reason.length > 0, { path: ["reason"], message: "Give a reason" });
+
+/** Course editor: "About the instructor" on the course page. Empty fields clear it; nothing shows until saved. */
+export const instructorProfileSchema = z.object({
+  courseId: z.uuid(),
+  headline: z.string().trim().max(160).transform((v) => (v === "" ? null : v))
+    .pipe(z.string().min(3, "At least 3 characters").nullable()),
+  bio: z.string().trim().max(2000).transform((v) => (v === "" ? null : v))
+    .pipe(z.string().min(20, "At least 20 characters").nullable()),
+  link_url: z.string().trim().max(300).transform((v) => (v === "" ? null : v)).pipe(httpsUrl.nullable()),
+});
+
+/** Learner: one rating and review per course. Approved by an admin before it shows. */
+export const reviewSubmitSchema = z.object({
+  courseId: z.uuid(),
+  rating: z.coerce.number().int().min(1, "Pick 1 to 5 stars").max(5, "Pick 1 to 5 stars"),
+  body: z.string().trim().min(20, "Write at least 20 characters").max(1500, "Keep it to 1,500 characters"),
+});
