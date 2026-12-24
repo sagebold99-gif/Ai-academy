@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { FormStatus } from "@/components/form-status";
 import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -122,9 +123,7 @@ export function QuizEditor({
           </Button>
         )}
         <SubmitButton pendingText="Saving…">{saveLabel}</SubmitButton>
-        <p aria-live="polite" className={state.status === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
-          {state.status === "error" ? (state.fieldErrors?.questions?.[0] ?? state.message) : state.status === "ok" ? state.message : ""}
-        </p>
+        <FormStatus state={state} message={state.status === "error" ? state.fieldErrors?.questions?.[0] : undefined} />
       </div>
     </form>
   );
