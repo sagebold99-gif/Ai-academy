@@ -12,6 +12,8 @@ _2026-12-25: agent team tested end to end as learner, instructor and admin; PR o
 
 _2026-12-25: agent profile pictures merged (#128) (a picture and icon for each of the 26 agents, human-like characters, Ada a robot with a support profile; no database change): [automation/avatars.md](automation/avatars.md)._
 
+_2026-12-25: Forward Deployed AI Engineer course published (24 weeks, 144 lessons, ₹99,999 + GST); its text stays out of this public repo on Rishi's choice. Lessons polished, outside videos and animated explainers added per week: [courses.md](courses.md#forward-deployed-ai-engineer-published-2026-12-25-content-kept-private), [scripts/course-videos](../scripts/course-videos/README.md)._
+
 _2026-12-25: interactive lesson blocks PR open (scenarios, writing practice, calculators, checklists inside lesson Markdown; no database change). Needed before the Forward Deployed AI Engineer course is published: [interactive-lessons.md](interactive-lessons.md)._
 
 _2026-12-25: one-click certificate PDF download merged (#125; certificate page and My certificates): [certificates.md](certificates.md#pdf-download)._
