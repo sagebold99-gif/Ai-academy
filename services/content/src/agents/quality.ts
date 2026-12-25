@@ -1,10 +1,10 @@
 import { qualityAnswer, qualityCheckInput, RUBRIC_TEXT, type OwnerBrief, type QualityCheckInput } from "./contracts.js";
 import { askModel, DATA_RULE } from "./model.js";
-import type { ChainLink, Handler } from "./runtime.js";
+import { memoryNotes, type ChainLink, type Handler } from "./runtime.js";
 import type { LlmOptions } from "../llm.js";
 import { withPersona } from "@academy/shared/personas";
 
-export const QUALITY_PROMPT = "quality-check@2";
+export const QUALITY_PROMPT = "quality-check@3";
 
 /**
  * Code checks, run first and always the same way. Each returns a finding (plain words for the owner and the Help
@@ -36,7 +36,8 @@ export function codeChecks(reply: string, siteHost: string | null): string[] {
 export const QUALITY_SYSTEM = withPersona("quality-gate", [
   "You review a reply that an online AI academy is about to send to a person who asked for help.",
   DATA_RULE,
-  "Judge the reply against each rule separately:",
+  "help_notes are the academy's own notes the reply was written from: a fact that is neither there nor in the request is",
+  "made up. Judge the reply against each rule separately:",
   ...Object.entries(RUBRIC_TEXT).map(([id, text]) => `- ${id}: ${text}`),
   'Reply with one JSON object and nothing else: {"rules": [{"id": "answers", "pass": true or false, "note": "why, in',
   'one short sentence"}, ...]} with each of the rules exactly once.',
@@ -79,9 +80,10 @@ export function qualityHandler(llm: LlmOptions | null, siteHost: string | null):
     let rules: { id: string; pass: boolean; note: string }[] = [];
     let model: string | null = null;
     if (llm) {
+      const notes = memoryNotes(ctx.memory).filter((n) => t.used_notes.includes(n.key));
       const a = await askModel({
         llm, system: QUALITY_SYSTEM, schema: qualityAnswer,
-        user: JSON.stringify({ request: { subject: t.subject, message: t.body }, reply: t.reply }),
+        user: JSON.stringify({ request: { subject: t.subject, message: t.body }, help_notes: notes, reply: t.reply }),
       });
       rules = a.value.rules;
       model = a.model;

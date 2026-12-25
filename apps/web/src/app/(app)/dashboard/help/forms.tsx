@@ -2,7 +2,7 @@
 import { SubmitButton } from "@/components/submit-button";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
 import { useActionForm } from "@/lib/use-action-form";
-import { submitHelp } from "./actions";
+import { reopenHelp, submitHelp } from "./actions";
 
 export function HelpForm() {
   const [state, formAction, ref] = useActionForm(submitHelp, { resetOnOk: true });
@@ -26,5 +26,24 @@ export function HelpForm() {
         {state.status === "error" && <p className="text-xs text-destructive">{state.message}</p>}
       </div>
     </form>
+  );
+}
+
+/** Under an answer from the help desk: hands the request to a person. */
+export function ReopenForm({ ticketId }: { ticketId: string }) {
+  const [state, formAction, ref] = useActionForm(reopenHelp);
+  return (
+    <details>
+      <summary className="cursor-pointer text-sm underline">This didn&apos;t help</summary>
+      <form ref={ref} action={formAction} className="mt-2 flex flex-col gap-2">
+        <input type="hidden" name="ticketId" value={ticketId} />
+        <Label htmlFor={`note-${ticketId}`}>What is still open? (optional)</Label>
+        <Textarea id={`note-${ticketId}`} name="note" rows={3} maxLength={1000} />
+        <div className="flex items-center gap-3">
+          <SubmitButton size="sm" variant="outline" pendingText="Sending…">Ask a person</SubmitButton>
+          {state.status === "error" && <p className="text-xs text-destructive">{state.message}</p>}
+        </div>
+      </form>
+    </details>
   );
 }

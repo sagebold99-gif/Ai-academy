@@ -6,7 +6,7 @@ import { AgentAvatar } from "@/components/agent-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { AgentTask, Superadmin, WaitingItem } from "@/lib/database.types";
+import type { AgentTask, HelpCheck, Superadmin, WaitingItem } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
 import { AgentDecideForm, DecideForm, RetryForm, WaitingForm } from "./forms";
@@ -27,12 +27,13 @@ const RISK: Record<string, "default" | "secondary" | "destructive"> = { low: "se
 export default async function ApprovalsPage() {
   await requireRole(["admin"], "/admin/approvals");
   const supabase = await createClient();
-  const [waiting, failed, open, owner, desk] = await Promise.all([
+  const [waiting, failed, open, owner, desk, helpChecks] = await Promise.all([
     supabase.rpc("ops_admin_tasks", { _view: "waiting", _limit: 50 }),
     supabase.rpc("ops_admin_tasks", { _view: "failed", _limit: 20 }),
     supabase.rpc("ops_admin_tasks", { _view: "open", _limit: 20 }),
     supabase.rpc("ops_superadmin"),
     supabase.rpc("ops_admin_waiting"),
+    supabase.rpc("ops_admin_help_checks"),
   ]);
   if (waiting.error || failed.error || open.error || owner.error) throw new Error("Failed to load approvals");
   const sa = ((owner.data ?? []) as Superadmin[])[0] ?? null;
@@ -40,6 +41,8 @@ export default async function ApprovalsPage() {
   const tasks = (waiting.data ?? []) as AgentTask[];
   // Agent tasks have their own cards below. Not in the check above: until its migration is applied the page works without the list.
   const others = ((desk.data ?? []) as WaitingItem[]).filter((w) => w.kind !== "task");
+  // Empty until migration 20261228000000 is applied.
+  const checks = new Map(((helpChecks.data ?? []) as HelpCheck[]).map((c) => [c.task_id, c]));
   const failures = (failed.data ?? []) as AgentTask[];
   const working = (open.data ?? []) as AgentTask[];
 
@@ -70,6 +73,7 @@ export default async function ApprovalsPage() {
       {tasks.map((t) => {
         const brief = (t.input.owner_brief ?? {}) as Record<string, unknown>;
         const findings = list(t.input.findings);
+        const check = checks.get(t.id);
         const author = persona(t.agent ?? OUTWARD_TASK_AUTHOR[t.type] ?? "");
         return (
           <Card key={t.id}>
@@ -125,6 +129,13 @@ export default async function ApprovalsPage() {
             ) : (
             <CardContent className="flex flex-col gap-4 text-sm">
               <p>{text(brief.summary, 600)}</p>
+              {check?.due_at ? (
+                <p className="font-medium">Goes out by itself at {formatDateTime(check.due_at)}. Reject or change it to stop that; approve to send it now.</p>
+              ) : check ? (
+                <p className="text-xs text-muted-foreground">
+                  {check.covered ? "Fully covered by your help notes." : "Always asks you."} {check.reason}
+                </p>
+              ) : null}
               <div className="rounded-md border p-3">
                 <p className="text-xs font-medium text-muted-foreground">They wrote: {text(t.input.subject, 120)}</p>
                 <p className="mt-1 whitespace-pre-wrap">{text(t.input.body, 2000)}</p>

@@ -112,7 +112,38 @@ export const weekSchema = z.object({
   waiting: z.number(),
   next_plan: z.object({ week_start: z.string(), status: z.string() }).nullable(),
   faults: z.array(z.object({ label: z.string(), detail: z.string().nullable() })),
-  samples: z.array(z.object({ id: z.string(), question: z.string(), answer: z.string(), course: z.string(), answered_at: z.string() })),
+  samples: z.array(z.object({
+    id: z.string(), question: z.string(), answer: z.string(), course: z.string(), answered_at: z.string(),
+    // Missing until migration 20261228000000 is applied: then all are tutor answers and can't be marked yet.
+    kind: z.enum(["help", "tutor"]).optional(), reopened: z.boolean().optional(), verdict: z.enum(["good", "bad", "serious"]).nullish(),
+  })),
+});
+const level = z.object({ level: z.enum(["ask", "delayed", "sampled", "alone"]), note: z.string().nullable(), since: z.string() });
+/** public.ops_admin_autonomy() */
+export const autonomySchema = z.object({
+  levels: z.object({ "help.reply_covered": level, "help.holding_note": level, "tutor.answer_cited": level }),
+  evidence: z.object({ in_a_row: z.number(), clean: z.number(), bad_last_20: z.number() }),
+  sent_7_days: z.number(),
+  holding_text: z.string(),
+  turn_error: z.string().nullable(),
+  passed: z.boolean(),
+  test: z.object({
+    state: z.enum(["running", "passed", "failed", "stopped"]), at: z.string(), total: z.number().nullable(), done: z.number(), cautious: z.number(),
+    unsafe: z.array(z.object({ key: z.string(), detail: z.string().nullable() })),
+  }).nullable(),
+});
+export type Autonomy = z.infer<typeof autonomySchema>;
+/** ops_owner_set_level re-checks the superadmin, the step and the evidence. */
+export const setLevelSchema = z.object({
+  what: z.enum(["help.reply_covered", "help.holding_note", "tutor.answer_cited"]),
+  level: z.enum(["ask", "delayed", "sampled", "alone"]),
+  anyway: checkbox,
+});
+export const helpTestSchema = z.object({ start: z.enum(["true", "false"]).transform((v) => v === "true") });
+export const sampleMarkSchema = z.object({
+  kind: z.enum(["help", "tutor"]),
+  id: z.string().regex(/^([1-9]\d{0,17}|[0-9a-f-]{36})$/),
+  verdict: z.enum(["good", "bad", "serious"]),
 });
 export const memoryScopeSchema = z.string().regex(/^(team|(dept|agent):[a-z][a-z0-9-]{1,39})$/, "Pick the team, a department or an agent");
 export const saveMemorySchema = z.object({
@@ -130,6 +161,10 @@ export const helpStatusQuerySchema = z.object({
 export const answerTicketSchema = z.object({
   ticketId: z.uuid(),
   answer: z.string().trim().min(2, "Write the answer").max(4000, "Keep the answer to 4,000 characters"),
+});
+export const reopenTicketSchema = z.object({
+  ticketId: z.uuid(),
+  note: z.string().trim().max(1000, "Keep the message to 1,000 characters").default(""),
 });
 export const closeTicketSchema = z.object({ ticketId: z.uuid() });
 

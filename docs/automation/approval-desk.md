@@ -19,8 +19,10 @@
 `ask` (waits for you) < `delayed` (waits a while, then goes) < `sampled` (goes; you check some) < `alone`.
 
 - A trigger keeps a level at or under its ceiling. Only a migration can raise a ceiling, add a row or make an action non-critical.
-- Nothing raises a level yet: there is no button or function for it. Phase 2 adds the first one, for help replies.
-- What the code enforces today: outward agent tasks always ask (`ops.tasks_guard`); a tutor answer goes out by itself only
+- One function raises a level, `ops_owner_set_level`: covered help replies, the 24 hour note and the tutor's cited answers,
+  one step at a time and with evidence ([help-autonomy.md](help-autonomy.md)). Nothing else has a switch.
+- What the code enforces today: outward agent tasks always ask (`ops.tasks_guard`), except a covered help reply once you
+  switched that on; a tutor answer goes out by itself only
   if automatic answers are on, it cites a lesson, and `tutor.answer_cited` is above `ask`; posts and videos need an
   approval. The other rows are the agreed limits for later phases.
 
@@ -41,7 +43,7 @@ Messages hold from 22:00 to 08:00 IST. Faults still come, silently unless learne
 learners' items after 4 hours, then each morning; a dated post once, at half its wait, and then it expires unposted; the
 plan on Monday morning; the rest once, the next morning. No answer never counts as yes.
 
-Not built yet: the holding note a learner gets after 24 hours (phase 2), and the pause of public posting after 14 days
+The holding note a learner gets after 24 hours is built and off ([help-autonomy.md](help-autonomy.md)). Not built yet: the pause of public posting after 14 days
 without you (phase 3, when posts can go without an approval).
 
 ## 4. Security

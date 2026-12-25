@@ -82,7 +82,11 @@ const turnSchema = z.object({
 type Waiting = z.infer<typeof turnSchema>["send"][number];
 
 function draftMessage(d: Waiting): { text: string; buttons: Button[][] } {
-  const due = d.due_at ? `\n\nPlanned for ${formatDateTime(d.due_at)}. It expires unposted if you don't answer.` : "";
+  // Only help replies on "delayed" are agent work with a time: they go out unless stopped. Everything else expires.
+  const goes = d.href === "/admin/approvals";
+  const due = !d.due_at ? "" : goes
+    ? `\n\nIt goes out by itself at ${formatDateTime(d.due_at)} unless you reject or change it.`
+    : `\n\nPlanned for ${formatDateTime(d.due_at)}. It expires unposted if you don't answer.`;
   if (!d.code) {
     const why = d.critical ? "This one is decided on the signed-in page only." : "Open it to read the draft and decide.";
     return { text: `${d.label} waits for you.\n${why}${due}`, buttons: [[{ text: "Open", url: page("/admin/approvals") }]] };

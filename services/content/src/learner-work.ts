@@ -1,5 +1,6 @@
 import { safeRunError } from "@academy/shared/agents";
 import { dispatchHandler } from "./agents/dispatcher.js";
+import { runHelpTests, type HelpTestRepo } from "./agents/help-tests.js";
 import { qualityHandler } from "./agents/quality.js";
 import { runAgent, type Handler, type TaskRepo } from "./agents/runtime.js";
 import { supportHandler } from "./agents/support.js";
@@ -9,7 +10,7 @@ import { runTutor } from "./learn/jobs.js";
 import { chatJson, llmForRoute, type LlmOptions } from "./llm.js";
 import { asAgent, type OpsRepo } from "./ops.js";
 
-export type { LearnRepo, LlmOptions, OpsRepo, TaskRepo };
+export type { HelpTestRepo, LearnRepo, LlmOptions, OpsRepo, TaskRepo };
 
 type Log = (m: string) => void;
 
@@ -39,13 +40,15 @@ export async function runHelpDesk(opts: {
 }
 
 /**
- * Everything learners wait for, for the website: tutor questions, then help tickets. Stops as soon as a model call
+ * Everything learners wait for, for the website: tutor questions, then help tickets, then the help desk's test set. Stops as soon as a model call
  * fails and returns why, so an outage costs a waiting task one try, not all of them.
  */
 export async function runLearnerWork(opts: {
   tasks: TaskRepo; learn: LearnRepo; ops: OpsRepo; llm: LlmOptions; siteHost: string | null; limit: number; log: Log;
   /** No agent starts after this many milliseconds. */
   budgetMs: number;
+  /** The help desk's test set; runs last, so real people always come first. */
+  helpTests?: HelpTestRepo;
 }): Promise<{ modelError: string | null }> {
   const { tasks, learn, ops, siteHost, limit, log } = opts;
   const started = Date.now();
@@ -76,6 +79,13 @@ export async function runLearnerWork(opts: {
   };
   await quietly(() => asAgent(ops, "tutor-answer", () => runTutor({ repo: learn, llm: llmForRoute(llm, "hub-private", "tutor-answer"), limit, log }), log));
   await quietly(() => runHelpDesk({ tasks, ops, llm, siteHost, limit, log, keepGoing }));
+  // Same routes and prompts as real requests, under their own tag.
+  const support = llmForRoute(llm, "hub-private", "support-reply");
+  const quality = llmForRoute(llm, "hub-private", "quality-check");
+  if (opts.helpTests && support && quality) {
+    const tagged = (o: LlmOptions): LlmOptions => ({ ...o, tags: ["help-test"] });
+    await quietly(() => runHelpTests({ repo: opts.helpTests!, support: tagged(support), quality: tagged(quality), siteHost, limit: 2, keepGoing, log }));
+  }
   return { modelError };
 }
 
