@@ -25,6 +25,7 @@ async function PrivacyContent() {
           <li><strong>Account details:</strong> your name, email address and, if you add them, your mobile number, state, GSTIN, photo, headline and bio.</li>
           <li><strong>Learning records:</strong> which lessons you&apos;ve completed, quiz and exam answers and scores, assignments, certificates and help requests.</li>
           <li><strong>Orders:</strong> what you bought, the price, GST, coupons and invoices. Card, UPI and bank details go straight to our payment partner; we never see or store them.</li>
+          <li><strong>Soft-skills check,</strong> if you take it: that you agreed and when, your answers and your points. We ask for your agreement each time. We use them only to put your practice in order. Only you can see them; our staff see totals, and only for groups of 10 or more. They never go to an AI model or an employer.</li>
           <li><strong>Questions to the AI tutor</strong>, if you use it.</li>
           <li><strong>Referrals:</strong> referral codes used and commissions, if you join the programme.</li>
           <li><strong>Basic technical data:</strong> sign-in cookies that keep you signed in, and server logs (such as IP address and time of a request) used for security.</li>
@@ -63,6 +64,7 @@ async function PrivacyContent() {
       <section>
         <h2>How long we keep it</h2>
         <p>We keep your account and learning records while your account is open. Invoices and payment records are kept for 8 years, as Indian tax law requires. When you ask us to close your account, we delete or anonymise the rest within 90 days, except certificates, which stay verifiable unless you ask us to cancel them.</p>
+        <p>Soft-skills check answers are deleted 12 months after you finish the check, or as soon as you delete them on the practice page. Copies in our backups go within 30 days after that.</p>
       </section>
 
       <section>

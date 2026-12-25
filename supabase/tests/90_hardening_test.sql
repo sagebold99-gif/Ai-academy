@@ -42,12 +42,14 @@ insert into t select 'anon_fns', coalesce(jsonb_agg(p.proname order by p.proname
    -- news_feed: the public AI news page (track C stage C4); it returns only posts that already went out publicly.
    -- course_public_extras, site_live_summary: course and home pages (trust basics); published courses, approved
    -- reviews and live-class dates only, never join links or emails.
+   -- career_skills_public: the skills listed on the career page; never the questions or anyone's results.
    -- newsletter_*: the public newsletter sign-up, confirm and unsubscribe links (R4 marketing); rate limited, and they
    -- never say whether an address is on the list.
    and p.proname not in ('is_staff', 'verify_certificate', 'news_feed', 'course_public_extras', 'site_live_summary',
-                         'newsletter_subscribe', 'newsletter_confirm', 'newsletter_unsubscribe');
+                         'newsletter_subscribe', 'newsletter_confirm', 'newsletter_unsubscribe',
+                         'career_skills_public');
 select pg_temp.expect((select v = '[]'::jsonb from t where k = 'anon_fns'),
-  'anonymous visitors can run only is_staff, verify_certificate, news_feed, the course page reads and the newsletter links: ' || (select v::text from t where k = 'anon_fns'));
+  'anonymous visitors can run only is_staff, verify_certificate, news_feed, the course and career page reads and the newsletter links: ' || (select v::text from t where k = 'anon_fns'));
 
 insert into t select 'internal', coalesce(jsonb_agg(p.proname order by p.proname), '[]')
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace

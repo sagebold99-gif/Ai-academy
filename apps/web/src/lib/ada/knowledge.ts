@@ -123,8 +123,8 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     title: "Career help",
     href: "/careers",
     audience: "all",
-    keywords: "career job placement interview resume portfolio hiring",
-    body: "The Careers page (/careers) explains how to present your capstone, write it on your resume and prepare for interviews. The academy does not promise jobs or placements.",
+    keywords: "career job placement interview resume portfolio hiring soft skills practice check scene",
+    body: "The Careers page (/careers) explains how to present your capstone, write it on your resume and prepare for interviews. It also has a one-minute soft-skills scene to practise with, and, once it is open, a free skill check that puts short practice lessons in order for the learner (/dashboard/skills). Only the learner can see that result, and can delete it there. It is a practice check, not a psychological test. The academy does not promise jobs or placements.",
   },
   // Money
   {

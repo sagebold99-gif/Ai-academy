@@ -5,7 +5,7 @@ import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/share
 import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -607,3 +607,29 @@ type TierFunctions = {
   my_course_tier: { Args: { _course_id: string }; Returns: CourseTier | null };
 };
 export type CourseTier = "self_paced" | "cohort";
+
+/** Soft-skills check on the career page, migration 20261228100000_career_skill_check.sql. */
+type CareerFunctions = {
+  career_skills_public: { Args: Record<string, never>; Returns: CareerSkills };
+  skill_check_start: { Args: { _consent: boolean; _adult: boolean }; Returns: string };
+  skill_check_open: { Args: Record<string, never>; Returns: SkillCheckOpen | null };
+  skill_check_submit: { Args: { _check_id: string; _answers: { id: string; best: string; worst: string }[] }; Returns: undefined };
+  skill_check_result: { Args: Record<string, never>; Returns: SkillCheckResult | null };
+  skill_check_delete_mine: { Args: Record<string, never>; Returns: undefined };
+  skill_check_totals: { Args: Record<string, never>; Returns: SkillCheckTotals };
+  skill_check_purge: { Args: Record<string, never>; Returns: number };
+};
+export type SituationOption = { id: string; text: string };
+export type CareerSkill = { slug: string; title: string; summary: string; course_slug: string; lesson_slug: string };
+export type CareerSkills = { open: boolean; skills: CareerSkill[] };
+export type SkillCheckOpen = { id: string; situations: { id: string; body: string; options: SituationOption[] }[] };
+export type SkillAnswer = {
+  body: string; options: SituationOption[]; picked_best: string; picked_worst: string;
+  best: string; worst: string; best_why: string; worst_why: string;
+};
+export type SkillResult = {
+  slug: string; title: string; summary: string; points: number; max: number;
+  course_slug: string | null; lesson_slug: string | null; answers: SkillAnswer[];
+};
+export type SkillCheckResult = { submitted_at: string; skills: SkillResult[] };
+export type SkillCheckTotals = { enough: boolean; skills: { title: string; people: number; average: number }[] };

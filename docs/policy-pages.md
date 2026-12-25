@@ -45,6 +45,8 @@ These are proposals, not decisions. Change them in the page files before merging
 - **Reply times:** 2 working days for support; grievances acknowledged within 48 hours and resolved within 30 days.
 - **Data retention:** invoices and payment records 8 years (Indian tax law); other data deleted or anonymised within
   90 days of an account-closing request; certificates stay verifiable unless the learner asks to cancel them.
+- **Soft-skills check:** answers and results deleted on request or after 12 months; adults only
+  ([career-skills.md](career-skills.md)). (`/privacy`)
 - **Under-18s:** adults only, or with a parent or guardian's consent.
 
 ## What the privacy page says about services (checked against the code on 2026-12-24)

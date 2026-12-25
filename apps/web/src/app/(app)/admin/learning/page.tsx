@@ -3,6 +3,7 @@ import { Markdown } from "@/components/markdown";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
+import { getSkillTotals } from "@/lib/career";
 import type { LearnLesson, LearnSettings, LessonDraft, TutorQuestion } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { AnswerQuestionForm, DecideDraftForm, LearnSettingsForm, LiveRemindersForm, RequestDraftForm } from "./forms";
@@ -79,7 +80,7 @@ function QuestionCard({ q }: { q: TutorQuestion }) {
 export default async function LearningPage() {
   await requireRole(["admin"], "/admin/learning");
   const supabase = await createClient();
-  const [settings, drafts, failed, questions, lessons, live] = await Promise.all([
+  const [settings, drafts, failed, questions, lessons, live, skills] = await Promise.all([
     supabase.rpc("learn_admin_settings"),
     supabase.rpc("learn_admin_drafts", { _status: "review", _limit: 20 }),
     supabase.rpc("learn_admin_drafts", { _status: "failed", _limit: 10 }),
@@ -87,6 +88,7 @@ export default async function LearningPage() {
     supabase.rpc("learn_admin_lessons"),
     // Missing until migration 20261226400000 is applied: the switch then reads as off and the form says so.
     supabase.rpc("learn_admin_live_reminders"),
+    getSkillTotals(),
   ]);
   if (settings.error || drafts.error || failed.error || questions.error || lessons.error) {
     throw new Error("Failed to load the learning team");
@@ -148,6 +150,19 @@ export default async function LearningPage() {
           </p>
         )}
       </section>
+
+      {skills && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Soft-skills check</h2>
+          {skills.enough ? (
+            <ul className="text-sm">
+              {skills.skills.map((k) => <li key={k.title}>{k.title}: {k.average} of 8 points on average, {k.people} people</li>)}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Totals appear once 10 people have finished the check. Single results are never shown here.</p>
+          )}
+        </section>
+      )}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Ask for a draft</h2>

@@ -1,20 +1,22 @@
 /**
  * Interactive blocks in lesson Markdown. A lesson writes a fenced code block whose language names the block:
- * `scenario`, `practice`, `calc` or `checklist`. Syntax and examples: docs/interactive-lessons.md.
+ * `scenario`, `scene`, `practice`, `calc` or `checklist`. Syntax and examples: docs/interactive-lessons.md.
  * A block that doesn't parse returns null and is shown as plain text, so a typo never hides content.
  */
-export const BLOCK_KINDS = ["scenario", "practice", "calc", "checklist"] as const;
+export const BLOCK_KINDS = ["scenario", "scene", "practice", "calc", "checklist"] as const;
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 export type Rating = "best" | "ok" | "poor";
 export type ScenarioBlock = { kind: "scenario"; title: string; body: string; question: string; options: { rating: Rating; text: string; feedback: string }[] };
+/** A short video that stops at `ask` seconds for a choice; a strong reply starts at `reply` seconds. */
+export type SceneBlock = Omit<ScenarioBlock, "kind"> & { kind: "scene"; src: string; ask: number; reply: number };
 export type PracticeBlock = { kind: "practice"; title: string; body: string; answer: string };
 export type ChecklistBlock = { kind: "checklist"; title: string; items: string[] };
 export type CalcInput = { name: string; label: string; min: number; max: number; step: number; value: number };
 export type CalcUnit = "inr" | "usd" | "number" | "pct" | "hours";
 export type CalcOutput = { name: string; expr: string; label: string; unit: CalcUnit };
 export type CalcBlock = { kind: "calc"; title: string; body: string; inputs: CalcInput[]; outputs: CalcOutput[] };
-export type LessonBlock = ScenarioBlock | PracticeBlock | ChecklistBlock | CalcBlock;
+export type LessonBlock = ScenarioBlock | SceneBlock | PracticeBlock | ChecklistBlock | CalcBlock;
 
 const UNITS: readonly string[] = ["inr", "usd", "number", "pct", "hours"];
 
@@ -28,6 +30,7 @@ export function parseBlock(kind: BlockKind, source: string): LessonBlock | null 
   if (!title) return null;
   const rest = lines.slice(1);
   if (kind === "scenario") return parseScenario(title, rest);
+  if (kind === "scene") return parseScene(title, rest);
   if (kind === "practice") return parsePractice(title, rest);
   if (kind === "calc") return parseCalc(title, rest);
   const items = rest.filter((l) => l.startsWith("- ")).map((l) => l.slice(2).trim()).filter(Boolean);
@@ -52,6 +55,23 @@ function parseScenario(title: string, lines: string[]): ScenarioBlock | null {
   }
   if (options.length < 2 || !options.some((o) => o.rating === "best") || options.some((o) => !o.feedback)) return null;
   return { kind: "scenario", title, body: lines.slice(0, at).join("\n").trim(), question: lines[at].slice(2).trim(), options };
+}
+
+function parseScene(title: string, lines: string[]): SceneBlock | null {
+  const head = new Map<string, string>();
+  let i = 0;
+  for (; i < lines.length; i++) {
+    const m = /^(src|ask|reply):\s*(\S+)$/.exec(lines[i]);
+    if (!m) break;
+    head.set(m[1], m[2]);
+  }
+  const src = head.get("src") ?? "";
+  const ask = Number(head.get("ask"));
+  const reply = Number(head.get("reply"));
+  // Only our own files in public/scenes, so lesson text can't load a video from another site.
+  if (!/^\/scenes\/[a-z0-9-]+\.mp4$/.test(src) || !(ask > 0) || !(reply > ask) || !Number.isFinite(reply)) return null;
+  const scenario = parseScenario(title, lines.slice(i));
+  return scenario && { ...scenario, kind: "scene", src, ask, reply };
 }
 
 function parsePractice(title: string, lines: string[]): PracticeBlock | null {

@@ -50,6 +50,18 @@ describe("lesson blocks", () => {
   });
 });
 
+const SCENE = SCENARIO.replace("\n", "\nsrc: /scenes/saying-no.mp4\nask: 24.9\nreply: 26.54\n");
+describe("scene blocks", () => {
+  it("reads the video, its two times and the choices", () => {
+    expect(parseBlock("scene", SCENE)).toMatchObject({ kind: "scene", src: "/scenes/saying-no.mp4", ask: 24.9, reply: 26.54, body: "Meera asks for a **demo**." });
+  });
+  it("refuses other sites, other folders and times that don't work", () => {
+    for (const [a, b] of [["/scenes/saying-no.mp4", "https://evil.example/x.mp4"], ["/scenes/saying-no.mp4", "/scenes/../x.mp4"], ["ask: 24.9", "ask: 0"], ["ask: 24.9", "ask: 30"], ["reply: 26.54", "reply: soon"], ["src: /scenes/saying-no.mp4\n", ""]]) {
+      expect(parseBlock("scene", SCENE.replace(a, b))).toBeNull();
+    }
+  });
+});
+
 describe("markdown rendering", () => {
   const html = (md: string) => renderToStaticMarkup(createElement(Markdown, null, md));
   it("renders blocks as controls and hides the feedback until a choice", () => {
@@ -57,6 +69,12 @@ describe("markdown rendering", () => {
     expect(out).toContain("Your call");
     expect(out).toContain("<strong>demo</strong>");
     expect(out).not.toContain("She sees progress");
+  });
+  it("renders a scene without giving away the replies", () => {
+    const out = html("```scene\n" + SCENE + "\n```");
+    expect(out).toContain('poster="/scenes/saying-no.jpg"');
+    expect(out).toContain("Read the transcript");
+    expect(out).not.toContain("Offer a walkthrough");
   });
   it("shows a broken block as text and leaves ordinary code alone", () => {
     expect(html("```scenario\nbroken\n```")).toContain("broken");

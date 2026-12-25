@@ -58,6 +58,9 @@ export async function handleClock(req: Request): Promise<Response> {
     const { data, error } = await db.rpc("ops_svc_tick", { _dispatch: cmd.data.dispatch, _alert: cmd.data.alert });
     if (error) return failed(error.code);
     await deskTurn(db, data);
+    // Career skill checks are deleted 12 months after they are finished, as the privacy policy promises.
+    const { error: purgeError } = await db.rpc("skill_check_purge");
+    if (purgeError) log(`skill check purge failed (${purgeError.code || "no answer"})`);
     return Response.json(data);
   }
   if (cmd.data.job === "undo") {

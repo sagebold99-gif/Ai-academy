@@ -2,12 +2,13 @@
 
 _Last updated 2026-12-25._
 
-A lesson is Markdown in `lesson_content.body_md`. Four fenced code blocks become interactive when the lesson is
+A lesson is Markdown in `lesson_content.body_md`. Five fenced code blocks become interactive when the lesson is
 shown. Nothing else changes: no new table, no new API, and the text stays readable as plain Markdown.
 
 | Block | What the learner does | Saved |
 |---|---|---|
 | `scenario` | Picks what they would do and reads what follows from each choice | No |
+| `scene` | Watches a short video, chooses a reply when it stops, then sees a strong one | No |
 | `practice` | Writes an answer, then compares it with a model answer | In this browser |
 | `calc` | Moves sliders and sees the numbers change | No |
 | `checklist` | Ticks off habits or steps | In this browser |
@@ -33,6 +34,19 @@ The data feed is down. The sponsor is already in the room.
   > Someone will notice.
 ```
 
+```scene
+title: Giving bad news early
+src: /scenes/giving-bad-news-early.mp4
+ask: 35.2
+reply: 36.87
+Vikram: The client loves the 92%.
+? What do you say next?
+- [best] "The 92 is wrong. It's 78. Here's my plan."
+  > He gets the news, its size and the next step.
+- [poor] "All good."
+  > He repeats a wrong number to the client.
+```
+
 ```practice
 title: Write the update
 Two sentences to the sponsor.
@@ -56,6 +70,8 @@ title: Before you leave today
 ````
 
 - `scenario`: at least two options, at least one `[best]`, and feedback under every option.
+- `scene`: options as in `scenario`; the text above the question is the transcript. `src` must be a file in `apps/web/public/scenes/`, with a poster of the same name.
+  `ask` and `reply` are seconds. See [career-skills.md](career-skills.md).
 - `calc` input: `name | label | min | max | step | start`. Output: `name = expression | label | unit`, where the unit is
   `inr`, `usd`, `number`, `pct` or `hours`. An output can use the ones above it. Expressions allow `+ - * / ( )`,
   numbers, names and `min max ceil floor round`. They go through a small parser and never through `eval`.
@@ -63,7 +79,7 @@ title: Before you leave today
 ## Code
 
 - `apps/web/src/lib/lms/blocks.ts`: parsing and the calculator (tests: `apps/web/tests/lesson-blocks.test.ts`)
-- `apps/web/src/components/lms/lesson-blocks.tsx`: the four components
+- `apps/web/src/components/lms/lesson-blocks.tsx`: the components (`scene.tsx` beside it holds the player)
 - `apps/web/src/components/markdown.tsx`: swaps a block in wherever Markdown is shown
 
 Publish a lesson that uses these blocks only after this code is live. Before that, learners see the raw text.
