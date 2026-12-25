@@ -21,11 +21,10 @@ describe("agent profile pictures", () => {
     expect(new Set(drawings).size).toBe(drawings.length);
   });
 
-  it("marks every human-like picture as AI, and keeps Ada a robot", () => {
+  it("draws only Ada as a robot, and names every picture as an AI in its title", () => {
     for (const k of AVATAR_KEYS) {
       const robot = "robot" in LOOKS[k];
       expect(robot, k).toBe(k === "tutor" || k === "ada-support");
-      expect(files[`${k}.svg`]!.includes('<g id="ai">'), k).toBe(!robot);
       expect(files[`${k}.svg`]).toMatch(/<title>.*(robot|AI agent).*<\/title>/);
     }
   });

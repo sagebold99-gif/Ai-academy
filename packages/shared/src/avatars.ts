@@ -2,7 +2,8 @@ import { PERSONAS, PERSONA_KEYS, type PersonaKey } from "./personas.js";
 
 // The agents' profile pictures (docs/automation/avatars.md): original drawings, no photos and no real people.
 // Ada is a robot; the other 25 are human-like characters (Rishi, 2026-12-25). An agent still never passes for a person
-// (TEAM_RULES in personas.ts): each picture carries an "AI" badge, and the pages that show an agent say AI beside it.
+// (TEAM_RULES in personas.ts): the pages that show an agent say AI beside its name. The pictures carry no AI badge
+// (Rishi, 2026-12-25).
 //
 // Each agent has two files in apps/web/public/agents, written from this file by
 // `pnpm --filter @academy/shared avatars`: <key>.svg (the picture: character, role prop, department colour) and
@@ -305,9 +306,6 @@ function drawExtras(h: Human): string {
   return braid + headset;
 }
 
-/** "AI" in strokes, so it needs no font. On every human-like picture: the character is never mistaken for a person. */
-const AI_BADGE = `<g id="ai"><g transform="translate(118 398)">${re(-42, -27, 84, 54, 27, "#fff")}${re(-37, -22, 74, 44, 22, INK)}${ln("M-20 12L-8.5 -12L3 12M-16 4.5h15M17 -12V12", "#fff", 6)}</g></g>`;
-
 function humanDefs(h: Human): string {
   const [skin, shade] = SKIN[h.skin];
   const blur = (id: string, d: number) => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="560" height="560"><feGaussianBlur stdDeviation="${d}"/></filter>`;
@@ -341,7 +339,7 @@ export function avatarPicture(key: AvatarKey): string {
       + `<circle cx="128" cy="128" r="104" fill="#fff" fill-opacity=".13"/><circle cx="128" cy="128" r="78" fill="#fff" fill-opacity=".12"/>`
       + robotBody(l) + drawAda(l) + `<g transform="translate(190 188)"><circle r="42" fill="${INK}" fill-opacity=".16"/>${PROPS[l.prop](l.accent)}</g>`, l);
   }
-  return svg("0 0 512 512", title(key), re(0, 0, 512, 512, 0, "url(#b)") + re(0, 0, 512, 512, 0, "url(#l)") + drawHuman(l) + AI_BADGE
+  return svg("0 0 512 512", title(key), re(0, 0, 512, 512, 0, "url(#b)") + re(0, 0, 512, 512, 0, "url(#l)") + drawHuman(l)
     + `<g transform="translate(394 390)"><circle r="54" fill="#fff"/><circle r="49" fill="${l.bg[0]}"/><g transform="scale(.94)">${PROPS[l.prop](l.accent)}</g></g>`, l);
 }
 

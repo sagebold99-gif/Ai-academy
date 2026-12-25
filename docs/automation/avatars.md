@@ -9,7 +9,7 @@ others" and "HD professional personas". So Ada is a drawn robot and the other 25
 
 | File | What | Use it at |
 | --- | --- | --- |
-| `<agent key>.svg` | The profile picture: head and shoulders, an AI badge, a badge for its job, its department's colour | 48 px and up |
+| `<agent key>.svg` | The profile picture: head and shoulders, a badge for its job, its department's colour | 48 px and up |
 | `<agent key>-icon.svg` | The profile icon: the head only | below 48 px |
 
 `ada-support.svg` and `ada-support-icon.svg` are Ada in the floating support chat: the same robot as the lesson tutor,
@@ -17,8 +17,8 @@ with a headset instead of a graduation cap. The files are vector drawings, so th
 
 **Rules.**
 
-- An agent never passes for a person (the team rules). A human-like picture always carries the AI badge, and a page that
-  shows an agent says AI beside its name. Icons are too small for a badge, so there the words do it.
+- An agent never passes for a person (the team rules). The pictures carry no AI badge (Rishi, 2026-12-25: "remove the AI
+  badge from all agents profile icon"), so every page that shows an agent must say AI beside its name.
 - Original drawings of nobody: no photos, no real person's likeness, no other company's characters or logos.
 - Everything that matters sits inside the circle crop.
 
