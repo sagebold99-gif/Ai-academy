@@ -161,6 +161,10 @@ select pg_temp.expect((select array_agg(title order by ord) from (select title, 
   'the rota: never reviewed first, then the oldest review; a course reviewed 10 days ago waits');
 select pg_temp.expect((select array_agg(title || ':' || questions) from ops.pool_due()) = '{"Pool from twenty:20","Published exam:58"}',
   'the pools: final exams under 60 questions, fewest first; no exam or a full one is left out');
+update public.courses set title = '[TEST] ' || title where id in ('00000000-0000-0000-0000-0000000024c1', '00000000-0000-0000-0000-0000000024c3');
+select pg_temp.expect((select array_agg(title) from ops.rota_due()) = '{"Full pool"}' and (select array_agg(title) from ops.pool_due()) = '{"Published exam"}',
+  '[TEST] courses get no review and no exam questions');
+update public.courses set title = replace(title, '[TEST] ', '') where id in ('00000000-0000-0000-0000-0000000024c1', '00000000-0000-0000-0000-0000000024c3');
 
 -- =============================================================================
 -- A2. The day plan

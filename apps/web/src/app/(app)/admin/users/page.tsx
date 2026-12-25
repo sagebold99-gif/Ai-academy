@@ -45,7 +45,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Users & roles</h1>
-        <form className="flex gap-2" role="search">
+        <form className="flex flex-wrap gap-2" role="search">
           <Input name="q" defaultValue={q} placeholder="Search email or name" className="w-64" />
           <NativeSelect name="role" defaultValue={role ?? ""} className="w-36">
             <option value="">All roles</option>

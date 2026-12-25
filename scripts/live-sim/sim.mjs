@@ -167,12 +167,16 @@ const BROKEN = /Application error|Internal Server Error|Something went wrong|Thi
 
 /** Opens a path and checks it rendered for this person (no redirect to sign-in or forbidden, no error page). */
 async function open(page, path, { expect } = {}) {
-  const res = await page.goto(`${SITE}${path}`, { waitUntil: "domcontentloaded" });
+  const res = await page.goto(`${SITE}${path}`, { waitUntil: "load" });
   const status = res?.status() ?? 0;
   const where = new URL(page.url()).pathname;
   if (status >= 400) throw new Error(`${path}: HTTP ${status}`);
   if (where.startsWith("/login") || where.startsWith("/forbidden")) throw new Error(`${path}: sent to ${where}`);
-  const body = await page.locator("body").innerText({ timeout: 15_000 });
+  const read = () => page.locator("body").innerText({ timeout: 15_000 });
+  let body = await read();
+  // Pages stream their content in and can show it a moment after "load", so give the expected text 10 s to appear.
+  for (const end = Date.now() + 10_000; expect && !expect.test(body) && !BROKEN.test(body) && Date.now() < end; body = await read())
+    await page.waitForTimeout(250);
   if (BROKEN.test(body)) throw new Error(`${path}: error page`);
   if (expect && !expect.test(body)) throw new Error(`${path}: expected text not found (${expect.source})`);
   return body;
@@ -673,6 +677,9 @@ async function main() {
     console.log(`Simulation finished (started ${startDay}). Nothing to do.`);
     return;
   }
+
+  // A full run without the key can sign nobody in. Stop red, and before it uses up a slot of the three days.
+  if (MODE === "full" && !SB_KEY) throw new Error("No Supabase secret key: add SIM_SUPABASE_SECRET_KEY (docs/testing/live-sim.md)");
 
   const sessions = [];
   let crashed = null;
