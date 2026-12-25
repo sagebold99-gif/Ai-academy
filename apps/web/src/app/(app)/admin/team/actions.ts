@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { botToken, prepareBot } from "@/lib/ops/telegram";
 import { createClient } from "@/lib/supabase/server";
-import { agentRouteSchema, claimSuperadminSchema, connectPhoneSchema, llmBudgetSchema, saveOpsSettingsSchema, setAgentSchema, stopSwitchSchema } from "@/lib/validation/ops";
+import { agentRouteSchema, claimSuperadminSchema, connectPhoneSchema, helpTestSchema, llmBudgetSchema, saveOpsSettingsSchema, setAgentSchema, setLevelSchema, stopSwitchSchema } from "@/lib/validation/ops";
 
 // ops_admin_* re-check has_role('admin') in SQL and write the audit row in the same transaction.
 const message = (err: { code?: string; message?: string }) =>
@@ -86,4 +86,22 @@ export const setAgentRoute = action({ schema: agentRouteSchema, roles: ["admin"]
   if (error) return { status: "error", message: error.code === "22023" && error.message ? error.message : message(error) };
   revalidatePath("/admin/team");
   return { status: "ok", message: `Saved: its next run uses ${route}.` };
+});
+
+/** What may go out without the superadmin. ops_owner_set_level re-checks who asks, the step and the evidence. */
+export const setLevel = action({ schema: setLevelSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async ({ what, level, anyway }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ops_owner_set_level", { _action: what, _level: level, _anyway: anyway });
+  if (error) return { status: "error", message: message(error) };
+  revalidatePath("/admin/team");
+  revalidatePath("/admin/approvals");
+  return { status: "ok", message: level === "ask" ? "Saved. Every one asks you again." : "Saved. It counts for new requests from now on." };
+});
+
+export const setHelpTest = action({ schema: helpTestSchema, roles: ["admin"], rateLimit: LIMITS.settings }, async ({ start }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ops_owner_help_test", { _start: start });
+  if (error) return { status: "error", message: message(error) };
+  revalidatePath("/admin/team");
+  return { status: "ok", message: start ? "Started. It runs in the background, 30 requests a day." : "Stopped." };
 });

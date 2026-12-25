@@ -350,6 +350,23 @@ type LearnFunctions = {
   };
   ops_svc_question_save: { Args: { _id: string; _answer: string; _confident: boolean; _sources: string[] }; Returns: string | null };
   ops_svc_question_failed: { Args: { _id: string; _error: string }; Returns: string | null };
+  // Help replies that may go out without the owner, migration 20261228000000.
+  ops_svc_help_test: { Args: Record<string, never>; Returns: Json };
+  ops_svc_help_test_save: {
+    Args: {
+      _test: number; _total: number; _prompts: string[]; _models: string[]; _key: string; _kind: string; _request: string;
+      _reply: string | null; _sendable: boolean; _wrong: boolean;
+    };
+    Returns: string;
+  };
+  ops_owner_set_level: { Args: { _action: string; _level: PolicyLevel; _anyway: boolean }; Returns: PolicyLevel };
+  ops_owner_help_test: { Args: { _start: boolean }; Returns: undefined };
+  ops_owner_sample_mark: { Args: { _kind: string; _id: string; _verdict: string }; Returns: PolicyLevel };
+  ops_admin_autonomy: { Args: Record<string, never>; Returns: Json };
+  ops_admin_help_checks: { Args: Record<string, never>; Returns: HelpCheck[] };
+  help_my_requests: { Args: Record<string, never>; Returns: HelpTicket[] };
+  help_reopen: { Args: { _ticket: string; _note: string | null }; Returns: undefined };
+  help_admin_requests: { Args: { _status: HelpStatusFilter; _limit: number }; Returns: AdminHelpTicket[] };
   ops_svc_desk_turn: { Args: Record<string, never>; Returns: Json };
   ops_svc_desk_sent: { Args: { _notice: number | null; _message: number | null; _error: string | null }; Returns: undefined };
   ops_svc_desk_tap: { Args: { _chat: number; _code: string; _decision: "approve" | "reject" }; Returns: Json };
@@ -466,6 +483,8 @@ export type WaitingItem = {
 };
 export type PolicyLevel = "ask" | "delayed" | "sampled" | "alone";
 export type PolicyRow = { action: string; label: string; level: PolicyLevel; ceiling: PolicyLevel; critical: boolean };
+/** Why a waiting help reply asks, or when it goes out by itself (ops_admin_help_checks). */
+export type HelpCheck = { task_id: number; covered: boolean; reason: string | null; due_at: string | null };
 export type DeskState = { stopped_at: string | null; linked_at: string | null; send_error: string | null };
 /** public.ops_llm_budget(): the day's model calls per team (docs/automation/llm-budget.md). */
 export type LlmBudgetRow = { team: string; label: string; live: boolean; daily_calls: number; used_today: number };
@@ -489,10 +508,13 @@ export type HealthCheck = { key: string; label: string; ok: boolean; detail: str
 export type HelpTicket = {
   id: string; subject: string; body: string; status: "open" | "answered" | "closed"; answer: string | null; answered_at: string | null;
   created_at: string;
+  // From help_my_requests and help_admin_requests (migration 20261228000000); missing in the older functions.
+  answered_by?: "desk" | "person" | null; can_reopen?: boolean; follow_up?: string | null;
 };
 export type HelpStatusFilter = "open" | "answered" | "closed" | "all";
 export type AdminHelpTicket = HelpTicket & {
   user_id: string; email: string | null; full_name: string | null; category: string | null;
+  reopened_at?: string | null; holding_at?: string | null;
 };
 export type Superadmin = { user_id: string; email: string; full_name: string | null; is_me: boolean };
 export type AgentTask = {

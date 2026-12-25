@@ -6,7 +6,7 @@ import { publicEnv } from "@/lib/env";
 import { serviceDb } from "@/lib/supabase/service";
 import { instantConfig } from "@/lib/tutor-instant";
 import { deskTurn } from "./telegram";
-import { serviceLearnRepo, serviceOpsRepo, serviceTaskRepo } from "./service-repos";
+import { serviceHelpTestRepo, serviceLearnRepo, serviceOpsRepo, serviceTaskRepo } from "./service-repos";
 
 /**
  * The website's side of the operations clock (docs/automation/clock-and-health.md). The clock Worker calls it about
@@ -87,6 +87,7 @@ export async function handleClock(req: Request): Promise<Response> {
     ({ modelError } = await runLearnerWork({
       tasks: serviceTaskRepo(db), learn: serviceLearnRepo(db), ops: serviceOpsRepo(db), llm,
       siteHost: new URL(publicEnv.NEXT_PUBLIC_SITE_URL).host, limit: PER_AGENT, budgetMs: BUDGET_MS, log,
+      helpTests: serviceHelpTestRepo(db),
     }));
   }
   // The result decides whether the next tick hands out work or waits and tests again (ops.clock_tick). A run without

@@ -128,7 +128,7 @@ describe("Help desk", () => {
     const r = await supportHandler(llm)(task("support.reply", input), ctx);
     expect(r.handoffs![0]!.type).toBe("quality.check");
     expect(r.handoffs![0]!.input).toMatchObject({ ...input, used_notes: ["help.video-not-loading"], confident: true });
-    expect(r.output._meta).toMatchObject({ prompt: "support-reply@2" });
+    expect(r.output._meta).toMatchObject({ prompt: "support-reply@3" });
     const sent = JSON.parse(String(llm.requests[0]!.body.messages && (llm.requests[0]!.body.messages as { content: string }[])[1]!.content));
     expect(sent.help_notes).toEqual([{ key: "help.video-not-loading", text: "Refresh, then try another browser." }]);
   });

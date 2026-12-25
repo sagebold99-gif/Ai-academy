@@ -4,7 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatDay } from "@/lib/utils";
+import type { Superadmin } from "@/lib/database.types";
 import { weekSchema } from "@/lib/validation/ops";
+import { SampleMarks } from "./forms";
 
 export const metadata: Metadata = { title: "Week review" };
 
@@ -13,9 +15,10 @@ const COLUMNS = [["yes", "Approved"], ["no", "Rejected"], ["changed", "Redrafted
 export default async function WeekPage() {
   await requireRole(["admin"], "/admin/week");
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("ops_admin_week");
+  const [{ data, error }, owner] = await Promise.all([supabase.rpc("ops_admin_week"), supabase.rpc("ops_superadmin")]);
   if (error) throw new Error("Failed to load the week review");
   const w = weekSchema.parse(data);
+  const canMark = ((owner.data ?? []) as Superadmin[])[0]?.is_me === true;
   const decided = w.decided.reduce((n, d) => n + d.yes + d.no, 0);
 
   return (
@@ -59,19 +62,21 @@ export default async function WeekPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Tutor answers to spot-check</CardTitle>
+          <CardTitle className="text-base">Answers to spot-check</CardTitle>
           <CardDescription>
-            Up to 5 that went to learners this week without you. If one is wrong, switch automatic answers off on{" "}
-            <Link href="/admin/learning" className="underline">Learning team</Link>.
+            Went to learners this week without you: 1 in 10 of each kind, at least 5. One serious mistake, or 2 wrong among the last 40,
+            and that kind asks you more again at once. A wrong help reply opens the request again on{" "}
+            <Link href="/admin/help" className="underline">Help requests</Link>, so you can send the right one.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col divide-y text-sm">
           {w.samples.length === 0 && <p className="text-muted-foreground">None this week.</p>}
           {w.samples.map((s) => (
-            <div key={s.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-              <p className="text-xs text-muted-foreground">{s.course} · {formatDateTime(s.answered_at)}</p>
-              <p className="font-medium">{s.question}</p>
+            <div key={`${s.kind}-${s.id}`} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+              <p className="text-xs text-muted-foreground">{s.course} · {formatDateTime(s.answered_at)}{s.reopened ? " · the learner said this didn't help" : ""}</p>
+              <p className="whitespace-pre-wrap font-medium">{s.question}</p>
               <p className="whitespace-pre-wrap">{s.answer}</p>
+              {canMark && s.kind && <SampleMarks kind={s.kind} id={s.id} verdict={s.verdict ?? null} />}
             </div>
           ))}
         </CardContent>

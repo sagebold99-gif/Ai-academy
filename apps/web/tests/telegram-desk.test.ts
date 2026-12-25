@@ -129,6 +129,14 @@ describe("the desk's turn", () => {
     expect(b.reply_markup.inline_keyboard).toEqual([[{ text: "Open", url: "https://academy.test/admin/approvals" }]]);
     expect(results()).toEqual([{ _notice: 1, _message: 9, _error: null }, { _notice: 2, _message: 9, _error: null }]);
   });
+  it("says that a planned help reply goes out, not that it expires", async () => {
+    turn({ send: [{ ...locked, critical: false, label: "Help reply fully covered by a help note", due_at: "2026-12-26T04:30:00Z", href: "/admin/approvals" }, draft] });
+    await deskTurn(db, null);
+    const [help, post] = only("sendMessage");
+    expect(help.text).toMatch(/goes out by itself at .* unless you reject or change it/);
+    expect(help.text).not.toContain("expires");
+    expect(post.text).toContain("It expires unposted");
+  });
   it("gives a failed message back without the token in the reason, and never throws", async () => {
     turn({ send: [draft], week: true });
     tg.mockImplementation(async () => new Response("{}", { status: 502 }));

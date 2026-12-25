@@ -22,6 +22,7 @@ Cloudflare Worker "ai-academy-clock", every 2 minutes          deploy/clock-work
   (inside the tick)                 the Auditor, once a day at 09:00 IST: SQL only, so it needs no GitHub token
   (inside the tick)                 the Orchestrator's day (agents-24x7.md): night top-up 03:30 IST, day plan and
                                     morning report 06:00 IST, each once a day; SQL only
+  (in the tick)                     help replies: covered or not, and what is due (help-autonomy.md)
   (after the tick)                  the approval desk: Telegram messages, if a phone is connected (approval-desk.md)
   (after the tick)                  skill checks finished 12 months ago are deleted (../career-skills.md)
   -> ntfy                           a check failed for 5 minutes, or recovered; or the website itself is down

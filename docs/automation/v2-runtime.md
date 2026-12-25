@@ -40,6 +40,9 @@ person writes on /dashboard/help
        Reject    -> nothing is sent
 ```
 
+Since phase 2 a reply that is fully covered by your help notes can go out by itself, once you switch that on
+([help-autonomy.md](help-autonomy.md)). It is off.
+
 Money questions are never marked confident and any mention of refunds or discounts fails the quality gate, so they
 always reach you flagged. The Help desk never asks for passwords, codes or card details.
 
