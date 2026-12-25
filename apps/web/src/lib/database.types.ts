@@ -397,6 +397,9 @@ type LearnFunctions = {
   };
   learn_admin_live_reminders: { Args: Record<string, never>; Returns: boolean };
   learn_admin_save_live_reminders: { Args: { _on: boolean }; Returns: undefined };
+  learn_admin_first_week: { Args: Record<string, never>; Returns: FirstWeekEmail[] };
+  learn_owner_save_first_week: { Args: { _key: string; _subject: string; _body: string; _on: boolean }; Returns: undefined };
+  learn_set_reminders: { Args: { _token: string; _on: boolean }; Returns: boolean };
   learn_admin_lessons: { Args: Record<string, never>; Returns: LearnLesson[] };
   learn_admin_request_draft: { Args: { _lesson: string; _kind: "notes" | "quiz"; _brief: string | null }; Returns: string };
   learn_admin_drafts: { Args: { _status?: string; _limit?: number }; Returns: LessonDraft[] };
@@ -410,6 +413,9 @@ export type MyQuestion = {
   created_at: string; answered_at: string | null;
 };
 export type LearnSettings = { tutor_enabled: boolean; tutor_auto_answer: boolean; nudge_inactive: boolean; nudge_certificate: boolean };
+export type FirstWeekEmail = {
+  key: "first_start" | "first_ask" | "first_week"; subject: string; body: string; enabled: boolean; approved_at: string | null; sent_30d: number;
+};
 export type LearnLesson = {
   course_id: string; course_title: string; course_status: string; module_title: string; lesson_id: string; lesson_title: string;
   lesson_kind: string; has_text: boolean; quiz_questions: number; open_draft: string | null;

@@ -181,6 +181,34 @@ describe("worker", () => {
     expect(soon.text).toContain("https://x.in/dashboard\n");
   });
 
+  it("renders the first-week email in the approved words, with a way out", () => {
+    const token = "a1".repeat(32);
+    const data = { fullName: "Asha Rao", subject: "Start RAG\nbasics", body: "Open the <b>first</b> lesson.\n\nThen the next.", courseSlug: "rag-basics", unsubscribeToken: token };
+    const r = render("first_week", data, "https://x.in");
+    expect(r.subject).toBe("Start RAG basics");
+    expect(r.text).toContain("Hi Asha,\n\nOpen the <b>first</b> lesson.\n\nThen the next.\n\nOpen the course: https://x.in/learn/rag-basics\n");
+    expect(r.html).not.toContain("<b>");
+    expect(r.text).toContain(`https://x.in/email/reminders?token=${token}`);
+    expect(r.headers).toEqual({
+      "List-Unsubscribe": `<https://x.in/api/email/unsubscribe?token=${token}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    });
+    // Never without a way to unsubscribe.
+    expect(() => render("first_week", { ...data, unsubscribeToken: undefined }, "https://x.in")).toThrow(PermanentError);
+  });
+
+  it("puts the unsubscribe link on every reminder, and ignores a bad token", () => {
+    const token = "0f".repeat(32);
+    for (const t of ["learner_inactive", "live_session_reminder"]) {
+      const r = render(t, { courseSlug: "rag-basics", unsubscribeToken: token }, "https://x.in");
+      expect(r.text).toContain(`/email/reminders?token=${token}`);
+      expect(r.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+      const bad = render(t, { courseSlug: "rag-basics", unsubscribeToken: "x\r\nBcc: a@b.in" }, "https://x.in");
+      expect(bad.headers).toBeUndefined();
+      expect(bad.text).not.toContain("Bcc");
+    }
+  });
+
   it("renders the learner support emails with safe links", () => {
     const answered = render("discussion_answered", { fullName: "Asha Rao", title: "Chunking <b>tables</b>", courseSlug: "rag-basics", threadId: "a0000000-0000-4000-8000-000000000001" }, "https://x.in");
     expect(answered.text).toContain("Hi Asha,");
