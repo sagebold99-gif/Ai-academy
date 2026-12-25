@@ -17,6 +17,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "personas:doc": "tsc -p tsconfig.json && node scripts/personas-doc.mjs",
+    "avatars": "tsc -p tsconfig.json && node scripts/avatars.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "lint": "tsc -p tsconfig.json --noEmit"

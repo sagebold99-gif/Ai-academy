@@ -75,6 +75,21 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   "email.campaign": "Weekly newsletter to subscribers",
 };
 
+/**
+ * The agent whose work an outward task carries, for its name and picture on Approvals. The database has no agent for
+ * outward types, because the academy carries them out, not an agent. A report can come from several, so it isn't here.
+ */
+export const OUTWARD_TASK_AUTHOR: Record<string, string> = {
+  "support.send": "support-desk",
+  "safety.hold": "trust-safety",
+  "grading.share": "grading-assistant",
+  "assessment.save": "assessment-designer",
+  "instructor.send": "instructor-success",
+  "admissions.send": "admissions-advisor",
+  "community.reply": "community",
+  "email.campaign": "email-marketer",
+};
+
 /** Outward types the superadmin can send back with a note (ops.task_types.revise_type is set). */
 export const SEND_BACK_TYPES: ReadonlySet<string> = new Set([
   "support.send", "safety.hold", "grading.share", "instructor.send", "admissions.send", "community.reply", "email.campaign",

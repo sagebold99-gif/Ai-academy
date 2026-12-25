@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DEPARTMENT_LABEL } from "@academy/shared/agents";
 import { AUDIENCE_LABEL, DUTY_LABEL, PERSONA_VERSION, persona, type Persona } from "@academy/shared/personas";
+import { AgentAvatar } from "@/components/agent-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
@@ -330,9 +331,11 @@ export default async function TeamPage() {
                 const choices = routeList.filter((r) => !m?.private_words || r.private);
                 return (
                   <div key={a.key} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    {p && <AgentAvatar agent={a.key} className="size-12 sm:size-16" />}
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{p ? `${p.name} · ${a.name}` : a.name}</span>
+                        <Badge variant="outline">AI agent</Badge>
                         <Badge variant={st.variant}>{st.label}</Badge>
                         {a.route && <span className="text-xs text-muted-foreground">model: {a.route}{m?.private_words ? " (private only)" : ""}</span>}
                       </div>
@@ -376,9 +379,12 @@ export default async function TeamPage() {
           ) : (
             <ul className="flex flex-col gap-1 text-sm">
               {recent.map((r) => (
-                <li key={r.id} className="flex flex-wrap gap-x-2">
+                <li key={r.id} className="flex flex-wrap items-center gap-x-2">
                   <span className="tabular-nums text-muted-foreground">{formatDateTime(r.started_at)}</span>
-                  <span>{names.get(r.agent_key) ?? r.agent_key}</span>
+                  <span className="flex items-center gap-1.5">
+                    {persona(r.agent_key) && <AgentAvatar agent={r.agent_key} icon className="size-6" />}
+                    {names.get(r.agent_key) ?? r.agent_key}
+                  </span>
                   <span className="text-muted-foreground">{r.job}</span>
                   <span className={r.ok === false ? "text-destructive" : "text-muted-foreground"}>
                     {r.ok === null ? "running" : r.ok ? `ok${r.items !== null ? `, ${r.items} done` : ""}` : `failed: ${r.error ?? ""}`}

@@ -9,6 +9,8 @@ required"). No database migration. Tests: `apps/web/tests/ada-*.test.ts`._
 
 An **Ask Ada** button in the bottom-right corner of every page (signed in or not). It opens a chat panel:
 
+- Until the conversation starts, Ada's profile: her picture, what she helps with and that a person takes over
+  what she can't solve ([automation/avatars.md](automation/avatars.md)).
 - Ada greets the person by first name and offers three starter questions for who they are (visitor, learner,
   instructor, admin).
 - Answers stream in word by word, straight from the LLM hub. Nothing is queued.
@@ -17,11 +19,11 @@ An **Ask Ada** button in the bottom-right corner of every page (signed in or not
 - When a person on the team has to act (a refund, a payment that didn't open a course, an account or certificate
   change, something broken, a complaint, or anything Ada can't answer), Ada offers **Send this to the help desk**.
   The person reads and edits the drafted request and presses Send. Ada never sends it herself.
-- The panel says Ada is an AI ("Ada · AI assistant", a letter avatar, small print under the box).
+- The panel says Ada is an AI ("Ada · AI support assistant", a drawn robot with a headset, small print under the box).
 - The conversation stays in that browser tab only (sessionStorage), up to 30 messages. "New chat" clears it.
 - Escape or the close button closes the panel; focus goes back to the button. Phones get a near full-screen sheet.
 
-The lesson tutor under each lesson stays as it is (also Ada; answers from that course's lessons).
+The lesson tutor under each lesson stays as it is (also Ada, the same robot in a graduation cap; answers from that course's lessons).
 
 ## What Ada can use (her tools)
 
@@ -90,7 +92,7 @@ lib/ada/  intents.ts (tools a message needs, who may use each) · tools.ts (look
           stream.ts (SSE reader, marker filter) · fallback.ts (answers without a model) · limits.ts · persona.ts
 ```
 
-Size: the button adds 1 to 2 KB (gzip) to every page. The panel and chat code are a separate 9 KB (gzip) chunk,
+Size: the button adds 1 to 2 KB (gzip) to every page, plus her 1 KB icon. The panel and chat code are a separate 9 KB (gzip) chunk,
 loaded only when someone first points at or presses the button. Markdown and highlighting libraries are not loaded
 for Ada.
 

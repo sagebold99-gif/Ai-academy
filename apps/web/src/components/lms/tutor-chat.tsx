@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowUp, UserRound } from "lucide-react";
+import { AgentAvatar } from "@/components/agent-avatar";
 import { Button } from "@/components/ui/button";
 import { idleState, type ActionState } from "@/lib/action-state";
 import type { MyQuestion } from "@/lib/database.types";
@@ -10,15 +11,8 @@ import { askTutor } from "@/app/learn/actions";
 
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
-export function TutorAvatar({ persona, size = "md" }: { persona: Pick<TutorPersona, "name">; size?: "sm" | "md" }) {
-  return (
-    <span aria-hidden className={cn(
-      "grid shrink-0 place-items-center rounded-full bg-primary font-semibold text-primary-foreground shadow-sm shadow-primary/30",
-      size === "md" ? "size-10 text-base" : "size-8 text-sm",
-    )}>
-      {persona.name.charAt(0)}
-    </span>
-  );
+function TutorAvatar({ size = "md" }: { size?: "sm" | "md" }) {
+  return <AgentAvatar agent="tutor" icon={size === "sm"} className={size === "md" ? "size-14" : "size-8"} />;
 }
 
 function TeacherAvatar() {
@@ -39,7 +33,7 @@ export function ThinkingBubble({ persona }: { persona: TutorPersona }) {
   }, []);
   return (
     <li className="flex animate-fade-up items-end gap-2">
-      <TutorAvatar persona={persona} size="sm" />
+      <TutorAvatar size="sm" />
       <div className="flex flex-col gap-1 rounded-2xl rounded-bl-sm border border-primary/20 bg-primary/5 px-3.5 py-2.5">
         <span className="flex h-4 items-center gap-1" aria-hidden>
           {[0, 1, 2].map((i) => (
@@ -67,7 +61,7 @@ function Message({ who, children, meta, persona, fresh }: {
   }
   return (
     <li className={cn("flex items-end gap-2", fresh && "animate-fade-up")}>
-      {who === "tutor" ? <TutorAvatar persona={persona} size="sm" /> : <TeacherAvatar />}
+      {who === "tutor" ? <TutorAvatar size="sm" /> : <TeacherAvatar />}
       <div className="flex max-w-[85%] flex-col gap-1">
         <span className="text-[11px] font-medium text-muted-foreground">
           {who === "tutor" ? `${persona.name} · ${persona.role}` : "Your teacher"}
@@ -112,7 +106,7 @@ export function TutorChat({ lessonId, persona, questions, note }: {
   return (
     <section aria-labelledby="tutor-heading" className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <header className="flex items-center gap-3 border-b border-border bg-gradient-to-r from-primary/[0.08] via-transparent to-transparent px-4 py-3">
-        <TutorAvatar persona={persona} />
+        <TutorAvatar />
         <div className="min-w-0 flex-1">
           <h2 id="tutor-heading" className="flex flex-wrap items-center gap-2 text-base font-semibold">
             Ask {persona.name}
