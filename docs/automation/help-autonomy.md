@@ -61,7 +61,8 @@ asks for a different one; add it when a second private model exists.
 ## 5. Switching it on (Rishi)
 
 1. Apply `supabase/migrations/20261228000000_help_autonomy.sql` on `ai-academy-prod`. Nothing changes for learners.
-2. Write the help notes for the questions people really ask, on Admin > Agent memory under Student success. No notes, nothing covered.
+2. Write the help notes for the questions people really ask, on Admin > Agent memory under Student success. No notes, nothing covered. Replies to requests
+   whose subject starts with [TEST] are never offered as notes.
 3. Admin > Agent team > Answers without you > **Run the test**. Come back after about 2 days.
 4. After the review on 2026-12-31: **Send covered replies after 2 hours**, if you want it.
 5. Approve the 24 hour note there too, if you want it. It only reaches requests that are 24 to 72 hours old.

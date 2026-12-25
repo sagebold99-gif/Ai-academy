@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
 import {
-  answerQuestionSchema, closeQuestionSchema, decideDraftSchema, requestDraftSchema, saveLearnSettingsSchema, saveLiveRemindersSchema,
+  answerQuestionSchema, closeQuestionSchema, decideDraftSchema, requestDraftSchema, saveFirstWeekSchema, saveLearnSettingsSchema, saveLiveRemindersSchema,
 } from "@/lib/validation/ops";
 
 // learn_admin_* re-check has_role('admin') in SQL and write the audit row in the same transaction.
@@ -36,6 +36,18 @@ export const saveLiveReminders = action(
     if (error) return { status: "error", message: message(error) };
     done();
     return { status: "ok", message: "Saved" };
+  },
+);
+
+// Superadmin only, checked in SQL: saving an email switched on is the approval of exactly that text.
+export const saveFirstWeek = action(
+  { schema: saveFirstWeekSchema, roles: ["admin"], rateLimit: LIMITS.settings },
+  async ({ key, subject, body, enabled }) => {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("learn_owner_save_first_week", { _key: key, _subject: subject, _body: body, _on: enabled });
+    if (error) return { status: "error", message: message(error) };
+    done();
+    return { status: "ok", message: enabled ? "Saved. This email now goes out in these words." : "Saved. This email is off." };
   },
 );
 
