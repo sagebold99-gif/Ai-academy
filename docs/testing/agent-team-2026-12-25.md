@@ -40,7 +40,7 @@ Not checked: Vercel runtime errors (no access), sending email to outside inboxes
 - An 11th health check, `daily`: an enabled daily agent with no run for 30 hours turns the check red. Before, a job that
   started and then died was not noticed.
 - The review rota and the exam question pool leave `[TEST]` courses out.
-- A full live simulation without its key is red, and it reads pages only after they finish loading.
+- A full live simulation without its key is red, and it waits for a streamed page to show its content.
 - Ada's sign-in and certificate answers match the site.
 
 ## Plan, in order
