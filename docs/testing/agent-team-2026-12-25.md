@@ -27,7 +27,7 @@ The team is awake all day. It is short of work, keys and approvals, not of model
 | Lesson tutor | Right answer from the lesson in about 3 s |
 | Help desk, 1 learner and 1 instructor ticket | Draft on the approval desk in 2 min 22 s, phone number hidden. **Both drafts say nothing useful**: the only help note is a test line |
 | Waiting for approval | 5 h 17 min for earlier replies overnight |
-| Assignment: instructor publishes, learner submits | Works. No grading draft yet when the test closed |
+| Assignment: instructor publishes, learner submits | Works. The grading agent's draft came 12 min later: 40 of 100, rightly noting that the task asked for one sentence. The instructor sees it only after the owner approves it |
 | New instructor draft course | Created with 3 lessons. The instructor check runs once every 24 h, so a new instructor can wait a day |
 | Live simulation, full run | **Nothing signed in was tested**: `SIM_SUPABASE_SECRET_KEY` is missing. 8 passed, 2 failed, 7 skipped, and the run was still green |
 | Marketing | 142 stories read, 3 summarised, 0 posts: no social keys, no storage key for video |
