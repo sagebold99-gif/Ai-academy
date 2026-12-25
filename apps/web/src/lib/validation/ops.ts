@@ -43,6 +43,14 @@ export const saveLearnSettingsSchema = z.object({
 });
 // Live class reminders (migration 20261226400000).
 export const saveLiveRemindersSchema = z.object({ liveReminders: checkbox });
+// First-week emails (migration 20261229000000). The database checks the lengths and the placeholders again.
+export const saveFirstWeekSchema = z.object({
+  key: z.enum(["first_start", "first_ask", "first_week"]),
+  subject: z.string().trim().min(3, "Write a subject").max(120, "Keep the subject to 120 characters"),
+  // Browsers send line breaks as CRLF; the limit counts what is stored.
+  body: z.string().transform((s) => s.replace(/\r\n/g, "\n").trim()).pipe(z.string().min(20, "Write at least a sentence").max(1500, "Keep the text to 1,500 characters")),
+  enabled: checkbox,
+});
 export const requestDraftSchema = z.object({
   lessonId: z.uuid(),
   kind: z.enum(["notes", "quiz"]),

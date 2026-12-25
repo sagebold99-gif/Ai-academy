@@ -4,9 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
 import { getSkillTotals } from "@/lib/career";
-import type { LearnLesson, LearnSettings, LessonDraft, TutorQuestion } from "@/lib/database.types";
+import type { FirstWeekEmail, LearnLesson, LearnSettings, LessonDraft, TutorQuestion } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
-import { AnswerQuestionForm, DecideDraftForm, LearnSettingsForm, LiveRemindersForm, RequestDraftForm } from "./forms";
+import { AnswerQuestionForm, DecideDraftForm, FirstWeekForm, LearnSettingsForm, LiveRemindersForm, RequestDraftForm } from "./forms";
 
 export const metadata: Metadata = { title: "Learning team" };
 
@@ -80,7 +80,7 @@ function QuestionCard({ q }: { q: TutorQuestion }) {
 export default async function LearningPage() {
   await requireRole(["admin"], "/admin/learning");
   const supabase = await createClient();
-  const [settings, drafts, failed, questions, lessons, live, skills] = await Promise.all([
+  const [settings, drafts, failed, questions, lessons, live, firstWeek, skills] = await Promise.all([
     supabase.rpc("learn_admin_settings"),
     supabase.rpc("learn_admin_drafts", { _status: "review", _limit: 20 }),
     supabase.rpc("learn_admin_drafts", { _status: "failed", _limit: 10 }),
@@ -88,6 +88,8 @@ export default async function LearningPage() {
     supabase.rpc("learn_admin_lessons"),
     // Missing until migration 20261226400000 is applied: the switch then reads as off and the form says so.
     supabase.rpc("learn_admin_live_reminders"),
+    // Missing until migration 20261229000000 is applied: the card then says so.
+    supabase.rpc("learn_admin_first_week"),
     getSkillTotals(),
   ]);
   if (settings.error || drafts.error || failed.error || questions.error || lessons.error) {
@@ -124,6 +126,22 @@ export default async function LearningPage() {
               <LiveRemindersForm on={live.data === true} />
             )}
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">First-week emails</CardTitle>
+          <CardDescription>
+            Three emails to someone who joins their first course, each sent once. Every reminder has a link to stop them.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {firstWeek.error ? (
+            <p className="text-xs text-muted-foreground">These appear here once their database update is applied.</p>
+          ) : (
+            ((firstWeek.data ?? []) as FirstWeekEmail[]).map((e) => <FirstWeekForm key={e.key} email={e} />)
+          )}
         </CardContent>
       </Card>
 

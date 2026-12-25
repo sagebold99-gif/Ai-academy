@@ -11,6 +11,27 @@ function slugPath(course: unknown, lesson?: unknown): string {
   return ok(lesson) ? `/learn/${course}/${lesson}` : `/learn/${course}`;
 }
 
+/**
+ * Reminder emails end with an unsubscribe link that needs no sign-in, plus the headers behind the mail app's own
+ * unsubscribe button (RFC 8058 one-click: the app POSTs to /api/email/unsubscribe). Reminders queued before migration
+ * 20261229000000 carry no token and go out without it.
+ */
+function withUnsubscribe(mail: Rendered, token: unknown, siteUrl: string): Rendered {
+  if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) return mail;
+  const page = `${siteUrl}/email/reminders?token=${token}`;
+  const why = "You get this reminder because you joined a course at AI Academy.";
+  return {
+    ...mail,
+    text: `${mail.text}\n--\n${why}\nStop reminders: ${page}\n`,
+    html: `${mail.html}<hr><p style="font-size:12px;color:#64748b">${esc(why)} <a href="${esc(page)}">Stop reminders</a></p>`,
+    headers: {
+      ...mail.headers,
+      "List-Unsubscribe": `<${siteUrl}/api/email/unsubscribe?token=${token}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  };
+}
+
 export function render(template: string, data: Record<string, unknown>, siteUrl: string): Rendered {
   const name = typeof data.fullName === "string" && data.fullName ? data.fullName.split(" ")[0] : "there";
   switch (template) {
@@ -129,14 +150,27 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
         headers: { "List-Unsubscribe": `<${unsubscribe}>` },
       };
     }
+    // First-week emails (migration 20261229000000): the words come from learn.email_texts, as the superadmin saved them.
+    case "first_week": {
+      const token = typeof data.unsubscribeToken === "string" && /^[0-9a-f]{64}$/.test(data.unsubscribeToken) ? data.unsubscribeToken : null;
+      const body = typeof data.body === "string" ? data.body.trim().slice(0, 3000) : "";
+      const subject = typeof data.subject === "string" ? data.subject.replace(/[\r\n]+/g, " ").trim().slice(0, 300) : "";
+      if (!token || !body || !subject) throw new PermanentError("first_week needs a subject, a body and an unsubscribe token");
+      const link = `${siteUrl}${slugPath(data.courseSlug)}`;
+      return withUnsubscribe({
+        subject,
+        text: `Hi ${name},\n\n${body}\n\nOpen the course: ${link}\n`,
+        html: `<p>Hi ${esc(name)},</p>${body.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}<p><a href="${esc(link)}">Open the course</a></p>`,
+      }, token, siteUrl);
+    }
     case "learner_inactive": {
       const course = String(data.courseTitle ?? "your course").slice(0, 160);
       const link = `${siteUrl}${slugPath(data.courseSlug)}`;
-      return {
+      return withUnsubscribe({
         subject: `Pick up ${course} where you left off`,
         text: `Hi ${name},\n\nIt's been a few days since you opened ${course}. A short lesson today keeps it fresh:\n${link}\n`,
         html: `<p>Hi ${esc(name)},</p><p>It's been a few days since you opened ${esc(course)}. A short lesson today keeps it fresh.</p><p><a href="${esc(link)}">Continue the course</a></p>`,
-      };
+      }, data.unsubscribeToken, siteUrl);
     }
     case "certificate_congrats": {
       const course = String(data.courseTitle ?? "your course").slice(0, 160);
@@ -160,11 +194,11 @@ export function render(template: string, data: Record<string, unknown>, siteUrl:
         : `${siteUrl}/dashboard`;
       const lead = soon ? `Your live class starts in about an hour` : `Reminder: you have a live class coming up`;
       const at = when ? ` on ${when}` : "";
-      return {
+      return withUnsubscribe({
         subject: soon ? `Starting soon: ${session}` : `Live class${at}: ${session}`,
         text: `Hi ${name},\n\n${lead}: "${session}" in ${course}${at}.\n\nThe join button opens on the course page 15 minutes before the start:\n${link}\n`,
         html: `<p>Hi ${esc(name)},</p><p>${esc(lead)}: <b>${esc(session)}</b> in ${esc(course)}${esc(at)}.</p><p>The join button opens on the course page 15 minutes before the start.</p><p><a href="${esc(link)}">Open the course</a></p>`,
-      };
+      }, data.unsubscribeToken, siteUrl);
     }
     // Agent team R4 (academics): approved by the superadmin on Admin > Approvals before it is queued.
     case "instructor_checklist": {

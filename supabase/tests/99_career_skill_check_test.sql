@@ -1,4 +1,4 @@
--- Career skill check (migration 20261228100000): the key stays hidden until a check is submitted, results are the
+-- Career skill check (migration 20261229100000): the key stays hidden until a check is submitted, results are the
 -- learner's alone, consent is required, submitting twice is harmless, deletion works and totals need 10 people.
 \set ON_ERROR_STOP on
 begin;

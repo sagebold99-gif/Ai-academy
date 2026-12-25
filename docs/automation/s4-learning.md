@@ -71,7 +71,6 @@ No new accounts, secrets or costs.
 - Notes are drafted from text only. Captions, chapters and summaries from Rishi's recordings (faster-whisper) are a
   later step.
 - No exam reminders or end-of-course survey yet; the plan in [agent-team.md](agent-team.md) keeps them for later.
-- Reminder emails have no one-click unsubscribe yet. Add one before switching on the quiet-learner reminder for a
-  large group.
+- Reminder emails carry a stop link since migration `20261229000000`: [first-week-emails.md](first-week-emails.md).
 - Accepting notes replaces the lesson's text. The old text is kept with the accepted draft in the database
   (`learn.drafts.replaced_md`) so it can be put back, but there is no button for that yet.

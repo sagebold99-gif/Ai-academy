@@ -17,6 +17,8 @@ export function DecideForm({ taskId, reply, subject, holding = false }: { taskId
   const errors = state.status === "error" ? state.fieldErrors : undefined;
   if (state.status === "ok") return <Status state={state} />;
   const suggestedKey = `help.${subject.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "note"}`;
+  // A made-up question must not teach the Help desk: its answer would count as an owner-written help note.
+  const isTest = /^\s*\[test\]/i.test(subject);
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="taskId" value={taskId} />
@@ -30,6 +32,8 @@ export function DecideForm({ taskId, reply, subject, holding = false }: { taskId
         <p className="text-xs text-muted-foreground">
           This is a holding reply: the help notes didn&apos;t cover the question. Sending it keeps the ticket open in Admin &gt; Help.
         </p>
+      ) : isTest ? (
+        <p className="text-xs text-muted-foreground">This is a test request, so the reply can&apos;t be saved as a help note.</p>
       ) : (
         <label className="flex flex-wrap items-center gap-2 text-sm">
           <input type="checkbox" name="saveNote" />
