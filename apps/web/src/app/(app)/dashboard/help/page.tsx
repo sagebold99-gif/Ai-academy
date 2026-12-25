@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth/dal";
 import type { HelpTicket } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
-import { HelpForm } from "./forms";
+import { HelpForm, ReopenForm } from "./forms";
 
 export const metadata: Metadata = { title: "Help" };
 
@@ -14,7 +14,9 @@ const STATUS: Record<HelpTicket["status"], string> = { open: "We're on it", answ
 export default async function HelpPage() {
   await requireUser("/dashboard/help");
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("help_my_tickets");
+  const requests = await supabase.rpc("help_my_requests");
+  // Before migration 20261228000000 only the older function exists.
+  const { data, error } = requests.error ? await supabase.rpc("help_my_tickets") : requests;
   // Before the help desk is set up on this site the function may not exist yet: show the form without a list.
   const tickets = error ? [] : ((data ?? []) as HelpTicket[]);
   return (
@@ -22,8 +24,8 @@ export default async function HelpPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Help</h1>
         <p className="text-sm text-muted-foreground">
-          Ask about your account, a course, a payment or something that doesn&apos;t work. A person on our team answers you here
-          and by email.
+          Ask about your account, a course, a payment or something that doesn&apos;t work. We answer here and by email.
+          Our help desk writes replies with AI from notes our team keeps; a person handles payments, results, accounts and anything else.
         </p>
       </div>
       <Card>
@@ -52,6 +54,8 @@ export default async function HelpPage() {
                 <p className="mt-1 whitespace-pre-wrap">{t.answer}</p>
               </div>
             )}
+            {t.follow_up && <p className="whitespace-pre-wrap text-muted-foreground">You added: {t.follow_up}</p>}
+            {t.can_reopen && <ReopenForm ticketId={t.id} />}
           </CardContent>
         </Card>
       ))}

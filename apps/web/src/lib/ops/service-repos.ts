@@ -1,5 +1,5 @@
 import "server-only";
-import type { LearnRepo, OpsRepo, TaskRepo } from "@academy/content/learner-work";
+import type { HelpTestRepo, LearnRepo, OpsRepo, TaskRepo } from "@academy/content/learner-work";
 import type { serviceDb } from "@/lib/supabase/service";
 import type { Json } from "@/lib/database.types";
 
@@ -55,5 +55,20 @@ export function serviceOpsRepo(db: Db): OpsRepo {
     },
     sendDigest: notHere("the digest"),
     planWeek: notHere("planning"),
+  };
+}
+
+/** The help desk's test set. Missing until migration 20261228000000 is applied: then there is nothing to run. */
+export function serviceHelpTestRepo(db: Db): HelpTestRepo {
+  return {
+    current: async () => {
+      const { data, error } = await db.rpc("ops_svc_help_test");
+      return error ? null : (data as { id: number; left: number; done: string[] } | null);
+    },
+    save: (r) =>
+      ok("help test save", db.rpc("ops_svc_help_test_save", {
+        _test: r.test, _total: r.total, _prompts: r.prompts, _models: r.models, _key: r.key, _kind: r.kind, _request: r.request,
+        _reply: r.reply, _sendable: r.sendable, _wrong: r.wrong,
+      })),
   };
 }

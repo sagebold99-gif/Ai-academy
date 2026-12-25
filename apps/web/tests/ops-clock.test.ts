@@ -134,6 +134,27 @@ describe("what it does", () => {
     // The help desk moved to our own model; the quality gate's shared route is ignored (it reads the ticket).
     expect(models).toEqual(["slm-qwen-2b", "hub-private"]);
   });
+  it("runs the help desk's test set after real work, on the private route, and saves the results", async () => {
+    rpc.mockImplementation(async (name: string) => ({
+      data: name === "ops_svc_run_start" ? 9 : name === "ops_svc_help_test" ? { id: 4, left: 1, done: [] }
+        : name === "ops_svc_help_test_save" ? "saved" : name.endsWith("_claim") ? [] : null,
+      error: null,
+    }));
+    const { RUBRIC_TEXT } = await import("../../../services/content/src/agents/contracts");
+    const models: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: { body: string }) => {
+      const body = JSON.parse(init.body) as { model: string; messages: { content: string }[] };
+      models.push(body.model);
+      return body.messages[0]!.content.includes("\nYou draft replies")
+        ? reply({ reply: "Hi Asha, please look in the spam folder first. The AI Academy team", used_notes: ["sign-in-code"], confident: true })
+        : reply({ rules: Object.keys(RUBRIC_TEXT).map((id) => ({ id, pass: true, note: "" })) });
+    }));
+    expect(await (await send({ job: "work" })).json()).toEqual({ ok: true, model_error: null });
+    expect(models).toEqual(["hub-private", "hub-private"]);
+    expect(calls("ops_svc_help_test_save")).toEqual([expect.objectContaining({
+      _test: 4, _total: 60, _key: "c-code-missing", _kind: "covered", _sendable: true, _wrong: false, _models: ["groq/x"],
+    })]);
+  });
   it("stops at the first model failure and closes the gate for the next tick", async () => {
     database();
     const doFetch = vi.fn(async () => new Response("no", { status: 429 }));

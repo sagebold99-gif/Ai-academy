@@ -9,6 +9,8 @@ import type { AgentModel, AgentRun, AuditResult, DeptAgent, DepartmentRow, DeskS
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatDay } from "@/lib/utils";
 import { freshCapacity, providersNear } from "@/lib/ops/hub-capacity";
+import { autonomySchema } from "@/lib/validation/ops";
+import { AutonomyPanel } from "./autonomy";
 import { AgentRouteForm, AgentSwitch, ClaimSuperadminForm, DigestSettingsForm, LlmBudgetForm, PhoneForm, StopForm } from "./forms";
 
 export const metadata: Metadata = { title: "Agent team" };
@@ -54,7 +56,7 @@ function PersonaDetails({ p }: { p: Persona }) {
 export default async function TeamPage() {
   await requireRole(["admin"], "/admin/team");
   const supabase = await createClient();
-  const [team, runs, settings, depts, owner, audit, health, desk, policy, llmBudget, llmRoutes, agentModels, hubCapacity] = await Promise.all([
+  const [team, runs, settings, depts, owner, audit, health, desk, policy, llmBudget, llmRoutes, agentModels, hubCapacity, autonomyRes] = await Promise.all([
     supabase.rpc("ops_admin_agents"),
     supabase.rpc("ops_admin_runs", { _agent: null, _limit: 15 }),
     supabase.rpc("ops_admin_settings"),
@@ -68,6 +70,7 @@ export default async function TeamPage() {
     supabase.rpc("ops_admin_routes"),
     supabase.rpc("ops_admin_agent_models"),
     supabase.rpc("ops_hub_capacity"),
+    supabase.rpc("ops_admin_autonomy"),
   ]);
   if (team.error || runs.error || settings.error || depts.error || owner.error || audit.error) throw new Error("Failed to load the agent team");
   // Not in the check above: until their migrations are applied, the page still works without these cards.
@@ -84,6 +87,8 @@ export default async function TeamPage() {
   // Missing until migration 20261226700000 is applied: the page then shows routes without the form.
   const routeList = (llmRoutes.data ?? []) as LlmRoute[];
   const models = new Map(((agentModels.data ?? []) as AgentModel[]).map((m) => [m.key, m]));
+  // Missing until migration 20261228000000 is applied.
+  const autonomy = autonomySchema.safeParse(autonomyRes.data).data ?? null;
   const checks = (health.data ?? []) as HealthCheck[];
   const agents = (team.data ?? []) as DeptAgent[];
   const departments = (depts.data ?? []) as DepartmentRow[];
@@ -173,6 +178,16 @@ export default async function TeamPage() {
               </details>
             )}
           </CardContent>
+        </Card>
+      )}
+
+      {autonomy && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Answers without you</CardTitle>
+            <CardDescription>What learners may get before you have seen it. Plan: <code>docs/automation/help-autonomy.md</code>.</CardDescription>
+          </CardHeader>
+          <CardContent><AutonomyPanel a={autonomy} canChange={sa?.is_me === true} /></CardContent>
         </Card>
       )}
 

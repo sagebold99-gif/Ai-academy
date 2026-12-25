@@ -23,7 +23,9 @@ export default async function HelpRequestsPage({ searchParams }: PageProps<"/adm
   await requireRole(["admin"], "/admin/help");
   const { status } = helpStatusQuerySchema.parse(await searchParams);
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("help_admin_tickets", { _status: status, _limit: 100 });
+  const requests = await supabase.rpc("help_admin_requests", { _status: status, _limit: 100 });
+  // Before migration 20261228000000 only the older function exists.
+  const { data, error } = requests.error ? await supabase.rpc("help_admin_tickets", { _status: status, _limit: 100 }) : requests;
   if (error) throw new Error("Failed to load help requests");
   const tickets = (data ?? []) as AdminHelpTicket[];
 
@@ -70,10 +72,11 @@ export default async function HelpRequestsPage({ searchParams }: PageProps<"/adm
             <p className="whitespace-pre-wrap">{t.body}</p>
             {t.answer && (
               <div className="rounded-md border bg-muted/40 p-3">
-                <p className="text-xs font-medium text-muted-foreground">{t.status === "open" ? "Holding reply sent. Answer it below when you can." : `Answer${t.answered_at ? `, ${formatDateTime(t.answered_at)}` : ""}`}</p>
+                <p className="text-xs font-medium text-muted-foreground">{t.reopened_at && t.status === "open" ? "This answer didn't help. Write a new one below." : t.status === "open" ? "Holding reply sent. Answer it below when you can." : `Answer${t.answered_at ? `, ${formatDateTime(t.answered_at)}` : ""}`}</p>
                 <p className="mt-1 whitespace-pre-wrap">{t.answer}</p>
               </div>
             )}
+            {t.follow_up && <p className="whitespace-pre-wrap"><span className="font-medium">They added:</span> {t.follow_up}</p>}
             {t.status !== "closed" && <TicketForms ticketId={t.id} open={t.status === "open"} />}
           </CardContent>
         </Card>
