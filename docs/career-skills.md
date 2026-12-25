@@ -27,7 +27,7 @@ Three soft skills to start with: giving bad news early, saying no and negotiatin
 
 ## Data
 
-Migration `20261229100000_career_skill_check.sql`: `career_skills`, `career_situations` (holds the key),
+Migration `20261231000000_career_skill_check.sql`: `career_skills`, `career_situations` (holds the key),
 `skill_checks`, `skill_check_answers`. RLS is on with no grants, so everything goes through security-definer functions
 that check the user. Tests: `supabase/tests/99_career_skill_check_test.sql`.
 

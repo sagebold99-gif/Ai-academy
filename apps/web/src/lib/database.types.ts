@@ -636,7 +636,7 @@ type TierFunctions = {
 };
 export type CourseTier = "self_paced" | "cohort";
 
-/** Soft-skills check on the career page, migration 20261229100000_career_skill_check.sql. */
+/** Soft-skills check on the career page, migration 20261231000000_career_skill_check.sql. */
 type CareerFunctions = {
   career_skills_public: { Args: Record<string, never>; Returns: CareerSkills };
   skill_check_start: { Args: { _consent: boolean; _adult: boolean }; Returns: string };
