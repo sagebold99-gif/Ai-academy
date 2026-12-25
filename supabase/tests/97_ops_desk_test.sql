@@ -53,6 +53,10 @@ select pg_temp.expect_error($$update ops.action_policy set critical = false wher
 select pg_temp.expect_error($$insert into ops.action_policy (action, label, level, ceiling) values ('x.y', 'New one', 'alone', 'alone')$$, 'only a migration%', 'and nothing adds itself');
 select pg_temp.expect_error($$delete from ops.action_policy where action = 'money.payout'$$, 'only a migration%', 'or removes a rule');
 
+select pg_temp.expect((select coalesce(string_agg(t.key, ', '), '') from ops.task_types t
+    where t.outward and t.key <> 'support.send' and not exists (select 1 from ops.action_policy p where p.action = t.key)) = '',
+  'every kind of agent work that waits for the owner has a name and a rule (support.send waits as help.reply)');
+
 -- What waits ------------------------------------------------------------------------
 insert into content.brand_posts (id, platform, slot_at, scheduled_for, kind, body, hashtags) values
   ('00000000-0000-0000-0000-00000000d001', 'instagram', now() + interval '2 days', now() + interval '2 days', 'tip', 'A tip about retrieval.', '{AIbasics}'),

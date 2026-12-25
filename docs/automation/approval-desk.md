@@ -1,7 +1,7 @@
 # Agent-run academy, phase 1: one approval desk, on your phone
 
 - Started on Rishi's word on 2026-12-24 ("Yes, start phase 1 now"). Design: the "Agent-run academy" document in the project.
-- Status: built in the pull request that adds this page. The phone part does nothing until section 5 is done.
+- Status: live since 2026-12-24 (PR 91). The phone part does nothing until section 5 is done.
 - **No agent gains freedom here.** Every level in the policy table is what the code already did.
 
 ## 1. What it is
@@ -28,8 +28,9 @@
 
 | Kind | In Telegram |
 |---|---|
-| Critical (payouts, quizzes, LinkedIn, and any kind not in the table) | A label and a link. Never a button |
+| Critical (payouts, quizzes, exam questions, LinkedIn, the newsletter, and any kind not in the table) | A label and a link. Never a button |
 | Learners' words, or words meant for one learner (help, tutor, reviews) | A label and a link. The draft can't leave the site, and nobody should approve what they can't read |
+| Other agent work: reports for you, course suggestions, instructor checklists, suggested grades, comment replies, held messages | A label and a link |
 | Videos, and drafts over 3,000 characters | A label and a link |
 | Instagram posts, lesson text, the weekly plan | The whole draft with Approve, Reject (not for the plan) and Open to edit |
 | Faults | The failing check, with a link. ntfy still sends them too: it is the only one that works when the website is down |
@@ -65,7 +66,7 @@ Disconnect it on Admin > Agent team.
 
 ## 5. Switching it on (Rishi, in this order)
 
-1. **Migration** `20261226100000_ops_desk.sql` on `ai-academy-prod`. Before it, the pages work without the new cards.
+1. **Migrations** `20261226100000_ops_desk.sql` (done) and `20261227020000_ops_desk_agent_kinds.sql` on `ai-academy-prod`.
 2. **Bot:** in Telegram, open [@BotFather](https://t.me/BotFather), send `/newbot`, pick a name and a username ending in `bot`.
 3. **Vercel** → `ai-academy-prod` → Environment Variables: set the type to Secret first, then `TELEGRAM_BOT_TOKEN` with the
    token from BotFather. Never paste it anywhere else. Redeploy.
@@ -82,9 +83,10 @@ Phase 1 is done when a week of approvals was handled from the phone. The Week re
 | Piece | Path |
 |---|---|
 | Policy, list, notices, buttons, stop, access | `supabase/migrations/20261226100000_ops_desk.sql` |
+| Names and rules for the agents of step R4 | `supabase/migrations/20261227020000_ops_desk_agent_kinds.sql` |
 | Telegram messages and webhook | `apps/web/src/lib/ops/telegram.ts`, `apps/web/src/app/api/ops/telegram/` |
 | Pages | `apps/web/src/app/(app)/admin/approvals/`, `team/`, `week/` |
 | Tests | `supabase/tests/97_ops_desk_test.sql`, `apps/web/tests/telegram-desk.test.ts` |
 
-A new kind of agent work needs a row in `ops.action_policy` (in a migration) to get a proper name and, if it is public
+A new outward task type needs a row in `ops.action_policy` (in a migration; the desk test fails without it) to get a proper name and, if it is public
 content, phone buttons. A new table with something to approve needs a branch in `ops.waiting_items()` and `ops.desk_verdict()`.
