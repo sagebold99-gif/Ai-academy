@@ -52,6 +52,7 @@ Something never proven counts as failing.
 | Emails | one is 30 minutes late, or gave up in the last 7 days |
 | AI news | nothing new for 8 hours while the Scout is on |
 | Agents | one stopped, or failed twice in a row |
+| Daily agents | an enabled daily agent has no run for 30 hours, so a GitHub job that starts and then dies is noticed the same day. Agents waiting for a key don't count |
 | Backup | none in 26 hours, or under half the size of the last good one |
 | Restore | the nightly copy did not restore into an empty database, or none did for 35 days |
 

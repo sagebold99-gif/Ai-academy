@@ -97,6 +97,16 @@ select pg_temp.expect(not pg_temp.check_ok('backup'), 'yesterday''s missing back
 select ops.beat('backup', true); select ops.beat('backup', false, 'much smaller than the last one');
 select pg_temp.expect((select not ok and detail = 'much smaller than the last one' from ops.health_eval() where key = 'backup'),
   'a bad backup fails even with a good one from earlier');
+update ops.agents set enabled = true, stopped_at = null, waiting_on = null, last_run_at = now() where built and duty = 'daily';
+select pg_temp.expect(pg_temp.check_ok('daily'), 'daily agents that ran today pass');
+update ops.agents set last_run_at = now() - interval '31 hours' where key = 'finance-clerk';
+select pg_temp.expect((select not ok and detail = (select name from ops.agents where key = 'finance-clerk') from ops.health_eval() where key = 'daily'),
+  'a daily agent with no run for 30 hours fails the check by name');
+update ops.agents set waiting_on = 'a key' where key = 'finance-clerk';
+select pg_temp.expect(pg_temp.check_ok('daily'), 'one that waits for a key does not');
+update ops.agents set waiting_on = null, enabled = false where key = 'finance-clerk';
+select pg_temp.expect(pg_temp.check_ok('daily'), 'nor one that is switched off');
+update ops.agents set enabled = true, last_run_at = now() where key = 'finance-clerk';
 
 -- Alerts ---------------------------------------------------------------------------
 select ops.clock_tick();
@@ -125,7 +135,7 @@ select pg_temp.expect((select bool_and(not has_function_privilege('authenticated
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 set local role authenticated;
-select pg_temp.expect((select count(*) = 10 from public.ops_admin_health()), 'admins see the ten checks');
+select pg_temp.expect((select count(*) = 11 from public.ops_admin_health()), 'admins see the eleven checks');
 select pg_temp.expect((select count >= 1 from public.ops_admin_inbox() where key = 'health'), 'failing checks reach the inbox');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
 select pg_temp.expect_error($q$select * from public.ops_admin_health()$q$, 'a student cannot see them');

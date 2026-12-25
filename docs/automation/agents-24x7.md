@@ -57,6 +57,7 @@ the owner's merge and a yes to apply it to production. What was built, in short:
   `services/content/src/llm.ts`) whatever the database says. The worker and the website's help desk read
   `ops.agent_routes()` once per run. Admin > Agent team shows each route and, for the superadmin, a route picker
   when there is more than one allowed route.
+- `[TEST]` courses are left out of the review rota and the exam pools (migration 20261230000000).
 - **A2** `ops.plan_day()`: one published course from the review rota (`ops.rota_due()`: never reviewed first, then the
   oldest review, none in 30 days; type `curriculum.review` with `published: true`, its report is read-only), then up
   to 5 exam question batches (`ops.pool_due()`: published courses whose final exam has under 60 questions and no batch

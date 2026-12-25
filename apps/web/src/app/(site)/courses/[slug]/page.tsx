@@ -248,7 +248,7 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
       {courseLd && <JsonLd data={courseLd} />}
       <section className="relative isolate overflow-hidden border-b border-border/60">
         <div className="bg-grid absolute inset-0 -z-10" />
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="flex flex-col gap-5">
             {course.paths[0] && (
               <Link href={`/paths/${course.paths[0].slug}`} className="w-fit text-sm font-medium text-primary hover:underline">
@@ -295,7 +295,7 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-10">
           <TierCompare offer={offer} ctas={panel.ctas} enrolledTier={panel.enrolledTier} cohortCourses={cohortCourses} />
           <section className="rounded-2xl border border-border bg-card p-6">
