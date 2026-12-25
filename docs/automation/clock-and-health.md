@@ -24,6 +24,7 @@ Cloudflare Worker "ai-academy-clock", every 2 minutes          deploy/clock-work
                                     morning report 06:00 IST, each once a day; SQL only
   (in the tick)                     help replies: covered or not, and what is due (help-autonomy.md)
   (after the tick)                  the approval desk: Telegram messages, if a phone is connected (approval-desk.md)
+  (after the tick)                  skill checks finished 12 months ago are deleted (../career-skills.md)
   -> ntfy                           a check failed for 5 minutes, or recovered; or the website itself is down
 ```
 

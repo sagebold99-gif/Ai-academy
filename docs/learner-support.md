@@ -33,6 +33,7 @@ page on turning the course into a portfolio and a stronger interview.
 
 `/careers`, linked from the site header: how to present the capstone, how to write the resume line, how to ask for a
 session, and what interviews tend to probe for each course. It says plainly that we don't promise jobs or placements.
+It also has a practice scene and a private skill check: [career-skills.md](career-skills.md).
 
 ## Office hours
 

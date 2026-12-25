@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatCalc, runCalc, type CalcBlock, type Rating } from "@/lib/lms/blocks";
 import { cn } from "@/lib/utils";
 
-function Shell({ icon, label, title, children }: { icon: ReactNode; label: string; title: string; children: ReactNode }) {
+export function Shell({ icon, label, title, children }: { icon: ReactNode; label: string; title: string; children: ReactNode }) {
   return (
     <section aria-label={`${label}: ${title}`} className="not-prose my-8 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
       <p className="flex items-center gap-2 text-xs font-medium text-primary [&_svg]:size-4">{icon}{label}</p>
@@ -22,9 +22,19 @@ const RATING: Record<Rating, { label: string; icon: ReactNode; box: string; text
   poor: { label: "This one hurts", icon: <CircleX />, box: "border-destructive/50 bg-destructive/10", text: "text-destructive" },
 };
 
-export function Scenario({ title, body, question, options }: {
-  title: string; body: ReactNode; question: string; options: { rating: Rating; text: string; feedback: ReactNode }[];
-}) {
+export type Choice = { rating: Rating; text: string; feedback: ReactNode };
+
+export function Scenario({ title, body, question, options }: { title: string; body: ReactNode; question: string; options: Choice[] }) {
+  return (
+    <Shell icon={<Split />} label="Your call" title={title}>
+      {body}
+      <Choices question={question} options={options} />
+    </Shell>
+  );
+}
+
+/** Pick an option and read where it leads. `children` shows under the feedback once something is picked. */
+export function Choices({ question, options, children }: { question: string; options: Choice[]; children?: ReactNode }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [tried, setTried] = useState<number[]>([]);
   const pick = (i: number) => {
@@ -33,8 +43,7 @@ export function Scenario({ title, body, question, options }: {
   };
   const chosen = picked === null ? null : options[picked];
   return (
-    <Shell icon={<Split />} label="Your call" title={title}>
-      {body}
+    <>
       <p className="mb-3 mt-4 font-medium">{question}</p>
       <div className="grid gap-2">
         {options.map((o, i) => (
@@ -58,7 +67,8 @@ export function Scenario({ title, body, question, options }: {
           </div>
         )}
       </div>
-    </Shell>
+      {chosen && children}
+    </>
   );
 }
 
