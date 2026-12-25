@@ -666,15 +666,23 @@ async function main() {
   const state = readState();
   const now = new Date();
   const startedAt = Date.now();
-  if (MODE === "full" && !state.startDay) state.startDay = istParts(now).day;
+  // Day 1 is the day of the first full run that signs a [TEST] user in. Runs before that (no key yet, or no accounts)
+  // don't use up the three days: until then each full run starts day 1 again, with the morning plan.
+  const fresh = MODE === "full" && !state.signedIn;
+  if (fresh) state.startDay = istParts(now).day;
   const startDay = state.startDay ?? istParts(now).day;
   const day = Number(args.day) || simDay(startDay, now);
-  // The very first full run starts day 1 with the morning plan, whatever the hour, so no first-day step is missed.
-  const slot = args.slot || (MODE === "full" && !state.runs?.length ? "morning" : slotFor(now));
+  const slot = args.slot || (fresh ? "morning" : slotFor(now));
   const run = { mode: MODE, day, slot, startedIst: `${istParts(now).day} ${String(istParts(now).hour).padStart(2, "0")}:${String(istParts(now).minute).padStart(2, "0")}`, commit: process.env.GITHUB_SHA, results };
 
   if (MODE === "full" && (state.finished || day > SIM_DAYS)) {
     console.log(`Simulation finished (started ${startDay}). Nothing to do.`);
+    return;
+  }
+
+  // The academy's clock and GitHub's own schedule can both start a slot; the second start does nothing.
+  if (MODE === "full" && !fresh && !args.slot && state.runs?.some((r) => r.day === day && r.slot === slot)) {
+    console.log(`Day ${day} ${slot} already ran. Nothing to do.`);
     return;
   }
 
@@ -693,6 +701,7 @@ async function main() {
     for (const a of accounts) {
       await step(a.role, `sign in ${a.email.split("@")[0].replace(/^rushipanchal2\+/, "")}`, async () => { sessions.push(await signIn(browserRef, a)); return pass(); });
     }
+    if (MODE === "full" && sessions.length) state.signedIn = true;
     const learners = sessions.filter((s) => s.account.role === "student");
     const steps = makeSteps({ day, slot, state: { ...state, startDay }, sessions, learners });
     for (const s of stepsFor(day, slot, MODE)) {

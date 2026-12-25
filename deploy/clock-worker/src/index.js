@@ -8,6 +8,7 @@ const RUN_PATH = "/api/ops/run";
 export const WORKFLOWS = new Set([
   "notify-email.yml", "content-ingest.yml", "content-brand.yml", "content-video.yml", "ops-learning.yml",
   "ops-digest.yml", "ops-agents.yml", "ops-plan.yml", "db-backup.yml",
+  "live-sim.yml", // the 3-day live simulation with [TEST] accounts (docs/testing/live-sim.md)
 ]);
 
 /** The website's request signature: packages/shared/src/service-auth.ts, with Web Crypto. */

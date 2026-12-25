@@ -17,9 +17,15 @@ live site, for three days, as the `[TEST]` accounts in [test-accounts.md](test-a
 | 19:10 | class (the day-2 class starts 19:15) |
 | 22:00 | evening |
 
-Day 1 is the first scheduled full run after the workflow reaches `main`; that first run always uses the day-1 morning
-plan.
-After day 3 each run stops at its first step, so the workflow can be deleted any time after.
+Day 1 is the first full run that signs a `[TEST]` user in; that run always uses the day-1 morning plan. Runs before it
+(for example while the secret key is missing) stop at once and don't use up a day. After day 3 each run stops at its
+first step, so the workflow can be deleted any time after.
+
+**Start times.** GitHub's own schedule proved unreliable (the 09:00 IST run on 2026-12-25 started 53 minutes late and
+the 19:10 run never started), so the academy's clock ([../automation/clock-and-health.md](../automation/clock-and-health.md))
+also starts the four runs, from the `live-sim-*` rows in `ops.clock_jobs` (migration `20261231100000`). Whichever
+starts a slot first runs it; a second start of the same slot does nothing. After the test:
+`update ops.clock_jobs set enabled = false where key like 'live-sim-%';`
 
 | Day | Learners | Instructor | Admin |
 |---|---|---|---|
