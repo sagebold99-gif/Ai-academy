@@ -85,7 +85,7 @@ export default async function ApprovalsPage() {
               {author && (
                 <p className="flex items-center gap-2 text-sm">
                   <AgentAvatar agent={author.key} icon className="size-8" />
-                  From {author.name}, {author.role}
+                  From {author.name}, AI agent ({author.role})
                 </p>
               )}
             </CardHeader>

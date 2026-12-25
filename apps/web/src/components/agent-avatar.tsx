@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils";
 
 /**
- * An agent's drawn robot, from apps/web/public/agents (docs/automation/avatars.md). Use the picture from about 48 px
- * up, and the icon (the head only) below that. Decorative: the agent's name always stands beside it.
+ * An agent's profile picture, from apps/web/public/agents (docs/automation/avatars.md). Use the picture from about 48 px
+ * up, and the icon (the head only) below that. Decorative: the agent's name always
+ * stands beside it, with the word AI (the characters look human, and an agent never passes for a person).
  * Give the size with a class, such as "size-16".
  */
 export function AgentAvatar({ agent, icon, className }: { agent: string; icon?: boolean; className?: string }) {

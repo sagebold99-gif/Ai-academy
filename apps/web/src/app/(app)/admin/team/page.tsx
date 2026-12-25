@@ -335,6 +335,7 @@ export default async function TeamPage() {
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{p ? `${p.name} · ${a.name}` : a.name}</span>
+                        <Badge variant="outline">AI agent</Badge>
                         <Badge variant={st.variant}>{st.label}</Badge>
                         {a.route && <span className="text-xs text-muted-foreground">model: {a.route}{m?.private_words ? " (private only)" : ""}</span>}
                       </div>

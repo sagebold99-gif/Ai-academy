@@ -1,22 +1,26 @@
 import { PERSONAS, PERSONA_KEYS, type PersonaKey } from "./personas.js";
 
-// The agents' profile pictures (docs/automation/avatars.md): one drawn robot per agent, original art, no photos.
-// They are robots on purpose: an agent never passes for a person (TEAM_RULES in personas.ts).
+// The agents' profile pictures (docs/automation/avatars.md): original drawings, no photos and no real people.
+// Ada is a robot; the other 25 are human-like characters (Rishi, 2026-12-25). An agent still never passes for a person
+// (TEAM_RULES in personas.ts): each picture carries an "AI" badge, and the pages that show an agent say AI beside it.
 //
 // Each agent has two files in apps/web/public/agents, written from this file by
-// `pnpm --filter @academy/shared avatars`: <key>.svg (the picture: robot, role prop, department colour) and
+// `pnpm --filter @academy/shared avatars`: <key>.svg (the picture: character, role prop, department colour) and
 // <key>-icon.svg (the head only, for small sizes). A test fails while the files and this file disagree.
 // The website only links to the files; nothing here is sent to the browser.
 
-type Head = "square" | "wide" | "round" | "tall" | "dome" | "bean";
-type Eyes = "round" | "happy" | "calm" | "wink" | "wide" | "glasses" | "monocle";
-type Mouth = "smile" | "open" | "small" | "flat";
-type Ears = "discs" | "bolts" | "fins" | "headset";
-type Top =
-  | "antenna" | "twin" | "star" | "rays" | "gradcap" | "explorer" | "beret" | "postcap" | "hardhat" | "visor"
-  | "bun" | "dish" | "sprout" | "crest" | "cap" | "bow" | "tuft" | "none";
 type Prop = keyof typeof PROPS;
-type Look = { bg: readonly [string, string]; accent: string; glow: string; head: Head; eyes: Eyes; mouth: Mouth; ears: Ears; top: Top; prop: Prop };
+type Common = { bg: readonly [string, string]; accent: string; prop: Prop };
+type Robot = Common & { robot: "tutor" | "support" };
+type Hair = "side" | "quiff" | "crop" | "curls" | "centre" | "sweep" | "fringe";
+type Back = "none" | "long" | "waves" | "bob" | "bun" | "pony" | "curls" | "braid";
+type Extra = "glasses" | "roundglasses" | "beard" | "stubble" | "moustache" | "headset" | "earrings";
+type Clothes = "suit" | "blazer" | "shirt" | "rollneck" | "kurta";
+type Human = Common & {
+  skin: keyof typeof SKIN; hair: Hair; back: Back; colour: string; clothes: Clothes; wear: string; mouth: "smile" | "grin";
+  extras?: readonly Extra[];
+};
+type Look = Robot | Human;
 
 /** Ada has a second picture for the support chat: the same robot with a headset. */
 export const SUPPORT_AVATAR = "ada-support";
@@ -26,6 +30,11 @@ export const AVATAR_KEYS: readonly AvatarKey[] = [...PERSONA_KEYS, SUPPORT_AVATA
 const INK = "#1c1f3a";
 const SHELL = "#fdfdff";
 const SHADE = "#dfe3f2";
+/** Skin: lit side, shaded side, lips. */
+const SKIN = {
+  fair: ["#f6d3b5", "#d99f78", "#c4655f"], wheat: ["#eabd94", "#c48a5e", "#b4574f"], tan: ["#d9a276", "#a86f45", "#a04b43"],
+  brown: ["#bd8257", "#86532f", "#8c4038"], deep: ["#97623f", "#5f3820", "#74332c"],
+} as const;
 
 const ln = (d: string, stroke: string, w = 5) =>
   `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -71,7 +80,7 @@ const PROPS = {
   chart: (a: string) => re(-33, -31, 66, 62, 9, "#fff") + re(-22, 4, 11, 18, 3, SHADE) + re(-5.5, -7, 11, 29, 3, "#93a5d8") + re(11, -20, 11, 42, 3, a) + ln("M-22 -6L-4 -17L8 -23", "#22c55e", 4),
   envelope: (a: string) => re(-35, -24, 70, 50, 8, "#fff") + ln("M-29 -18L0 5L29 -18", a, 5.5) + ci(24, 20, 11, "#ef4444") + pt(heart(24, 20, 0.45), "#fff"),
   rupee: (a: string) => ci(0, 0, 33, "#d97706") + ci(0, 0, 27, "#fde047") + ln("M-11 -15H12M-11 -5H12M-11 -15H-3C9 -15 9 5 -3 5H-10L7 19", "#92400e", 5) + ci(0, 0, 0, a),
-  scales: (a: string) => ln("M0 -28V26M-15 29H15M-25 -20H25", INK, 6) + ci(0, -29, 5.5, a) + ln("M-25 -20L-35 4M-25 -20L-15 4M25 -20L15 4M25 -20L35 4", INK, 2.5)
+  scales: (a: string) => ln("M0 -28V26M-15 29H15M-25 -20H25", "#fff", 6) + ci(0, -29, 5.5, a) + ln("M-25 -20L-35 4M-25 -20L-15 4M25 -20L15 4M25 -20L35 4", "#fff", 2.5)
     + pt("M-38 3H-12C-12 21 -38 21 -38 3Z", a) + pt("M12 3H38C38 21 12 21 12 3Z", a),
   wrench: (a: string) => `<g transform="rotate(40)">${re(-7, -14, 14, 50, 7, a)}${pt("M-20 -30C-20 -38 -14 -43 -7 -45V-30L0 -25L7 -30V-45C14 -43 20 -38 20 -30C20 -18 11 -11 0 -11C-11 -11 -20 -18 -20 -30Z", "#fff")}${ci(0, 28, 3, "#fff")}</g>`,
   guard: (a: string) => pt("M0 -34L28 -24V-2C28 16 16 28 0 35C-16 28 -28 16 -28 -2V-24Z", "#fff") + pt("M0 -26L21 -18V-2C21 12 12 21 0 27C-12 21 -21 12 -21 -2V-18Z", a) + pt(heart(0, -1, 1.05), "#fff"),
@@ -93,168 +102,254 @@ function heart(x: number, y: number, s: number): string {
   return `M${q(0, 14)}C${q(-20, 0)} ${q(-15, -13)} ${q(-7, -13)}C${q(-3, -13)} ${q(0, -10)} ${q(0, -7)}C${q(0, -10)} ${q(3, -13)} ${q(7, -13)}C${q(15, -13)} ${q(20, 0)} ${q(0, 14)}Z`;
 }
 
+const BLACK = "#211c22";
+const DARK = "#38251f";
+const BROWN = "#5a3726";
+const GREY = "#8b8f9a";
+
 // One colour family per department, with a different shade for each agent in it.
-const ADA = { accent: "#6d5dfc", glow: "#a5f3fc", head: "round", eyes: "happy", mouth: "smile" } as const;
 export const LOOKS: Record<AvatarKey, Look> = {
   // Executive office: indigo to violet
-  orchestrator: { bg: ["#4338ca", "#818cf8"], accent: "#f59e0b", glow: "#a5f3fc", head: "square", eyes: "calm", mouth: "smile", ears: "discs", top: "star", prop: "clipboard" },
-  dispatcher: { bg: ["#4f46e5", "#a5b4fc"], accent: "#4338ca", glow: "#fde68a", head: "wide", eyes: "round", mouth: "small", ears: "fins", top: "twin", prop: "compass" },
-  "quality-gate": { bg: ["#5b21b6", "#a78bfa"], accent: "#16a34a", glow: "#bbf7d0", head: "tall", eyes: "glasses", mouth: "flat", ears: "bolts", top: "bun", prop: "stamp" },
-  auditor: { bg: ["#312e81", "#6366f1"], accent: "#c7a24a", glow: "#e0e7ff", head: "dome", eyes: "monocle", mouth: "small", ears: "discs", top: "tuft", prop: "magnifier" },
+  orchestrator: { bg: ["#4338ca", "#818cf8"], accent: "#f59e0b", prop: "clipboard", skin: "wheat", hair: "side", back: "none", colour: BLACK, clothes: "suit", wear: "#1f2a4d", mouth: "smile", extras: ["stubble"] },
+  dispatcher: { bg: ["#4f46e5", "#a5b4fc"], accent: "#4338ca", prop: "compass", skin: "tan", hair: "sweep", back: "pony", colour: DARK, clothes: "blazer", wear: "#3730a3", mouth: "grin" },
+  "quality-gate": { bg: ["#5b21b6", "#a78bfa"], accent: "#16a34a", prop: "stamp", skin: "fair", hair: "centre", back: "bun", colour: BROWN, clothes: "blazer", wear: "#1f3b34", mouth: "smile", extras: ["glasses"] },
+  auditor: { bg: ["#312e81", "#6366f1"], accent: "#c7a24a", prop: "magnifier", skin: "brown", hair: "side", back: "none", colour: GREY, clothes: "suit", wear: "#4a4540", mouth: "smile", extras: ["glasses", "moustache"] },
   // Academics: teal
-  "course-assistant": { bg: ["#0f766e", "#5eead4"], accent: "#0f766e", glow: "#99f6e4", head: "bean", eyes: "round", mouth: "smile", ears: "discs", top: "sprout", prop: "book" },
-  "assessment-designer": { bg: ["#155e75", "#67e8f9"], accent: "#0891b2", glow: "#a5f3fc", head: "square", eyes: "wide", mouth: "flat", ears: "bolts", top: "antenna", prop: "quiz" },
-  "curriculum-reviewer": { bg: ["#115e59", "#2dd4bf"], accent: "#dc2626", glow: "#fef3c7", head: "round", eyes: "glasses", mouth: "smile", ears: "fins", top: "bun", prop: "rubric" },
+  "course-assistant": { bg: ["#0f766e", "#5eead4"], accent: "#0f766e", prop: "book", skin: "wheat", hair: "fringe", back: "bob", colour: BLACK, clothes: "rollneck", wear: "#0f5a55", mouth: "smile" },
+  "assessment-designer": { bg: ["#155e75", "#67e8f9"], accent: "#0891b2", prop: "quiz", skin: "tan", hair: "crop", back: "none", colour: BLACK, clothes: "shirt", wear: "#cfe6f5", mouth: "smile", extras: ["roundglasses"] },
+  "curriculum-reviewer": { bg: ["#115e59", "#2dd4bf"], accent: "#dc2626", prop: "rubric", skin: "brown", hair: "centre", back: "braid", colour: BLACK, clothes: "kurta", wear: "#9f1239", mouth: "smile", extras: ["roundglasses", "earrings"] },
   // Student success: Ada's own violet, then warm coral
-  tutor: { ...ADA, bg: ["#4c3fd6", "#a89bff"], ears: "discs", top: "gradcap", prop: "bulb" },
-  [SUPPORT_AVATAR]: { ...ADA, bg: ["#4c3fd6", "#7dd3fc"], ears: "headset", top: "antenna", prop: "chat" },
-  "support-desk": { bg: ["#c2410c", "#fdba74"], accent: "#ea580c", glow: "#fed7aa", head: "wide", eyes: "happy", mouth: "open", ears: "headset", top: "tuft", prop: "lifebuoy" },
-  "learner-success": { bg: ["#be123c", "#fda4af"], accent: "#e11d48", glow: "#fde68a", head: "round", eyes: "happy", mouth: "open", ears: "bolts", top: "rays", prop: "medal" },
-  "admissions-advisor": { bg: ["#e11d48", "#fdba74"], accent: "#e11d48", glow: "#fecdd3", head: "bean", eyes: "wink", mouth: "smile", ears: "discs", top: "bow", prop: "signpost" },
+  tutor: { bg: ["#4c3fd6", "#a89bff"], accent: "#6d5dfc", prop: "bulb", robot: "tutor" },
+  [SUPPORT_AVATAR]: { bg: ["#4c3fd6", "#7dd3fc"], accent: "#6d5dfc", prop: "chat", robot: "support" },
+  "support-desk": { bg: ["#c2410c", "#fdba74"], accent: "#ea580c", prop: "lifebuoy", skin: "tan", hair: "quiff", back: "none", colour: DARK, clothes: "shirt", wear: "#c9d8f5", mouth: "grin", extras: ["headset"] },
+  "learner-success": { bg: ["#be123c", "#fda4af"], accent: "#e11d48", prop: "medal", skin: "deep", hair: "curls", back: "none", colour: BLACK, clothes: "shirt", wear: "#fbe3a2", mouth: "grin" },
+  "admissions-advisor": { bg: ["#e11d48", "#fdba74"], accent: "#f59e0b", prop: "signpost", skin: "fair", hair: "sweep", back: "waves", colour: BROWN, clothes: "blazer", wear: "#0f5f63", mouth: "grin" },
   // Instructor relations: amber
-  "instructor-success": { bg: ["#a16207", "#fde047"], accent: "#ca8a04", glow: "#fef08a", head: "square", eyes: "round", mouth: "smile", ears: "fins", top: "cap", prop: "board" },
-  "grading-assistant": { bg: ["#b45309", "#fcd34d"], accent: "#dc2626", glow: "#fde68a", head: "tall", eyes: "glasses", mouth: "smile", ears: "discs", top: "bow", prop: "graded" },
+  "instructor-success": { bg: ["#a16207", "#fde047"], accent: "#ca8a04", prop: "board", skin: "brown", hair: "side", back: "none", colour: BLACK, clothes: "suit", wear: "#3f4a5c", mouth: "grin", extras: ["beard"] },
+  "grading-assistant": { bg: ["#b45309", "#fcd34d"], accent: "#dc2626", prop: "graded", skin: "wheat", hair: "centre", back: "long", colour: BLACK, clothes: "kurta", wear: "#1e40af", mouth: "smile", extras: ["glasses"] },
   // Marketing and growth: pink to purple
-  scout: { bg: ["#9d174d", "#f9a8d4"], accent: "#db2777", glow: "#fbcfe8", head: "wide", eyes: "wide", mouth: "small", ears: "bolts", top: "explorer", prop: "newspaper" },
-  planner: { bg: ["#a21caf", "#f0abfc"], accent: "#c026d3", glow: "#f5d0fe", head: "round", eyes: "calm", mouth: "smile", ears: "fins", top: "twin", prop: "calendar" },
-  writer: { bg: ["#86198f", "#e879f9"], accent: "#f59e0b", glow: "#fbcfe8", head: "bean", eyes: "wink", mouth: "smile", ears: "discs", top: "tuft", prop: "pen" },
-  designer: { bg: ["#be185d", "#fbcfe8"], accent: "#e11d48", glow: "#fde68a", head: "round", eyes: "round", mouth: "smile", ears: "bolts", top: "beret", prop: "palette" },
-  "video-producer": { bg: ["#701a75", "#c084fc"], accent: "#ef4444", glow: "#a5f3fc", head: "square", eyes: "wide", mouth: "open", ears: "headset", top: "none", prop: "clapper" },
-  publisher: { bg: ["#7e22ce", "#93c5fd"], accent: "#a5b4fc", glow: "#bfdbfe", head: "dome", eyes: "round", mouth: "smile", ears: "fins", top: "dish", prop: "plane" },
-  community: { bg: ["#db2777", "#fda4af"], accent: "#a21caf", glow: "#fecdd3", head: "wide", eyes: "happy", mouth: "open", ears: "discs", top: "bow", prop: "bubbles" },
-  analyst: { bg: ["#6b21a8", "#d8b4fe"], accent: "#9333ea", glow: "#bbf7d0", head: "tall", eyes: "glasses", mouth: "flat", ears: "bolts", top: "antenna", prop: "chart" },
-  "email-marketer": { bg: ["#9333ea", "#f9a8d4"], accent: "#9333ea", glow: "#f5d0fe", head: "bean", eyes: "happy", mouth: "smile", ears: "fins", top: "postcap", prop: "envelope" },
+  scout: { bg: ["#9d174d", "#f9a8d4"], accent: "#db2777", prop: "newspaper", skin: "tan", hair: "crop", back: "none", colour: DARK, clothes: "suit", wear: "#5b2340", mouth: "smile", extras: ["stubble"] },
+  planner: { bg: ["#a21caf", "#f0abfc"], accent: "#c026d3", prop: "calendar", skin: "brown", hair: "side", back: "bob", colour: BLACK, clothes: "blazer", wear: "#4c1d6b", mouth: "smile", extras: ["earrings"] },
+  writer: { bg: ["#86198f", "#e879f9"], accent: "#f59e0b", prop: "pen", skin: "fair", hair: "fringe", back: "waves", colour: "#74382a", clothes: "rollneck", wear: "#26262e", mouth: "smile", extras: ["roundglasses"] },
+  designer: { bg: ["#be185d", "#fbcfe8"], accent: "#e11d48", prop: "palette", skin: "wheat", hair: "sweep", back: "bob", colour: BLACK, clothes: "blazer", wear: "#a11d3f", mouth: "smile" },
+  "video-producer": { bg: ["#701a75", "#c084fc"], accent: "#ef4444", prop: "clapper", skin: "brown", hair: "curls", back: "none", colour: BLACK, clothes: "shirt", wear: "#2b2f3a", mouth: "grin", extras: ["stubble"] },
+  publisher: { bg: ["#7e22ce", "#93c5fd"], accent: "#7c3aed", prop: "plane", skin: "tan", hair: "fringe", back: "pony", colour: BLACK, clothes: "shirt", wear: "#dfe4fb", mouth: "smile" },
+  community: { bg: ["#db2777", "#fda4af"], accent: "#a21caf", prop: "bubbles", skin: "deep", hair: "curls", back: "curls", colour: BLACK, clothes: "blazer", wear: "#86195a", mouth: "grin", extras: ["earrings"] },
+  analyst: { bg: ["#6b21a8", "#d8b4fe"], accent: "#9333ea", prop: "chart", skin: "fair", hair: "quiff", back: "none", colour: BLACK, clothes: "suit", wear: "#2f2a4a", mouth: "smile", extras: ["glasses"] },
+  "email-marketer": { bg: ["#9333ea", "#f9a8d4"], accent: "#9333ea", prop: "envelope", skin: "wheat", hair: "centre", back: "long", colour: BROWN, clothes: "shirt", wear: "#ece6fb", mouth: "grin" },
   // Finance and compliance: green
-  "finance-clerk": { bg: ["#166534", "#86efac"], accent: "#16a34a", glow: "#bbf7d0", head: "square", eyes: "calm", mouth: "smile", ears: "discs", top: "visor", prop: "rupee" },
-  compliance: { bg: ["#3f6212", "#bef264"], accent: "#65a30d", glow: "#ecfccb", head: "dome", eyes: "glasses", mouth: "small", ears: "fins", top: "bun", prop: "scales" },
+  "finance-clerk": { bg: ["#166534", "#86efac"], accent: "#16a34a", prop: "rupee", skin: "tan", hair: "centre", back: "bun", colour: BLACK, clothes: "kurta", wear: "#14613a", mouth: "smile", extras: ["earrings"] },
+  compliance: { bg: ["#3f6212", "#bef264"], accent: "#65a30d", prop: "scales", skin: "brown", hair: "sweep", back: "long", colour: DARK, clothes: "blazer", wear: "#2a2d2b", mouth: "smile", extras: ["roundglasses"] },
   // Platform operations: slate blue
-  reliability: { bg: ["#1e3a8a", "#7dd3fc"], accent: "#0284c7", glow: "#bae6fd", head: "square", eyes: "round", mouth: "smile", ears: "bolts", top: "hardhat", prop: "wrench" },
-  "trust-safety": { bg: ["#334155", "#94a3b8"], accent: "#2563eb", glow: "#bfdbfe", head: "tall", eyes: "calm", mouth: "smile", ears: "discs", top: "crest", prop: "guard" },
+  reliability: { bg: ["#1e3a8a", "#7dd3fc"], accent: "#0284c7", prop: "wrench", skin: "tan", hair: "crop", back: "none", colour: BLACK, clothes: "shirt", wear: "#a9c8e8", mouth: "smile", extras: ["beard"] },
+  "trust-safety": { bg: ["#334155", "#94a3b8"], accent: "#2563eb", prop: "guard", skin: "wheat", hair: "side", back: "pony", colour: BLACK, clothes: "blazer", wear: "#1e3a6e", mouth: "smile" },
 };
 
-/** Head box per shape: x, y, width, height, corner radius. All are centred on x = 128. */
-type Box = readonly [number, number, number, number, number];
-const HEADS: Record<Head, Box> = {
-  square: [70, 76, 116, 98, 30],
-  wide: [62, 82, 132, 90, 42],
-  round: [70, 70, 116, 106, 53],
-  tall: [76, 68, 104, 108, 34],
-  dome: [68, 72, 120, 102, 50],
-  bean: [66, 78, 124, 96, 48],
-};
-
-function drawEars(l: Look, [x, , w]: Box): string {
-  const R = x + w;
-  switch (l.ears) {
-    case "discs": return re(x - 13, 108, 22, 38, 10, l.accent) + re(R - 9, 108, 22, 38, 10, l.accent);
-    case "bolts": return re(x - 10, 114, 16, 26, 5, SHADE) + ci(x - 12, 127, 9, l.accent) + re(R - 6, 114, 16, 26, 5, SHADE) + ci(R + 12, 127, 9, l.accent);
-    case "fins": return pt(`M${x + 6} 106L${x - 17} 96V142L${x + 6} 148Z`, l.accent) + pt(`M${R - 6} 106L${R + 17} 96V142L${R - 6} 148Z`, l.accent);
-    case "headset": return "";
-  }
-}
-
-/** Drawn over the head: band, ear cups and a microphone. */
-function drawHeadset(l: Look, [x, y, w]: Box): string {
-  if (l.ears !== "headset") return "";
-  const R = x + w;
-  return ln(`M${x - 4} 118C${x - 6} ${y - 30} ${R + 6} ${y - 30} ${R + 4} 118`, INK, 10)
-    + re(x - 17, 104, 26, 46, 12, l.accent) + re(R - 9, 104, 26, 46, 12, l.accent)
-    + re(x - 11, 113, 7, 28, 3.5, "#ffffff66") + ln(`M${x - 3} 150C${x - 2} 174 ${x + 14} 182 ${x + 34} 181`, INK, 6) + re(x + 28, 173, 24, 15, 7.5, l.accent);
-}
-
-function drawTop(l: Look, [, y]: Box): string {
+/** Ada: a round-headed robot, with a graduation cap as the tutor and a headset in the support chat. */
+function drawAda(l: Robot): string {
   const a = l.accent;
-  const stem = ln(`M128 ${y + 4}V${y - 18}`, INK, 6);
-  switch (l.top) {
-    case "none": return "";
-    case "antenna": return stem + ci(128, y - 22, 10, a) + ci(125, y - 25, 3, "#ffffffaa");
-    case "star": return stem + pt(star(128, y - 24, 17, 8), a);
-    case "twin": return ln(`M108 ${y + 6}L98 ${y - 16}M148 ${y + 6}L158 ${y - 16}`, INK, 6) + ci(97, y - 19, 8.5, a) + ci(159, y - 19, 8.5, a);
-    case "rays": return [-56, -28, 0, 28, 56].map((d) => `<g transform="rotate(${d} 128 122)">${re(123, y - 24, 10, 20, 5, "#fde047")}</g>`).join("");
-    case "gradcap": return pt(`M88 ${y + 2}H168V${y + 18}C150 ${y + 6} 106 ${y + 6} 88 ${y + 18}Z`, INK) + pt(`M128 ${y - 36}L194 ${y - 10}L128 ${y + 14}L62 ${y - 10}Z`, "#2b2f57") + ln(`M128 ${y - 10}L180 ${y - 2}V${y + 20}`, "#fde047", 4.5) + ci(180, y + 25, 6.5, "#fde047");
-    case "explorer": return `<ellipse cx="128" cy="${y + 8}" rx="80" ry="12" fill="#a87b45"/>` + pt(`M84 ${y + 6}C84 ${y - 44} 172 ${y - 44} 172 ${y + 6}Z`, "#d6a86a") + pt(`M84 ${y + 6}L86 ${y - 9}H170L172 ${y + 6}Z`, INK);
-    case "beret": return `<g transform="rotate(-9 128 ${y})"><ellipse cx="122" cy="${y - 1}" rx="62" ry="22" fill="${a}"/>${re(90, y + 8, 74, 10, 5, INK)}${ln(`M124 ${y - 21}l4 -10`, a, 6)}</g>`;
-    case "postcap": return pt(`M82 ${y + 4}C74 ${y - 34} 182 ${y - 34} 174 ${y + 4}Z`, "#4c1d95") + re(80, y + 1, 96, 11, 5, "#fde047") + pt(`M88 ${y + 11}H168C164 ${y + 25} 92 ${y + 25} 88 ${y + 11}Z`, INK) + re(116, y - 18, 24, 15, 3, "#fff") + ln(`M118 ${y - 16}l10 7 10 -7`, "#4c1d95", 2.5);
-    case "hardhat": return pt(`M78 ${y + 12}C78 ${y - 42} 178 ${y - 42} 178 ${y + 12}Z`, "#fbbf24") + re(66, y + 7, 124, 12, 6, "#f59e0b") + re(119, y - 34, 18, 42, 8, "#fde68a");
-    case "visor": return ln(`M80 ${y + 24}C92 ${y - 2} 164 ${y - 2} 176 ${y + 24}`, INK, 9) + pt(`M72 ${y + 24}C96 ${y + 8} 160 ${y + 8} 184 ${y + 24}C172 ${y + 36} 84 ${y + 36} 72 ${y + 24}Z`, "#22c55ed9");
-    case "bun": return ci(128, y - 9, 19, a) + ln(`M116 ${y - 13}q12 -10 24 0`, "#ffffff80", 4) + ln(`M112 ${y + 5}h32`, INK, 6);
-    case "dish": return ln(`M128 ${y + 4}V${y - 8}`, INK, 6) + pt(`M100 ${y - 30}C104 ${y - 4} 152 ${y - 4} 156 ${y - 30}Z`, a) + ln(`M128 ${y - 26}V${y - 34}`, INK, 4) + ci(128, y - 37, 5, "#fde047");
-    case "sprout": return ln(`M128 ${y + 4}V${y - 14}`, "#15803d", 6) + pt(`M128 ${y - 12}C106 ${y - 10} 98 ${y - 24} 98 ${y - 34}C118 ${y - 36} 128 ${y - 26} 128 ${y - 12}Z`, "#4ade80") + pt(`M128 ${y - 12}C150 ${y - 10} 158 ${y - 24} 158 ${y - 34}C138 ${y - 36} 128 ${y - 26} 128 ${y - 12}Z`, "#86efac");
-    case "crest": return pt(`M114 ${y + 10}C108 ${y - 40} 148 ${y - 40} 142 ${y + 10}Z`, a) + pt(star(128, y - 9, 9, 4), "#fff");
-    case "cap": return pt(`M82 ${y + 12}C82 ${y - 34} 174 ${y - 34} 174 ${y + 12}Z`, a) + pt(`M160 ${y + 1}H194C206 ${y + 1} 206 ${y + 12} 194 ${y + 12}H150Z`, "#854d0e") + ci(128, y - 23, 5, "#854d0e");
-    case "bow": return pt(`M150 ${y + 4}L124 ${y - 14}V${y + 20}ZM150 ${y + 4}L176 ${y - 14}V${y + 20}Z`, a) + ci(150, y + 4, 7.5, "#fff");
-    case "tuft": return ln(`M128 ${y + 4}C126 ${y - 10} 116 ${y - 16} 106 ${y - 15}M128 ${y + 4}C128 ${y - 14} 132 ${y - 22} 140 ${y - 26}M128 ${y + 4}C132 ${y - 6} 144 ${y - 10} 154 ${y - 7}`, a, 8);
+  const g = "#a5f3fc";
+  const cap = pt("M88 72H168V88C150 76 106 76 88 88Z", INK) + pt("M128 34L194 60L128 84L62 60Z", "#2b2f57") + ln("M128 60L180 68V90", "#fde047", 4.5) + ci(180, 95, 6.5, "#fde047");
+  const antenna = ln("M128 74V52", INK, 6) + ci(128, 48, 10, a) + ci(125, 45, 3, "#ffffffaa");
+  const ears = re(57, 108, 22, 38, 10, a) + re(177, 108, 22, 38, 10, a);
+  const face = re(70, 70, 116, 106, 53, "url(#s)") + re(83, 93, 90, 69, 34.5, INK) + ln("M100 101q8 -4 18 -4", "#ffffff47", 4)
+    + ln("M96 127q10 -15 20 0M140 127q10 -15 20 0", g, 6.5) + ln("M117 145.4q11 10 22 0", g, 5.5);
+  return l.robot === "tutor" ? ears + face + cap : antenna + face + drawHeadset(a, 70, 186, 40);
+}
+function robotBody(l: Robot): string {
+  return re(112, 166, 32, 30, 8, "#b9c0da") + pt("M52 256C52 208 82 190 128 190C174 190 204 208 204 256Z", "url(#s)")
+    + pt("M94 256C94 228 104 212 128 212C152 212 162 228 162 256Z", l.accent) + ci(128, 234, 8, "#a5f3fc");
+}
+
+/** Band, ear cups and a microphone; x and R are the sides of the head, top is how high the band bends. */
+function drawHeadset(a: string, x: number, R: number, top: number): string {
+  return ln(`M${x - 4} 118C${x - 6} ${top} ${R + 6} ${top} ${R + 4} 118`, INK, 10) + re(x - 17, 104, 26, 46, 12, a) + re(R - 9, 104, 26, 46, 12, a)
+    + re(x - 11, 113, 7, 28, 3.5, "#ffffff66") + ln(`M${x - 3} 150C${x - 2} 174 ${x + 14} 182 ${x + 34} 181`, INK, 6) + re(x + 28, 173, 24, 15, 7.5, a);
+}
+
+// The human-like portraits are drawn on a 512 by 512 canvas, lit from the upper left. Hair shapes use a 256 grid (HAIR).
+const HAIR = 'transform="translate(28.2 1.5) scale(1.78 1.775)"';
+const soft = (body: string, blur: "f2" | "f5" | "f12", opacity: number) => `<g filter="url(#${blur})" opacity="${opacity}">${body}</g>`;
+const oval = (x: number, y: number, rx: number, ry: number, fill: string) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"/>`;
+/** Draws the left half again on the right. */
+const both = (body: string) => body + `<g transform="matrix(-1 0 0 1 512 0)">${body}</g>`;
+const curl = (dots: readonly (readonly [number, number])[], r: number, c: string) =>
+  dots.map(([x, y]) => ci(x, y, r, c)).join("")
+  + `<g fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1.6" stroke-linecap="round">${dots.map(([x, y]) => `<path d="M${x - r * 0.6} ${y - r * 0.1}A${r * 0.6} ${r * 0.6} 0 0 1 ${x + r * 0.2} ${y - r * 0.55}M${x - r * 0.2} ${y + r * 0.2}A${r * 0.4} ${r * 0.4} 0 0 1 ${x + r * 0.45} ${y - r * 0.1}"/>`).join("")}</g>`;
+
+const BACKS: Record<Exclude<Back, "none" | "braid" | "curls">, string> = {
+  long: "M78 116C74 62 104 46 128 46C152 46 182 62 178 116C178 150 184 184 187 214H69C72 184 78 150 78 116Z",
+  waves: "M79 112C73 62 103 46 128 46C153 46 183 62 177 112C188 128 178 142 186 158C197 176 184 192 190 214H66C72 192 59 176 70 158C78 142 68 128 79 112Z",
+  bob: "M78 114C74 62 104 46 128 46C152 46 182 62 178 114C180 134 184 148 180 164C170 174 160 172 152 168H104C96 172 86 174 76 164C72 148 76 134 78 114Z",
+  bun: "M108 44C106 24 118 20 128 20C138 20 150 24 148 44C146 58 110 58 108 44Z",
+  pony: "M152 58C186 48 206 78 199 116C195 142 203 158 190 180C174 170 176 140 178 120C180 98 168 80 152 74Z",
+};
+const FRONTS: Record<Exclude<Hair, "curls">, string> = {
+  side: "M83 116C76 68 103 50 132 51C163 51 181 76 173 116C171 104 168 96 162 90C140 91 114 88 101 78C95 90 87 102 83 116Z",
+  quiff: "M83 114C79 90 82 76 91 69C96 45 142 35 165 55C180 65 179 92 173 114C171 101 168 95 164 89C146 82 114 92 97 85C91 92 86 102 83 114Z",
+  crop: "M84 112C81 70 104 57 128 57C152 57 175 70 172 112C169 98 164 90 156 85C140 82 116 82 100 85C92 90 87 98 84 112Z",
+  centre: "M81 126C76 70 101 49 128 49C155 49 180 70 175 126C172 104 157 90 128 70C99 90 84 104 81 126Z",
+  sweep: "M81 126C74 67 104 47 134 49C167 51 183 78 175 128C171 106 160 92 146 73C130 92 106 98 91 102C86 108 83 116 81 126Z",
+  fringe: "M80 126C74 68 102 49 128 49C154 49 182 68 176 126C174 112 172 105 168 100C158 96 148 101 138 97C124 102 106 97 88 101C84 106 82 112 80 126Z",
+};
+/** Where the hair of each front style grows from: strands fan out of this point. */
+const PART: Record<Exclude<Hair, "curls">, readonly [number, number]> = {
+  side: [100, 62], quiff: [150, 100], crop: [128, 40], centre: [128, 50], sweep: [150, 58], fringe: [128, 40],
+};
+
+/** Fine light and dark strands inside a hair shape. */
+function strands(id: string, shape: string, lines: readonly string[]): string {
+  const g = (odd: number, stroke: string, o: number) =>
+    `<path d="${lines.filter((_, i) => i % 2 === odd).join("")}" fill="none" stroke="${stroke}" stroke-opacity="${o}" stroke-width=".8"/>`;
+  return `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${g(0, "#fff", 0.07)}${g(1, "#000", 0.2)}</g>`;
+}
+function drawBack(h: Human): string {
+  if (h.back === "none" || h.back === "braid") return "";
+  if (h.back === "curls") return `<g ${HAIR}>${curl([[82, 82], [72, 104], [68, 128], [74, 152], [174, 82], [184, 104], [188, 128], [182, 152], [96, 62], [160, 62], [128, 54], [90, 140], [166, 140]], 21, h.colour)}</g>`;
+  const d = BACKS[h.back];
+  const wave = h.back === "waves" ? 9 : 2;
+  const lines = Array.from({ length: 30 }, (_, i) => {
+    const x = 62 + i * 4.6;
+    return h.back === "bun" ? `M${n(104 + i * 1.7)} 58Q${n(118 + i * 0.7)} 34 ${n(152 - i * 1.7)} 20`
+      : h.back === "pony" ? `M150 ${n(56 + i * 0.7)}Q${n(178 + i * 1.1)} ${n(60 + i)} ${n(174 + i * 0.95)} 184`
+      : `M${n(128 + (x - 128) * 0.5)} 46C${n(x + wave)} 90 ${n(x - wave)} 130 ${n(x + wave)} 170S${n(x - wave)} 200 ${n(x)} 216`;
+  });
+  return `<g ${HAIR}>${pt(d, h.colour)}${strands("hb", d, lines)}</g>` + (h.back === "bun" || h.back === "pony" ? "" : soft(oval(256, 300, 92, 90, "#000"), "f12", 0.35));
+}
+function drawHair(h: Human): string {
+  if (h.hair === "curls") {
+    return `<g ${HAIR}>${curl([[88, 94], [90, 77], [101, 64], [116, 56], [132, 53], [148, 58], [161, 68], [168, 82], [169, 97], [104, 78], [119, 71], [136, 69], [152, 77]], 12.5, h.colour)}</g>`;
+  }
+  const d = FRONTS[h.hair];
+  const [px, py] = PART[h.hair];
+  const lines = Array.from({ length: 64 }, (_, i) => {
+    const t = (i / 63) * 2 - 1;
+    const x = 128 + t * 56;
+    const y = 128 - (1 - Math.abs(t)) * 28;
+    return `M${px} ${py}Q${n(px + (x - px) * 0.85)} ${n(py + (y - py) * (h.hair === "crop" || h.hair === "fringe" ? 0.45 : 0.18))} ${n(x)} ${n(y)}`;
+  });
+  return `<g ${HAIR}>${pt(d, h.colour)}${strands("hf", d, lines)}<g clip-path="url(#hf)">${soft(ln("M92 82C104 62 130 56 156 66", "#fff", 7), "f2", 0.22)}</g></g>`;
+}
+
+function drawBust(h: Human): string {
+  const w = h.wear;
+  const [skin] = SKIN[h.skin];
+  const man = h.back === "none";
+  const [a, b] = man ? [212, 300] : [222, 290];
+  const neck = pt(`M${a} 280V372C${a} 398 ${b} 398 ${b} 372V280Z`, "url(#k)")
+    + `<clipPath id="nk"><path d="M${a} 280V372C${a} 398 ${b} 398 ${b} 372V280Z"/></clipPath><g clip-path="url(#nk)">` + soft(pt(`M${a - 4} 296C226 340 286 340 ${b + 4} 296V336C290 366 222 366 ${a - 4} 336Z`, "#3a1606"), "f5", 0.4) + "</g>";
+  const body = pt(man ? "M36 512C38 432 92 404 208 368C230 392 282 392 304 368C420 404 474 432 476 512Z" : "M62 512C64 438 112 408 218 372C234 392 278 392 294 372C400 408 448 438 450 512Z", w);
+  // Light from the upper left, shade on the right, folds at the arms.
+  const form = pt(man ? "M36 512C38 432 92 404 208 368C230 392 282 392 304 368C420 404 474 432 476 512Z" : "M62 512C64 438 112 408 218 372C234 392 278 392 294 372C400 408 448 438 450 512Z", "url(#c)")
+    + soft(ln("M118 512C120 480 116 462 108 446M394 512C392 480 396 462 404 446", "#000", 5), "f2", 0.3);
+  const lapels = (inner: string) => inner + soft(both(pt("M206 366L170 408L198 424L184 438L252 520L262 500Z", "#000")), "f5", 0.2)
+    + both(pt("M208 366L170 404L199 421L184 435L250 512H140V430Z", w) + pt("M208 366L170 404L199 421L184 435L250 512H140V430Z", "url(#c)")
+      + ln("M208 368L171 404L199 421L184 435L247 512", "#ffffff38", 2));
+  const collar = (fill: string) => soft(both(pt("M210 364L256 402L226 438L188 392Z", "#000")), "f5", 0.3) + both(pt("M212 356C208 368 200 380 190 388L226 432L256 400C238 392 222 378 212 356Z", fill) + ln("M190 388L226 432L256 400", "#00000024", 2));
+  switch (h.clothes) {
+    case "suit":
+      return body + form + pt("M206 368L256 404L306 368L292 512H220Z", "#f7f8fc") + neck + collar("#fff")
+        + pt("M244 402H268L274 422L264 432H248L238 422Z", h.accent) + pt("M248 432H264L280 512H232Z", h.accent) + ln("M247 433h18", "#00000040", 3) + ln("M238 470l44 -24M233 500l48 -28", "#ffffff30", 5)
+        + lapels("");
+    case "blazer":
+      return body + form + neck + pt("M218 372L256 470L294 372C300 400 296 450 270 512H242C216 450 212 400 218 372Z", "#fbfaf7") + pt("M221 366C224 400 240 432 256 448C272 432 288 400 291 366C280 392 232 392 221 366Z", skin) + lapels("");
+    case "shirt":
+      return body + form + neck + ln("M256 404V512", "#00000024", 3) + [432, 466, 500].map((y) => ci(256, y, 3.6, "#0000004d")).join("") + collar(w);
+    case "rollneck":
+      return body + form + neck + pt(`M${a - 6} 340C230 354 282 354 ${b + 6} 340L${b + 12} 388C290 408 222 408 ${a - 12} 388Z`, w) + pt(`M${a - 6} 340C230 354 282 354 ${b + 6} 340L${b + 12} 388C290 408 222 408 ${a - 12} 388Z`, "url(#c)")
+        + soft(ln(`M${a - 8} 390C222 410 290 410 ${b + 8} 390`, "#000", 5), "f2", 0.45) + ln(`M${a - 4} 344C230 358 282 358 ${b + 4} 344`, "#ffffff30", 2.5);
+    case "kurta":
+      return body + form + neck + pt("M218 366C226 396 246 420 256 446C266 420 286 396 294 366C280 388 232 388 218 366Z", skin)
+        + both(ln("M215 362C224 398 246 422 256 450", "#e9c46a", 7)) + ln("M256 450V512", "#e9c46a", 5) + [466, 488].map((y) => ci(256, y, 4, "#fff7df")).join("") + soft(both(ln("M206 372C214 404 238 430 250 458", "#000", 5)), "f2", 0.3);
   }
 }
 
-function drawFace(l: Look, [x, y, w, h, r]: Box): string {
-  const g = l.glow;
-  const fy = y + 23;
-  const fh = h - 37;
-  const L = 106;
-  const R = 150;
-  const e = fy + fh * 0.42;
-  const eyes: Record<Eyes, string> = {
-    round: ci(L, e, 9.5, g) + ci(R, e, 9.5, g),
-    wide: ci(L, e, 12.5, g) + ci(R, e, 12.5, g) + ci(L + 2, e, 5.5, INK) + ci(R + 2, e, 5.5, INK),
-    happy: ln(`M${L - 10} ${n(e + 5)}q10 -15 20 0M${R - 10} ${n(e + 5)}q10 -15 20 0`, g, 6.5),
-    calm: re(L - 6.5, e - 10.5, 13, 21, 6.5, g) + re(R - 6.5, e - 10.5, 13, 21, 6.5, g),
-    wink: ci(L, e, 10, g) + ln(`M${R - 10} ${n(e + 3)}q10 -10 20 0`, g, 6.5),
-    glasses: ci(L, e, 8, g) + ci(R, e, 8, g)
-      + `<g fill="none" stroke="${SHELL}" stroke-width="4.5"><circle cx="${L}" cy="${n(e)}" r="16.5"/><circle cx="${R}" cy="${n(e)}" r="16.5"/><path d="M${L + 16.5} ${n(e)}h${R - L - 33}"/></g>`,
-    monocle: ci(L, e, 9, g) + ci(R, e, 9, g) + `<circle cx="${R}" cy="${n(e)}" r="17" fill="none" stroke="${l.accent}" stroke-width="5"/>` + ln(`M${R + 12} ${n(e + 13)}q8 10 5 24`, l.accent, 3),
-  };
-  const m = fy + fh * 0.76;
-  const mouth: Record<Mouth, string> = {
-    smile: ln(`M117 ${n(m)}q11 10 22 0`, g, 5.5),
-    open: pt(`M115 ${n(m - 3)}H141C141 ${n(m + 14)} 115 ${n(m + 14)} 115 ${n(m - 3)}Z`, g),
-    small: ln(`M123 ${n(m + 2)}q5 4 10 0`, g, 5.5),
-    flat: ln(`M119 ${n(m + 2)}h18`, g, 5.5),
-  };
-  return re(x + 13, fy, w - 26, fh, Math.min(r * 0.72, fh / 2), INK)
-    + `<path d="M${x + 30} ${fy + 8}q8 -4 18 -4" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="4" stroke-linecap="round"/>`
-    + eyes[l.eyes] + mouth[l.mouth];
+const BEARD = "M183 222C188 254 200 262 224 266C240 258 272 258 288 266C312 262 324 254 329 222C332 262 324 286 310 304C292 330 220 330 202 304C188 286 180 262 183 222Z";
+function drawFace(h: Human): string {
+  const [skin, shade, lip] = SKIN[h.skin];
+  const has = (e: Extra) => h.extras?.includes(e) ?? false;
+  const man = h.back === "none";
+  const face = man
+    ? "M183 200C180 92 332 92 329 200C331 236 328 258 318 280C306 304 282 322 256 322C230 322 206 304 194 280C184 258 181 236 183 200Z"
+    : "M185 200C182 92 330 92 327 200C329 236 322 262 307 284C294 304 274 320 256 320C238 320 218 304 205 284C190 262 183 236 185 200Z";
+  const brow = h.colour === GREY ? "#6d7079" : h.colour;
+  const eye = pt("M208 219C214 206 233 203 241 220C232 228 216 228 208 219Z", "#fbf8f5") + ci(225.5, 215.5, 8.6, "#4a2c1a") + ci(225.5, 215.5, 8.6, "url(#i)") + ci(225.5, 215.5, 4, "#120b08")
+    + soft(pt("M208 217C214 204 233 202 241 219C232 211 216 210 208 217Z", "#000"), "f2", 0.3)
+    + ln("M207 219C214 205 233 203 242 220", "#22130f", man ? 3 : 3.8) + (man ? "" : ln("M208 218L202 213", "#22130f", 2.4)) + ln("M213 226Q225 230 237 225", shade, 1.6) + ln("M210 208C218 199 232 199 240 207", shade, 2);
+  const eyebrow = man ? "M201 199C211 185 231 184 246 192L245 199C231 194 213 194 203 203Z" : "M202 197C212 186 230 184 244 192L243 196C230 191 214 191 203 200Z";
+  const mouth = h.mouth === "grin"
+    ? pt("M226 280C240 277 248 277 256 279C264 277 272 277 286 280C280 304 232 304 226 280Z", lip) + pt("M231 282C246 285 266 285 281 282C276 296 236 296 231 282Z", "#fffdfa") + ln("M224 279Q227 282 229 283M288 279Q285 282 283 283", shade, 2.4)
+    : pt("M229 281C241 281 249 279 256 282C263 279 271 281 283 281C272 301 240 301 229 281Z", lip) + ln("M225 278C238 291 274 291 287 278", "#4a1713", 2.4) + soft(oval(256, 293, 11, 2.4, "#fff"), "f2", 0.35);
+  const beard = (o: number) => `<g clip-path="url(#fc)">${soft(pt(BEARD, brow), "f2", o)}</g>`;
+  const glasses = (inner: string, stroke: string) => soft(both(inner.replace("/>", ` transform="translate(3 7)" fill="none" stroke="#000" stroke-width="5"/>`)), "f2", 0.22)
+    + both(inner.replace("/>", ` fill="#ffffff1f" stroke="${stroke}" stroke-width="5"/>`) + ln("M194 214L182 210", stroke, 5) + pt("M206 204L222 201L208 228L201 224Z", "#ffffff2b")) + ln("M246 214Q256 207 266 214", stroke, 5);
+  return both(oval(181, 224, 11, 20, "url(#k)") + ln("M177 214q8 6 4 20", shade, 2.5)) + (has("earrings") ? both(ci(180, 250, 5.5, "#e9b949") + ci(178.5, 248.5, 1.8, "#fff6d6")) : "")
+    // Hair behind the temples, so no background shows between face and hair.
+    + (h.hair === "curls" ? "" : pt("M181 212V180C181 88 331 88 331 180V212Z", h.colour))
+    + `<clipPath id="fc"><path d="${face}"/></clipPath>` + pt(face, "url(#k)")
+    + `<g clip-path="url(#fc)">${soft(pt("M330 130H300C322 190 322 270 262 326H330Z", shade), "f12", 0.75)}${soft(oval(232, 176, 34, 18, "#fff"), "f12", 0.32)}${soft(both(oval(212, 256, 18, 12, "#e0554a")), "f12", man ? 0.22 : 0.42)}${soft(ln("M176 176C190 130 322 130 336 176", "#2a1008", 26), "f12", 0.55)}</g>`
+    + (has("beard") ? beard(0.94) : "") + (has("stubble") ? beard(0.27) : "")
+    + soft(both(oval(226, 208, 17, 8, shade)), "f5", 0.5) + both(eye) + ci(222.5, 212, 2.4, "#fff") + ci(283.5, 212, 2.4, "#fff") + both(pt(eyebrow, brow))
+    // Nose: shaded side, light on the bridge and tip, nostrils.
+    + soft(pt("M262 212C264 236 276 252 274 264C268 270 260 268 256 268Z", shade), "f5", 0.7) + soft(ln("M254 214V252", "#fff", 6), "f5", 0.36) + soft(oval(254, 256, 6, 4, "#fff"), "f2", 0.3)
+    + both(ln("M243 252Q236 262 244 265", shade, 2.6) + ln("M246 267Q250 264 253 267", "#4b2415", 2.6)) + soft(oval(256, 306, 16, 3, shade), "f2", 0.55)
+    + (has("moustache") ? pt("M256 272C246 266 228 270 218 288C232 288 246 284 256 280C266 284 280 288 294 288C284 270 266 266 256 272Z", "#a2a5ae") : "") + mouth
+    + (has("moustache") ? ln("M232 280Q244 274 252 275M280 280Q268 274 260 275", "#ffffff66", 2) : "")
+    + (has("glasses") ? glasses(`<rect x="196" y="199" width="50" height="38" rx="11"/>`, "#23252f") : "") + (has("roundglasses") ? glasses(`<circle cx="222" cy="217" r="24"/>`, "#8a5a2b") : "");
 }
 
-function drawHead(l: Look): string {
-  const b = HEADS[l.head];
-  const [x, y, w, h, r] = b;
-  // Hats sit over the head; antennas and the like stand behind it.
-  const over = ["gradcap", "explorer", "beret", "postcap", "hardhat", "visor", "cap", "bow", "crest"].includes(l.top);
-  const top = drawTop(l, b);
-  return (over ? "" : top) + drawEars(l, b) + re(x, y, w, h, r, "url(#s)") + drawFace(l, b) + drawHeadset(l, b) + (over ? top : "");
+function drawExtras(h: Human): string {
+  const braid = h.back !== "braid" ? "" : `<g ${HAIR}>${([[82, 148, 9], [79, 163, 10], [78, 179, 10], [80, 195, 9.5], [83, 210, 8.5]] as const).map(([x, y, r]) => ci(x, y, r, h.colour) + ln(`M${x - r * 0.6} ${y - 3}q${r * 0.6} 7 ${r * 1.2} 0`, "#ffffff2b", 1.4)).join("")}${re(77, 217, 12, 5, 2.5, "#e9c46a")}${pt("M78 222H89L87 238H81Z", h.colour)}</g>`;
+  const headset = !h.extras?.includes("headset") ? "" : ln("M178 214C166 60 346 60 334 214", "#23252f", 12) + ln("M184 160C196 88 316 88 328 160", "#ffffff33", 3)
+    + re(160, 194, 30, 62, 14, "#23252f") + re(322, 194, 30, 62, 14, "#23252f") + re(165, 206, 7, 36, 3.5, "#ffffff40") + ln("M176 254C176 292 198 306 224 306", "#23252f", 6) + re(216, 298, 26, 15, 7.5, "#23252f");
+  return braid + headset;
 }
+
+/** "AI" in strokes, so it needs no font. On every human-like picture: the character is never mistaken for a person. */
+const AI_BADGE = `<g id="ai"><g transform="translate(118 398)">${re(-42, -27, 84, 54, 27, "#fff")}${re(-37, -22, 74, 44, 22, INK)}${ln("M-20 12L-8.5 -12L3 12M-16 4.5h15M17 -12V12", "#fff", 6)}</g></g>`;
+
+function humanDefs(h: Human): string {
+  const [skin, shade] = SKIN[h.skin];
+  const blur = (id: string, d: number) => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="560" height="560"><feGaussianBlur stdDeviation="${d}"/></filter>`;
+  return `<radialGradient id="k" gradientUnits="userSpaceOnUse" cx="226" cy="190" r="170"><stop stop-color="${skin}"/><stop offset=".55" stop-color="${skin}"/><stop offset="1" stop-color="${shade}"/></radialGradient>`
+    + `<linearGradient id="c" x1="0" y1="0" x2="1" y2=".6"><stop stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient>`
+    + `<radialGradient id="i" cx=".5" cy=".8" r=".6"><stop stop-color="#a8683a"/><stop offset="1" stop-color="#4a2c1a" stop-opacity="0"/></radialGradient>`
+    + `<radialGradient id="l" cx=".34" cy=".26" r=".8"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>`
+    + blur("f2", 1.6) + blur("f5", 5) + blur("f12", 12);
+}
+const drawHuman = (h: Human) => `<g transform="translate(-15.4 -30.7) scale(1.06)">${drawBack(h)}<g transform="translate(-30.7 -61.4) scale(1.12)">${drawBust(h)}</g>${drawFace(h)}${drawHair(h)}${drawExtras(h)}</g>`;
 
 /** Rounds computed coordinates, so the files stay small and the same on every machine. */
 const num = (s: string) => s.replace(/\d+\.\d{3,}/g, (v) => n(Number(v)));
 const svg = (view: string, label: string, body: string, l: Look) =>
   num(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" role="img"><title>${label}</title><defs>`
     + `<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${l.bg[0]}"/><stop offset="1" stop-color="${l.bg[1]}"/></linearGradient>`
-    + `<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="${SHELL}"/><stop offset="1" stop-color="${SHADE}"/></linearGradient></defs>`
-    + `${body}</svg>\n`);
+    + ("robot" in l ? `<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="${SHELL}"/><stop offset="1" stop-color="${SHADE}"/></linearGradient>` : humanDefs(l))
+    + `</defs>${body}</svg>\n`);
 
 function title(key: AvatarKey): string {
-  const p = key === SUPPORT_AVATAR ? { name: "Ada", role: "AI support assistant" } : PERSONAS[key];
-  return `${p.name}, ${p.role} (a drawn robot)`;
+  if (key === SUPPORT_AVATAR) return "Ada, AI support assistant (a drawn robot)";
+  const p = PERSONAS[key];
+  return "robot" in LOOKS[key] ? `${p.name}, ${p.role} (a drawn robot)` : `${p.name}, ${p.role} (an AI agent, drawn character)`;
 }
 
-/** The profile picture: robot, role prop and department colour. Everything that matters is inside the circle crop. */
+/** The profile picture: character, role prop and department colour. Everything that matters is inside the circle crop. */
 export function avatarPicture(key: AvatarKey): string {
   const l = LOOKS[key];
-  const body = re(0, 0, 256, 256, 0, "url(#b)")
-    + `<circle cx="128" cy="128" r="104" fill="#fff" fill-opacity=".13"/><circle cx="128" cy="128" r="78" fill="#fff" fill-opacity=".12"/>`
-    + re(112, 166, 32, 30, 8, "#b9c0da")
-    + pt("M52 256C52 208 82 190 128 190C174 190 204 208 204 256Z", "url(#s)")
-    + pt("M94 256C94 228 104 212 128 212C152 212 162 228 162 256Z", l.accent) + ci(128, 234, 8, l.glow)
-    + drawHead(l)
-    + `<g transform="translate(190 188)"><circle r="42" fill="${INK}" fill-opacity=".16"/>${PROPS[l.prop](l.accent)}</g>`;
-  return svg("0 0 256 256", title(key), body, l);
+  if ("robot" in l) {
+    return svg("0 0 256 256", title(key), re(0, 0, 256, 256, 0, "url(#b)")
+      + `<circle cx="128" cy="128" r="104" fill="#fff" fill-opacity=".13"/><circle cx="128" cy="128" r="78" fill="#fff" fill-opacity=".12"/>`
+      + robotBody(l) + drawAda(l) + `<g transform="translate(190 188)"><circle r="42" fill="${INK}" fill-opacity=".16"/>${PROPS[l.prop](l.accent)}</g>`, l);
+  }
+  return svg("0 0 512 512", title(key), re(0, 0, 512, 512, 0, "url(#b)") + re(0, 0, 512, 512, 0, "url(#l)") + drawHuman(l) + AI_BADGE
+    + `<g transform="translate(394 390)"><circle r="54" fill="#fff"/><circle r="49" fill="${l.bg[0]}"/><g transform="scale(.94)">${PROPS[l.prop](l.accent)}</g></g>`, l);
 }
 
 /** The profile icon: the head only, larger, so it still reads at 20 to 40 pixels. */
 export function avatarIcon(key: AvatarKey): string {
   const l = LOOKS[key];
-  return svg("40 26 176 176", title(key), re(40, 26, 176, 176, 0, "url(#b)") + drawHead(l), l);
+  if ("robot" in l) return svg("40 26 176 176", title(key), re(40, 26, 176, 176, 0, "url(#b)") + drawAda(l), l);
+  return svg("96 64 320 320", title(key), re(0, 0, 512, 512, 0, "url(#b)") + re(0, 0, 512, 512, 0, "url(#l)") + drawHuman(l), l);
 }
 
 /** Every file in apps/web/public/agents, by name. */

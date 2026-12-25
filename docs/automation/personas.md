@@ -6,7 +6,7 @@ Version 2026-12-25.3. Each of the 26 agents has a name, a manner, the work it do
 The worker puts each agent's persona in front of its model prompt, and the website and Admin > Agent team use the same words.
 Every agent works every day: daily agents on a schedule, on-call agents (support, the tutor and the rest) the moment
 work arrives, day and night. The morning report lists each agent's last 24 hours and any daily agent that did not run.
-Each agent has its own picture and icon, a drawn robot and never a person: [avatars.md](avatars.md).
+Each agent has its own picture and icon, always marked as AI: [avatars.md](avatars.md).
 
 ## Rules for every agent
 

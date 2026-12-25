@@ -8,7 +8,7 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 ## Summary
 
-_2026-12-25: agent profile pictures PR open (a drawn robot picture and icon for each of the 26 agents, and a support profile for Ada; no database change): [automation/avatars.md](automation/avatars.md)._
+_2026-12-25: agent profile pictures PR open (a picture and icon for each of the 26 agents, human-like characters marked AI, Ada a robot with a support profile; no database change): [automation/avatars.md](automation/avatars.md)._
 
 _2026-12-25: interactive lesson blocks PR open (scenarios, writing practice, calculators, checklists inside lesson Markdown; no database change). Needed before the Forward Deployed AI Engineer course is published: [interactive-lessons.md](interactive-lessons.md)._
 
