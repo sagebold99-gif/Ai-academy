@@ -190,7 +190,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     href: "/dashboard/help",
     audience: "all",
     keywords: "ada ai bot assistant who are you human real person",
-    body: "Ada is the academy's AI assistant, not a person. She answers from these help articles and, when you are signed in, from your own courses, orders, certificates and help requests. She can't change anything on your account, take payments or approve refunds. When something needs a person, she writes a help request for you to check and send.",
+    body: "Ada is the academy's AI support assistant, not a person. She answers from these help articles and, when you are signed in, from your own courses, orders, certificates and help requests. She can't change anything on your account, take payments or approve refunds. When something needs a person, she writes a help request for you to check and send.",
   },
   // Instructors
   {
