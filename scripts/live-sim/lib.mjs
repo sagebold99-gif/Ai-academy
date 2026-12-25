@@ -124,7 +124,7 @@ export const PAGES = {
   student: ["/dashboard", "/dashboard/certificates", "/dashboard/help", "/dashboard/orders", "/dashboard/sessions", "/profile",
     "/affiliate", "/learn/intro-to-llm-engineering", "/dashboard/courses/intro-to-llm-engineering",
     "/dashboard/courses/intro-to-llm-engineering/discussion", "/checkout/shipping-rag-to-production"],
-  instructor: ["/instructor", "@course", "@course/details", "@course/lessons", "@course/assignments", "@course/exams", "@course/learners",
+  instructor: ["/instructor", "@course", "@course/details", "@course/assignments", "@course/exams", "@course/learners",
     "@course/grading", "@course/live"],
   admin: ["/admin", "/admin/approvals", "/admin/audit", "/admin/billing", "/admin/content", "/admin/content/brand",
     "/admin/content/research", "/admin/content/sources", "/admin/content/videos", "/admin/courses", "/admin/discussions",

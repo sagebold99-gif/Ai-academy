@@ -167,7 +167,8 @@ const BROKEN = /Application error|Internal Server Error|Something went wrong|Thi
 
 /** Opens a path and checks it rendered for this person (no redirect to sign-in or forbidden, no error page). */
 async function open(page, path, { expect } = {}) {
-  const res = await page.goto(`${SITE}${path}`, { waitUntil: "domcontentloaded" });
+  // "load", not "domcontentloaded": the pages stream their content in, and an early read sees only the header.
+  const res = await page.goto(`${SITE}${path}`, { waitUntil: "load" });
   const status = res?.status() ?? 0;
   const where = new URL(page.url()).pathname;
   if (status >= 400) throw new Error(`${path}: HTTP ${status}`);
@@ -673,6 +674,9 @@ async function main() {
     console.log(`Simulation finished (started ${startDay}). Nothing to do.`);
     return;
   }
+
+  // A full run without the key can sign nobody in. Stop red, and before it uses up a slot of the three days.
+  if (MODE === "full" && !SB_KEY) throw new Error("No Supabase secret key: add SIM_SUPABASE_SECRET_KEY (docs/testing/live-sim.md)");
 
   const sessions = [];
   let crashed = null;

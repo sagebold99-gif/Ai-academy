@@ -27,7 +27,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     href: "/login",
     audience: "all",
     keywords: "login log in sign up register account code email otp google password",
-    body: "Sign in at /login with your email address: we email you a one-time sign-in code, so there is no password to remember. You can also continue with Google. The same page creates your account the first time. If the code doesn't arrive in a few minutes, check spam, then ask for a new code. Never share a sign-in code with anyone, including us.",
+    body: "Sign in at /login with your email address: we email you a one-time sign-in code, so there is no password to remember. If the page shows a Google button, you can use that instead. The same page creates your account the first time. If the code doesn't arrive in a few minutes, check spam, then ask for a new code. Never share a sign-in code with anyone, including us.",
   },
   {
     id: "profile",
@@ -92,7 +92,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     href: "/dashboard/certificates",
     audience: "learner",
     keywords: "certificate claim get score pass mark requirements download pdf print",
-    body: "Each course page in My learning has a Your score card: your overall score, each part (quizzes, assignments, exams) and what is still needed. When you meet the course's rules, a Get my certificate button appears. Your certificates are listed on Certificates (/dashboard/certificates). Each one is a page you can print or save as a PDF from your browser.",
+    body: "Each course page in My learning has a Your score card: your overall score, each part (quizzes, assignments, exams) and what is still needed. When you meet the course's rules, a Get my certificate button appears. Your certificates are listed on Certificates (/dashboard/certificates). Open one to download it as a PDF, share it or print it.",
   },
   {
     id: "verify-certificate",

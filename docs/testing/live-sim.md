@@ -63,6 +63,9 @@ Each failed step and each sweep finding is recorded with the enhancement it call
 | secret | `SIM_DATABASE_URL` | optional | read-only login for the agent checks; falls back to `READINESS_DATABASE_URL`, which can read `ops.agents` only. Without either, Claude checks the agents by hand each day. |
 | variable | `ACADEMY_SITE_URL` | no | defaults to https://shipaiacademy.com |
 
+Without the Supabase key a full run stops red and uses up no slot (since 2026-12-25; the first run that day had
+passed with every signed-in step skipped).
+
 ## Results
 
 - Issue **"Live simulation results (3-day test)"** (the workflow opens it on its first run): one comment per run with
