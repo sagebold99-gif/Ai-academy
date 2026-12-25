@@ -50,7 +50,8 @@ describe("lesson blocks", () => {
   });
 });
 
-const SCENE = SCENARIO.replace("\n", "\nsrc: /scenes/saying-no.mp4\nask: 24.9\nreply: 26.54\n");
+const [sceneTitle, ...sceneRest] = SCENARIO.split("\n");
+const SCENE = [sceneTitle, "src: /scenes/saying-no.mp4", "ask: 24.9", "reply: 26.54", ...sceneRest].join("\n");
 describe("scene blocks", () => {
   it("reads the video, its two times and the choices", () => {
     expect(parseBlock("scene", SCENE)).toMatchObject({ kind: "scene", src: "/scenes/saying-no.mp4", ask: 24.9, reply: 26.54, body: "Meera asks for a **demo**." });

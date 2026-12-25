@@ -112,6 +112,7 @@ and the signed-in prefetch error found on 2026-12-22, 12:30 PM IST are in the lo
 | Trust basics: test courses out of lists, About the instructor, moderated reviews, honest live-class copy | #88 | Merged and live 2026-12-24; migration applied to prod (`docs/trust-basics.md`) |
 | Learner support: course discussion, 1:1 session requests, career help page | #89 | Merged and live 2026-12-24; migration applied to prod (`docs/learner-support.md`) |
 | Two tiers per course: self-paced and live cohort | #93 | Merged and live 2026-12-24; migration 20261226300000 applied to prod; prices are Rishi's (`docs/course-tiers.md`) |
+| Career page phase 1: practice scenes, private skill check, practice plan | #132 | In review; the check opens once its content is loaded and the course is published (`docs/career-skills.md`) |
 
 ## Rishi's to-do, in order
 
