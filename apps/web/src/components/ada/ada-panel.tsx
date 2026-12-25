@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, RotateCcw, Square, X } from "lucide-react";
 import { ADA, greeting, STARTERS } from "@/lib/ada/persona";
 import { ADA_MAX_INPUT } from "@/lib/ada/types";
-import { cn } from "@/lib/utils";
+import { AgentAvatar } from "@/components/agent-avatar";
 import { HandoffCard } from "./handoff-card";
 import { RichText } from "./rich-text";
 import { useAdaChat, type AdaMessage } from "./use-ada-chat";
@@ -18,14 +18,25 @@ const TOOL_LABEL: Record<string, string> = {
   catalog: "the course list",
 };
 
-export function AdaAvatar({ small }: { small?: boolean }) {
+function AdaAvatar({ small }: { small?: boolean }) {
+  return <AgentAvatar agent={ADA.avatar} icon className={small ? "size-7" : "size-10"} />;
+}
+
+/** Who Ada is, shown until the conversation starts: her picture and what she can sort out. */
+function AdaProfile({ live }: { live: boolean }) {
   return (
-    <span aria-hidden className={cn(
-      "grid shrink-0 place-items-center rounded-full bg-primary font-semibold text-primary-foreground shadow-sm shadow-primary/30",
-      small ? "size-7 text-xs" : "size-9 text-sm",
-    )}>
-      {ADA.initial}
-    </span>
+    <li className="flex items-center gap-3 rounded-2xl border border-border bg-gradient-to-br from-primary/10 to-transparent p-3">
+      <AgentAvatar agent={ADA.avatar} className="size-20 shadow-md shadow-primary/25 ring-4 ring-background" />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <p className="text-sm font-semibold">{ADA.tagline}</p>
+        <ul aria-label="What Ada helps with" className="flex flex-wrap gap-1">
+          {ADA.helpsWith.map((t) => (
+            <li key={t} className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{t}</li>
+          ))}
+        </ul>
+        <p className="text-[11px] leading-snug text-muted-foreground">{live ? ADA.hours : ADA.hoursOffline}</p>
+      </div>
+    </li>
   );
 }
 
@@ -98,7 +109,8 @@ export default function AdaPanel({ open, onClose }: { open: boolean; onClose: ()
   useEffect(() => { if (open) inputRef.current?.focus(); }, [open]);
   useEffect(() => {
     const el = logRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    // An empty chat stays at the top, where Ada's profile is.
+    if (el && messages.length > 0) el.scrollTop = el.scrollHeight;
   }, [messages.length, lastContent]);
 
   const submit = (text: string) => {
@@ -132,6 +144,7 @@ export default function AdaPanel({ open, onClose }: { open: boolean; onClose: ()
       </header>
 
       <ol ref={logRef} role="log" aria-live="polite" aria-label="Your conversation with Ada" className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
+        {messages.length === 0 && <AdaProfile live={status?.llm ?? true} />}
         <li className="flex items-start gap-2">
           <AdaAvatar small />
           <p className="max-w-[88%] rounded-2xl rounded-tl-sm border border-border bg-card px-3 py-2 text-sm leading-relaxed">

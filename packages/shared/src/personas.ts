@@ -8,7 +8,7 @@ import type { Department } from "./agents.js";
 // docs/automation/personas.md. A test fails while the doc and this file disagree.
 
 /** Bump on every change, as YYYY-MM-DD.n. Prompt versions in the worker carry it, so a run shows which persona it used. */
-export const PERSONA_VERSION = "2026-12-25.2";
+export const PERSONA_VERSION = "2026-12-25.3";
 
 /** Who reads what the agent writes. "internal" means only the superadmin and the other agents. */
 export type PersonaAudience = "internal" | "learners" | "instructors" | "public";
@@ -32,8 +32,6 @@ export const DUTY_LABEL: Record<PersonaDuty, string> = {
 export type PersonaChat = {
   /** How the chat names it, always with "AI" in it. */
   label: string;
-  /** The letter on its avatar (no face or photo, so it never passes for a person). */
-  initial: string;
   greeting: string;
   /** Shown in turn while it works. */
   thinking: readonly string[];
@@ -278,7 +276,6 @@ export const PERSONAS = {
     desk: "Answers it isn't sure of go to a teacher; the superadmin can check any answer.",
     chat: {
       label: "Ada · AI tutor",
-      initial: "A",
       greeting: "Hi, I'm Ada, the AI tutor for this course. Ask me anything about these lessons.",
       thinking: ["Ada is reading the lessons…", "Ada is writing an answer…"],
       unsure: "I'm not sure the lessons cover this, so a teacher will follow up.",
@@ -684,6 +681,7 @@ export function personasMarkdown(): string {
     "The worker puts each agent's persona in front of its model prompt, and the website and Admin > Agent team use the same words.",
     "Every agent works every day: daily agents on a schedule, on-call agents (support, the tutor and the rest) the moment",
     "work arrives, day and night. The morning report lists each agent's last 24 hours and any daily agent that did not run.",
+    "Each agent has its own picture and icon, always marked as AI: [avatars.md](avatars.md).",
     "",
     "## Rules for every agent",
     "",
@@ -691,11 +689,11 @@ export function personasMarkdown(): string {
     "",
     "## The team",
     "",
-    "| Agent | Name | Department | Works | Who reads its words |",
-    "| --- | --- | --- | --- | --- |",
+    "| Picture | Agent | Name | Department | Works | Who reads its words |",
+    "| --- | --- | --- | --- | --- | --- |",
     ...DEPT_ORDER.flatMap((d) =>
       PERSONA_KEYS.map((k) => PERSONAS[k] as Persona).filter((p) => p.department === d)
-        .map((p) => `| ${p.key} | ${p.name} | ${DEPT_TITLE[d]} | ${p.duty} | ${AUDIENCE_LABEL[p.audience]} |`)),
+        .map((p) => `| <img src="../../apps/web/public/agents/${p.key}.svg" width="56" alt=""> | ${p.key} | ${p.name} | ${DEPT_TITLE[d]} | ${p.duty} | ${AUDIENCE_LABEL[p.audience]} |`)),
     "",
   ];
   for (const d of DEPT_ORDER) {
@@ -715,7 +713,6 @@ export function personasMarkdown(): string {
         out.push(
           "**In the chat:**",
           `- Label: ${p.chat.label}`,
-          `- Avatar letter: ${p.chat.initial}`,
           `- Greeting: ${p.chat.greeting}`,
           `- While thinking: ${p.chat.thinking.join(" / ")}`,
           `- When unsure: ${p.chat.unsure}`,

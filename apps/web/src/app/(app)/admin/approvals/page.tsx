@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SEND_BACK_TYPES, TASK_STATE_LABEL, TASK_TYPE_LABEL } from "@academy/shared/agents";
+import { OUTWARD_TASK_AUTHOR, SEND_BACK_TYPES, TASK_STATE_LABEL, TASK_TYPE_LABEL } from "@academy/shared/agents";
+import { persona } from "@academy/shared/personas";
+import { AgentAvatar } from "@/components/agent-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
@@ -72,6 +74,7 @@ export default async function ApprovalsPage() {
         const brief = (t.input.owner_brief ?? {}) as Record<string, unknown>;
         const findings = list(t.input.findings);
         const check = checks.get(t.id);
+        const author = persona(t.agent ?? OUTWARD_TASK_AUTHOR[t.type] ?? "");
         return (
           <Card key={t.id}>
             <CardHeader>
@@ -83,6 +86,12 @@ export default async function ApprovalsPage() {
               <CardDescription>
                 {TASK_TYPE_LABEL[t.type] ?? t.type} · task {t.id} · waiting since {formatDateTime(t.created_at)}
               </CardDescription>
+              {author && (
+                <p className="flex items-center gap-2 text-sm">
+                  <AgentAvatar agent={author.key} icon className="size-8" />
+                  From {author.name}, AI agent ({author.role})
+                </p>
+              )}
             </CardHeader>
             {t.type !== "support.send" ? (
             <CardContent className="flex flex-col gap-4 text-sm">

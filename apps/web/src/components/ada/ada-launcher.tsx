@@ -1,7 +1,8 @@
 "use client";
 import { lazy, Suspense, useCallback, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { MessageCircleQuestion } from "lucide-react";
+import { AgentAvatar } from "@/components/agent-avatar";
+import { ADA } from "@/lib/ada/persona";
 import { cn } from "@/lib/utils";
 
 // The floating "Ask Ada" button on every page. It is the only part of Ada in the page's own JavaScript: the panel,
@@ -38,11 +39,11 @@ export function AdaLauncher() {
   return (
     <>
       {!open && (
-        <button ref={buttonRef} type="button" aria-label="Ask Ada, the AI assistant" aria-haspopup="dialog"
+        <button ref={buttonRef} type="button" aria-label="Ask Ada, the AI support assistant" aria-haspopup="dialog"
           onPointerEnter={loadPanel} onFocus={loadPanel}
           onClick={() => { setMounted(true); setOpen(true); }}
-          className={cn(raisedOn(path) ? "bottom-28 sm:bottom-28" : "bottom-4 sm:bottom-5", "fixed right-4 z-50 flex items-center gap-2 rounded-full bg-primary py-2.5 pl-3 pr-4 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none sm:right-5 print:hidden")}>
-          <MessageCircleQuestion className="size-5" aria-hidden />
+          className={cn(raisedOn(path) ? "bottom-28 sm:bottom-28" : "bottom-4 sm:bottom-5", "fixed right-4 z-50 flex items-center gap-2 rounded-full bg-primary p-1.5 sm:pr-4 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none sm:right-5 print:hidden")}>
+          <AgentAvatar agent={ADA.avatar} icon className="size-9 ring-2 ring-primary-foreground/80" />
           <span className="hidden sm:inline">Ask Ada</span>
         </button>
       )}

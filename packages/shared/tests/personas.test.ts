@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { DEPARTMENTS } from "../src/agents.js";
+import { DEPARTMENTS, OUTWARD_TASK_AUTHOR, TASK_TYPE_LABEL } from "../src/agents.js";
 import { PERSONAS, PERSONA_KEYS, PERSONA_VERSION, TEAM_RULES, persona, personaLabel, personaPrompt, personasMarkdown, withPersona, type Persona } from "../src/personas.js";
 
 const all = PERSONA_KEYS.map((k) => PERSONAS[k] as Persona);
@@ -29,6 +29,13 @@ describe("agent personas", () => {
         expect(r).toMatch(/^[a-z]/);
         expect(r.endsWith(".")).toBe(false);
       }
+    }
+  });
+
+  it("names a known agent for each outward task", () => {
+    for (const [type, agent] of Object.entries(OUTWARD_TASK_AUTHOR)) {
+      expect(TASK_TYPE_LABEL).toHaveProperty([type]);
+      expect(persona(agent), type).not.toBeNull();
     }
   });
 

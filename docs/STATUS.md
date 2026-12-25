@@ -8,6 +8,8 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 ## Summary
 
+_2026-12-25: agent profile pictures merged (#128) (a picture and icon for each of the 26 agents, human-like characters, Ada a robot with a support profile; no database change): [automation/avatars.md](automation/avatars.md)._
+
 _2026-12-25: interactive lesson blocks PR open (scenarios, writing practice, calculators, checklists inside lesson Markdown; no database change). Needed before the Forward Deployed AI Engineer course is published: [interactive-lessons.md](interactive-lessons.md)._
 
 _2026-12-25: one-click certificate PDF download merged (#125; certificate page and My certificates): [certificates.md](certificates.md#pdf-download)._
