@@ -54,11 +54,18 @@ Subject: `Your AI Academy sign-in code`
 ```html
 <h2>Your AI Academy sign-in code</h2>
 <p style="font-size:28px;font-weight:600;letter-spacing:4px">{{ .Token }}</p>
-<p>Type this code on the sign-in page, or <a href="{{ .ConfirmationURL }}">click here to sign in</a> on any device.</p>
+<p>Type this code on the sign-in page, or <a href="{{ .SiteURL }}/auth/email?token_hash={{ .TokenHash }}&type=email&redirect_to={{ .RedirectTo }}">open the sign-in page</a> and press the button there.</p>
 <p>The code and link work once and expire in an hour. If you asked more than once, use the newest email.</p>
 ```
 
-The file copy is `supabase/templates/magic_link.html`.
+The file copies are `supabase/templates/magic_link.html` and `supabase/templates/confirm_signup.html`.
+
+Why the link goes to `/auth/email` and not `{{ .ConfirmationURL }}` (changed 2026-12-25): mail scanners open every
+link in a new email. Zoho did it about 8 seconds after each sign-in email landed, and Outlook Safe Links and Mimecast
+do the same. `{{ .ConfirmationURL }}` is Supabase's verify URL, so the scanner's visit used up the one-time token and
+the code in the same email stopped working. `/auth/email` only shows a "Sign in to AI Academy" button; the token is
+spent when the person presses it (a POST that a scanner doesn't make). Production's Confirm signup template was found
+on 2026-12-25 with a link only and no code, so it gets the same body.
 
 ### 3. Check these settings
 
