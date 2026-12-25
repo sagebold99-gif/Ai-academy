@@ -264,3 +264,15 @@ export function classClock(startsAtIso: string, durationMinutes: number, nowMs: 
   if (nowMs <= end) return { phase: "live", minutes: Math.floor((nowMs - start) / 60_000) };
   return { phase: "over", minutes: Math.floor((nowMs - end) / 60_000) };
 }
+
+/**
+ * Supabase Storage sends a File or Blob as form data and takes its type from
+ * the file itself, ignoring the contentType option. Browsers often give .ipynb,
+ * .py and .md files an empty type, which Storage reads as
+ * application/octet-stream and the bucket refuses. So hand over a copy of the
+ * file that carries the type we picked from its extension.
+ */
+export function withFileType(file: File, mime: string): File {
+  if (file.type === mime) return file;
+  return new File([file], file.name, { type: mime, lastModified: file.lastModified });
+}

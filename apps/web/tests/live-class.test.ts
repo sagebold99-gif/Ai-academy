@@ -9,6 +9,7 @@ import {
   parseNotebook,
   safeFileName,
   storagePathFor,
+  withFileType,
 } from "@/lib/lms/live-materials";
 import { liveClassPrepSchema, liveMaterialFileSchema, liveMaterialLinkSchema } from "@/lib/validation/builder";
 import { WORKER_SOURCE } from "@/lib/python/runner";
@@ -151,5 +152,19 @@ describe("class page queries", () => {
       return m![1]!.split(",").map((x) => x.trim());
     };
     for (const c of [...read("live-room.ts", "CLASS_COLUMNS"), ...read("live.ts", "LIVE_COLUMNS")]) expect(GRANTED).toContain(c);
+  });
+});
+
+describe("withFileType", () => {
+  it("gives an untyped notebook the type the bucket accepts", async () => {
+    const raw = new File(['{"cells":[]}'], "lab.ipynb", { type: "" });
+    const typed = withFileType(raw, "application/x-ipynb+json");
+    expect(typed.type).toBe("application/x-ipynb+json");
+    expect(typed.name).toBe("lab.ipynb");
+    expect(await typed.text()).toBe('{"cells":[]}');
+  });
+  it("keeps a file that already has the right type", () => {
+    const pdf = new File(["x"], "deck.pdf", { type: "application/pdf" });
+    expect(withFileType(pdf, "application/pdf")).toBe(pdf);
   });
 });

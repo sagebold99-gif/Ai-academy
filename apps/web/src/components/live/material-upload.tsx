@@ -14,6 +14,7 @@ import {
   MAX_FILE_BYTES,
   storagePathFor,
   type MaterialKind,
+  withFileType,
 } from "@/lib/lms/live-materials";
 import { createClient } from "@/lib/supabase/client";
 
@@ -59,7 +60,7 @@ export function MaterialUpload({
     setMsg(null);
     const path = storagePathFor(courseId, sessionId, file.name, crypto.randomUUID().replace(/-/g, ""));
     const supabase = createClient();
-    const { error } = await supabase.storage.from(LIVE_FILES_BUCKET).upload(path, file, { contentType: t.mime, upsert: false });
+    const { error } = await supabase.storage.from(LIVE_FILES_BUCKET).upload(path, withFileType(file, t.mime), { contentType: t.mime, upsert: false });
     if (error) {
       setBusy(false);
       return setMsg({ ok: false, text: `Upload failed: ${error.message}` });
