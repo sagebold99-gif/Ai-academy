@@ -3,11 +3,12 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import { Calc, Checklist, Practice, Scenario } from "@/components/lms/lesson-blocks";
+import { Playground } from "@/components/lms/playground";
 import { Scene } from "@/components/lms/scene";
 import { isBlockKind, parseBlock } from "@/lib/lms/blocks";
 import { cn } from "@/lib/utils";
 
-/** Turns a fenced `scenario`, `scene`, `practice`, `calc` or `checklist` block into its interactive version; null for ordinary code. */
+/** Turns a fenced `scenario`, `scene`, `practice`, `calc`, `checklist` or `playground` block into its interactive version; null for ordinary code. */
 function interactive(children: ReactNode): ReactNode {
   if (!isValidElement<{ className?: string; children?: ReactNode }>(children)) return null;
   const { className, children: source } = children.props;
@@ -29,6 +30,8 @@ function interactive(children: ReactNode): ReactNode {
       return <Checklist title={block.title} items={block.items.map((item, i) => <Fragment key={i}>{md(item)}</Fragment>)} />;
     case "calc":
       return <Calc block={block} body={md(block.body)} />;
+    case "playground":
+      return <Playground title={block.title} body={md(block.body)} code={block.code} expect={block.expect} />;
   }
 }
 

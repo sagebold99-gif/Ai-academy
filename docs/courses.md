@@ -1,13 +1,18 @@
 # Course catalog
 
-_Last updated 2026-12-25._
+_Last updated 2026-12-26._
 
 All course content (courses, modules, lessons, lesson text, quizzes) lives in [`supabase/seed.sql`](../supabase/seed.sql)
 with fixed IDs and upserts, so the file can be re-run without touching learner progress. Instructors can also edit
 courses in the app (Instructor > Courses); edits made there are overwritten for these seeded rows if the seed is
 re-run, so treat the seed as the source of truth for these four courses.
 
-Lessons can hold scenarios, writing practice, calculators and checklists: [interactive-lessons.md](interactive-lessons.md).
+Lessons can hold scenarios, writing practice, calculators, checklists and Python playgrounds: [interactive-lessons.md](interactive-lessons.md).
+
+Playground exercises (Rishi, 2026-12-26, "add to all courses"): 44 tested Python exercises, one per module or week
+(two per module in Intro to LLM Engineering), each in the module's lab or most technical lesson. The 14 that sit in
+lessons this seed holds are in the seed; the rest (6 Intro lessons that exist only on production, and the 24 for the
+private Forward Deployed AI Engineer course) were applied on production from a private file.
 
 | Course | Slug | Price | Status | Modules / lessons | Path |
 |---|---|---|---|---|---|

@@ -1,8 +1,8 @@
 # Interactive lessons
 
-_Last updated 2026-12-25._
+_Last updated 2026-12-26._
 
-A lesson is Markdown in `lesson_content.body_md`. Five fenced code blocks become interactive when the lesson is
+A lesson is Markdown in `lesson_content.body_md`. Six fenced code blocks become interactive when the lesson is
 shown. Nothing else changes: no new table, no new API, and the text stays readable as plain Markdown.
 
 | Block | What the learner does | Saved |
@@ -12,6 +12,7 @@ shown. Nothing else changes: no new table, no new API, and the text stays readab
 | `practice` | Writes an answer, then compares it with a model answer | In this browser |
 | `calc` | Moves sliders and sees the numbers change | No |
 | `checklist` | Ticks off habits or steps | In this browser |
+| `playground` | Edits starter Python and runs it in the browser, with an optional output check | In this browser |
 
 Nothing here is graded or sent to the server. Marks come only from quizzes, assignments and exams, so never put a
 question here whose answer must stay private: the page contains the feedback and the model answer from the start.
@@ -67,6 +68,18 @@ title: Before you leave today
 - I sent the notes
 - I know the next step
 ```
+
+```playground
+title: Count the words
+Finish `count_words` so it returns how many words a sentence has.
+---
+def count_words(text):
+    return 0  # your code here
+
+print(count_words("ship the demo on friday"))
+---
+5
+```
 ````
 
 - `scenario`: at least two options, at least one `[best]`, and feedback under every option.
@@ -76,10 +89,20 @@ title: Before you leave today
   `inr`, `usd`, `number`, `pct` or `hours`. An output can use the ones above it. Expressions allow `+ - * / ( )`,
   numbers, names and `min max ceil floor round`. They go through a small parser and never through `eval`.
 
+## Playground
+
+Task text (Markdown), then a line `---`, then the starter code, then optionally another `---` and the output a correct
+answer prints. The starter code is written plainly, not in a `~~~` fence, and keeps its indentation; it can be empty
+for free play. Without the second `---` there is no check. The check ignores spaces at line ends and blank lines at the
+end. It is a hint, not a grade: the expected output is in the page. A line that is exactly `---` can't appear inside
+the code. Python only. Every playground on a page shares one Python session, like notebook cells, so a later block can
+use a variable an earlier one made once both have run. More: [coding-playground.md](coding-playground.md).
+
 ## Code
 
 - `apps/web/src/lib/lms/blocks.ts`: parsing and the calculator (tests: `apps/web/tests/lesson-blocks.test.ts`)
-- `apps/web/src/components/lms/lesson-blocks.tsx`: the components (`scene.tsx` beside it holds the player)
+- `apps/web/src/components/lms/lesson-blocks.tsx`: the components (`scene.tsx` beside it holds the player,
+  `playground.tsx` the code block)
 - `apps/web/src/components/markdown.tsx`: swaps a block in wherever Markdown is shown
 
 Publish a lesson that uses these blocks only after this code is live. Before that, learners see the raw text.

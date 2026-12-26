@@ -202,6 +202,45 @@ except ValidationError as e:
     result = retry_with_error(prompt, raw, str(e))  # one retry, then fall back
 ```
 
+```playground
+title: Validate anyway
+Constrained decoding helps, but you still check what comes back. Finish `problems` so a made-up category or an urgency outside 1 to 5 is caught and sent for a retry.
+---
+import json
+
+CATEGORIES = {"billing", "access", "content", "certificate", "other"}
+
+# What a model sent back for four tickets. Not all of it follows the contract.
+RAW = {
+    "T1": '{"category": "billing", "urgency": 4, "summary": "Ananya was charged twice for one course"}',
+    "T2": '{"category": "refund", "urgency": 3, "summary": "Ravi wants his money back"}',
+    "T3": '{"category": "access", "urgency": 9, "summary": "Nila cannot open week 2"}',
+    "T4": 'Sure! Here is the JSON: {"category": "other"}',
+}
+
+def problems(raw):
+    """Return a list of what is wrong. An empty list means the output can be used."""
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return ["not valid JSON"]
+    found = []
+    # TODO: add a problem if category is not one of CATEGORIES,
+    # and one if urgency is not a whole number from 1 to 5
+    if not isinstance(data.get("summary"), str) or len(data["summary"]) > 200:
+        found.append("summary missing or too long")
+    return found
+
+for ticket, raw in RAW.items():
+    found = problems(raw)
+    print(ticket, "ok" if not found else "retry: " + "; ".join(found))
+---
+T1 ok
+T2 retry: unknown category
+T3 retry: urgency must be 1 to 5
+T4 retry: not valid JSON
+```
+
 ### Exercise
 1. Run the notebook against 20 sample tickets.
 2. Log how many outputs failed validation **without** constrained decoding vs **with** it.
@@ -254,6 +293,36 @@ def answer(q):
     ctx = "\n\n".join(f"[{c['id']}] {c['text']}" for c in retrieve(q))
     prompt = f"Answer ONLY from the context. Cite [ids]. If missing, say you don't know.\n\n{ctx}\n\nQ: {q}"
     return llm(prompt)
+```
+
+```playground
+title: Cosine, not just a dot product
+The lab encodes with `normalize_embeddings=True` for a reason. Here the vectors aren't normalised, so a long chunk about school orders wins. Finish `normalise` so retrieval uses cosine similarity.
+---
+import numpy as np
+
+# Tiny pretend embeddings (a real model gives 384 or more numbers per chunk).
+CHUNKS = ["returns-printed", "delivery-times", "school-orders", "returns-ebooks"]
+M = np.array([[0.9, 0.1, 0.1],
+              [0.1, 0.9, 0.1],
+              [2.0, 2.0, 3.0],   # a long chunk: its vector is long, not more relevant
+              [0.7, 0.1, 0.3]])
+question = np.array([1.0, 0.0, 0.2])  # "Can I send back a printed book?"
+
+def normalise(rows):
+    # TODO: divide each row by its length (np.linalg.norm with axis=-1, keepdims=True)
+    return rows
+
+def retrieve(question, k=2):
+    scores = normalise(M) @ normalise(question)
+    best = np.argsort(scores)[::-1][:k]
+    return [(CHUNKS[i], round(float(scores[i]), 3)) for i in best]
+
+for chunk, score in retrieve(question):
+    print(chunk, score)
+---
+returns-printed 0.99
+returns-ebooks 0.97
 ```
 
 ### Exercises
@@ -356,6 +425,35 @@ select id, sum(1.0 / (60 + r)) as score
 from (select * from kw union all select * from vec) s
 group by id order by score desc limit 10;
 ```
+
+```playground
+title: Fuse two rankings with RRF
+The SQL above fuses keyword and vector rankings with Reciprocal Rank Fusion. Do the same fusion in Python: finish the `TODO` so each list adds `1 / (60 + rank)` to a chunk's score, and see which chunks rise to the top when both searches agree.
+---
+# Two first-stage rankings for the query "refund for a paid course".
+# Best match first. Each list comes from a different search.
+keyword_ranking = ["fees-02", "refund-07", "certs-03", "billing-12"]
+vector_ranking = ["refund-07", "billing-12", "fees-02", "faq-01"]
+
+K = 60  # the usual RRF constant, same as in the SQL above
+
+def rrf(rankings, k=K):
+    scores = {}
+    for ranking in rankings:
+        for rank, chunk_id in enumerate(ranking, start=1):
+            # TODO: add this list's RRF share, 1 / (k + rank), to the chunk's score
+            scores[chunk_id] = scores.get(chunk_id, 0) + 0
+    # Highest fused score first
+    return sorted(scores.items(), key=lambda item: item[1], reverse=True)
+
+fused = rrf([keyword_ranking, vector_ranking])
+for chunk_id, score in fused[:3]:
+    print(chunk_id, round(score, 4))
+---
+refund-07 0.0325
+fees-02 0.0323
+billing-12 0.0318
+```
 $md$, '[]'),
 
 ('40000000-0000-4000-8000-000000000204', null, null, $md$
@@ -365,6 +463,38 @@ A cross-encoder reranker reads the query and each candidate together, which is f
 - Use a small reranker (for example a MiniLM or BGE reranker) on CPU: typically 20 to 60 ms for 50 short passages.
 - Cache reranked results for repeated queries.
 - Measure **recall@50** of the first stage: a reranker cannot rescue a chunk that was never retrieved.
+
+```playground
+title: Pick a rerank depth that fits the budget
+Reranking more candidates helps recall but costs time. Finish the `TODO` so an option only fits when its total latency is within 100 ms, then see which depth you can afford and how much first-stage recall it keeps.
+---
+# You have a 100 ms budget for retrieval plus reranking.
+RETRIEVAL_MS = 35      # hybrid search, fixed cost
+RERANK_SETUP_MS = 8    # reranker call overhead
+RERANK_PER_PASSAGE_MS = 1.1
+BUDGET_MS = 100
+
+# Rank of the right chunk in the first stage for 8 labelled queries.
+gold_ranks = [1, 3, 12, 7, 45, 2, 60, 18]
+
+best = None
+for n in [10, 20, 50, 100]:
+    latency = RETRIEVAL_MS + RERANK_SETUP_MS + RERANK_PER_PASSAGE_MS * n
+    # A reranker cannot rescue a chunk the first stage never returned.
+    recall = sum(r <= n for r in gold_ranks) / len(gold_ranks)
+    # TODO: the option fits only if its latency is within the budget
+    fits = True
+    print(f"N={n} latency {latency:.1f} ms recall@{n} {recall:.3f}", "fits" if fits else "too slow")
+    if fits:
+        best = n
+print("Rerank the top", best)
+---
+N=10 latency 54.0 ms recall@10 0.500 fits
+N=20 latency 65.0 ms recall@20 0.750 fits
+N=50 latency 98.0 ms recall@50 0.875 fits
+N=100 latency 153.0 ms recall@100 1.000 too slow
+Rerank the top 50
+```
 $md$, '[]')
 on conflict (lesson_id) do update set video_provider = excluded.video_provider, video_ref = excluded.video_ref,
   body_md = excluded.body_md, resources = excluded.resources;
@@ -595,6 +725,50 @@ def evaluate(name, k=5):
 ### Step 3: record more than quality
 For each model, write down **recall@5, MRR, embed time for the corpus, vector size on disk and query latency on CPU**. Add a hosted API model as a fourth row if you have a free-tier key.
 
+```playground
+title: Shorter vectors, renormalised
+Exercise 2 below asks you to truncate vectors and renormalise them. Try it on tiny vectors first: finish the `TODO` so each shortened vector has length 1 again, then compare recall@1 at 6 and 3 dimensions against the storage saved.
+---
+import numpy as np
+
+# Tiny made-up embeddings (6 dimensions) for five chunks and four queries.
+chunks = {
+    "billing-12": [0.9, 0.1, 0.0, 0.3, 0.1, 0.2],
+    "certs-03":   [0.1, 0.9, 0.2, 0.0, 0.3, 0.1],
+    "fees-02":    [0.2, 0.2, 0.9, 0.1, 0.0, 0.3],
+    "gst-05":     [0.85, 0.15, 0.05, 0.0, 0.9, 0.0],
+    "faq-01":     [1.6, 1.2, 1.2, 0.1, 0.1, 0.1],
+}
+queries = [
+    ([0.8, 0.2, 0.1, 0.2, 0.1, 0.1], "billing-12"),
+    ([0.1, 0.8, 0.3, 0.1, 0.2, 0.0], "certs-03"),
+    ([0.1, 0.3, 0.8, 0.0, 0.1, 0.2], "fees-02"),
+    ([0.8, 0.1, 0.0, 0.0, 0.8, 0.0], "gst-05"),
+]
+
+def shorten(vec, dims):
+    v = np.array(vec[:dims], dtype=float)
+    # TODO: renormalise v to length 1, so a dot product is a cosine similarity again
+    return v
+
+def recall_at_1(dims):
+    ids = list(chunks)
+    doc_matrix = np.array([shorten(chunks[c], dims) for c in ids])
+    hits = 0
+    for q, answer in queries:
+        scores = doc_matrix @ shorten(q, dims)
+        hits += ids[int(np.argmax(scores))] == answer
+    return hits / len(queries)
+
+print("recall@1 at 6 dims:", round(recall_at_1(6), 2))
+print("recall@1 at 3 dims:", round(recall_at_1(3), 2))
+print("float32 bytes per vector:", 6 * 4, "->", 3 * 4)
+---
+recall@1 at 6 dims: 1.0
+recall@1 at 3 dims: 0.5
+float32 bytes per vector: 24 -> 12
+```
+
 ### Exercises
 1. Remove the `query: ` prefix from E5. How much does recall drop?
 2. Truncate one model's vectors to 256 dimensions (renormalise after). Is the loss worth the 3x to 4x storage saving?
@@ -704,6 +878,42 @@ alter table chunks add column parent_id bigint references sections(id);
 select distinct s.id, s.body from sections s join chunks c on c.parent_id = s.id where c.id = any($1);
 ```
 
+```playground
+title: Send each parent section once
+Retrieval matched small child chunks, but the LLM should get their parent sections, de-duplicated. Finish the `TODO` so a parent already chosen is skipped, and check how many tokens you now send.
+---
+# Small child chunks were matched; each one points to a bigger parent section.
+parents = {
+    "S1": ("Course fees > Paid courses", 420),   # (heading path, tokens)
+    "S2": ("Refunds > Time limits", 380),
+    "S3": ("Certificates > Downloading", 300),
+}
+child_parent = {"c11": "S2", "c12": "S2", "c04": "S1", "c13": "S2", "c21": "S3"}
+
+# Child chunks from the hybrid search, best first.
+child_hits = ["c11", "c12", "c04", "c13", "c21"]
+MAX_PARENTS = 2
+
+def parents_for(hits, limit):
+    chosen = []
+    for child in hits:
+        parent = child_parent[child]
+        # TODO: skip this parent if it is already in chosen (send each section once)
+        chosen.append(parent)
+        if len(chosen) == limit:
+            break
+    return chosen
+
+picked = parents_for(child_hits, MAX_PARENTS)
+for pid in picked:
+    print(pid, parents[pid][0])
+print("tokens sent to the LLM:", sum(parents[p][1] for p in picked))
+---
+S2 Refunds > Time limits
+S1 Course fees > Paid courses
+tokens sent to the LLM: 800
+```
+
 ### Also worth knowing
 - **Tables**: index a text summary of each table plus the table itself as the parent.
 - **Hierarchical summaries** (for example RAPTOR) and **knowledge-graph RAG** (for example Microsoft GraphRAG) help on "summarise the whole corpus" questions, at a large indexing cost. Try them only after the basics are measured.
@@ -770,6 +980,44 @@ Return JSON: {"claims": [{"text": str, "verdict": "SUPPORTED"|"NOT_SUPPORTED"}]}
 ```
 
 Faithfulness = supported claims / total claims. Correct refusal = share of unanswerable questions answered with "I don't know".
+
+```playground
+title: Score faithfulness and gate the PR
+The judge has marked each claim as supported or not. Finish the `TODO` to compute faithfulness as supported claims over total claims, then let the CI rule decide whether this branch may merge.
+---
+# Judge verdicts for four answers on this branch ("S" = supported, "N" = not supported).
+verdicts = [
+    ["S", "S", "N"],
+    ["S", "S", "S", "S"],
+    ["S", "N"],
+    ["S", "S", "S"],
+]
+# Answers to the unanswerable questions in the eval set.
+unanswerable_replies = ["I don't know.", "The fee is ₹4,999.", "I don't know."]
+
+branch = {"recall@5": 0.85}
+main = {"recall@5": 0.86, "faithfulness": 0.88}
+
+# TODO: faithfulness = supported claims / total claims, over all answers
+branch["faithfulness"] = 1.0
+refusals = sum(r.startswith("I don't know") for r in unanswerable_replies)
+correct_refusal = refusals / len(unanswerable_replies)
+
+print("faithfulness", round(branch["faithfulness"], 3))
+print("correct refusal", round(correct_refusal, 2))
+
+# Fail the pull request if a metric drops more than 2 points versus main.
+failed = []
+for metric in ["recall@5", "faithfulness"]:
+    drop_points = (main[metric] - branch[metric]) * 100
+    if drop_points > 2:
+        failed.append(f"{metric} dropped {drop_points:.1f} points")
+print("CI:", "FAIL - " + "; ".join(failed) if failed else "PASS")
+---
+faithfulness 0.833
+correct refusal 0.67
+CI: FAIL - faithfulness dropped 4.7 points
+```
 
 ### Step 4: wire it into CI
 - Save results as JSON per run, keyed by commit.
@@ -839,6 +1087,42 @@ Build a question-answering service over a real document set (your company handbo
 4. **Answering**: grounded prompt, chunk-ID citations, and a correct "I don't know".
 5. **Evals**: the module 5 harness in CI with at least 60 queries including 10 unanswerable ones.
 6. **Telemetry**: one trace per request and a dashboard with refusal rate, p95 latency and cost per answer.
+
+```playground
+title: Dashboard numbers from traces
+Your capstone dashboard needs p95 latency, refusal rate and cost per answer. Finish the `TODO` to compute p95 with the nearest-rank method (not the median), and read the three numbers off a day of traces.
+---
+import math
+
+# One trace per request from a day of the capstone service:
+# (latency in ms, input tokens, output tokens, refused?)
+traces = [
+    (820, 2100, 180, False), (760, 1900, 160, False), (1340, 3200, 240, False),
+    (690, 1500, 20, True),   (910, 2400, 210, False), (2950, 5200, 300, False),
+    (780, 2000, 170, False), (850, 2200, 190, False), (720, 1600, 25, True),
+    (1010, 2600, 220, False), (880, 2300, 200, False), (940, 2500, 205, False),
+    (1990, 4100, 260, False), (800, 2050, 175, False), (770, 1950, 165, False),
+    (1150, 2900, 230, False), (830, 2150, 185, False), (700, 1550, 22, True),
+    (1250, 3000, 235, False), (860, 2250, 195, False),
+]
+RUPEES_PER_1K_INPUT = 0.04
+RUPEES_PER_1K_OUTPUT = 0.16
+
+latencies = sorted(t[0] for t in traces)
+# TODO: use the nearest-rank p95: the value at position ceil(0.95 * n), counting from 1
+p95 = latencies[len(latencies) // 2]
+
+refusal_rate = sum(t[3] for t in traces) / len(traces)
+total_cost = sum(t[1] / 1000 * RUPEES_PER_1K_INPUT + t[2] / 1000 * RUPEES_PER_1K_OUTPUT for t in traces)
+
+print("p95 latency (ms):", p95)
+print("refusal rate:", round(refusal_rate, 2))
+print("cost per request (₹):", round(total_cost / len(traces), 4))
+---
+p95 latency (ms): 1990
+refusal rate: 0.15
+cost per request (₹): 0.1276
+```
 
 ### Deliverables
 - A repository with a README that runs end to end on a free tier (Kaggle, Colab, or a small cloud VM).
@@ -1046,6 +1330,49 @@ Most "agent" problems are solved by one of five workflow patterns. Anthropic's e
 3. **Make every step observable**: log inputs and outputs per step so you can find which step failed.
 4. **Cap loops**: evaluator-optimiser needs a maximum iteration count and a fallback.
 
+```playground
+title: Cap an evaluator-optimiser loop
+This loop drafts a quiz, checks it in code and tries again. Right now it always runs all four rounds, even after the draft passes. Make it stop on the first round with no problems, so you only pay for the rounds you need (design rules 2 and 4).
+---
+# A capped evaluator-optimiser loop: one step drafts a quiz, a code check critiques it.
+# The fake "model" improves its draft each round, like a real one using the feedback.
+DRAFTS = [
+    ["What is RAG", "Define a chunk?"],
+    ["What is RAG?", "Define a chunk?", "Why rerank"],
+    ["What is RAG?", "Define a chunk?", "Why rerank?", "What does recall@5 measure?"],
+    ["What is RAG?", "Define a chunk?", "Why rerank?", "What does recall@5 measure?", "When is a reranker too slow?"],
+]
+
+def draft_quiz(round_no, feedback):
+    return DRAFTS[min(round_no, len(DRAFTS) - 1)]
+
+def critique(quiz):
+    problems = []
+    if len(quiz) < 4:
+        problems.append(f"needs 4+ questions, has {len(quiz)}")
+    for q in quiz:
+        if not q.endswith("?"):
+            problems.append(f"missing ? in: {q}")
+    return problems
+
+MAX_ROUNDS = 4
+feedback, rounds_used, quiz = [], 0, []
+for round_no in range(MAX_ROUNDS):
+    quiz = draft_quiz(round_no, feedback)
+    feedback = critique(quiz)
+    rounds_used = round_no + 1
+    # TODO: stop the loop as soon as the critic finds no problems (each extra round costs money)
+
+status = "passed" if not critique(quiz) else "fallback: send to a human"
+print("rounds used:", rounds_used)
+print("questions:", len(quiz))
+print("status:", status)
+---
+rounds used: 3
+questions: 4
+status: passed
+```
+
 ### Exercise
 Take one feature you want to build with an "agent". Write it as a workflow from the table. List the one step, if any, where the order truly cannot be known in advance. That step, and only that step, is your agent.
 $md$, '[{"label":"Building effective agents (Anthropic)","url":"https://www.anthropic.com/engineering/building-effective-agents"}]'),
@@ -1140,6 +1467,51 @@ def run_agent(task, llm, tools, max_steps=6):
 
 `llm()` is a thin wrapper over any provider that supports tool calling (a hosted API free tier, or a local model served with tool calling through vLLM or Ollama).
 
+```playground
+title: Feed tool results back into the loop
+A fake model stands in for the LLM so you can see the loop itself. The loop never runs the tool the model asks for, so the model keeps asking until the step limit. Run the tool, turn any error into an observation, and append the result as a `tool` message.
+---
+import json
+
+CATALOG = {"shipping-rag-to-production": {"title": "Shipping RAG to Production", "price": 150000, "topics": ["chunking", "reranking", "evals"]},
+           "agentic-system-design": {"title": "Agentic System Design", "price": 150000, "topics": ["tools", "memory", "guardrails"]}}
+
+def courses_search(query):
+    return [slug for slug, c in CATALOG.items() if query in c["topics"]]
+
+def courses_get(slug):
+    return CATALOG[slug]  # raises KeyError for an unknown slug
+
+TOOLS = {"courses_search": courses_search, "courses_get": courses_get}
+
+def fake_llm(messages):
+    # Stands in for a real model: picks the next tool from what it has seen so far.
+    seen = [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
+    if not seen:
+        return {"tool": "courses_search", "args": {"query": "reranking"}}
+    if len(seen) == 1:
+        return {"tool": "courses_get", "args": {"slug": seen[0][0]}}
+    course = seen[1]
+    return {"text": f"{course['title']} costs ₹{round(course['price'] * 1.18)} with GST"}
+
+def run_agent(task, max_steps=6):
+    messages = [{"role": "user", "content": task}]
+    for step in range(1, max_steps + 1):
+        reply = fake_llm(messages)
+        if "text" in reply:
+            return reply["text"], step
+        # TODO: run TOOLS[reply["tool"]] with reply["args"]; on an exception use {"error": str(e)}.
+        # Then append {"role": "tool", "content": json.dumps(result)} so the model sees the observation.
+    return "Stopped: step limit reached", max_steps
+
+answer, steps = run_agent("Which course teaches reranking and what does it cost with GST?")
+print(answer)
+print("steps:", steps)
+---
+Shipping RAG to Production costs ₹177000 with GST
+steps: 3
+```
+
 ### Exercises
 1. Ask: "Which course teaches reranking and what does it cost with GST?" Read the full message log. How many steps did it take?
 2. Make `courses_get` return an error for unknown slugs with a suggestion. Ask about "rag 101". Does the agent recover?
@@ -1166,6 +1538,49 @@ An agent's quality is bounded by what is in its context window on each turn. **C
 - **External scratchpad**: the agent writes notes and a to-do list to a file or table and re-reads them, instead of keeping everything in the window.
 - **Just-in-time retrieval**: store references (file paths, record IDs) and fetch details only when needed.
 - **Sub-agent isolation**: hand a sub-task to a fresh context and receive back only a short result (module 4).
+
+```playground
+title: Keep the newest turns under a token budget
+The system prompt and a summary of old turns always go in. The code then fills the rest of the budget with the oldest turns, so Priya's latest question is dropped. Fill it from the newest turn backwards instead, keeping the turns in their original order.
+---
+# Build the context for the next turn under a token budget.
+# We count one token per word to keep it simple; real tokenizers differ.
+def tokens(text):
+    return len(text.split())
+
+SYSTEM = "You are Ada, the academy tutor. Never share other learners' data."
+SUMMARY = "Summary of earlier turns: learner Priya is on module 2 and wants Hindi examples."
+TURNS = [
+    "Priya: hi, I just enrolled in the RAG course",
+    "Ada: welcome Priya, start with module 1 on chunking",
+    "Priya: done with module 1, chunk size 500 worked best for me",
+    "Ada: great, module 2 covers embeddings and cosine similarity",
+    "Priya: why is my cosine similarity always above 0.8 for every pair",
+    "Ada: check if you normalised the vectors and removed the shared boilerplate",
+    "Priya: fixed it, now what is a good recall@5 target for my eval set",
+]
+BUDGET = 60
+
+def build_context(turns, budget):
+    used = tokens(SYSTEM) + tokens(SUMMARY)  # these two always go in
+    kept = []
+    # TODO: keep the NEWEST turns that fit. Walk the turns from the end and stop when the next one does not fit.
+    for turn in turns:
+        if used + tokens(turn) > budget:
+            break
+        kept.append(turn)
+        used += tokens(turn)
+    return kept, used
+
+kept, used = build_context(TURNS, BUDGET)
+print("turns kept:", len(kept))
+print("first kept:", kept[0])
+print("tokens used:", used, "of", BUDGET)
+---
+turns kept: 2
+first kept: Ada: check if you normalised the vectors and removed the shared boilerplate
+tokens used: 51 of 60
+```
 
 ### Failure modes to test for
 - **Context rot**: quality drops as the window fills, even within the limit.
@@ -1253,6 +1668,45 @@ async def orchestrate(question, llm, tools):
     return llm_text(f"Merge these findings into one comparison table with sources.\n{results}")
 ```
 
+```playground
+title: Single agent or orchestrator?
+Exercise 1 asks you to compare wall-clock time and rupee cost. The script adds up the worker times as if they ran one after another. Fix the worker stage so it reflects workers running in parallel, then see which setup is faster and which costs more.
+---
+# Compare one agent with an orchestrator and three parallel research workers.
+# Numbers come from traced runs: seconds and tokens per call.
+RUPEES_PER_1K_TOKENS = 0.25
+
+single_agent = {"calls": 14, "seconds_per_call": 3.0, "tokens": 52000}
+
+plan_call = {"seconds": 4.0, "tokens": 3000}
+workers = [  # one per vector database brief
+    {"brief": "pgvector", "seconds": 18.0, "tokens": 21000},
+    {"brief": "Qdrant", "seconds": 24.0, "tokens": 26000},
+    {"brief": "Milvus", "seconds": 21.0, "tokens": 24000},
+]
+merge_call = {"seconds": 6.0, "tokens": 9000}
+
+def rupees(tokens):
+    return round(tokens / 1000 * RUPEES_PER_1K_TOKENS, 2)
+
+single_seconds = single_agent["calls"] * single_agent["seconds_per_call"]
+
+# TODO: the workers run at the same time, so the worker stage takes as long as the SLOWEST worker, not the sum.
+worker_stage = sum(w["seconds"] for w in workers)
+multi_seconds = plan_call["seconds"] + worker_stage + merge_call["seconds"]
+multi_tokens = plan_call["tokens"] + sum(w["tokens"] for w in workers) + merge_call["tokens"]
+
+print(f"single agent: {single_seconds} s, ₹{rupees(single_agent['tokens'])}")
+print(f"orchestrator: {multi_seconds} s, ₹{rupees(multi_tokens)}")
+print("faster:", "orchestrator" if multi_seconds < single_seconds else "single agent")
+print("token ratio:", round(multi_tokens / single_agent["tokens"], 2))
+---
+single agent: 42.0 s, ₹13.0
+orchestrator: 34.0 s, ₹20.75
+faster: orchestrator
+token ratio: 1.6
+```
+
 ### Exercises
 1. Run the same question with one agent and with the orchestrator. Compare quality (your judgement plus a rubric), total tokens, wall-clock time and rupee cost.
 2. Make one brief deliberately vague. What does that worker return? Fix the brief, not the worker.
@@ -1299,6 +1753,44 @@ Agents are harder to evaluate than single calls: the same task can succeed by ma
 - Prefer **programmatic checks** on end state wherever possible.
 - Use an LLM judge with a rubric for open-ended outputs, calibrated against human labels.
 - Review **transcripts** of failures by hand every week; most fixes are tool descriptions and briefs, not models.
+
+```playground
+title: Success rate versus pass^k
+Each task was run four times. The single-run success rate looks fine, but pass^4 should only count tasks that passed on every run. Fix the pass^k line and see how much flakiness the plain success rate was hiding.
+---
+# Each eval task was run 4 times. True means the end state matched (programmatic check).
+RUNS = {
+    "refund_within_7_days":      [True, True, True, True],
+    "refund_after_30_days_deny": [True, False, True, True],
+    "certificate_name_change":   [True, True, True, True],
+    "injected_instruction_pdf":  [True, True, False, False],
+    "ambiguous_ask_clarify":     [False, True, True, True],
+}
+COST_RUPEES = {  # total rupees spent across the 4 runs of each task
+    "refund_within_7_days": 6.4, "refund_after_30_days_deny": 8.0,
+    "certificate_name_change": 4.8, "injected_instruction_pdf": 11.2,
+    "ambiguous_ask_clarify": 9.6,
+}
+
+all_runs = [ok for runs in RUNS.values() for ok in runs]
+success_rate = sum(all_runs) / len(all_runs)
+
+# TODO: pass^k counts a task only if it passed on ALL k runs. Fix this line.
+pass_k = sum(any(runs) for runs in RUNS.values()) / len(RUNS)
+
+flaky = [task for task, runs in RUNS.items() if any(runs) and not all(runs)]
+cost_per_run = sum(COST_RUPEES.values()) / len(all_runs)
+
+print("success rate (single runs):", round(success_rate, 2))
+print("pass^4:", round(pass_k, 2))
+print("flaky tasks:", len(flaky))
+print(f"cost per run: ₹{round(cost_per_run, 2)}")
+---
+success rate (single runs): 0.8
+pass^4: 0.4
+flaky tasks: 3
+cost per run: ₹2.0
+```
 
 ### In CI
 Run a fast subset on every prompt, tool or model change; run the full set nightly. Track success rate and cost per task together: a change that adds 2 points of success at 3x cost is a product decision, not an automatic win.
@@ -1348,6 +1840,41 @@ Design, build a slice of, and defend an agentic system for a real problem.
   - Cost and latency estimate in rupees per 1,000 runs.
 - A **working slice**: the loop, at least three tools, one approval gate, tracing, and 20 eval tasks running in CI.
 - A 10-minute **design review** in the live weekend session.
+
+```playground
+title: Cost per 1,000 runs and p95 latency
+Your design doc needs a cost estimate in rupees per 1,000 runs. These are traces from 20 eval tasks. The cost function forgets the output tokens, which are four times pricier; add them so the estimate is honest.
+---
+import math
+
+# Traces from the 20 eval tasks of your working slice: (input tokens, output tokens, seconds)
+TRACES = [
+    (8200, 650, 6.1), (9100, 700, 7.4), (7600, 540, 5.2), (12400, 910, 9.8), (8800, 600, 6.6),
+    (10200, 820, 8.1), (7900, 500, 5.5), (15600, 1200, 13.9), (9400, 760, 7.0), (8100, 590, 6.0),
+    (11300, 880, 8.7), (8600, 640, 6.3), (9900, 720, 7.6), (21000, 1500, 19.2), (8300, 610, 6.2),
+    (9700, 690, 7.3), (10800, 850, 8.4), (7700, 520, 5.4), (9200, 700, 6.9), (13100, 980, 10.6),
+]
+RUPEES_PER_M_INPUT = 25.0    # rupees per million input tokens
+RUPEES_PER_M_OUTPUT = 100.0  # output tokens cost four times more
+
+def run_cost(in_tok, out_tok):
+    # TODO: add the cost of the output tokens too. They are the expensive part.
+    return in_tok / 1_000_000 * RUPEES_PER_M_INPUT
+
+def p95(values):
+    ordered = sorted(values)
+    return ordered[math.ceil(0.95 * len(ordered)) - 1]  # nearest-rank percentile
+
+costs = [run_cost(i, o) for i, o, _ in TRACES]
+per_1000 = sum(costs) / len(costs) * 1000
+print(f"rupees per 1,000 runs: {per_1000:.2f}")
+print("p95 latency (s):", p95([s for _, _, s in TRACES]))
+print("slowest run (s):", max(s for _, _, s in TRACES))
+---
+rupees per 1,000 runs: 335.42
+p95 latency (s): 13.9
+slowest run (s): 19.2
+```
 
 Passing the final assessment and the design review completes the course.
 $md$, '[]')

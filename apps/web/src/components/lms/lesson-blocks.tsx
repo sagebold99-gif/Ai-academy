@@ -89,7 +89,7 @@ function save(key: string, v: string) {
   try { window.localStorage.setItem(key, v); } catch { /* blocked storage */ }
   listeners.forEach((fn) => fn());
 }
-function useSaved(kind: string, title: string): [string, (v: string) => void] {
+export function useSaved(kind: string, title: string): [string, (v: string) => void] {
   const key = `academy:${kind}:${usePathname()}:${title}`;
   const value = useSyncExternalStore(subscribe, () => readSaved(key), () => "");
   return [value, (v) => save(key, v)];
