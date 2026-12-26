@@ -22,6 +22,27 @@ import { KIND_LABEL, formatMinutes, pct } from "@/lib/lms/format";
 import { cn, formatINR } from "@/lib/utils";
 import { enrollCourse } from "@/app/learn/actions";
 
+type Resource = { label: string; url: string };
+
+const asResources = (raw: unknown): Resource[] =>
+  (Array.isArray(raw) ? raw : []).filter(
+    (r): r is Resource => !!r && typeof r === "object" && typeof (r as Resource).url === "string" && typeof (r as Resource).label === "string" && /^https:\/\//.test((r as Resource).url),
+  );
+
+/** The id of a YouTube watch or short link, so it can play on the page; null for anything else. */
+function youtubeId(url: string): string | null {
+  const m = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/watch\?(?:[^#]*&)?v=|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[&#?/].*)?$/.exec(url);
+  return m ? m[1] : null;
+}
+
+/** Resources that are YouTube videos, shown as players under the lesson. */
+const watchVideos = (raw: unknown) =>
+  asResources(raw).flatMap((r) => { const id = youtubeId(r.url); return id ? [{ id, label: r.label }] : []; });
+
+/** Every other resource stays a link. */
+const linkResources = (raw: unknown) => asResources(raw).filter((r) => !youtubeId(r.url));
+
+
 type Params = PageProps<"/learn/[course]/[lesson]">["params"];
 
 export async function generateMetadata({ params }: PageProps<"/learn/[course]/[lesson]">): Promise<Metadata> {
@@ -162,11 +183,22 @@ async function Player({ params }: { params: Params }) {
                     lessonId={lesson.id} resumeAt={prog.progress.get(lesson.id)?.last_position_seconds ?? null} track={enrolled} />
                 )}
                 {payload.content?.body_md && <Markdown>{payload.content.body_md}</Markdown>}
-                {Array.isArray(payload.content?.resources) && payload.content.resources.length > 0 && (
+                {watchVideos(payload.content?.resources).length > 0 && (
+                  <div className="flex flex-col gap-4">
+                    <p className="text-sm font-semibold">Watch</p>
+                    {watchVideos(payload.content?.resources).map((v) => (
+                      <figure key={v.id} className="flex flex-col gap-2">
+                        <VideoPlayer provider="youtube" refId={v.id} title={v.label} lessonId={lesson.id} resumeAt={null} track={false} />
+                        <figcaption className="text-xs text-muted-foreground">{v.label.replace(/^Video:\s*/, "")}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                )}
+                {linkResources(payload.content?.resources).length > 0 && (
                   <div className="rounded-xl border border-border p-4">
                     <p className="mb-2 text-sm font-semibold">Resources</p>
                     <ul className="flex flex-col gap-1.5 text-sm">
-                      {(payload.content.resources as { label: string; url: string }[]).filter((r) => /^https:\/\//.test(r.url)).map((r) => (
+                      {linkResources(payload.content?.resources).map((r) => (
                         <li key={r.url}>
                           <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-primary hover:underline">
                             <ExternalLink className="size-3.5" />{r.label}

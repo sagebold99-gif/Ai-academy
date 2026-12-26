@@ -133,8 +133,9 @@ links changed; every interactive block still parses). Facts that date quickly (m
 details, OWASP edition, DPDP dates, employer interview guides, job-post summaries) were flagged for review rather than
 changed. Review them before each cohort.
 
-**Videos.** Each week has 2 or 3 free outside videos as lesson resources (checked to exist on 2026-12-25), and its own
-animated explainer of about 2 minutes, made with [`scripts/course-videos`](../scripts/course-videos/README.md).
+**Videos.** Each week has 2 or 3 free outside videos as lesson resources (checked to exist on 2026-12-25). A resource
+that is a YouTube link plays on the lesson page under **Watch**; other resources stay links. Each week also has its own
+animated explainer of about 2 minutes (to be served from Cloudflare R2 through the lesson's video slot), made with [`scripts/course-videos`](../scripts/course-videos/README.md).
 
 ## Final exams (drafted 2026-12-22)
 
