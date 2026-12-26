@@ -74,7 +74,7 @@ AI features through the hub (Rishi, 2026-12-22, "think of utilizing LLMhub insid
 ## Phases
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | Auth (email link; Google, GitHub, LinkedIn), RBAC (student, instructor, admin, affiliate), profiles (GSTIN, state), admin shell, audit log | Merged; live on production. Social sign-in off until the OAuth apps exist |
+| P1 | Auth (email link; mobile SMS code, off until switched on; Google, GitHub, LinkedIn), RBAC (student, instructor, admin, affiliate), profiles (GSTIN, state), admin shell, audit log | Merged; live on production. Social sign-in off until the OAuth apps exist |
 | P2 | Course builder, modules, video player, live session links, assignments, progress tracking | Merged; live. No live sessions or assignments entered yet |
 | P3 | Payments framework: manual UPI orders, coupons, 18% GST invoices; Razorpay test adapter; Cashfree adapter (Rishi's pick, 2026-12-23, [cashfree.md](cashfree.md)) | Merged; paid checkout closed until the GSTIN and state are saved. Cashfree built (sandbox by default), off until Rishi sets keys; Razorpay off |
 | P4 | Timed MCQ exams, auto-evaluation | Merged; live. One final exam per course drafted 2026-12-22 (PR #53), waiting for Rishi to publish |

@@ -6,17 +6,19 @@ import { SubmitButton } from "@/components/submit-button";
 import { idleState } from "@/lib/action-state";
 import { OAUTH_PROVIDER_LABELS, type OAuthProvider } from "@/lib/auth/sign-in";
 import { requestOtp, signInWithOAuth, verifyOtp } from "./actions";
+import { PhoneSignIn } from "./phone-form";
 
 /** How often the waiting tab checks for the session, and for how long (sign-in links expire after an hour). */
 const SIGN_IN_POLL_MS = 3000;
 const SIGN_IN_WAIT_MS = 60 * 60 * 1000;
 
-export function LoginForm({ next, error, providers }: { next: string; error?: string; providers: readonly OAuthProvider[] }) {
+export function LoginForm({ next, error, providers, phone = false }: { next: string; error?: string; providers: readonly OAuthProvider[]; phone?: boolean }) {
   // useActionForm keeps the typed email after an error, such as the hourly limit (bug B8).
   const [sent, sendAction, sendRef] = useActionForm(requestOtp);
   const [verified, verifyAction] = useActionState(verifyOtp, idleState);
   const [oauth, oauthAction] = useActionState(signInWithOAuth, idleState);
   const [editing, setEditing] = useState(false);
+  const [mode, setMode] = useState<"email" | "phone">("email");
   const email = sent.status === "ok" && !editing ? (sent.data as { email: string }).email : null;
 
   // The email link usually opens in a new tab and signs in there. This tab notices the new session
@@ -75,7 +77,20 @@ export function LoginForm({ next, error, providers }: { next: string; error?: st
         </>
       )}
 
-      {!email ? (
+      {phone && (
+        <div role="tablist" aria-label="Sign in with" className="grid grid-cols-2 gap-1 rounded-md bg-muted p-1 text-sm">
+          {(["email", "phone"] as const).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+              className={`rounded px-3 py-1.5 ${mode === m ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>
+              {m === "email" ? "Email" : "Mobile"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {phone && mode === "phone" ? (
+        <PhoneSignIn next={next} />
+      ) : !email ? (
         <form ref={sendRef} action={(fd) => { setEditing(false); sendAction(fd); }} className="flex flex-col gap-3">
           <input type="hidden" name="next" value={next} />
           <Label htmlFor="email">Email</Label>

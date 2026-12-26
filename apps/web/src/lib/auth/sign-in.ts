@@ -57,11 +57,12 @@ export function providersFromSettings(body: unknown): Record<OAuthProvider, bool
 }
 
 /** The line above the sign-in form: names each switched-on provider, e.g. "Google, GitHub or LinkedIn". */
-export function signInIntro(enabled: readonly OAuthProvider[]): string {
+export function signInIntro(enabled: readonly OAuthProvider[], phone = false): string {
   const names = enabled.map((p) => OAUTH_PROVIDER_LABELS[p]);
-  if (names.length === 0) return "We email you a sign-in link.";
+  const own = phone ? "an email sign-in link or an SMS code" : "an email sign-in link";
+  if (names.length === 0) return phone ? "We email you a sign-in link, or text a code to your mobile." : "We email you a sign-in link.";
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
-  return `Continue with ${list}, or get an email sign-in link.`;
+  return `Continue with ${list}, or get ${own}.`;
 }
 
 /**
