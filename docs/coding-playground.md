@@ -38,8 +38,12 @@ database change.
 - Both CDNs are needed the first time. If a school network blocks jsDelivr, learners get the plain box and Python
   won't start.
 
+## In the courses
+
+Rishi asked for playground exercises in every course (2026-12-26). There are 44, one per module or week: 8 in Intro to
+LLM Engineering, 6 in Shipping RAG to Production, 6 in Agentic System Design and 24 in the Forward Deployed AI Engineer
+course. Each was run against a reference answer before it went in. See [courses.md](courses.md).
+
 ## Possible next steps (not built)
 
-- Playground blocks inside the Forward Deployed AI Engineer course lessons (the course text is private and lives only
-  in the production database, so this is an edit there, on Rishi's word).
 - JavaScript or SQL runners (SQL through sql.js), an LLM call with a student key, saving code to the learner's account.
