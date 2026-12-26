@@ -38,7 +38,9 @@ begin
   raise exception 'ASSERTION FAILED (no error): %', _msg;
 end $$;
 
-select pg_temp.expect((select not enabled and per_day = 1 from content.research_settings), 'research videos start switched off, 1 a day');
+select pg_temp.expect((select enabled and per_day = 3 from content.research_settings), 'research videos are on, 3 a day (standing work, 20261231200000)');
+-- The rest of this test starts from the original settings.
+update content.research_settings set enabled = false, per_day = 1 where id;
 select pg_temp.expect((select count(*) from content.research_topics where enabled) = 8, 'eight starting topics');
 
 -- ----------------------------------------------------------------- worker

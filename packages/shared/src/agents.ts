@@ -73,6 +73,10 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   "community.post": "Post an approved comment reply",
   "email.draft": "Write the weekly newsletter",
   "email.campaign": "Weekly newsletter to subscribers",
+  // Standing daily work (docs/automation/agents-24x7.md, "Standing work").
+  "support.notes": "Draft new help notes from the course list",
+  "help.notes": "New help notes for the Help desk",
+  "site.publish": "AI news and paper write-ups for the site",
 };
 
 /**
@@ -121,6 +125,7 @@ export const AGENT_JOBS = {
   // Version 2 runtime (docs/automation/v2-runtime.md).
   dispatch: { agent: "dispatcher", items: "done" },
   "support-reply": { agent: "support-desk", items: "done" },
+  "help-notes": { agent: "support-desk", items: "notes" },
   "quality-check": { agent: "quality-gate", items: "done" },
   audit: { agent: "auditor", items: null },
   // Step R4 (docs/automation/r4-agents.md).

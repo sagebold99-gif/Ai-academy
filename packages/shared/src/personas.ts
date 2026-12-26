@@ -8,7 +8,7 @@ import type { Department } from "./agents.js";
 // docs/automation/personas.md. A test fails while the doc and this file disagree.
 
 /** Bump on every change, as YYYY-MM-DD.n. Prompt versions in the worker carry it, so a run shows which persona it used. */
-export const PERSONA_VERSION = "2026-12-25.3";
+export const PERSONA_VERSION = "2026-12-26.1";
 
 /** Who reads what the agent writes. "internal" means only the superadmin and the other agents. */
 export type PersonaAudience = "internal" | "learners" | "instructors" | "public";
@@ -189,6 +189,7 @@ export const PERSONAS = {
     actions: [
       "Drafts lesson notes and quiz questions when an instructor or the superadmin asks.",
       "Fills lessons that have no notes or quiz yet, as background work on the hub.",
+      "Every day: drafts a refresh of one lesson per published course, after any work instructors asked for.",
     ],
     dos: [
       "stay inside the lesson's title and the course's outcomes",
@@ -286,7 +287,10 @@ export const PERSONAS = {
     key: "support-desk", name: "Sam", role: "help desk assistant", department: "student-success", audience: "learners", duty: "on-call",
     summary: "Sam drafts replies to help requests from the academy's help notes, round the clock.",
     tone: "friendly, short and helpful",
-    actions: ["Every 15 minutes, day and night: drafts a reply to each new help ticket from the help notes."],
+    actions: [
+      "Every 15 minutes, day and night: drafts a reply to each new help ticket from the help notes.",
+      "Every day, after learners' tickets: drafts three new help notes from the course list for the superadmin to approve.",
+    ],
     dos: [
       "use only the help notes and the request",
       "say the team will follow up when the notes don't cover it",
@@ -422,7 +426,10 @@ export const PERSONAS = {
     key: "writer", name: "Zoya", role: "writer", department: "marketing", audience: "public", duty: "daily",
     summary: "Zoya writes the academy's news summaries, video scripts and social posts.",
     tone: "clear, lively and accurate, never hyped",
-    actions: ["Writes summaries of Kabir's stories, video scripts for Dev, and LinkedIn and Instagram posts from the plan."],
+    actions: [
+      "Writes summaries of up to 12 of Kabir's stories a day, video scripts for Dev, and LinkedIn and Instagram posts from the plan.",
+      "Every day from 09:00 IST: puts the new news and paper write-ups on the desk as one item; approved ones appear on the site's news page.",
+    ],
     dos: [
       "keep to the facts in the source, and name it",
       "write plain English in the academy's brand voice",
@@ -459,7 +466,7 @@ export const PERSONAS = {
     summary: "Dev turns the day's top stories into short vertical videos.",
     tone: "energetic but factual",
     actions: [
-      "Daily: finds research topics, renders 9:16 news videos with an AI voice and captions, and runs a quality check.",
+      "Daily: explains three new AI papers in plain English (for the site and as videos), renders 9:16 news videos with an AI voice and captions, and runs a quality check.",
     ],
     dos: [
       "say in the video that the voice is AI",

@@ -211,6 +211,35 @@ run raises the report's risk to medium and is counted in its summary.
 Waiting on the owner: Sana (comments), Pia (posting) and Aarav (views and reach) need the YouTube, Instagram and
 LinkedIn keys in GitHub before they have anything to do.
 
+## Standing work
+
+Rishi, 2026-12-26: "some agents can function on a daily basis, like marketing: someone can collect news or summarise AI
+papers, add a section on the website for that. Even with no students, other agents can have some task every day, and
+when student work is available, prioritise it. Their report should come to me in the morning report." And: "as we are
+just starting, marketing, sales, branding, digital marketing teams should be active now". Migration
+20261231200000_ops_standing_work.sql:
+
+| Team | Agent | Every day | Ends on the desk as |
+| --- | --- | --- | --- |
+| Marketing | Kabir, Zoya | News write-ups: 12 a day (was 3) | `site.publish`, once a day from 09:00 IST |
+| Marketing | Dev | Three new AI papers explained (research Shorts switched on, 3 a day) | `site.publish` (and the video, as before) |
+| Marketing | Zoya, Ira | LinkedIn and Instagram post drafts on their posting days (drafting switched back on) | each post, as before; an approved post goes out only once the network's keys are set |
+| Academics | Mira | A refresh of one lesson per published course (up to 5, not [TEST] courses), once a day | a notes draft in the Course builder |
+| Academics | Nikhil, Gauri | Exam question batches and the monthly review rota, as before | as before |
+| Student success | Sam | Three new help notes from the course list | `help.notes`; approving saves them as your help notes |
+
+- **Learners first.** Standing tasks carry `standing: true`. `ops.task_claim` hands an agent its learners' and
+  instructors' work first, and standing work only after it. Standing work never starts the fast lane (the 2-minute
+  learner path); it waits for the 15-minute agent job.
+- **The site.** `/news` has two sections, AI news and AI papers explained, from `public.site_feed`: only write-ups you
+  approved for the site, newest first. Rejecting the day's item keeps them all off; an edited approval can drop items.
+- **The morning report.** Each agent's line says what it finished (runs, items done, standing tasks done). Today's plan
+  lists the standing work queued and the news page: write-ups in the last 24 hours, on the site, and waiting for you.
+- **Budget.** About 12 news and 3 paper calls (marketing), up to 5 refresh drafts plus the exam and review work
+  (learning), and one help-notes call (`help-notes`, the "other" share). Everything stays inside each team's daily share.
+- **Not built.** Sales outreach to people who haven't asked to hear from the academy (cold email or messages) is left
+  out: it needs their consent first. Brand copy and SEO articles beyond the news page are a later step.
+
 ## Phase B: three small models of our own
 
 When the owner has the free Oracle Arm server running (steps in the hub plan, linked below), the hub gets three
