@@ -115,3 +115,45 @@ export function parseLinkFragment(
   }
   return null;
 }
+
+/** Link types the sign-in email can carry. Supabase accepts "email" for both a new and a returning learner. */
+export const EMAIL_LINK_TYPES = ["email", "magiclink", "signup"] as const;
+export type EmailLinkType = (typeof EMAIL_LINK_TYPES)[number];
+
+/**
+ * Reads the query of a /auth/email link. The email template links here instead of to Supabase's verify URL, so
+ * a mail scanner that opens every link (Zoho, Outlook Safe Links, Mimecast) only loads a page and uses up nothing:
+ * the token is spent only when a person presses the button. Found 2026-12-25 when Zoho used up every test code.
+ */
+export function parseEmailLink(params: Record<string, string | string[] | undefined>): {
+  tokenHash: string;
+  type: EmailLinkType;
+  next: string;
+} | null {
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+  const tokenHash = one(params.token_hash);
+  const type = one(params.type) ?? "email";
+  if (!tokenHash || !/^[A-Za-z0-9_-]{10,512}$/.test(tokenHash)) return null;
+  if (!(EMAIL_LINK_TYPES as readonly string[]).includes(type)) return null;
+  return { tokenHash, type: type as EmailLinkType, next: nextFromRedirectTo(one(params.redirect_to)) };
+}
+
+/**
+ * The email template passes {{ .RedirectTo }}, which the login page sets to <site>/auth/link?next=<path>.
+ * Only the path in ?next= is kept, and only if it is a safe same-site path; anything else goes to /dashboard.
+ */
+export function nextFromRedirectTo(redirectTo: string | undefined): string {
+  const fallback = "/dashboard";
+  if (!redirectTo) return fallback;
+  try {
+    const u = new URL(redirectTo, "http://x.invalid");
+    const next = u.searchParams.get("next");
+    if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
+    if (/[\u0000-\u001f]/.test(next)) return fallback;
+    const n = new URL(next, "http://x.invalid");
+    if (n.origin !== "http://x.invalid") return fallback;
+    return n.pathname + n.search + n.hash;
+  } catch {
+    return fallback;
+  }
+}

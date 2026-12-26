@@ -89,7 +89,8 @@ test("the list matches the workflows in the repository and the jobs in the datab
     assert.match(readFileSync(new URL(`.github/workflows/${w}`, root), "utf8"), /workflow_dispatch:/, w);
   }
   const dir = new URL("supabase/migrations/", root);
-  const sql = readFileSync(new URL(readdirSync(dir).find((f) => f.endsWith("_ops_clock_health.sql")), dir), "utf8");
+  // Every migration that adds clock jobs, not only the first one.
+  const sql = readdirSync(dir).map((f) => readFileSync(new URL(f, dir), "utf8")).filter((t) => /insert into ops\.clock_jobs/.test(t)).join("\n");
   const used = new Set([...sql.matchAll(/'([a-z-]+\.yml)'/g)].map((m) => m[1]));
   assert.deepEqual([...used].sort(), [...WORKFLOWS].sort());
 });
