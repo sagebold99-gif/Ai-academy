@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Download, FolderOpen, Loader2, NotebookPen, Play, RotateCcw, Square, SquareTerminal, X } from "lucide-react";
 import { CodeEditor } from "@/components/code/code-editor";
 import { NotebookView } from "@/components/live/notebook-view";
@@ -97,7 +97,7 @@ function useCode(): [string, (v: string) => void] {
   return [code, writeCode];
 }
 
-type OpenNotebook = { url: string; name: string };
+type OpenNotebook = { text: string; name: string };
 
 export function PlaygroundIde() {
   const [code, setCode] = useCode();
@@ -108,9 +108,6 @@ export function PlaygroundIde() {
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // A notebook opened from the computer lives in a blob URL; free it when another is opened or the page closes.
-  useEffect(() => () => { if (notebook) URL.revokeObjectURL(notebook.url); }, [notebook]);
-
   async function openFile(file: File) {
     setError(null);
     const name = file.name.toLowerCase();
@@ -120,7 +117,7 @@ export function PlaygroundIde() {
       setLines([]);
       setTab("code");
     } else if (name.endsWith(".ipynb")) {
-      setNotebook({ url: URL.createObjectURL(file), name: file.name });
+      setNotebook({ text: await file.text(), name: file.name });
       setTab("notebook");
     } else {
       setError("Open a Python file (.py) or a Jupyter notebook (.ipynb).");
@@ -218,7 +215,7 @@ export function PlaygroundIde() {
               <X />
             </Button>
           </div>
-          <NotebookView key={notebook.url} src={notebook.url} fileName={notebook.name} />
+          <NotebookView key={`${notebook.name}:${notebook.text.length}`} text={notebook.text} fileName={notebook.name} />
         </div>
       ) : (
         <div className="rounded-lg border border-dashed border-border p-8 text-center">

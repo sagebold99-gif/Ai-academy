@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Download, ExternalLink, Loader2, Play, PlayCircle } from "lucide-react";
 import { Markdown } from "@/components/markdown";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -46,23 +46,29 @@ function CodeCell({ cell, index, runAllTick }: { cell: NotebookCell; index: numb
   );
 }
 
-/** Shows a Jupyter notebook inside the page; every code cell runs in the browser's Python session. */
-export function NotebookView({ src, fileName, colabUrl, downloadName }: { src: string; fileName?: string | null; colabUrl?: string | null; downloadName?: string | null }) {
-  const [nb, setNb] = useState<Notebook | null>(null);
+/**
+ * Shows a Jupyter notebook inside the page; every code cell runs in the browser's Python session.
+ * Give `src` to load it from a URL, or `text` for a file the learner opened from their own computer.
+ */
+export function NotebookView({ src, text, fileName, colabUrl, downloadName }: { src?: string; text?: string; fileName?: string | null; colabUrl?: string | null; downloadName?: string | null }) {
+  const [fetched, setNb] = useState<Notebook | null>(null);
+  const opened = useMemo(() => (text != null ? parseNotebook(text, fileName ?? "notebook.ipynb") : null), [text, fileName]);
+  const nb = opened ?? fetched;
   const [error, setError] = useState<string | null>(null);
   const [turn, setTurn] = useState<number | null>(null);
 
   useEffect(() => {
+    if (text != null || !src) return;
     let live = true;
     fetch(src)
       .then(async (r) => {
         if (!r.ok) throw new Error("The notebook could not be loaded. Refresh the page and try again.");
-        const text = await r.text();
-        if (live) setNb(parseNotebook(text, fileName ?? "notebook.ipynb"));
+        const body = await r.text();
+        if (live) setNb(parseNotebook(body, fileName ?? "notebook.ipynb"));
       })
       .catch((e: unknown) => live && setError(e instanceof Error ? e.message : "The notebook could not be loaded"));
     return () => { live = false; };
-  }, [src, fileName]);
+  }, [src, text, fileName]);
 
   const codeIdx = nb ? nb.cells.map((c, i) => (c.type === "code" ? i : -1)).filter((i) => i >= 0) : [];
   const runAll = () => setTurn(codeIdx[0] ?? null);
@@ -82,7 +88,7 @@ export function NotebookView({ src, fileName, colabUrl, downloadName }: { src: s
             Open in Colab <ExternalLink />
           </a>
         )}
-        {downloadName && (
+        {downloadName && src && (
           <a href={src} download={downloadName} className={buttonVariants({ size: "sm", variant: "ghost" })}>
             <Download /> Download .ipynb
           </a>

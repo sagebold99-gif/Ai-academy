@@ -5,3 +5,7 @@ packages:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+# monaco-editor (types only for the coding playground; the editor itself loads from the CDN) pins dompurify 3.2.7,
+# which has a high advisory (GHSA-hrxw-jjj6-2g2j, fixed in 3.5.0).
+overrides:
+  dompurify: ^3.5.2

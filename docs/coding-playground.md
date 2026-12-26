@@ -24,6 +24,8 @@ database change.
 - **Python:** the existing Pyodide 314.0.8 runner in a Web Worker (`apps/web/src/lib/python/runner.ts`), loaded from
   jsDelivr on the first Run (about 10 MB, then cached). numpy, pandas, matplotlib and the other Pyodide packages load
   when imported. Stop ends the worker, which halts any loop. All editors and notebooks on one page share one session.
+- **Package note:** `monaco-editor` is a dev dependency for its types only. It pins `dompurify` 3.2.7, which has a high
+  advisory, so `pnpm-workspace.yaml` overrides it to 3.5.2. The editor that runs comes from the CDN, not from npm.
 - **Saving:** in the learner's browser only (`localStorage`), per page and block title. Nothing is sent to the server.
 
 ## Limits
