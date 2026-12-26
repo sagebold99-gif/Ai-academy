@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { maskPhone, phoneDigits, phoneEnabledFromSettings, toE164 } from "@/lib/auth/phone";
-import { parseHookBody, sendOtpSms, twoFactorUrl, verifyHookSignature } from "@/lib/auth/sms-hook";
+import { msg91Url, parseHookBody, sendOtpSms, twoFactorUrl, verifyHookSignature } from "@/lib/auth/sms-hook";
 import { phoneRequestSchema, phoneVerifySchema } from "@/lib/validation/auth";
 import { signInIntro } from "@/lib/auth/sign-in";
 
@@ -146,4 +146,51 @@ describe("2Factor", () => {
 
 describe("phoneDigits", () => {
   it("keeps digits only", () => expect(phoneDigits("+91 98765-43210")).toBe("919876543210"));
+});
+
+describe("MSG91", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("builds the Send OTP address with our own code", () => {
+    const url = new URL(msg91Url("tmpl-1", "+919876543210", "123456"));
+    expect(url.origin + url.pathname).toBe("https://control.msg91.com/api/v5/otp");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      template_id: "tmpl-1",
+      mobile: "919876543210",
+      otp: "123456",
+      otp_length: "6",
+      realTimeResponse: "1",
+    });
+  });
+
+  it("needs the authkey and the template id", async () => {
+    vi.stubEnv("SMS_PROVIDER", "msg91");
+    vi.stubEnv("MSG91_AUTHKEY", "");
+    expect(await sendOtpSms("919876543210", "123456")).toEqual({ ok: false, reason: "MSG91_AUTHKEY is not set" });
+    vi.stubEnv("MSG91_AUTHKEY", "auth-1");
+    vi.stubEnv("MSG91_OTP_TEMPLATE_ID", "");
+    expect(await sendOtpSms("919876543210", "123456")).toEqual({ ok: false, reason: "MSG91_OTP_TEMPLATE_ID is not set" });
+  });
+
+  it("sends the authkey in a header, not the address, and reads MSG91's answer", async () => {
+    vi.stubEnv("SMS_PROVIDER", "msg91");
+    vi.stubEnv("MSG91_AUTHKEY", "auth-1");
+    vi.stubEnv("MSG91_OTP_TEMPLATE_ID", "tmpl-1");
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ type: "success", request_id: "r1" }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await sendOtpSms("919876543210", "123456")).toEqual({ ok: true });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).not.toContain("auth-1");
+    expect(init?.method).toBe("POST");
+    expect((init?.headers as Record<string, string>).authkey).toBe("auth-1");
+
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ type: "error", message: "Template ID is incorrect" })));
+    const failed = await sendOtpSms("919876543210", "123456");
+    expect(failed.ok).toBe(false);
+    expect(failed.ok === false && failed.reason).toContain("Template ID is incorrect");
+    expect(failed.ok === false && failed.reason).not.toContain("123456");
+  });
 });

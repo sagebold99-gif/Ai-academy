@@ -17,8 +17,10 @@ on the site while it is off, and switching it off again hides it within a minute
 - **No probing.** The login page gives the same answer whether or not a number is on an account.
 - **Sending the SMS.** Supabase makes the code and calls its **Send SMS hook**, an HTTPS POST to
   `/api/auth/sms-hook` on the site (`apps/web/src/app/api/auth/sms-hook/route.ts`). The route checks Supabase's
-  signature (Standard Webhooks, secret `SEND_SMS_HOOK_SECRET`, 5-minute window) and hands the code to 2Factor, which
-  already holds DLT approval with Indian operators. The code is never logged; a failed send logs the last 4 digits of
+  signature (Standard Webhooks, secret `SEND_SMS_HOOK_SECRET`, 5-minute window) and hands the code to the gateway in
+  `SMS_PROVIDER`: **MSG91** (chosen 2026-12-26, Rishi's account `boldsage`, sending under Rishi's own Jio DLT
+  registration) or 2Factor. MSG91 gets the code through its Send OTP call (`POST /api/v5/otp` with our own `otp`, the
+  authkey in a header) and an OTP template whose text matches the DLT-approved template. The code is never logged; a failed send logs the last 4 digits of
   the number and 2Factor's reason only. Without `SEND_SMS_HOOK_SECRET` the route answers 404.
 - **Limits.** Supabase's own SMS rate limit applies (Authentication > Rate Limits, default 30 SMS an hour for the
   project). Codes expire after Supabase's OTP expiry (Authentication > Sign In / Providers > Phone).
@@ -43,7 +45,25 @@ Sources: Supabase [Send SMS hook](https://supabase.com/docs/guides/auth/auth-hoo
 [2Factor](https://2factor.in/llms.txt), [Message Central India pricing](https://www.messagecentral.com/en-in/product/verify-now/pricing-india),
 [Firebase Auth limits](https://firebase.google.com/docs/auth/limits), [OTP cost survey](https://productgrowth.in/numbers/sms-otp-cost-india/).
 
-## Turning it on (Rishi's steps)
+## Turning it on with MSG91 and Rishi's Jio DLT (current plan)
+
+Done on 2026-12-26: header `SHIPAI` (Others, Education, long term) submitted on Jio TrueConnect, waiting for approval.
+MSG91 is already Rishi's telemarketer on Jio. Nothing existing in MSG91 or Jio (the TRAVER header and its templates)
+was changed.
+
+1. When Jio approves SHIPAI: Jio TrueConnect > Template > Content Management > Content Template Registration
+   (https://trueconnect.jio.com/#/dashboard/home): type Service Inferred, category Education, header SHIPAI, name
+   `aiacademy_signin_otp`, content `{#number#} is your AI Academy sign-in code. Do not share it with anyone. - Boldsage`.
+   Note the DLT template ID once approved.
+2. MSG91 > SMS > Sender Id (https://control.msg91.com/app/m/l/sms/sender-id): add `SHIPAI`.
+3. MSG91 > OTP (https://control.msg91.com/app/): new OTP template with the same text, `##OTP##` where Jio has
+   `{#number#}`, sender SHIPAI and the DLT template ID. Copy the MSG91 template id.
+4. Supabase hook, as step 2 below.
+5. Vercel Production variables (https://vercel.com/sagebold99-3558/ai-academy-prod/settings/environment-variables):
+   `SMS_PROVIDER` = `msg91`, `MSG91_AUTHKEY` (MSG91 > AuthKey), `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`. Redeploy.
+6. Switch Phone on and test, as steps 5 to 7 below.
+
+## Turning it on with 2Factor (first plan)
 
 Production is Supabase project `svspqgjnfktwywpcgcta` and Vercel project `ai-academy-prod`. For the test site, do the
 same on `ai-academy-dev` (`dcqwtkahhvyiguhbsack`) and the `ai-academy` Vercel project, with the test site's address in step 2.
