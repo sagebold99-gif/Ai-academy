@@ -5,7 +5,7 @@ import { Logo } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme";
 import { safeNextPath } from "@academy/shared/rbac";
 import { LoginForm } from "./login-form";
-import { enabledOAuthProviders } from "@/lib/auth/providers";
+import { enabledOAuthProviders, phoneSignInEnabled } from "@/lib/auth/providers";
 import { loginErrorMessage, signInIntro } from "@/lib/auth/sign-in";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -14,11 +14,11 @@ async function LoginContent({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const next = safeNextPath(typeof sp.next === "string" ? sp.next : undefined);
   const err = loginErrorMessage(sp.error);
-  const providers = await enabledOAuthProviders();
+  const [providers, phone] = await Promise.all([enabledOAuthProviders(), phoneSignInEnabled()]);
   return (
     <>
-      <p className="mb-4 text-sm text-muted-foreground">{signInIntro(providers)} No passwords.</p>
-      <LoginForm next={next} error={err} providers={providers} />
+      <p className="mb-4 text-sm text-muted-foreground">{signInIntro(providers, phone)} No passwords.</p>
+      <LoginForm next={next} error={err} providers={providers} phone={phone} />
     </>
   );
 }
