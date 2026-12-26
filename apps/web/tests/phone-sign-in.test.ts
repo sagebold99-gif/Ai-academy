@@ -179,7 +179,7 @@ describe("MSG91", () => {
     vi.stubEnv("SMS_PROVIDER", "msg91");
     vi.stubEnv("MSG91_AUTHKEY", "auth-1");
     vi.stubEnv("MSG91_OTP_TEMPLATE_ID", "tmpl-1");
-    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ type: "success", request_id: "r1" }));
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => Response.json({ type: "success", request_id: "r1" }));
     vi.stubGlobal("fetch", fetchMock);
     expect(await sendOtpSms("919876543210", "123456")).toEqual({ ok: true });
     const [url, init] = fetchMock.mock.calls[0]!;
