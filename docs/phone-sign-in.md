@@ -46,7 +46,7 @@ Sources: Supabase [Send SMS hook](https://supabase.com/docs/guides/auth/auth-hoo
 ## Turning it on (Rishi's steps)
 
 Production is Supabase project `svspqgjnfktwywpcgcta` and Vercel project `ai-academy-prod`. For the test site, do the
-same on `ai-academy-dev` and the `ai-academy` Vercel project.
+same on `ai-academy-dev` (`dcqwtkahhvyiguhbsack`) and the `ai-academy` Vercel project, with the test site's address in step 2.
 
 1. Make a 2Factor account and add balance: https://2factor.in . Copy the API key from the dashboard. If 2Factor gives
    your OTP template a name, note it too.
