@@ -4,10 +4,11 @@ import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import { Calc, Checklist, Practice, Scenario } from "@/components/lms/lesson-blocks";
 import { Scene } from "@/components/lms/scene";
+import { VideoQuiz } from "@/components/lms/video-quiz";
 import { isBlockKind, parseBlock } from "@/lib/lms/blocks";
 import { cn } from "@/lib/utils";
 
-/** Turns a fenced `scenario`, `scene`, `practice`, `calc` or `checklist` block into its interactive version; null for ordinary code. */
+/** Turns a fenced `scenario`, `scene`, `videoquiz`, `practice`, `calc` or `checklist` block into its interactive version; null for ordinary code. */
 function interactive(children: ReactNode): ReactNode {
   if (!isValidElement<{ className?: string; children?: ReactNode }>(children)) return null;
   const { className, children: source } = children.props;
@@ -23,6 +24,9 @@ function interactive(children: ReactNode): ReactNode {
     case "scene":
       return <Scene title={block.title} transcript={md(block.body)} question={block.question} src={block.src} ask={block.ask} reply={block.reply}
         options={block.options.map((o) => ({ ...o, feedback: md(o.feedback) }))} />;
+    case "videoquiz":
+      return <VideoQuiz title={block.title} src={block.src} poster={block.poster}
+        cues={block.cues.map((c) => ({ ...c, options: c.options.map((o) => ({ ...o, feedback: md(o.feedback) })) }))} />;
     case "practice":
       return <Practice title={block.title} body={md(block.body)} answer={md(block.answer)} />;
     case "checklist":
