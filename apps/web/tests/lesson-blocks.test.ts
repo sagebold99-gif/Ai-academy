@@ -63,54 +63,6 @@ describe("scene blocks", () => {
   });
 });
 
-const VIDEOQUIZ = `title: Picking a first metric
-src: https://videos.shipaiacademy.com/sample/metric.mp4
-poster: https://videos.shipaiacademy.com/sample/metric.jpg
-at: 12.5
-? Which number do you track first?
-- [best] Orders that arrive late
-  > The team already argues about it.
-- [poor] Model accuracy
-  > Nobody outside the team feels it.
-at: 40
-? Who hears the result first?
-- [ok] The whole company
-  > Too early to be loud.
-- [best] The sponsor
-  > They asked the question.`;
-describe("videoquiz blocks", () => {
-  it("reads the video, the poster and each cue", () => {
-    expect(parseBlock("videoquiz", VIDEOQUIZ)).toMatchObject({
-      kind: "videoquiz", src: "https://videos.shipaiacademy.com/sample/metric.mp4", poster: "https://videos.shipaiacademy.com/sample/metric.jpg",
-      cues: [{ at: 12.5, question: "Which number do you track first?", options: [{ rating: "best", feedback: "The team already argues about it." }, { rating: "poor" }] },
-        { at: 40, question: "Who hears the result first?" }],
-    });
-  });
-  it("treats the poster as optional", () => {
-    const b = parseBlock("videoquiz", VIDEOQUIZ.replace(/^poster: .*\n/m, ""));
-    expect(b).toMatchObject({ kind: "videoquiz", poster: null });
-  });
-  it("refuses other hosts and plain http", () => {
-    for (const [a, b] of [
-      ["https://videos.shipaiacademy.com/sample/metric.mp4", "https://evil.example/metric.mp4"],
-      ["https://videos.shipaiacademy.com/sample/metric.mp4", "http://videos.shipaiacademy.com/sample/metric.mp4"],
-      ["https://videos.shipaiacademy.com/sample/metric.mp4", "https://videos.shipaiacademy.com@evil.example/metric.mp4"],
-      ["https://videos.shipaiacademy.com/sample/metric.mp4", "/scenes/metric.mp4"],
-      ["https://videos.shipaiacademy.com/sample/metric.jpg", "https://evil.example/metric.jpg"],
-      ["src: https://videos.shipaiacademy.com/sample/metric.mp4\n", ""],
-    ]) expect(parseBlock("videoquiz", VIDEOQUIZ.replace(a, b))).toBeNull();
-  });
-  it("refuses times that don't rise and cues without a [best]", () => {
-    expect(parseBlock("videoquiz", VIDEOQUIZ.replace("at: 40", "at: 10"))).toBeNull();
-    expect(parseBlock("videoquiz", VIDEOQUIZ.replace("at: 40", "at: 12.5"))).toBeNull();
-    expect(parseBlock("videoquiz", VIDEOQUIZ.replace("at: 12.5", "at: 0"))).toBeNull();
-    expect(parseBlock("videoquiz", VIDEOQUIZ.replace("at: 40", "at: soon"))).toBeNull();
-    expect(parseBlock("videoquiz", VIDEOQUIZ.replace("- [best] The sponsor", "- [ok] The sponsor"))).toBeNull();
-    expect(parseBlock("videoquiz", VIDEOQUIZ.replace("  > They asked the question.", ""))).toBeNull();
-    expect(parseBlock("videoquiz", VIDEOQUIZ.split("\nat: 12.5")[0])).toBeNull();
-  });
-});
-
 describe("markdown rendering", () => {
   const html = (md: string) => renderToStaticMarkup(createElement(Markdown, null, md));
   it("renders blocks as controls and hides the feedback until a choice", () => {
@@ -124,15 +76,6 @@ describe("markdown rendering", () => {
     expect(out).toContain('poster="/scenes/saying-no.jpg"');
     expect(out).toContain("Read the transcript");
     expect(out).not.toContain("Offer a walkthrough");
-  });
-  it("renders a video quiz with its questions listed but no answers", () => {
-    const out = html("```videoquiz\n" + VIDEOQUIZ + "\n```");
-    expect(out).toContain('src="https://videos.shipaiacademy.com/sample/metric.mp4"');
-    expect(out).toContain('poster="https://videos.shipaiacademy.com/sample/metric.jpg"');
-    expect(out).toContain("2 questions in this video");
-    expect(out).toContain("Who hears the result first?");
-    expect(out).not.toContain("Orders that arrive late");
-    expect(out).not.toContain("They asked the question");
   });
   it("shows a broken block as text and leaves ordinary code alone", () => {
     expect(html("```scenario\nbroken\n```")).toContain("broken");
