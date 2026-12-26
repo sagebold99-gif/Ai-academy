@@ -39,7 +39,9 @@ begin
 end $$;
 
 select pg_temp.expect((select count(*) from content.brand_profile) = 1, 'one brand profile');
-select pg_temp.expect((select count(*) from content.brand_channels where not enabled) = 2, 'both networks seeded, off by default');
+select pg_temp.expect((select count(*) from content.brand_channels) = 2, 'both networks seeded');
+-- Drafting is on since 20261231200000 (standing work); the rest of this test starts from both off.
+update content.brand_channels set enabled = false;
 
 -- ----------------------------------------------------------------- admin settings
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');

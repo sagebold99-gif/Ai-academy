@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { PostgrestClient } from "@supabase/postgrest-js";
 import { publicEnv } from "@/lib/env";
-import type { Database, NewsFeedItem } from "@/lib/database.types";
+import type { Database, NewsFeedItem, SiteFeedItem } from "@/lib/database.types";
 
 /**
  * The public AI news page (track C stage C4). Session-less (anon key), like the course catalog, so
@@ -26,6 +26,19 @@ export async function getNewsFeed(): Promise<NewsFeedItem[]> {
   const { data, error } = await anon().rpc("news_feed", { _limit: 30 });
   if (error) throw new Error(`news query failed: ${error.message}`);
   return (data ?? []) as NewsFeedItem[];
+}
+
+/**
+ * Write-ups the superadmin approved for the site (standing work, docs/automation/agents-24x7.md): the day's AI news
+ * and AI papers explained. Nothing reaches this list without that approval on the desk.
+ */
+export async function getSiteFeed(kind: "news" | "paper"): Promise<SiteFeedItem[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(NEWS_TAG);
+  const { data, error } = await anon().rpc("site_feed", { _kind: kind, _limit: 30 });
+  if (error) throw new Error(`site feed query failed: ${error.message}`);
+  return (data ?? []) as SiteFeedItem[];
 }
 
 /** Only YouTube's own id format becomes a link. */

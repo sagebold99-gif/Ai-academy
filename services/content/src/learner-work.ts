@@ -34,7 +34,7 @@ export async function runHelpDesk(opts: {
   if (safetyLlm) await step("safety-screen", "trust-safety", safetyHandler(safetyLlm));
   else log("safety-screen: no private LLM hub gateway is set (CONTENT_LLM_PRIVATE_GATEWAY); its tasks wait");
   const supportLlm = llmForRoute(llm, "hub-private", "support-reply");
-  if (supportLlm) await step("support-reply", "support-desk", supportHandler(supportLlm));
+  if (supportLlm) await step("support-reply", "support-desk", supportHandler(supportLlm, llmForRoute(llm, "hub-private", "help-notes")));
   else log("support-reply: no private LLM hub gateway is set (CONTENT_LLM_PRIVATE_GATEWAY); drafts wait");
   await step("quality-check", "quality-gate", qualityHandler(llmForRoute(llm, "hub-private", "quality-check"), siteHost));
 }

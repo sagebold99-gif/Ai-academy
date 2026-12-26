@@ -2,6 +2,7 @@ import { supportAnswer, supportReplyInput, type SupportReplyInput } from "./cont
 import { askModel, DATA_RULE } from "./model.js";
 import { memoryNotes, type Handler, type TaskContext } from "./runtime.js";
 import type { LlmOptions } from "../llm.js";
+import { helpNotesHandler } from "./help-notes.js";
 import { withPersona } from "@academy/shared/personas";
 
 export const SUPPORT_PROMPT = "support-reply@3";
@@ -36,8 +37,14 @@ export function buildSupportMessage(t: SupportReplyInput, ctx: TaskContext): str
  * replies are never marked confident: money questions always get the owner's eye. Notes the model names but wasn't
  * given are dropped, so used_notes only lists real notes.
  */
-export function supportHandler(llm: LlmOptions): Handler {
+export function supportHandler(llm: LlmOptions, notesLlm: LlmOptions | null = null): Handler {
+  // Standing work (support.notes) uses its own model calls, counted to the help-notes budget, never to help replies.
+  const notesWork = notesLlm ? helpNotesHandler(notesLlm) : null;
   return async (task, ctx) => {
+    if (task.type === "support.notes") {
+      if (!notesWork) throw new Error("no model route for help notes");
+      return notesWork(task, ctx);
+    }
     const t = supportReplyInput.parse(task.input);
     const notes = new Set(memoryNotes(ctx.memory).map((n) => n.key));
     const a = await askModel({ llm, system: SUPPORT_SYSTEM, user: buildSupportMessage(t, ctx), schema: supportAnswer });

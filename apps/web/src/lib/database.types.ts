@@ -98,6 +98,8 @@ type ContentFunctions = {
   content_admin_news_save_settings: { Args: { _enabled: boolean }; Returns: undefined };
   content_admin_reels_trial_save: { Args: { _mode: ReelsTrial | null }; Returns: undefined };
   news_feed: { Args: { _limit?: number; _before?: string | null }; Returns: NewsFeedItem[] };
+  // Standing work, migration 20261231200000_ops_standing_work.sql: write-ups the superadmin approved for the site.
+  site_feed: { Args: { _kind?: "news" | "paper" | null; _limit?: number; _before?: string | null }; Returns: SiteFeedItem[] };
   // Research Shorts R2, migration 20261224100000_content_research_r2.sql
   content_admin_research: { Args: Record<string, never>; Returns: ResearchAdminView };
   content_admin_research_save_settings: { Args: { _enabled: boolean; _per_day: number; _max_age_days: number }; Returns: undefined };
@@ -179,6 +181,16 @@ export type VideoInsights = {
   by_hour: { hour: number; videos: number; avg_views: number }[];
   top: { video_id: string; headline: string; posted_at: string; views: number }[];
 };
+/** One write-up on the site's news page (public.site_feed): a news story or an AI paper explained. */
+export type SiteFeedItem = {
+  id: string;
+  kind: "news" | "paper";
+  headline: string;
+  summary: string;
+  source_urls: string[];
+  published_at: string;
+};
+
 export type NewsFeedItem = {
   id: string;
   headline: string;
