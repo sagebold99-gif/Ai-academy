@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ExternalLink, Lock, Menu } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ExternalLink, Lock, Menu, SquareTerminal } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Logo } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme";
@@ -122,6 +122,9 @@ async function Player({ params }: { params: Params }) {
               <span className="text-xs tabular-nums text-muted-foreground">{coursePct}%</span>
             </div>
           )}
+          <Link href="/playground" target="_blank" className={buttonVariants({ variant: "ghost", size: "sm", className: "hidden md:inline-flex" })} title="Open the Python playground in a new tab">
+            <SquareTerminal /> Playground
+          </Link>
           <ThemeToggle />
           {enrolled && (
             <Link href={`/dashboard/courses/${course.slug}`} className={buttonVariants({ variant: "ghost", size: "sm", className: "hidden md:inline-flex" })}>Live & assignments</Link>

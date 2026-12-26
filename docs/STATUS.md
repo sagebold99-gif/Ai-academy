@@ -8,6 +8,8 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 ## Summary
 
+_2026-12-26: coding playground PR open (VS Code editor with Python in the browser: a public /playground page, a `playground` lesson block with starter code and an output check, the same editor in the live class scratch pad; no database change): [coding-playground.md](coding-playground.md)._
+
 _2026-12-25: agent team tested end to end as learner, instructor and admin; PR open (phone layout of course pages, a health check for daily agents, [TEST] courses out of the rota; migration 20261230000000, not on prod yet): [testing/agent-team-2026-12-25.md](testing/agent-team-2026-12-25.md)._
 
 _2026-12-25: agent profile pictures merged (#128) (a picture and icon for each of the 26 agents, human-like characters, Ada a robot with a support profile; no database change): [automation/avatars.md](automation/avatars.md)._

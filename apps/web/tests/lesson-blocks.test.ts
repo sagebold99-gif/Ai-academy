@@ -2,9 +2,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Markdown } from "@/components/markdown";
-import { evaluate, formatCalc, parseBlock, runCalc, type CalcBlock } from "@/lib/lms/blocks";
+import { evaluate, formatCalc, parseBlock, runCalc, sameOutput, type CalcBlock } from "@/lib/lms/blocks";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/learn/c/l" }));
+vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }));
 
 const SCENARIO = `title: A demo on Thursday
 Meera asks for a **demo**.
@@ -80,5 +81,22 @@ describe("markdown rendering", () => {
   it("shows a broken block as text and leaves ordinary code alone", () => {
     expect(html("```scenario\nbroken\n```")).toContain("broken");
     expect(html("```python\nx = 1\n```")).toMatch(/<pre[^]*hljs/);
+  });
+  it("parses a playground and keeps the code's indentation", () => {
+    const b = parseBlock("playground", "title: Count words\nWrite **count_words**.\n---\n\ndef count_words(s):\n    return len(s.split())\nprint(count_words(\"a b c\"))\n---\n3\n");
+    expect(b).toEqual({ kind: "playground", title: "Count words", body: "Write **count_words**.",
+      code: 'def count_words(s):\n    return len(s.split())\nprint(count_words("a b c"))\n', expect: "3" });
+    expect(parseBlock("playground", "title: Free play\n---\nprint(1)")).toMatchObject({ body: "", code: "print(1)\n", expect: null });
+    expect(parseBlock("playground", "title: No code line\nprint(1)")).toBeNull();
+  });
+  it("compares output without tripping on trailing spaces", () => {
+    expect(sameOutput("3\nok", "3  \nok\n\n")).toBe(true);
+    expect(sameOutput("3", "4\n")).toBe(false);
+  });
+  it("renders a playground with its starter code and no expected output shown", () => {
+    const out = html("```playground\ntitle: Count words\nTry it.\n---\nprint(sum([1, 2]))\n---\n3\n```");
+    expect(out).toContain("Try the code");
+    expect(out).toContain("print(sum([1, 2]))");
+    expect(out).not.toContain("A correct answer prints");
   });
 });

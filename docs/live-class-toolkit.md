@@ -37,6 +37,8 @@ learners.
   of a class they may join. Tests: `supabase/tests/99_zz_live_class_toolkit_test.sql`.
 - **Uploads** go from the browser straight to Supabase Storage, so large files never pass through a Vercel function.
   The page shows them through signed links that last 3 hours.
+- **Editor** (since 2026-12-26): the scratch pad uses the VS Code editor (Monaco) on computers and the plain box on
+  phones; notebook cells keep the plain box. See [coding-playground.md](coding-playground.md).
 - **Python runner** (`apps/web/src/lib/python/runner.ts`): Pyodide 314.0.8 (CPython 3.14 in WebAssembly) in a Web
   Worker, loaded from jsDelivr only when someone first presses Run (about 10 MB, then cached by the browser). No server
   cost, nothing touches the database. numpy, pandas, matplotlib and the other Pyodide packages load when imported;

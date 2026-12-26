@@ -1,9 +1,9 @@
 /**
  * Interactive blocks in lesson Markdown. A lesson writes a fenced code block whose language names the block:
- * `scenario`, `scene`, `practice`, `calc` or `checklist`. Syntax and examples: docs/interactive-lessons.md.
+ * `scenario`, `scene`, `practice`, `calc`, `checklist` or `playground`. Syntax and examples: docs/interactive-lessons.md.
  * A block that doesn't parse returns null and is shown as plain text, so a typo never hides content.
  */
-export const BLOCK_KINDS = ["scenario", "scene", "practice", "calc", "checklist"] as const;
+export const BLOCK_KINDS = ["scenario", "scene", "practice", "calc", "checklist", "playground"] as const;
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 export type Rating = "best" | "ok" | "poor";
@@ -16,7 +16,9 @@ export type CalcInput = { name: string; label: string; min: number; max: number;
 export type CalcUnit = "inr" | "usd" | "number" | "pct" | "hours";
 export type CalcOutput = { name: string; expr: string; label: string; unit: CalcUnit };
 export type CalcBlock = { kind: "calc"; title: string; body: string; inputs: CalcInput[]; outputs: CalcOutput[] };
-export type LessonBlock = ScenarioBlock | SceneBlock | PracticeBlock | ChecklistBlock | CalcBlock;
+/** Python the learner edits and runs in their own browser; `expect` is the output a correct answer prints. */
+export type PlaygroundBlock = { kind: "playground"; title: string; body: string; code: string; expect: string | null };
+export type LessonBlock = ScenarioBlock | SceneBlock | PracticeBlock | ChecklistBlock | CalcBlock | PlaygroundBlock;
 
 const UNITS: readonly string[] = ["inr", "usd", "number", "pct", "hours"];
 
@@ -33,6 +35,7 @@ export function parseBlock(kind: BlockKind, source: string): LessonBlock | null 
   if (kind === "scene") return parseScene(title, rest);
   if (kind === "practice") return parsePractice(title, rest);
   if (kind === "calc") return parseCalc(title, rest);
+  if (kind === "playground") return parsePlayground(title, rest);
   const items = rest.filter((l) => l.startsWith("- ")).map((l) => l.slice(2).trim()).filter(Boolean);
   return items.length ? { kind, title, items } : null;
 }
@@ -80,6 +83,29 @@ function parsePractice(title: string, lines: string[]): PracticeBlock | null {
   const body = lines.slice(0, at).join("\n").trim();
   const answer = lines.slice(at + 1).join("\n").trim();
   return body && answer ? { kind: "practice", title, body, answer } : null;
+}
+
+/** Task text, then `---`, then the starter code, then optionally `---` and the expected output. */
+function parsePlayground(title: string, lines: string[]): PlaygroundBlock | null {
+  const at = lines.indexOf("---");
+  if (at < 0) return null;
+  const after = lines.slice(at + 1);
+  const second = after.indexOf("---");
+  const codeLines = second < 0 ? after : after.slice(0, second);
+  // Keep the code's own indentation: drop only blank lines at either end.
+  const code = codeLines.join("\n").replace(/^(?:[ \t]*\n)+/, "").trimEnd();
+  const expect = second < 0 ? null : after.slice(second + 1).join("\n").trim() || null;
+  if (code.length > 20_000) return null;
+  return { kind: "playground", title, body: lines.slice(0, at).join("\n").trim(), code: code ? `${code}\n` : "", expect };
+}
+
+/**
+ * Whether a run printed the expected output. Ignores spaces at line ends and blank lines at the end, so a stray
+ * trailing space or newline doesn't fail a correct answer.
+ */
+export function sameOutput(expected: string, actual: string): boolean {
+  const norm = (t: string) => t.replace(/\r\n/g, "\n").split("\n").map((l) => l.trimEnd()).join("\n").trim();
+  return norm(expected) === norm(actual);
 }
 
 function parseCalc(title: string, lines: string[]): CalcBlock | null {

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Award, BookOpen, Bot, Brain, CalendarDays, CircleHelp, ClipboardCheck, Compass, GraduationCap, Handshake, IndianRupee, Inbox, LayoutDashboard, LifeBuoy, LibraryBig, ListChecks, Menu, MessagesSquare, Newspaper, Receipt, School, ScrollText, Share2, ShieldCheck, Star, UserRound, Users, Wallet, X } from "lucide-react";
+import { Award, BookOpen, Bot, Brain, CalendarDays, CircleHelp, ClipboardCheck, Compass, GraduationCap, Handshake, IndianRupee, Inbox, LayoutDashboard, LifeBuoy, LibraryBig, ListChecks, Menu, MessagesSquare, Newspaper, Receipt, School, ScrollText, Share2, ShieldCheck, SquareTerminal, Star, UserRound, Users, Wallet, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -15,6 +15,7 @@ const SECTIONS = [
       { href: "/dashboard/certificates", label: "Certificates", icon: Award },
       { href: "/dashboard/sessions", label: "1:1 sessions", icon: Handshake },
       { href: "/dashboard/orders", label: "Orders", icon: Receipt },
+      { href: "/playground", label: "Code playground", icon: SquareTerminal },
       { href: "/courses", label: "Explore courses", icon: Compass },
       { href: "/paths/applied-llm-engineering", label: "Learning path", icon: BookOpen },
     ],

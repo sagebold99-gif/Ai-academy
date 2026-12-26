@@ -3,7 +3,7 @@ import { publicEnv } from "@/lib/env";
 import { getCatalog } from "@/lib/lms/catalog";
 
 /** Public pages that never change address. Signed-in areas stay out, as in robots.ts. */
-const STATIC_PATHS = ["/", "/courses", "/news", "/careers", "/contact", "/newsletter", "/privacy", "/terms", "/refunds"];
+const STATIC_PATHS = ["/", "/courses", "/news", "/careers", "/playground", "/contact", "/newsletter", "/privacy", "/terms", "/refunds"];
 
 /**
  * /sitemap.xml (docs/automation/live-ops.md, item A2). Lists the public pages, every published course and every
