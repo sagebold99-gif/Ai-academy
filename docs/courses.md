@@ -1,6 +1,6 @@
 # Course catalog
 
-_Last updated 2026-12-21._
+_Last updated 2026-12-25._
 
 All course content (courses, modules, lessons, lesson text, quizzes) lives in [`supabase/seed.sql`](../supabase/seed.sql)
 with fixed IDs and upserts, so the file can be re-run without touching learner progress. Instructors can also edit
@@ -15,6 +15,9 @@ Lessons can hold scenarios, writing practice, calculators and checklists: [inter
 | Shipping RAG to Production | `shipping-rag-to-production` | ₹49,999 + 18% GST | Published | 6 / 20 | Applied LLM Engineering (2) |
 | Agentic System Design | `agentic-system-design` | ₹49,999 + 18% GST | **Draft** | 6 / 19 | Not in a path yet |
 | AI Systems Architecture | `ai-systems-architecture` | ₹1,50,000 + 18% GST | **Draft** | 6 / 21 | Not in a path yet |
+| Forward Deployed AI Engineer | `forward-deployed-ai-engineer` | ₹99,999 + 18% GST | Published 2026-12-25 | 24 / 144 | Not in a path yet |
+
+The Forward Deployed AI Engineer course is the exception to the seed rule: its text is **not** in this repo (see below).
 
 ## Shipping RAG to Production (expanded 2026-12-21)
 
@@ -97,6 +100,42 @@ over 12 to 18 months. Review module 5 every quarter, and module 2 when model pri
 
 To publish it, follow the same steps as Agentic System Design above (apply the seed, review in Instructor > Courses,
 press **Publish**, optionally add a learning path row).
+
+## Forward Deployed AI Engineer (published 2026-12-25, content kept private)
+
+A 24-week, project-led course for working engineers moving into forward deployed (FDE) roles. Course id
+`20000000-0000-4000-8000-000000000005`, level advanced, accent `sky`. Published on production on 2026-12-25, 7:39 PM IST
+(Rishi: "Publish now").
+
+**Where the content lives.** This repo is public, so on Rishi's choice (2026-12-25, "Private file only") the lesson text,
+quiz answers and exam answers are **not** in `supabase/seed.sql`. The production database is the live copy. A private
+working copy (every lesson as Markdown, quizzes, exam, review notes and the SQL that applies edits) is kept in the
+project's private files, not on GitHub. Re-running the seed never touches this course.
+
+**Shape.** Every week has six lessons: three articles, a lab, an "On the job" lesson on professional habits, and an
+8-question checkpoint quiz. Most lessons use interactive blocks ([interactive-lessons.md](interactive-lessons.md)).
+One fictional customer, Sahyadri Freight (Pune), runs through weeks 1 to 21: a definition agreed in week 2 becomes an
+acceptance test in week 18. Projects in weeks 8, 12 and 16; a capstone for a real person in weeks 22 and 23; interviews in
+week 24.
+
+1. The role and the first five days  2. Discovery  3. Scope, price and saying no  4. Python someone else can run
+5. SQL, messy data and personal data (DPDP)  6. APIs that misbehave  7. Enterprise systems, sign-in and queues
+8. Prototype, demo, Project 1  9. Model calls, prompts, structured output  10. Model choice, cost and speed
+11. Retrieval  12. Permissions, fresh data, Project 2  13. The agent loop  14. Tools and MCP servers
+15. Context, memory and state  16. Helpers, skills, frameworks, Project 3  17. Evals  18. Acceptance tests and the
+release gate  19. Deployment, monitoring, incidents  20. Security  21. Rollout and handover  22-23. Capstone and
+defence  24. Interviews
+
+**Final exam.** 30-question bank, 20 per attempt, 60 minutes, 70% to pass, 3 attempts; published 2026-12-25.
+
+**Polish, 2026-12-25.** A copy edit of all 24 weeks, the quizzes and the exam (wording only; no answers, ids, code or
+links changed; every interactive block still parses). Facts that date quickly (model and SDK names, MCP protocol
+details, OWASP edition, DPDP dates, employer interview guides, job-post summaries) were flagged for review rather than
+changed. Review them before each cohort.
+
+**Videos.** Each week has 2 or 3 free outside videos as lesson resources (checked to exist on 2026-12-25). A resource
+that is a YouTube link plays on the lesson page under **Watch**; other resources stay links. Each week also has its own
+animated explainer of about 2 minutes (to be served from Cloudflare R2 through the lesson's video slot), made with [`scripts/course-videos`](../scripts/course-videos/README.md).
 
 ## Final exams (drafted 2026-12-22)
 
