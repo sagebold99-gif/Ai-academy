@@ -21,8 +21,11 @@ export class MarkingPaused extends Error {
   }
 }
 
-/** Vercel gives its own server code a key for the project's sandboxes, so there is nothing to set up. */
-export const sandboxReady = () => !!process.env.VERCEL;
+/**
+ * True on Vercel, which gives its own server code a key for the project's sandboxes with each request. The VERCEL
+ * variable depends on a project setting, so the request context that carries the key counts too.
+ */
+export const sandboxReady = () => !!process.env.VERCEL || Symbol.for("@vercel/request-context") in globalThis;
 
 /** How long to wait after a refusal. The free monthly allowance answers 402; too many at once answers 429. */
 export function pauseFor(status: number | undefined): { minutes: number; why: string } {
@@ -42,7 +45,9 @@ export async function runInSandbox(language: LanguageId, code: string, tests: Co
       signal: AbortSignal.timeout(45_000),
     });
   } catch (e) {
-    const { minutes, why } = pauseFor(e instanceof APIError ? e.response.status : undefined);
+    // Without a key from Vercel the client fails before it calls anyone; that's the same problem as a refusal.
+    const noKey = e instanceof Error && ["VercelOidcContextError", "LocalOidcContextError"].includes(e.name);
+    const { minutes, why } = pauseFor(e instanceof APIError ? e.response.status : noKey ? 401 : undefined);
     throw new MarkingPaused(why, minutes);
   }
   try {

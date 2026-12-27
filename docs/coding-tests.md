@@ -67,7 +67,9 @@ Vary the cities, companies and people in the stories.
    the marks.
 5. Press **Open to learners** when the marks look right.
 
-Marking needs `SUPABASE_SECRET_KEY` in Vercel. Vercel signs in to its own sandboxes, so there is no other key to add.
+Marking needs `SUPABASE_SECRET_KEY` in Vercel (set on production). Vercel signs in to its own sandboxes, so there is no
+other key to add. If `/admin/coding` says Vercel refused the sandbox, turn on **Settings > Security > Secure Backend Access
+with OIDC Federation** for the project (it's on by default) and press **Try again now**.
 
 ## Not built, on purpose
 
