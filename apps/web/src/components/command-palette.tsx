@@ -62,6 +62,8 @@ export function CommandPalette() {
     if (blocked) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        // The code editor uses Ctrl+K for its own shortcuts (Ctrl+K Ctrl+C comments a line): leave those alone.
+        if (e.defaultPrevented || (e.target instanceof Element && e.target.closest(".monaco-editor"))) return;
         e.preventDefault();
         if (open) close(); else show();
       }
