@@ -175,6 +175,6 @@ describe("PowerPoint files", () => {
       ["#FF0000", "#ffffff"], ["#ffbfbf", "#112233"], ["#ffe0e0", "#112233"], ["#00ff00", "#112233"],
     ]);
     // Any other style isn't guessed at: see-through rows, with the text in the slide's own colour.
-    for (const other of ["", "<a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId>"]) expect((await looks(other))[1]).toEqual([null, "#ffffff"]);
+    for (const other of ["", "<a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId>"]) expect((await looks(other))[1]).toEqual([null, "#FFFFFF"]);
   });
 });
