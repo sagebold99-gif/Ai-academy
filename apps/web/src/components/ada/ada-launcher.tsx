@@ -12,9 +12,12 @@ import { cn } from "@/lib/utils";
 const loadPanel = () => import("./ada-panel");
 const AdaPanel = lazy(loadPanel);
 
-/** No Ada while an exam is being taken: she would be a way round the exam's rules. */
+/**
+ * No Ada while an exam is being taken (she would be a way round the exam's rules), nor on the Present page, which an
+ * instructor shares with the class.
+ */
 export function hiddenOn(path: string): boolean {
-  return /^\/dashboard\/exams\/[^/]+/.test(path);
+  return /^\/dashboard\/exams\/[^/]+/.test(path) || /^\/instructor\/present\/[^/]+/.test(path);
 }
 
 /** Lesson pages have a sticky quiz bar at the bottom, so the button sits higher there. */

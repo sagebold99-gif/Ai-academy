@@ -3,10 +3,12 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   classClock,
+  deleteClassQuestion,
   fileTypeFor,
   linkInfo,
   materialView,
   parseNotebook,
+  presentable,
   safeFileName,
   storagePathFor,
   withFileType,
@@ -41,6 +43,16 @@ describe("linkInfo", () => {
     expect(linkInfo("http://docs.google.com/presentation/d/1AbCdEfGhIjKlMnOp/edit").embedUrl).toBeNull();
     expect(linkInfo("https://docs.google.com.evil.example/presentation/d/1AbCdEfGhIjKlMnOp/edit").embedUrl).toBeNull();
     expect(linkInfo("javascript:alert(1)").embedUrl).toBeNull();
+  });
+});
+
+describe("sharing and deleting a class", () => {
+  it("keeps instructor-only items out of the Present window, in order", () => {
+    const items = [{ id: "a", audience: "learners" as const }, { id: "b", audience: "instructor" as const }, { id: "c", audience: "learners" as const }];
+    expect(presentable(items).map((m) => m.id)).toEqual(["a", "c"]);
+  });
+  it("says what goes with a deleted class", () => {
+    expect(deleteClassQuestion("Tool use")).toContain('Delete "Tool use"? Its notes and files');
   });
 });
 

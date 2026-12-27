@@ -1,0 +1,1 @@
+_2026-12-27: instructor fixes PR open (edit a scheduled class, a question before Delete that also removes the uploaded files, a Present window to share without the speaker notes; no database change): [live-class-toolkit.md](../../live-class-toolkit.md)._

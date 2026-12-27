@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, NotebookPen } from "lucide-react";
+import { ArrowLeft, ExternalLink, NotebookPen, Presentation } from "lucide-react";
 import { ClassClock } from "@/components/live/class-clock";
 import { ClassTabs } from "@/components/live/class-tabs";
 import { MaterialView } from "@/components/live/material-view";
@@ -10,7 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getLiveLinks } from "@/lib/lms/live";
+import { presentable } from "@/lib/lms/live-materials";
 import { getClass, getLiveRoom } from "@/lib/lms/live-room";
+import { plural } from "@/lib/utils";
 
 /** The instructor's console during class: deck and notebooks on the left, speaker notes on the right, live code a tab away. */
 export async function TeachClass({ courseId, sessionId, base }: { courseId: string; sessionId: string; base: string }) {
@@ -19,6 +21,7 @@ export async function TeachClass({ courseId, sessionId, base }: { courseId: stri
   const [room, links] = await Promise.all([getLiveRoom(cls.id), getLiveLinks(cls.id)]);
   if (!room) notFound();
   const prepare = `${base}/${cls.id}`;
+  const hidden = room.materials.length - presentable(room.materials).length;
 
   const tabs = [
     ...room.materials.map((m) => ({
@@ -42,8 +45,11 @@ export async function TeachClass({ courseId, sessionId, base }: { courseId: stri
         <div className="flex flex-wrap items-center gap-2">
           <ClassClock startsAt={cls.starts_at} duration={cls.duration_minutes} />
           {cls.status === "cancelled" && <Badge variant="secondary">Cancelled</Badge>}
+          <Link href={`/instructor/present/${cls.id}`} target="_blank" className={buttonVariants({ size: "sm" })}>
+            <Presentation /> Present
+          </Link>
           {links?.join_url && cls.status !== "cancelled" && (
-            <a href={links.join_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "sm" })}>
+            <a href={links.join_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "sm", variant: "outline" })}>
               Open meeting <ExternalLink />
             </a>
           )}
@@ -52,6 +58,12 @@ export async function TeachClass({ courseId, sessionId, base }: { courseId: stri
           </Link>
         </div>
       </div>
+
+      <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+        <span className="font-medium">Sharing your screen?</span> Press Present and share the tab it opens. It has only the
+        slides, notebooks and code. This page shows your speaker notes.
+        {hidden > 0 && ` ${plural(hidden, "item")} marked instructors only won't be in it.`}
+      </p>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0">

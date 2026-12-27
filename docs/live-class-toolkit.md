@@ -19,9 +19,15 @@ On **Instructor > Course builder > a course > Live sessions**:
      - Uploads up to 25 MB: PDF and PowerPoint decks, `.ipynb` notebooks, `.py`, notes, images, CSV. PDFs and images
        show in the page; notebooks render and run in the page and can be downloaded for Colab.
    - Reorder items, hide or show them to learners, remove them.
+   - **Edit** on a class (or **Class details** on this page) changes its title, time, length, meeting link or agenda.
+     Notes and files stay. Learners see the new details and reminders use the new time, but the site doesn't email them
+     about the change. Who can join is set when the class is scheduled.
 3. Press **Teach** (or **Start teaching**) for the teaching console: the deck and notebooks as tabs, a **Live code**
    tab with the Python runner, the speaker notes and agenda beside them, a class clock (starts in, minutes in, minutes
    left, turns amber in the last 5 minutes) and the meeting link.
+4. To share your screen, press **Present** on the Teach page and share the tab it opens. It has only the slides,
+   notebooks and live code: no menu, no speaker notes, no "Only instructors" items and no Ask Ada button.
+5. **Delete** asks first, then removes the class with its notes and its uploaded files.
 
 Learners open **Class page** from their course page under Live classes. They see the topic, agenda, class notes,
 learner materials and a **Try the code** runner, plus the join link 15 minutes before the start and the recording
@@ -48,7 +54,7 @@ A class can also be for one batch of students, taught by that batch's instructor
   variables like one Jupyter kernel. **Stop** ends the session (the only way to halt an endless loop). `input()` and
   network access from Python are not supported.
 - **Pages**: `/instructor/courses/[id]/live/[sessionId]` (class plan), `/instructor/courses/[id]/live/[sessionId]/teach`
-  (teaching console), `/dashboard/courses/[course]/live/[sessionId]` (learner class page).
+  (teaching console), `/instructor/present/[sessionId]` (the tab to share), `/dashboard/courses/[course]/live/[sessionId]` (learner class page).
 
 ## Limits and next steps
 

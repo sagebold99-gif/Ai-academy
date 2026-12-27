@@ -5,6 +5,7 @@ import {
   gradeSchema,
   lessonUpdateSchema,
   liveSessionSchema,
+  liveSessionUpdateSchema,
   quizSaveSchema,
   submitAssignmentSchema,
   toIso,
@@ -86,6 +87,15 @@ describe("live, assignments, grading", () => {
     const base = { courseId: uuid, title: "Office hours", description: "", starts_at: "2027-01-05T19:30", tz: "-330", duration_minutes: "60", provider: "google_meet" };
     expect(liveSessionSchema.safeParse({ ...base, join_url: "https://meet.google.com/abc" }).success).toBe(true);
     expect(liveSessionSchema.safeParse({ ...base, join_url: "http://meet.google.com/abc" }).success).toBe(false);
+  });
+  it("changes a class by its own id, with the same checks, and never who can join", () => {
+    const base = { sessionId: uuid, title: "Office hours", description: "", starts_at: "2027-01-05T19:30", tz: "-330", duration_minutes: "60", provider: "zoom", join_url: "https://zoom.us/j/1" };
+    const r = liveSessionUpdateSchema.parse({ ...base, audience: "all", courseId: uuid });
+    expect(toIso(r.starts_at, r.tz)).toBe("2027-01-05T14:00:00.000Z");
+    expect(r).not.toHaveProperty("audience");
+    expect(r).not.toHaveProperty("courseId");
+    expect(liveSessionUpdateSchema.safeParse({ ...base, join_url: "http://zoom.us/j/1" }).success).toBe(false);
+    expect(liveSessionUpdateSchema.safeParse({ ...base, sessionId: "x" }).success).toBe(false);
   });
   it("allows an empty due date", () => {
     const r = assignmentSchema.parse({ courseId: uuid, title: "Build it", instructions_md: "", lesson_id: "", due_at: "", tz: "0", max_points: "100", submission_kind: "text" });

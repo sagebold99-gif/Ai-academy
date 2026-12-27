@@ -76,7 +76,7 @@ export function LocalTime({ iso, className }: { iso: string; className?: string 
 }
 
 /** <input type="datetime-local"> prefilled from an ISO time, shown in the viewer's own zone (IST until hydrated). */
-export function IsoDateTimeInput({ id, name, iso, className }: { id: string; name: string; iso: string | null; className?: string }) {
+export function IsoDateTimeInput({ id, name, iso, className, required }: { id: string; name: string; iso: string | null; className?: string; required?: boolean }) {
   const toLocal = (tz?: string) => {
     if (!iso) return "";
     const parts = new Intl.DateTimeFormat("en-CA", {
@@ -89,6 +89,6 @@ export function IsoDateTimeInput({ id, name, iso, className }: { id: string; nam
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- browser zone after hydration
   useEffect(() => setValue(toLocal()), [iso]);
   return (
-    <Input id={id} name={name} type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} className={className} />
+    <Input id={id} name={name} type="datetime-local" required={required} value={value} onChange={(e) => setValue(e.target.value)} className={className} />
   );
 }

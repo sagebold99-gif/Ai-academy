@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { BatchesNotReady, BatchOverview, Panel } from "@/components/batches/batch-parts";
+import { BatchesNotReady, BatchOverview } from "@/components/batches/batch-parts";
+import { Panel } from "@/components/ui/panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
 import { istDay } from "@/lib/campaign-format";

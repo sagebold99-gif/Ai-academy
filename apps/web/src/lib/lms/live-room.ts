@@ -20,9 +20,11 @@ export type ClassRow = {
   status: string;
 };
 
-export async function getClass(sessionId: string, courseId: string): Promise<ClassRow | null> {
+/** One class. Give `courseId` where the address names a course, so a class never opens under another one. */
+export async function getClass(sessionId: string, courseId?: string): Promise<ClassRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase.from("live_sessions").select(CLASS_COLUMNS).eq("id", sessionId).eq("course_id", courseId).maybeSingle();
+  const query = supabase.from("live_sessions").select(CLASS_COLUMNS).eq("id", sessionId);
+  const { data } = await (courseId ? query.eq("course_id", courseId) : query).maybeSingle();
   return (data as ClassRow | null) ?? null;
 }
 

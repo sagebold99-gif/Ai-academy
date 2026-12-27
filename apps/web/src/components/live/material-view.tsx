@@ -4,8 +4,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { materialView, type LiveMaterial } from "@/lib/lms/live-materials";
 import { NotebookView } from "./notebook-view";
 
-/** One class material, shown the best way its host allows: inside the page, as a runnable notebook, or a link. */
-export function MaterialView({ material, tall = false }: { material: LiveMaterial; tall?: boolean }) {
+/**
+ * One class material, shown the best way its host allows: inside the page, as a runnable notebook, or a link.
+ * `fill` gives a deck the whole window, for the Present page.
+ */
+export function MaterialView({ material, tall = false, fill = false }: { material: LiveMaterial; tall?: boolean; fill?: boolean }) {
   const v = materialView(material);
   if (!v) return <p className="text-sm text-muted-foreground">This file is not available right now. Refresh the page to try again.</p>;
   if (v.mode === "notebook") {
@@ -23,7 +26,7 @@ export function MaterialView({ material, tall = false }: { material: LiveMateria
   if (v.mode === "embed") {
     return (
       <div className="flex flex-col gap-2">
-        <div className={`relative w-full overflow-hidden rounded-md border border-border bg-muted ${tall ? "aspect-[4/3] lg:aspect-video" : "aspect-video"}`}>
+        <div className={`relative w-full overflow-hidden rounded-md border border-border bg-muted ${fill ? "h-[calc(100dvh-7rem)] min-h-80" : tall ? "aspect-[4/3] lg:aspect-video" : "aspect-video"}`}>
           <iframe
             src={v.src}
             title={material.title}
@@ -40,7 +43,7 @@ export function MaterialView({ material, tall = false }: { material: LiveMateria
               <Presentation /> Present full screen
             </a>
           )}
-          {open}
+          {!fill && open}
         </div>
       </div>
     );

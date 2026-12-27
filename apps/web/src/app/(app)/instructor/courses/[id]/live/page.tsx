@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, MonitorPlay, NotebookPen } from "lucide-react";
+import { ExternalLink, MonitorPlay, NotebookPen, Pencil } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Field, FormShell, LocalTime, TzField } from "@/components/form-shell";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { batchByClass } from "@/lib/lms/batch-view";
 import { getBatches } from "@/lib/lms/batches";
 import { getEditableCourse } from "@/lib/lms/builder";
 import { getLiveLinks, LIVE_COLUMNS, nowMs, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
+import { deleteClassQuestion } from "@/lib/lms/live-materials";
 import { createClient } from "@/lib/supabase/server";
 import { LIVE_PROVIDERS } from "@/lib/validation/builder";
 import { createLiveSession, deleteLiveSession, setLiveRecording, setLiveStatus } from "../../../actions";
@@ -94,6 +95,9 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <Link href={`/instructor/courses/${course.id}/live/${s.id}?edit=1`} className={buttonVariants({ size: "sm", variant: "outline" })}>
+                    <Pencil /> Edit
+                  </Link>
                   <Link href={`/instructor/courses/${course.id}/live/${s.id}`} className={buttonVariants({ size: "sm", variant: "outline" })}>
                     <NotebookPen /> Notes, deck and notebooks
                   </Link>
@@ -102,21 +106,22 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
                       <MonitorPlay /> Teach
                     </Link>
                   )}
-                </div>
-                <div className="flex flex-wrap items-end gap-3">
-                  <FormShell action={setLiveRecording} submitLabel="Save recording" size="sm" className="flex-1 sm:flex-row sm:items-end">
-                    <input type="hidden" name="sessionId" value={s.id} />
-                    <Field id={`rec-${s.id}`} name="recording_url" label="Recording link (shown to enrolled learners)" className="flex-1">
-                      <Input id={`rec-${s.id}`} name="recording_url" type="url" defaultValue={l?.recording_url ?? ""} maxLength={500} placeholder="https://youtu.be/…" />
-                    </Field>
-                  </FormShell>
                   {!past && (
                     <ActionButton action={setLiveStatus} fields={{ sessionId: s.id, status: cancelled ? "scheduled" : "cancelled" }} variant="outline" size="sm">
                       {cancelled ? "Restore" : "Cancel session"}
                     </ActionButton>
                   )}
-                  <ActionButton action={deleteLiveSession} fields={{ sessionId: s.id }} variant="ghost" size="sm" pendingText="Deleting…">Delete</ActionButton>
+                  <ActionButton action={deleteLiveSession} fields={{ sessionId: s.id }} variant="ghost" size="sm" className="ml-auto" pendingText="Deleting…"
+                    confirm={deleteClassQuestion(s.title)}>
+                    Delete
+                  </ActionButton>
                 </div>
+                <FormShell action={setLiveRecording} submitLabel="Save recording" size="sm" className="sm:flex-row sm:items-end">
+                  <input type="hidden" name="sessionId" value={s.id} />
+                  <Field id={`rec-${s.id}`} name="recording_url" label="Recording link (shown to enrolled learners)" className="flex-1">
+                    <Input id={`rec-${s.id}`} name="recording_url" type="url" defaultValue={l?.recording_url ?? ""} maxLength={500} placeholder="https://youtu.be/…" />
+                  </Field>
+                </FormShell>
               </CardContent>
             </Card>
           );

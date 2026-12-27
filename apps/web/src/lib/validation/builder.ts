@@ -223,6 +223,8 @@ export const liveSessionSchema = z.object({
     .default("all"),
   topic: optText(200).optional(),
 });
+/** Changing a scheduled class. Who can join is set when it is scheduled; the topic is on the class plan form. */
+export const liveSessionUpdateSchema = liveSessionSchema.omit({ courseId: true, audience: true, topic: true }).extend({ sessionId: z.uuid() });
 /** Live class toolkit: the class plan (topic, speaker notes, class notes, starter code). */
 const optCode = (max: number) =>
   z

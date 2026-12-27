@@ -39,6 +39,7 @@ import {
   liveMaterialMoveSchema,
   liveRecordingSchema,
   liveSessionSchema,
+  liveSessionUpdateSchema,
   liveStatusSchema,
   moduleCreateSchema,
   moduleIdSchema,
@@ -290,6 +291,29 @@ export const createLiveSession = action({ schema: liveSessionSchema, roles: STAF
   return { status: "ok", message: "Session scheduled" };
 });
 
+/** Changes a class's title, time, meeting or agenda. Its notes and files stay. */
+export const updateLiveSession = action({ schema: liveSessionUpdateSchema, roles: STAFF }, async (input) => {
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("live_sessions")
+    .update(
+      {
+        title: input.title,
+        description: input.description,
+        starts_at: toIso(input.starts_at, input.tz),
+        duration_minutes: input.duration_minutes,
+        provider: input.provider,
+        join_url: input.join_url,
+      },
+      { count: "exact" },
+    )
+    .eq("id", input.sessionId);
+  if (error) return fail(error);
+  if (!count) return { status: "error", message: "Forbidden" };
+  refresh();
+  return { status: "ok", message: "Class updated" };
+});
+
 export const setLiveRecording = action({ schema: liveRecordingSchema, roles: STAFF }, async (input) => {
   const supabase = await createClient();
   const { error, count } = await supabase
@@ -313,6 +337,14 @@ export const setLiveStatus = action({ schema: liveStatusSchema, roles: STAFF }, 
 
 export const deleteLiveSession = action({ schema: liveIdSchema, roles: STAFF }, async (input) => {
   const supabase = await createClient();
+  // Files first: once the class is gone, the storage rules no longer let anyone delete them. Someone who may not
+  // manage the class deletes nothing here (the same rules), and the delete below answers "Forbidden".
+  const { data: files } = await supabase.from("live_session_materials").select("storage_path").eq("session_id", input.sessionId);
+  const paths = (files ?? []).map((f) => f.storage_path).filter((p): p is string => !!p);
+  if (paths.length) {
+    const { error: filesError } = await supabase.storage.from(LIVE_FILES_BUCKET).remove(paths);
+    if (filesError) return { status: "error", message: "The class's files could not be deleted, so nothing else was. Try again." };
+  }
   const { error, count } = await supabase.from("live_sessions").delete({ count: "exact" }).eq("id", input.sessionId);
   if (error) return fail(error);
   if (!count) return { status: "error", message: "Forbidden" };
