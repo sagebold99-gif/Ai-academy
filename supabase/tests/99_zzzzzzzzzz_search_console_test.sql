@@ -1,4 +1,4 @@
--- Weekly Search Console read (20270108000000): only the worker saves, a week is a Monday and is replaced when read
+-- Weekly Search Console read (20270109000000): only the worker saves, a week is a Monday and is replaced when read
 -- again, only admins read, and signed-out or ordinary callers get nothing.
 \set ON_ERROR_STOP on
 begin;
