@@ -69,10 +69,13 @@ function v6Groups(ip: string): number[] | null {
   const zone = s.indexOf("%");
   if (zone >= 0) s = s.slice(0, zone);
   // A dotted IPv4 tail (::ffff:1.2.3.4) becomes two hex groups.
-  const tail = /(\d+\.\d+\.\d+\.\d+)$/.exec(s);
-  if (tail) {
-    const n = v4ToInt(tail[1]!);
-    s = s.slice(0, -tail[1]!.length) + `${(n >>> 16).toString(16)}:${(n & 0xffff).toString(16)}`;
+  // Split on the last colon instead of a regex, so a long input can't make matching slow.
+  const lastColon = s.lastIndexOf(":");
+  const tail = s.slice(lastColon + 1);
+  if (lastColon >= 0 && tail.includes(".")) {
+    if (isIP(tail) !== 4) return null;
+    const n = v4ToInt(tail);
+    s = s.slice(0, lastColon + 1) + `${(n >>> 16).toString(16)}:${(n & 0xffff).toString(16)}`;
   }
   const halves = s.split("::");
   if (halves.length > 2) return null;
