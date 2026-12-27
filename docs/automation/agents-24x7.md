@@ -233,6 +233,7 @@ just starting, marketing, sales, branding, digital marketing teams should be act
   learner path); it waits for the 15-minute agent job.
 - **The site.** `/news` has two sections, AI news and AI papers explained, from `public.site_feed`: only write-ups you
   approved for the site, newest first. Rejecting the day's item keeps them all off; an edited approval can drop items.
+  How the page shows them (cards, pictures, swiping, the newsletter sign-up): [../news-page.md](../news-page.md).
 - **The morning report.** Each agent's line says what it finished (runs, items done, standing tasks done). Today's plan
   lists the standing work queued and the news page: write-ups in the last 24 hours, on the site, and waiting for you.
 - **Budget.** About 12 news and 3 paper calls (marketing), up to 5 refresh drafts plus the exam and review work

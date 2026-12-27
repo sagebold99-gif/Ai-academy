@@ -23,6 +23,8 @@
    summary, the outlets and source links, links to the Short and the Reel, and a "Browse the courses" button tagged
    `utm_source=ai-news`. A YouTube upload shows only if it went up as Public. It suits the link in your Instagram bio
    and as the YouTube description link (C3's YouTube settings). Off until you turn it on under Videos → AI news page.
+   Since 2026-12-27 the stories are cards you swipe through, each with a drawn picture, and the top section has the
+   newsletter sign-up; the courses button moved to the end of the page. See [../news-page.md](../news-page.md).
 
 4. **Trial Reels** (video settings, off by default): new Reels go to people who don't follow the account first. Choose
    whether Instagram shares a Reel with followers by itself when it does well (`SS_PERFORMANCE`), or you do it in the
