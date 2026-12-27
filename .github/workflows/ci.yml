@@ -99,6 +99,24 @@ jobs:
           fail-on-severity: high
           comment-summary-in-pr: on-failure
 
+  # Warning only (not part of ci-ok): status news goes in docs/status/updates/, one file per PR,
+  # because every PR adding a line to docs/STATUS.md made the next PR conflict. See docs/pr-workflow.md.
+  status-entry:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Warn when a PR edits docs/STATUS.md
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qx 'docs/STATUS.md'; then
+            echo "::warning file=docs/STATUS.md::This PR edits docs/STATUS.md. Put status news in docs/status/updates/YYYY-MM-DD-<branch>.md instead, so open PRs don't conflict (docs/pr-workflow.md)."
+          fi
+
   # Single stable name for the main-branch ruleset's required check, so adding/renaming jobs
   # never requires touching repo settings.
   ci-ok:

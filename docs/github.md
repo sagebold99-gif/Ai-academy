@@ -3,7 +3,7 @@
 ## What runs where
 | Workflow | Trigger | Does |
 |---|---|---|
-| `ci.yml` | PR, push to `main`/`feature/**` | lint, typecheck, test, build (Turbo cache), RLS suite, Docker builds (BuildKit GHA cache), dependency review; `ci-ok` = single required check |
+| `ci.yml` | PR, push to `main`/`feature/**` | lint, typecheck, test, build (Turbo cache), RLS suite, Docker builds (BuildKit GHA cache), dependency review; `ci-ok` = single required check; `status-entry` warns when a PR edits `docs/STATUS.md` ([pr-workflow.md](pr-workflow.md)) |
 | `codeql.yml` | PR/push to `main`, weekly | CodeQL `security-extended` for TS/JS **and** the workflows themselves (`actions`) |
 | `scorecard.yml` | push `main`, weekly | OpenSSF Scorecard → Security tab |
 | `deploy.yml` | push `main` | test → ntfy "awaiting approval" → production (env approval) |

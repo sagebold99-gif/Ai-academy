@@ -2,7 +2,8 @@
 
 _Last updated 2026-12-21, 6:40 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
 
-Keep this page current: each build or docs thread updates it when a PR is opened, merged or blocked.
+Don't add news to this page in a feature PR. Each PR adds its own short file in [status/updates/](status/updates/)
+instead (how: [pr-workflow.md](pr-workflow.md)), so two open PRs never edit the same lines. Entries below 2026-12-27 are history.
 
 ![Status snapshot](status/2026-12-19.png)
 
