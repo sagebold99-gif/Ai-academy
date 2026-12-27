@@ -25,6 +25,8 @@ function boot() {
       "import os, warnings",
       "os.environ['MPLBACKEND'] = 'AGG'",
       "warnings.filterwarnings('ignore', message='.*non-interactive.*')",
+      // Our browser's matplotlib warns about its own chart drawing; nothing in the learner's code is wrong.
+      "warnings.filterwarnings('ignore', message='The [xy] parameter as float was deprecated')",
     ].join("\\n"));
     return py;
   })();

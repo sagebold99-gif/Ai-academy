@@ -7,6 +7,7 @@ import type { ActionState } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
 import { CATALOG_TAG } from "@/lib/lms/catalog";
 import type { Json } from "@/lib/database.types";
+import { LESSON_FILES_BUCKET, unusedLessonFiles } from "@/lib/lms/lesson-files";
 import { LIVE_FILES_BUCKET } from "@/lib/lms/live-materials";
 import {
   assignmentIdSchema,
@@ -227,6 +228,11 @@ export const updateLesson = action({ schema: lessonUpdateSchema, roles: STAFF },
     .from("lesson_content")
     .upsert({ lesson_id: lessonId, video_provider, video_ref, body_md, resources: resources as unknown as Json[], updated_at: new Date().toISOString() });
   if (cErr) return fail(cErr);
+  // Uploads this lesson no longer lists. The save is done either way, so a problem here is left for the next save.
+  const files = supabase.storage.from(LESSON_FILES_BUCKET);
+  const { data: stored } = await files.list(lessonId, { limit: 200 });
+  const unused = unusedLessonFiles(stored ?? [], resources, lessonId, Date.now());
+  if (unused.length) await files.remove(unused);
   changed();
   return { status: "ok", message: "Lesson saved" };
 });
@@ -234,6 +240,16 @@ export const updateLesson = action({ schema: lessonUpdateSchema, roles: STAFF },
 export const deleteLesson = action({ schema: lessonIdSchema, roles: STAFF }, async (input) => {
   const supabase = await createClient();
   const { data: l } = await supabase.from("lessons").select("course_id").eq("id", input.lessonId).maybeSingle();
+  // Files first (once the lesson is gone the storage rules let nobody delete them), but only when the lesson can go.
+  const { data: allowed } = l ? await supabase.rpc("can_restructure_course", { _course_id: l.course_id }) : { data: false };
+  if (allowed) {
+    const files = supabase.storage.from(LESSON_FILES_BUCKET);
+    const { data: stored } = await files.list(input.lessonId, { limit: 200 });
+    if (stored?.length) {
+      const { error: filesError } = await files.remove(stored.map((f) => `${input.lessonId}/${f.name}`));
+      if (filesError) return { status: "error", message: "The lesson's files could not be deleted, so nothing else was. Try again." };
+    }
+  }
   const { error, count } = await supabase.from("lessons").delete({ count: "exact" }).eq("id", input.lessonId);
   if (error) return fail(error);
   if (!count || !l) return { status: "error", message: "Unpublish the course before deleting lessons" };

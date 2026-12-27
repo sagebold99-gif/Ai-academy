@@ -2,15 +2,19 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  asLearner,
   classClock,
   deleteClassQuestion,
   fileTypeFor,
+  learnerJoinUrl,
   linkInfo,
+  type LiveMaterial,
   materialView,
   parseNotebook,
   presentable,
   safeFileName,
   storagePathFor,
+  uploadProblem,
   withFileType,
 } from "@/lib/lms/live-materials";
 import { liveClassPrepSchema, liveMaterialFileSchema, liveMaterialLinkSchema } from "@/lib/validation/builder";
@@ -51,6 +55,19 @@ describe("sharing and deleting a class", () => {
     const items = [{ id: "a", audience: "learners" as const }, { id: "b", audience: "instructor" as const }, { id: "c", audience: "learners" as const }];
     expect(presentable(items).map((m) => m.id)).toEqual(["a", "c"]);
   });
+  it("shows an instructor what a learner gets", () => {
+    const room = asLearner({ editor: true, topic: "T", speaker_notes_md: "SECRET", learner_notes_md: "Read this", starter_code: null,
+      materials: [{ id: "a", audience: "learners" }, { id: "b", audience: "instructor" }] as LiveMaterial[] });
+    expect(room.speaker_notes_md).toBeNull();
+    expect(room.materials.map((m) => m.id)).toEqual(["a"]);
+    const links = { join_url: "https://meet.google.com/x", join_opens_at: "2027-01-11T10:45:00Z" };
+    const t = (iso: string) => new Date(iso).getTime();
+    expect(learnerJoinUrl(links, true, t("2027-01-11T10:44:00Z"))).toBeNull();
+    expect(learnerJoinUrl(links, true, t("2027-01-11T10:45:00Z"))).toBe(links.join_url);
+    // For learners the database already decided, so a server clock a second behind doesn't hide the link.
+    expect(learnerJoinUrl(links, false, t("2027-01-11T10:44:59Z"))).toBe(links.join_url);
+    expect(learnerJoinUrl(null, false, 0)).toBeNull();
+  });
   it("says what goes with a deleted class", () => {
     expect(deleteClassQuestion("Tool use")).toContain('Delete "Tool use"? Its notes and files');
   });
@@ -62,7 +79,9 @@ describe("materialView", () => {
     expect(materialView({ ...base, storage_path: "a/b/c-lab.ipynb", file_name: "lab.ipynb" })?.mode).toBe("notebook");
     expect(materialView({ ...base, storage_path: "a/b/c-deck.pdf", file_name: "deck.pdf" })?.mode).toBe("embed");
     expect(materialView({ ...base, storage_path: "a/b/c-chart.png", file_name: "chart.png" })?.mode).toBe("image");
-    expect(materialView({ ...base, storage_path: "a/b/c-deck.pptx", file_name: "deck.pptx" })?.mode).toBe("link");
+    expect(materialView({ ...base, storage_path: "a/b/c-deck.pptx", file_name: "deck.pptx" })).toMatchObject({ mode: "office", format: "pptx" });
+    expect(materialView({ ...base, storage_path: "a/b/c-plan.docx", file_name: "Plan.docx" })).toMatchObject({ mode: "office", format: "docx" });
+    expect(materialView({ ...base, storage_path: "a/b/c-data.csv", file_name: "data.csv" })?.mode).toBe("link");
   });
   it("has nothing to show for a file without a signed link", () => {
     expect(materialView({ url: null, storage_path: "a/b/c.pdf", file_name: "c.pdf", mime_type: null, signed_url: null })).toBeNull();
@@ -73,7 +92,13 @@ describe("files", () => {
   it("knows the bucket's file types", () => {
     expect(fileTypeFor("Week 1.IPYNB")).toEqual({ mime: "application/x-ipynb+json", kind: "notebook" });
     expect(fileTypeFor("slides.pdf")?.kind).toBe("deck");
+    expect(fileTypeFor("Handout.docx")?.kind).toBe("notes");
     expect(fileTypeFor("malware.exe")).toBeNull();
+  });
+  it("explains a refused upload", () => {
+    expect(uploadProblem("mime type application/x is not supported")).toContain("Save it as a PDF");
+    expect(uploadProblem("Bucket not found")).toContain("not switched on yet");
+    expect(uploadProblem("The network failed")).toBe("Upload failed: The network failed");
   });
   it("makes storage-safe names inside the class folder", () => {
     expect(safeFileName("Week 1: RAG / Evals (final).PDF")).toBe("week-1-rag-evals-final.pdf");

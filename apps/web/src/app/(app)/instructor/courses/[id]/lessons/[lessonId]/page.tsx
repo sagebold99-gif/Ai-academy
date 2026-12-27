@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
-import { AutosaveTextarea } from "@/components/autosave";
 import { Field, FormShell } from "@/components/form-shell";
+import { NotesEditor } from "@/components/builder/notes-editor";
+import { ResourcesEditor } from "@/components/builder/resources-editor";
 import { QuizEditor, type EditorQuestion } from "@/components/builder/quiz-editor";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Input, NativeSelect } from "@/components/ui/input";
 import { requireUser } from "@/lib/auth/dal";
 import { getEditableCourse, isUuid } from "@/lib/lms/builder";
 import { KIND_LABEL } from "@/lib/lms/format";
@@ -76,12 +77,12 @@ export default async function LessonEditor({ params }: PageProps<"/instructor/co
             </div>
 
             <Field name="body_md" label="Lesson notes" hint="Markdown: headings, lists, code blocks and links" className="sm:col-span-2">
-              <AutosaveTextarea id="body_md" name="body_md" defaultValue={content?.body_md ?? ""} maxLength={100000} className="min-h-64 font-mono text-xs"
+              <NotesEditor id="body_md" name="body_md" defaultValue={content?.body_md ?? ""} maxLength={100000} className="min-h-64 font-mono text-xs"
                 draft={{ userId: user.id, page: `/instructor/lessons/${lesson.id}`, field: "body_md" }} />
             </Field>
-            <Field name="resources" label="Resources" hint="One per line: Label | https://link" className="sm:col-span-2">
-              <Textarea id="resources" name="resources" className="min-h-20 font-mono text-xs"
-                defaultValue={resources.filter((r) => r.url).map((r) => `${r.label ?? r.url} | ${r.url}`).join("\n")} />
+            <Field name="resources" label="Resources" className="sm:col-span-2"
+              hint="Links and files under the lesson. Files can be PDF, PowerPoint, Word, notebooks, images or CSV, up to 25 MB, and only people who can open the lesson get them. YouTube links play on the page.">
+              <ResourcesEditor lessonId={lesson.id} initial={resources.filter((r) => r.url).map((r) => ({ label: r.label ?? r.url!, url: r.url! }))} />
             </Field>
           </FormShell>
         </CardContent>

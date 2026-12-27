@@ -46,6 +46,20 @@ export function presentable<T extends { audience: MaterialAudience }>(materials:
   return materials.filter((m) => m.audience === "learners");
 }
 
+/** A class's room with only what its learners get, whoever opened it. */
+export function asLearner(room: LiveRoom): LiveRoom {
+  return { ...room, speaker_notes_md: null, materials: presentable(room.materials) };
+}
+
+/**
+ * The join link as a learner gets it. The database holds it back from learners until 15 minutes before the start; it
+ * always gives it to whoever teaches the class, so for them the same wait is applied here.
+ */
+export function learnerJoinUrl(links: { join_url: string | null; join_opens_at: string } | null, editor: boolean, nowMs: number): string | null {
+  if (!links?.join_url || (editor && nowMs < new Date(links.join_opens_at).getTime())) return null;
+  return links.join_url;
+}
+
 /** Asked before a class is deleted. */
 export function deleteClassQuestion(title: string): string {
   return `Delete "${title}"? Its notes and files are deleted too, and this can't be undone.`;
@@ -53,10 +67,11 @@ export function deleteClassQuestion(title: string): string {
 
 // ---------------------------------------------------------------- files
 
-/** File types the bucket takes (supabase migration 20261226900000), keyed by extension. */
+/** File types the buckets take (supabase migrations 20261226900000 and 20270111000000), keyed by extension. */
 const FILE_TYPES: Record<string, { mime: string; kind: MaterialKind }> = {
   pdf: { mime: "application/pdf", kind: "deck" },
   pptx: { mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", kind: "deck" },
+  docx: { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", kind: "notes" },
   ipynb: { mime: "application/x-ipynb+json", kind: "notebook" },
   py: { mime: "text/x-python", kind: "notebook" },
   md: { mime: "text/markdown", kind: "notes" },
@@ -69,6 +84,14 @@ const FILE_TYPES: Record<string, { mime: string; kind: MaterialKind }> = {
   webp: { mime: "image/webp", kind: "notes" },
 };
 export const ACCEPTED_EXTENSIONS = Object.keys(FILE_TYPES).map((e) => `.${e}`);
+
+/** Said when the storage refuses an upload, in words an instructor can act on. */
+export function uploadProblem(message: string): string {
+  if (/mime type/i.test(message)) return "This site can't take that file type yet. Save it as a PDF and upload that.";
+  if (/bucket not found/i.test(message)) return "File uploads for lessons are not switched on yet. Add a link for now.";
+  if (/row-level security|unauthorized/i.test(message)) return "You can't add files here. Refresh the page and try again.";
+  return `Upload failed: ${message}`;
+}
 
 export function fileExtension(name: string): string {
   const m = name.toLowerCase().match(/\.([a-z0-9]+)$/);
@@ -188,6 +211,7 @@ export type MaterialView =
   | { mode: "embed"; src: string; presentUrl: string | null; openUrl: string }
   | { mode: "notebook"; src: string; colabUrl: string | null; openUrl: string; downloadName: string | null }
   | { mode: "image"; src: string; openUrl: string }
+  | { mode: "office"; format: "docx" | "pptx"; src: string; openUrl: string }
   | { mode: "link"; openUrl: string; colabUrl: string | null };
 
 export function materialView(m: Pick<LiveMaterial, "url" | "storage_path" | "file_name" | "mime_type" | "signed_url">): MaterialView | null {
@@ -197,6 +221,7 @@ export function materialView(m: Pick<LiveMaterial, "url" | "storage_path" | "fil
     const ext = fileExtension(m.file_name ?? m.storage_path);
     if (ext === "ipynb") return { mode: "notebook", src, colabUrl: null, openUrl: src, downloadName: m.file_name };
     if (ext === "pdf") return { mode: "embed", src, presentUrl: null, openUrl: src };
+    if (ext === "docx" || ext === "pptx") return { mode: "office", format: ext, src, openUrl: src };
     if (["png", "jpg", "jpeg", "webp"].includes(ext)) return { mode: "image", src, openUrl: src };
     return { mode: "link", openUrl: src, colabUrl: null };
   }

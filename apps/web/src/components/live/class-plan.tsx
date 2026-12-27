@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Eye, EyeOff, GraduationCap, MonitorPlay } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { AutosaveTextarea } from "@/components/autosave";
+import { NotesEditor } from "@/components/builder/notes-editor";
 import { Field, FormShell, IsoDateTimeInput, LocalTime, TzField } from "@/components/form-shell";
 import { MaterialUpload } from "@/components/live/material-upload";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +56,9 @@ export async function ClassPlan({ courseId, sessionId, base, back, editing = fal
           <Link href={`${base}/${cls.id}/teach`} className={buttonVariants()}>
             <MonitorPlay /> Start teaching
           </Link>
+          <Link href={`/instructor/preview/${cls.id}`} target="_blank" className={buttonVariants({ variant: "outline" })}>
+            <Eye /> View as learner
+          </Link>
           {links?.join_url && (
             <a href={links.join_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>
               Meeting link <ExternalLink />
@@ -104,7 +108,7 @@ export async function ClassPlan({ courseId, sessionId, base, back, editing = fal
                 placeholder={"## 0:00 Welcome (5 min)\n- Recap last week\n\n## 0:05 Demo\n- Run cell 3 live, pause for questions"} />
             </Field>
             <Field name="learner_notes_md" label="Class notes for learners" hint="Pre-reading, key ideas, links. Learners see this on their class page.">
-              <AutosaveTextarea id="learner_notes_md" name="learner_notes_md" maxLength={50000} className="min-h-32 font-mono text-[13px]" defaultValue={room.learner_notes_md ?? ""}
+              <NotesEditor id="learner_notes_md" name="learner_notes_md" maxLength={50000} className="min-h-32 font-mono text-[13px]" defaultValue={room.learner_notes_md ?? ""}
                 draft={{ userId: user.id, page: `/instructor/live/${cls.id}`, field: "learner_notes_md" }} />
             </Field>
             <Field name="starter_code" label="Starter code (Python)" hint="Loads in the in-browser code runner for you and your learners. Runs in the browser, nothing is installed.">
@@ -120,7 +124,7 @@ export async function ClassPlan({ courseId, sessionId, base, back, editing = fal
           <CardTitle className="text-base">Deck, notebooks and other materials</CardTitle>
           <CardDescription>
             Google Slides, Docs and Drive files and Canva designs show inside the class page. GitHub notebooks open and run
-            in the page and in Colab. Uploaded .ipynb files run in the page. Colab links open in a new tab, because Colab
+            in the page and in Colab. Uploaded .ipynb files run in the page, and PDF, PowerPoint and Word files show in it. Colab links open in a new tab, because Colab
             can&apos;t be shown inside other sites.
           </CardDescription>
         </CardHeader>
