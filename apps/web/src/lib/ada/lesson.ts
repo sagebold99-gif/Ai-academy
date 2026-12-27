@@ -34,7 +34,7 @@ export async function loadLesson(db: AdaDb, page: string | null, question: strin
  * (intents.ts, needsPerson) also has "error", "bug" and "human", which on a lesson are usually the subject itself.
  */
 const SITE_RE =
-  /\b(refund|money back|charged|(double|my|a) payment|i paid|paid twice|deducted|debited|invoice|no access|can'?t (access|open|log ?in|sign ?in)|delete (my )?account|my data|wrong name|change (the )?name on|switch to (the )?cohort|upgrade to (the )?cohort|complain(t)?|(speak|talk) to (a )?(human|person|someone)|real person|help ?desk)\b|\b(video|page|quiz|player|site|lesson|button|audio)\b[^.?!]{0,25}(\b(not|cant|wont|doesnt|isnt|never|stopped|stuck)\b|n['’]t\b)[^.?!]{0,12}\b(load|play|open|work|show|submit|sav)/i;
+  /\b(refund|money back|charged|(double|my|a) payment|i paid|paid twice|deducted|debited|invoice|no access|can'?t (access|open|log ?in|sign ?in)|delete (my )?account|my data|wrong name|change (the )?name on|switch to (the )?cohort|upgrade to (the )?cohort|complain(t)?|(speak|talk) to (a )?(human|person|someone)|real person|help ?desk|(raise|open|create) (a |my )?(support )?ticket)\b|\b(video|page|quiz|player|site|lesson|button|audio)\b[^.?!]{0,25}(\b(not|cant|wont|doesnt|isnt|never|stopped|stuck)\b|n['’]t\b)[^.?!]{0,12}\b(load|play|open|work|show|submit|sav)/i;
 
 export const aboutTheSite = (message: string): boolean => SITE_RE.test(message);
 
