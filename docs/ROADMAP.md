@@ -33,6 +33,9 @@ Two tiers per course (Rishi, 2026-12-24, "Two tiers per course"; merged and live
 optional live cohort price per course, with seats, cohort-only live classes and 1:1 sessions for the cohort.
 [course-tiers.md](course-tiers.md).
 
+Student batches (Rishi, 2026-12-27): admins group a course's students into batches with dates, seats, an instructor and
+their own live classes, and see an overview of each. Attendance isn't recorded yet. [student-batches.md](student-batches.md).
+
 Production-readiness NOW items (Rishi, 2026-12-27, "Can we implement this?" about his production-ready plan): 13 items
 in two pull requests. Security (SSRF guard, signed video links, same sign-in answers, admin gateway, audit hash chain,
 limits; Cloudflare and R2 steps are Rishi's): [security-hardening.md](security-hardening.md). Experience (command

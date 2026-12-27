@@ -39,6 +39,7 @@ A course can now be sold two ways. Nothing changes for a course until its editor
   the cohort is full, cohort checkout stops and self-paced stays on sale.
 - Someone who already has the self-paced course is pointed to the Help page to move to the cohort. Moving them is a
   manual step for now (a coupon for the difference, or an admin change).
+- Placing cohort learners in groups with their own dates and instructor is separate: [student-batches.md](student-batches.md).
 - Paid checkout of either tier still waits for the seller GSTIN and state (Admin > Billing).
 
 ## On production
