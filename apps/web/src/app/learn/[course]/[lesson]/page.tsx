@@ -21,6 +21,7 @@ import { getCourseProgress, getLessonPayload } from "@/lib/lms/learner";
 import { KIND_LABEL, formatMinutes, pct } from "@/lib/lms/format";
 import { cn, formatINR } from "@/lib/utils";
 import { enrollCourse } from "@/app/learn/actions";
+import { r2KeyFor } from "@/lib/video/r2";
 
 type Resource = { label: string; url: string };
 
@@ -182,7 +183,10 @@ async function Player({ params }: { params: Params }) {
             ) : (
               <>
                 {payload.content?.video_provider && payload.content.video_ref && (
-                  <VideoPlayer provider={payload.content.video_provider} refId={payload.content.video_ref} title={lesson.title}
+                  <VideoPlayer provider={payload.content.video_provider}
+                    // Course videos on R2 play through short-lived signed links (api/video), never the stored address.
+                    refId={payload.content.video_provider === "url" && r2KeyFor(payload.content.video_ref) ? `/api/video/${lesson.id}` : payload.content.video_ref}
+                    title={lesson.title}
                     lessonId={lesson.id} resumeAt={prog.progress.get(lesson.id)?.last_position_seconds ?? null} track={enrolled} />
                 )}
                 {payload.content?.body_md && <Markdown>{payload.content.body_md}</Markdown>}
