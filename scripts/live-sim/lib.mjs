@@ -121,8 +121,9 @@ export const PAGES = {
   visitor: ["/", "/courses", "/courses/intro-to-llm-engineering", "/courses/shipping-rag-to-production", "/courses/agentic-system-design",
     "/news", "/certificates", "/careers", "/contact", "/newsletter", "/privacy", "/terms", "/refunds", "/login",
     "/robots.txt", "/sitemap.xml"],
+  // /affiliate is left out: it needs the affiliate role, and learners are rightly sent to /forbidden.
   student: ["/dashboard", "/dashboard/certificates", "/dashboard/help", "/dashboard/orders", "/dashboard/sessions", "/profile",
-    "/affiliate", "/learn/intro-to-llm-engineering", "/dashboard/courses/intro-to-llm-engineering",
+    "/learn/intro-to-llm-engineering", "/dashboard/courses/intro-to-llm-engineering",
     "/dashboard/courses/intro-to-llm-engineering/discussion", "/checkout/shipping-rag-to-production"],
   instructor: ["/instructor", "@course", "@course/details", "@course/assignments", "@course/exams", "@course/learners",
     "@course/grading", "@course/live"],
