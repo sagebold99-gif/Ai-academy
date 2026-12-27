@@ -892,6 +892,7 @@ export type Database = {
           title: string;
           updated_at: string;
           audience: string;
+          batch_id: string | null;
           topic: string | null;
           speaker_notes_md: string | null;
           learner_notes_md: string | null;
@@ -913,6 +914,7 @@ export type Database = {
           title: string;
           updated_at?: string;
           audience?: string;
+          batch_id?: string | null;
           topic?: string | null;
           speaker_notes_md?: string | null;
           learner_notes_md?: string | null;
@@ -933,6 +935,7 @@ export type Database = {
           title?: string;
           updated_at?: string;
           audience?: string;
+          batch_id?: string | null;
           topic?: string | null;
           speaker_notes_md?: string | null;
           learner_notes_md?: string | null;

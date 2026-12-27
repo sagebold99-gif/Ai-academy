@@ -1,6 +1,6 @@
 # Weekly search numbers from Google Search Console
 
-- Status: **built, off until three secrets are added**. Migration `20270106180000_search_console.sql`. Asked for by
+- Status: **built, off until three secrets are added**. Migration `20270108000000_search_console.sql`. Asked for by
   Rishi on 2026-12-27 ("utilise google serch free tier", then "Build it").
 - What it does: every Thursday a job reads Google Search Console for the last complete weeks and saves the totals.
   Admins see them at Admin > Search numbers (`/admin/search`).
@@ -88,7 +88,7 @@ To switch it off, delete the three secrets. The saved weeks stay.
 
 | File | What it does |
 |---|---|
-| `supabase/migrations/20270106180000_search_console.sql` | tables, the worker's two functions, the admin read |
+| `supabase/migrations/20270108000000_search_console.sql` | tables, the worker's two functions, the admin read |
 | `supabase/tests/99_zzzzzzzzzz_search_console_test.sql` | who may save and who may read, as SQL assertions |
 | `services/content/src/search/console.ts` | the weeks to read, the sign-in, the calls, the weekly run |
 | `services/content/tests/search-console.test.ts` | the same, as tests with a stand-in for Google |

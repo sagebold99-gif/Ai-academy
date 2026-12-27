@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Admin > Search numbers: the weekly Google Search Console read (supabase/migrations/20270106180000_search_console.sql,
+ * Admin > Search numbers: the weekly Google Search Console read (supabase/migrations/20270108000000_search_console.sql,
  * docs/search-numbers.md). Pure and client-safe so it is tested on its own (tests/search-numbers.test.ts).
  * The numbers are Google's totals for the site. Nothing here is about a person.
  */

@@ -9,8 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { MetaList } from "@/components/ui/meta-card";
 import type { MyReview } from "@/lib/database.types";
 import { requireUser } from "@/lib/auth/dal";
+import { batchDates } from "@/lib/lms/batch-view";
+import { getMyBatch } from "@/lib/lms/batches";
 import { getCourse } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { getLiveLinks, LIVE_COLUMNS, nowMs, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
@@ -50,7 +53,7 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
   }
 
   const supabase = await createClient();
-  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: exams }, { data: scoreRaw }, { data: boardRaw }, { data: reviewRaw }] = await Promise.all([
+  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: exams }, { data: scoreRaw }, { data: boardRaw }, { data: reviewRaw }, batch] = await Promise.all([
     supabase.from("live_sessions").select(LIVE_COLUMNS).eq("course_id", course.id).order("starts_at"),
     supabase.from("assignments").select("*").eq("course_id", course.id).order("due_at", { ascending: true, nullsFirst: false }),
     // Own rows only: course editors can read every learner's submissions (assignment_submissions_read).
@@ -59,6 +62,7 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
     supabase.rpc("my_course_score", { _course_id: course.id }),
     supabase.rpc("course_leaderboard", { _course_id: course.id }),
     supabase.rpc("review_mine", { _course_id: course.id }), // null until migration 20261224600000 is applied
+    getMyBatch(course.id),
   ]);
   const myReview = reviewRaw as MyReview | null;
   const score = scoreRaw as unknown as CourseScore | null;
@@ -84,6 +88,19 @@ export default async function CourseHub({ params }: PageProps<"/dashboard/course
           )}
         </div>
       </div>
+
+      {batch && (
+        <Card>
+          <CardHeader className="pb-3"><CardTitle className="text-base">Your batch: {batch.name}</CardTitle></CardHeader>
+          <CardContent>
+            <MetaList items={[
+              { label: "Dates", value: batchDates(batch) },
+              ...(batch.timing ? [{ label: "Timing", value: batch.timing }] : []),
+              ...(batch.instructor_name ? [{ label: "Instructor", value: batch.instructor_name }] : []),
+            ]} />
+          </CardContent>
+        </Card>
+      )}
 
       {score && (
         <Card>

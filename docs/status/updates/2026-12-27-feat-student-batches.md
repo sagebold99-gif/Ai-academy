@@ -1,0 +1,1 @@
+_2026-12-27: student batches PR open (Admin > Student batches: groups of a course's students with dates, seats, an instructor and their own live classes, an overview of each, and My batches for instructors). One database update, `20270107000000_student_batches.sql`, not on production yet: [student-batches.md](../../student-batches.md)._
