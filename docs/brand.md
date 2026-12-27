@@ -1,6 +1,7 @@
 # Brand: the Prompt Sail logo
 
-_Chosen by Rishi on 2026-12-27 from eight original concepts._
+_Chosen by Rishi on 2026-12-27 from eight original concepts. Colour version "B: saffron prompt" chosen the same day:
+the prompt in saffron gold, the hull in white, on the brand blue._
 
 The mark is the terminal prompt `>_` drawn as a sailboat: the `>` is the sail and the underscore is the hull. It stands for code you ship, which is what the academy teaches.
 
@@ -8,10 +9,13 @@ The mark is the terminal prompt `>_` drawn as a sailboat: the `>` is the sail an
 
 | Use | Colour |
 | --- | --- |
-| Brand indigo (tile, mark) | `#4F46E5` |
+| Brand blue (tile, site accent) | `#4F46E5` |
+| Saffron gold (the prompt `>`) | `#F4A51C` |
+| Hull on the tile and on dark | `#FFFFFF` |
+| Hull on light with no tile | `#4F46E5` |
 | Ink (one-colour mark, text) | `#14142B` |
-| Accent hull on light | `#D97706` |
-| On dark: sail / hull | `#C7D2FE` / `#F59E0B` |
+
+Saffron gold is for the mark only, not for text on white: it is too light to read there.
 
 ## Wordmark
 
@@ -23,9 +27,9 @@ Geist (the site font): "Ship AI" in bold, "Academy" in medium weight and the mut
 - `apps/web/src/app/icon.svg`, `favicon.ico` (16, 32, 48 px) and `apple-icon.png` (180 px): browser and phone icons.
 - `apps/web/src/app/opengraph-image.tsx`: link previews show the mark next to the domain.
 - `apps/web/public/brand/`: SVGs for other uses.
-  - `prompt-sail-tile.svg`: white mark on an indigo rounded square (app icon, favicon).
-  - `prompt-sail-square.svg`: white mark on a full indigo square, sized to survive a circle crop (YouTube, Instagram, LinkedIn).
-  - `prompt-sail-colour.svg`: indigo sail with amber hull, transparent, for light backgrounds.
+  - `prompt-sail-tile.svg`: saffron prompt and white hull on a blue rounded square (app icon, favicon).
+  - `prompt-sail-square.svg`: the same on a full blue square, sized to survive a circle crop (YouTube, Instagram, LinkedIn).
+  - `prompt-sail-colour.svg`: saffron prompt with blue hull, transparent, for light backgrounds.
   - `prompt-sail-on-dark.svg`, `prompt-sail-one-colour.svg`, `prompt-sail-white.svg`.
 
 - `brand/` at the top of the repo: the same SVGs, the 800 and 1024 px profile pictures, and the eight original

@@ -14,9 +14,9 @@ const ACCENT = "#3730a3";
 // The Prompt Sail mark (docs/brand.md).
 function Mark({ px }: { px: number }) {
   return (
-    <svg width={px} height={px} viewBox="0 0 64 64" fill="none" stroke="#ffffff" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M19 10 L41 25.5 L19 41" strokeWidth="7.5" />
-      <path d="M9 47 H55 L49.5 55 H14.5 Z" fill="#ffffff" strokeWidth="2" />
+    <svg width={px} height={px} viewBox="0 0 64 64" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M19 10 L41 25.5 L19 41" stroke="#F4A51C" strokeWidth="7.5" />
+      <path d="M9 47 H55 L49.5 55 H14.5 Z" fill="#ffffff" stroke="#ffffff" strokeWidth="2" />
     </svg>
   );
 }
