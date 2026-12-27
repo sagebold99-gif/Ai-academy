@@ -167,3 +167,28 @@ The seed is not run by `db-migrate-dev`; migrations are. To load new content int
 `supabase/seed.sql` into the Supabase SQL editor for that project, or run
 `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql`. Locally, `npx supabase db reset` does it.
 Do this only with the owner's go-ahead for that database.
+
+## Videos, module projects and lesson refresh (2026-12-27)
+
+Rishi asked for videos in every module of every live course, a refinement pass (2026-12-26: "refine all courses i want
+videos in all") and a graded project at the end of each module (2026-12-27). What is ready, course by course:
+
+| Course | Our own videos | Outside videos | Lessons | Graded projects |
+|---|---|---|---|---|
+| Intro to LLM Engineering | 4, one per module | 10 | 11 lessons get small fact fixes | 4 new project lessons |
+| Shipping RAG to Production | 6, one per module | 13 | every lesson expanded; 2 new labs and a module 1 checkpoint; quizzes 8 each, final 12 | 6 new project lessons |
+| Agentic System Design | 6, one per module | 16 | every lesson expanded; 2 new labs; quizzes 8 each, final 12 | 6 new project lessons |
+| Forward Deployed AI Engineer | 24 (already live) | 61 (already live) | 20 lessons get fact fixes | each week's lab becomes a graded project |
+
+- **Our own videos** are made with [`scripts/course-videos`](../scripts/course-videos/README.md), one voice per module
+  (the voices rotate, on Rishi's "Keep alteration in voice personalities"), and served from Cloudflare R2 at
+  `videos.shipaiacademy.com` through the video slot of each module's first lesson that has no video yet. A copy of every
+  file sits in the AI Academy Drive folder.
+- **Outside videos** are lesson resources (YouTube links checked through YouTube's oEmbed on 2026-12-26/27).
+- **Graded projects** use assignments: a new lab lesson at the end of each module holds the brief and its marking table
+  (100 points, 70 passes), and a published assignment with the same text takes the hand-in under Live & assignments. The
+  instructor grades it in Instructor > course > Grading.
+- **Course page labels**: a reading or lab that opens with a video now says "Video + reading" or "Video + lab"
+  (migration `20261231300000_course_video_lessons.sql`, which returns lesson ids only, never a video address).
+- The refreshed lesson text, quizzes, projects and the SQL that applies them are kept in private files, like the FDE
+  course, and are applied on production only on Rishi's word, course by course. This seed still holds the earlier text.
