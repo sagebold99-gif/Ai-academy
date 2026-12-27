@@ -171,4 +171,43 @@ SELECT day, calls,
 FROM calls;
 `,
   },
+  {
+    id: "postgres-no-double-booking",
+    lang: "postgres",
+    label: "Refuse a double booking (PostgreSQL)",
+    code: `-- Real PostgreSQL in your browser. Tables stay until you press Stop.
+-- The last insert is refused: the room is taken on 12 September.
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+DROP TABLE IF EXISTS bookings;
+CREATE TABLE bookings (
+  room_id int,
+  guest   text,
+  stay    daterange,
+  EXCLUDE USING gist (room_id WITH =, stay WITH &&)
+);
+INSERT INTO bookings VALUES (7, 'Asha', '[2027-09-10,2027-09-13)');
+INSERT INTO bookings VALUES (7, 'Tomba', '[2027-09-13,2027-09-15)');
+INSERT INTO bookings VALUES (7, 'Devika', '[2027-09-12,2027-09-14)');
+
+SELECT guest, stay FROM bookings ORDER BY stay;
+`,
+  },
+  {
+    id: "postgres-vector-search",
+    lang: "postgres",
+    label: "Nearest vectors with pgvector (PostgreSQL)",
+    code: `-- Search by meaning: the closest vectors first. Real ones have hundreds of numbers.
+CREATE EXTENSION IF NOT EXISTS vector;
+DROP TABLE IF EXISTS places;
+CREATE TABLE places (name text, about vector(3));   -- water, hills, quiet
+INSERT INTO places VALUES
+  ('Lake cottage', '[0.9, 0.1, 0.8]'),
+  ('Tea garden house', '[0.1, 0.9, 0.7]'),
+  ('Town flat', '[0.2, 0.1, 0.1]');
+
+SELECT name, round((about <=> '[1, 0, 1]')::numeric, 3) AS cosine_distance
+FROM places
+ORDER BY about <=> '[1, 0, 1]';
+`,
+  },
 ] as const;

@@ -3,16 +3,15 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { LanguageId } from "@/lib/code/languages";
 import { TABLE_SOURCE } from "@/lib/code/sql-runner";
 import { markOutput, runFiles } from "@/lib/coding/marking";
 import { programFor } from "@/lib/coding/program";
 import { pauseFor } from "@/lib/coding/sandbox";
-import type { CodingTestCase } from "@/lib/database.types";
+import type { CodingLanguage, CodingTestCase } from "@/lib/database.types";
 import { submitCodeSchema } from "@/lib/validation/coding-tests";
 
 /** Runs an answer the way the sandbox does, on this machine. Only code written in this file runs here. */
-function mark(language: LanguageId, code: string, tests: CodingTestCase[]) {
+function mark(language: CodingLanguage, code: string, tests: CodingTestCase[]) {
   const dir = mkdtempSync(path.join(tmpdir(), "coding-"));
   try {
     for (const f of runFiles(language, code, tests)) writeFileSync(path.join(dir, f.path), f.content);

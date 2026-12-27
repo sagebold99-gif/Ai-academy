@@ -1,7 +1,6 @@
 import "server-only";
-import type { LanguageId } from "@/lib/code/languages";
 import { markOutput, runFiles, runLimitMs, type Marked } from "@/lib/coding/marking";
-import type { CodingTestCase } from "@/lib/database.types";
+import type { CodingLanguage, CodingTestCase } from "@/lib/database.types";
 
 /**
  * Runs one answer in its own Vercel Sandbox: a small virtual machine with no internet and none of our keys, deleted
@@ -35,7 +34,7 @@ export function pauseFor(status: number | undefined): { minutes: number; why: st
   return { minutes: 5, why: status ? `Vercel Sandbox answered ${status}` : "Vercel Sandbox didn't answer" };
 }
 
-export async function runInSandbox(language: LanguageId, code: string, tests: CodingTestCase[]): Promise<Marked> {
+export async function runInSandbox(language: CodingLanguage, code: string, tests: CodingTestCase[]): Promise<Marked> {
   const { Sandbox, APIError } = await import("@vercel/sandbox");
   const limit = runLimitMs(tests.length);
   let sandbox: Awaited<ReturnType<typeof Sandbox.create>>;

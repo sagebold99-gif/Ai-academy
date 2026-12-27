@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { EXAMPLES } from "@/lib/code/examples";
 import { findLanguage } from "@/lib/code/languages";
+import { SPLIT_SOURCE, pgWorkerSource } from "@/lib/code/pg-runner";
 import { TABLE_SOURCE } from "@/lib/code/sql-runner";
 import { parseBlock } from "@/lib/lms/blocks";
 
@@ -31,6 +32,7 @@ describe("playground languages", () => {
     expect(findLanguage("JS")?.id).toBe("javascript");
     expect(findLanguage("ts")?.id).toBe("typescript");
     expect(findLanguage("sqlite")?.id).toBe("sql");
+    expect(findLanguage("postgresql")?.id).toBe("postgres");
     expect(findLanguage("cobol")).toBeNull();
   });
 
@@ -61,6 +63,32 @@ describe("playground languages", () => {
   it("formats SQL results as a stable text table", () => {
     const textTable = new Function(`${TABLE_SOURCE}; return textTable;`)() as (c: string[], v: unknown[][]) => string;
     expect(textTable(["course", "n"], [["RAG", 2], ["Agents", null]])).toBe("course | n\n-------+-----\nRAG    | 2\nAgents | NULL\n(2 rows)");
+  });
+
+  it("splits a PostgreSQL script without breaking quotes, functions or comments", () => {
+    const split = new Function(`${SPLIT_SOURCE}; return splitSql;`)() as (t: string) => string[];
+    expect(split("SELECT 'a;b', 'it''s'; -- not; here\nSELECT 2")).toEqual(["SELECT 'a;b', 'it''s'", "-- not; here\nSELECT 2"]);
+    expect(split("DO $$ BEGIN PERFORM 1; END $$; SELECT $q$;$q$;")).toEqual(["DO $$ BEGIN PERFORM 1; END $$", "SELECT $q$;$q$"]);
+    expect(split("/* a; /* b; */ */ SELECT E'\\';' ; ;\n-- end")).toEqual(["/* a; /* b; */ */ SELECT E'\\';'"]);
+    expect(split("\\d rooms\nSELECT 1;")).toEqual(["\\d rooms", "SELECT 1"]);
+  });
+
+  it("runs PostgreSQL statements one by one, like psql: an error prints and the next one still runs", async () => {
+    const msgs: Msg[] = [];
+    const self: { postMessage: (m: Msg) => void; onmessage?: (e: { data: unknown }) => Promise<void> } = { postMessage: (m) => msgs.push(m) };
+    // A stand-in for PGlite: the worker's own logic is what is tested here.
+    const exec = async (sql: string) => {
+      if (sql.startsWith("SELECT")) return [{ fields: [{ name: "n" }], rows: [["1"], [null]] }];
+      if (sql.startsWith("INSERT bad")) throw Object.assign(new Error("no room"), { detail: "Key (7) is taken.", hint: "Pick another." });
+      return [{ fields: [], rows: [], affectedRows: 2 }];
+    };
+    const PGlite = { create: async () => ({ exec }) };
+    new Function("self", "PGlite", pgWorkerSource("const extensions = {};"))(self, PGlite);
+    await self.onmessage!({ data: { id: 1, type: "run", code: "INSERT ok; INSERT bad; UPDATE x; SELECT n;" } });
+    expect(msgs.filter((m) => m.type === "stdout").map((m) => m.text).join("")).toBe(
+      "INSERT 0 2\nERROR:  no room\nDETAIL:  Key (7) is taken.\nHINT:  Pick another.\nUPDATE 2\n\nn\n----\n1\nNULL\n(2 rows)\n",
+    );
+    expect(msgs.at(-1)).toMatchObject({ type: "done", ok: true });
   });
 
   it("runs every JavaScript and TypeScript example", async () => {

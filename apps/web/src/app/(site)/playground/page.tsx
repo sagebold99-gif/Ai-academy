@@ -4,9 +4,9 @@ import { PlaygroundIde } from "@/components/code/playground-ide";
 
 export const metadata: Metadata = {
   title: "Coding playground",
-  description: "Write and run Python, JavaScript, TypeScript and SQL in your browser with the editor from VS Code. numpy, pandas and matplotlib included, Jupyter notebooks open too. Free, nothing to install.",
+  description: "Write and run Python, JavaScript, TypeScript, SQL and PostgreSQL in your browser with the editor from VS Code. numpy, pandas and matplotlib included, Jupyter notebooks open too. Free, nothing to install.",
   alternates: { canonical: "/playground" },
-  openGraph: { title: "Coding playground", description: "Write and run Python, JavaScript, TypeScript and SQL in your browser. Free, nothing to install." },
+  openGraph: { title: "Coding playground", description: "Write and run Python, JavaScript, TypeScript, SQL and PostgreSQL in your browser. Free, nothing to install." },
 };
 
 /** The coding playground (docs/coding-playground.md). Everything runs in the visitor's browser, so it costs nothing to serve. */
@@ -16,9 +16,9 @@ export default function PlaygroundPage() {
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold tracking-tight">Coding playground</h1>
         <p className="max-w-3xl text-muted-foreground">
-          Write Python, JavaScript, TypeScript or SQL and run it right here. It runs in your browser, so nothing is
+          Write Python, JavaScript, TypeScript, SQL or PostgreSQL and run it right here. It runs in your browser, so nothing is
           installed and your code stays on your computer. numpy, pandas and matplotlib load when you import them, SQL
-          runs on SQLite, and you can open a Jupyter notebook too. Want something to solve? See the{" "}
+          runs on SQLite, PostgreSQL comes with pgvector, and you can open a Jupyter notebook too. Want something to solve? See the{" "}
           <Link href="/practice" className="text-primary hover:underline">coding practice list</Link>.
         </p>
       </header>

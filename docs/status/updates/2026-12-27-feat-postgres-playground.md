@@ -1,0 +1,1 @@
+_2026-12-27: PostgreSQL in the coding playground and in lesson `playground` blocks (PGlite with pgvector, in the browser; no database change, no new dependency, nothing runs on our servers): [coding-playground.md](../../coding-playground.md)._
