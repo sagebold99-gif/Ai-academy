@@ -56,7 +56,7 @@ describe("POST /api/ada/ticket and the send", async () => {
     rpc.mockImplementation(async (name: string) => {
       if (name === "learn_tutor_enabled") return { data: true, error: null };
       if (name === "check_rate_limit") return { data: !over, error: null };
-      if (name === "my_orders") return { data: [{ id: "o1", course_title: "RAG Systems", total_paise: 499900, status: "pending", created_at: "2026-12-14T00:00:00Z", paid_at: null, invoice_number: null }], error: null };
+      if (name === "my_orders") return { data: [{ id: "o1", course_title: "RAG Systems", total_paise: 499900, status: "created", expired: false, created_at: "2026-12-14T00:00:00Z", paid_at: null, invoice_number: null }], error: null };
       return { data: null, error: null };
     });
   });
