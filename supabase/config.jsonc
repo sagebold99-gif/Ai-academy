@@ -286,11 +286,11 @@
       // Email OTP: 6-digit code + magic link (same template you set in the hosted dashboard).
       "template": {
         "magic_link": {
-          "subject": "Your AI Academy sign-in code",
+          "subject": "Your Ship AI Academy sign-in code",
           "content_path": "./supabase/templates/magic_link.html"
         },
         "confirmation": {
-          "subject": "Your AI Academy sign-up code",
+          "subject": "Your Ship AI Academy sign-up code",
           "content_path": "./supabase/templates/magic_link.html"
         }
       },

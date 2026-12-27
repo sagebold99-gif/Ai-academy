@@ -32,7 +32,23 @@ function withUnsubscribe(mail: Rendered, token: unknown, siteUrl: string): Rende
   };
 }
 
+/**
+ * Every mail opens with the Prompt Sail logo and the brand name (docs/brand.md). Mail apps block SVG, so the logo is a
+ * PNG served by the site; on a local http address there is nothing to load, so the name goes alone.
+ */
+function withBrandHeader(mail: Rendered, siteUrl: string): Rendered {
+  const logo = siteUrl.startsWith("https://")
+    ? `<img src="${esc(siteUrl)}/brand/prompt-sail-tile-96.png" width="32" height="32" alt="" style="vertical-align:middle;border:0;border-radius:7px;margin-right:8px">`
+    : "";
+  const header = `<p style="margin:0 0 20px">${logo}<span style="vertical-align:middle;font-weight:700;color:#14142B">Ship AI</span> <span style="vertical-align:middle;font-weight:500;color:#5B5B76">Academy</span></p>`;
+  return { ...mail, html: header + mail.html };
+}
+
 export function render(template: string, data: Record<string, unknown>, siteUrl: string): Rendered {
+  return withBrandHeader(renderBody(template, data, siteUrl), siteUrl);
+}
+
+function renderBody(template: string, data: Record<string, unknown>, siteUrl: string): Rendered {
   const name = typeof data.fullName === "string" && data.fullName ? data.fullName.split(" ")[0] : "there";
   switch (template) {
     case "welcome":

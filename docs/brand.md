@@ -30,10 +30,27 @@ Geist (the site font): "Ship AI" in bold, "Academy" in medium weight and the mut
 
 All shapes sit on a 64 x 64 grid; the SVGs are plain paths with no fonts, so they scale cleanly.
 
+## Where the logo appears (2026-12-27, second PR)
+
+- Payment: the invoice and credit note page (`/dashboard/invoices/...`, also when printed or saved as PDF) and the
+  Razorpay checkout window (name "Ship AI Academy", logo `public/brand/prompt-sail-tile-256.png`, indigo theme).
+  Cashfree takes its checkout logo from the Cashfree dashboard, not from code.
+- Certificates: the page, the downloadable PDF, the seal and the link-preview picture. The seal ring reads
+  "SHIP AI ACADEMY · VERIFIED CERTIFICATE".
+- Emails: every mail from the notifications service opens with the logo and name
+  (`public/brand/prompt-sail-tile-96.png`; mail apps don't show SVG). The sign-in email templates in
+  `supabase/templates/` too; production's copy lives in the Supabase dashboard, see [sign-in-email.md](sign-in-email.md).
+- Search results: the site's organization data names `prompt-sail-tile-512.png` as the logo.
+- Phones: `app/manifest.ts` gives "Add to home screen" the name and icon.
+- README: the logo at the top.
+
+PNG copies for these uses: `prompt-sail-tile-96.png`, `-256.png`, `-512.png` in `public/brand/`.
+
 ## Social profile pictures
 
 Upload the square version as the profile picture; the platforms crop it to a circle. PNG exports at 800 and 1024 px are kept in the project's shared files (`brand/prompt-sail-avatar-800.png`, `brand/prompt-sail-avatar-1024.png`), not in this repo.
 
 ## Not changed yet
 
-Other places still say "AI Academy" in text (certificates and their seal, legal pages, sign-in titles, newsletter). Renaming them is a separate decision.
+Some running text still says "AI Academy" (legal pages, page titles, newsletter, email subjects other than sign-in).
+The registered business name on invoices comes from billing settings and is not a logo, so it stays as entered.

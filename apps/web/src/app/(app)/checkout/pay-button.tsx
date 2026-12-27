@@ -90,6 +90,8 @@ export function PayButton({ orderId, label }: { orderId: string; label: string }
     if (!(await loadScript("razorpay")) || !window.Razorpay) return failLoad();
     const rzp = new window.Razorpay({
       key: p.key, order_id: p.order_id, amount: p.amount, currency: p.currency, name: p.name, description: p.description,
+      ...(p.image ? { image: p.image } : {}),
+      theme: { color: "#4F46E5" },
       prefill: { name: p.prefill_name, email: p.prefill_email },
       modal: { ondismiss: () => setBusy(false) },
       handler: (r: RazorpayResponse) => void confirm({ ...r }),

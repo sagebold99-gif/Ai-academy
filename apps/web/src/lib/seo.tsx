@@ -21,5 +21,5 @@ export function JsonLd({ data }: { data: Record<string, unknown> | Record<string
 
 /** The academy as an organization, used inside other structured data. */
 export function organizationLd() {
-  return { "@type": "Organization", name: SITE_NAME, alternateName: SITE_ALT_NAMES, url: siteUrl() };
+  return { "@type": "Organization", name: SITE_NAME, alternateName: SITE_ALT_NAMES, url: siteUrl(), logo: `${siteUrl()}/brand/prompt-sail-tile-512.png` };
 }
