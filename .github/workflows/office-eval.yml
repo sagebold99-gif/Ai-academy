@@ -3,7 +3,7 @@
 # changes the questions, the prompts or the rules (Actions > office-eval > Run workflow), when few learners are on.
 name: office-eval
 on:
-  # By hand only: it takes about 160 of the 500 model calls a day that Ada and the help desk also use.
+  # By hand only: it takes about 160 of the 800 model calls a day that Ada and the help desk also use.
   workflow_dispatch:
 
 concurrency:

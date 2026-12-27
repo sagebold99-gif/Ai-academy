@@ -14,7 +14,8 @@ import type { AdaTurn } from "@/lib/ada/types";
 // and is the drafted ticket right? It reads no database and sends nothing. Two model calls for each ticket, one for the rest.
 
 type Case = { name: string; expect: "ticket" | "answer"; page: string; turns: AdaTurn[]; data: Partial<Record<AdaToolName, unknown>>; kind?: TicketKind; details?: TicketDetails; missing?: DetailKey[]; has?: string[] };
-const cases = JSON.parse(readFileSync(path.resolve(__dirname, "tickets.json"), "utf8")) as Case[];
+const [first, last] = (process.env.CHATS || "1-999").split("-").map(Number);
+const cases = (JSON.parse(readFileSync(path.resolve(__dirname, "tickets.json"), "utf8")) as Case[]).slice(first - 1, last || first);
 
 /** The free providers allow so many calls a minute; people's own calls answer from the help pages then, this waits. */
 async function patiently<T>(fn: () => Promise<T>): Promise<T> {
@@ -91,5 +92,5 @@ it("offers a ticket when stuck, and drafts it right", async () => {
   console.log(out);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, out);
   expect(bad).toEqual([]);
-  expect(n.offered / n.tickets).toBeGreaterThanOrEqual(0.9);
+  if (n.tickets) expect(n.offered / n.tickets).toBeGreaterThanOrEqual(0.9);
 });

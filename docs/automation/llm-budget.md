@@ -5,11 +5,11 @@ and keep a reserve for live work). Migration `supabase/migrations/20261226600000
 
 ## What it is
 
-The academy's app on the LLM hub may make **500 model calls per day**. The hub's day starts at 00:00 UTC (5:30 AM
+The academy's app on the LLM hub may make **800 model calls per day** (500 until 2026-12-27; Rishi: "Raise it to 800"). The hub's day starts at 00:00 UTC (5:30 AM
 IST). Before this change, whichever job ran first could use the day's calls, and on most days much of the allowance
 went unused.
 
-Now the content worker splits the 500 calls between four teams. It counts every call it hands the hub, and each
+Now the content worker splits 500 of those calls between four teams; the other 300 stay free for live work. It counts every call it hands the hub, and each
 job sizes its batch by what its team has left today. When a team's share is used, that team's work waits in its
 queue until the next UTC day. Nothing is lost: stories, tasks and drafts stay queued.
 
@@ -35,11 +35,11 @@ and are never held back.
 
 The live team's 150 calls are not a cap. Tutor answers, help desk replies and their checks are counted, but they
 never wait for the budget: `ops.llm_left()` answers a very large number for them. The reserve works the other way
-round: the other three teams together may use at most 350 calls, so at least 150 of the hub's 500 are left for live
-work every day.
+round: the other three teams together may use at most 350 calls, so at least 450 of the hub's 800 are left for live
+work every day. The hourly capacity check keeps back what is left of the live share (150) at any moment.
 
 The instant tutor on the website calls the hub directly, not through the worker, so its calls are not counted here.
-The hub still counts them against the 500, and the reserve covers them.
+The hub still counts them against the 800, and the reserve covers them.
 
 ## How the worker uses it
 
@@ -109,7 +109,8 @@ The superadmin sees **Model budget today** on Admin > Agent team: each team's ca
 with a box to change the share (0 to 5000). The change takes effect at once and is written to the audit log
 (`ops.llm_budget_set`). Other admins don't see the card.
 
-Keep the four shares at or below the hub's 500 in total. If the hub's limit for the AI Academy app changes on the
+Keep the four shares at or below the hub's 800 in total (they add up to 500). Once Groq's free calls for the day are used,
+`hub-private` goes on to Cerebras, which is paid from credit. If the hub's limit for the AI Academy app changes on the
 hub dashboard, change the shares here to match.
 
 ## Expected daily use

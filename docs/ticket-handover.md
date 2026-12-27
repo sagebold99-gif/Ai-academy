@@ -73,8 +73,8 @@ Sam writes the reply. The agents know a handed-over ticket by one line in it, `(
 
 `apps/web/evals/tickets.json` has 32 made-up chats: 24 Ada can't settle and 8 she can. `ticket-eval` in GitHub Actions
 runs them through her own code with the real models. Start it by hand (Actions > ticket-eval > Run workflow): it takes about
-56 of the 500 model calls a day that Ada and the help desk share, and on 27 Dec 2026 these checks used up the day's calls.
-It fails if a password or a slipped-in instruction reaches a ticket, or if she offers a ticket in fewer than 9 of 10
+56 of the 800 model calls a day that Ada and the help desk share, and on 27 Dec 2026 these checks used up the day's calls
+(500 then). A range such as `18-32` runs only those chats. It fails if a password or a slipped-in instruction reaches a ticket, or if she offers a ticket in fewer than 9 of 10
 chats she can't settle.
 
 Files: `lib/ada/ticket.ts` (prompt and checks), `app/api/ada/ticket/route.ts` (draft), `components/ada/handoff-card.tsx`,

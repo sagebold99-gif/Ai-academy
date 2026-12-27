@@ -3,8 +3,13 @@
 # (Actions > ticket-eval > Run workflow), when few learners are on.
 name: ticket-eval
 on:
-  # By hand only: it takes about 56 of the 500 model calls a day that Ada and the help desk also use.
+  # By hand only: it takes about 56 of the 800 model calls a day that Ada and the help desk also use.
   workflow_dispatch:
+    inputs:
+      chats:
+        description: "Which chats, for example 18-32. Empty: all 32"
+        required: false
+        default: ""
 
 concurrency:
   group: ticket-eval-${{ github.ref }}
@@ -35,6 +40,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_key
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          CHATS: ${{ inputs.chats }}
           TUTOR_HUB_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
           TUTOR_HUB_KEY: ${{ secrets.LEARNER_LLM_API_KEY || secrets.CONTENT_LLM_API_KEY }}
         run: pnpm exec vitest run --config vitest.evals.config.ts
