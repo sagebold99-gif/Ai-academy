@@ -37,20 +37,33 @@ export function DecidePlanButton({ planId, approve }: { planId: string; approve:
   );
 }
 
-/** Keep or drop one slot, with an optional brief for the writer. */
-export function PlanItemForm({ item }: { item: PlanItem }) {
+/** Skip a slot, or keep it again. The brief stays as it is. */
+export function SkipSlotButton({ item, name }: { item: PlanItem; name: string }) {
+  const [state, formAction] = useActionState(updatePlanItem, idleState);
+  const label = item.dropped ? "Keep" : "Skip";
+  return (
+    <form action={formAction} className="flex flex-col items-end gap-1">
+      <input type="hidden" name="itemId" value={item.id} />
+      <input type="hidden" name="dropped" value={item.dropped ? "false" : "true"} />
+      <input type="hidden" name="brief" value={item.brief ?? ""} />
+      <SubmitButton size="sm" variant="outline" pendingText="…" aria-label={`${label} ${name}`}>{label}</SubmitButton>
+      {state.status === "error" && <Status state={state} />}
+    </form>
+  );
+}
+
+/** The optional brief for the writer of one post. Whether the slot is skipped stays as it is. */
+export function SlotBriefForm({ item, name }: { item: PlanItem; name: string }) {
   const [state, formAction] = useActionState(updatePlanItem, idleState);
   return (
-    <form action={formAction} className="flex flex-wrap items-center gap-2">
+    <form action={formAction} className="flex flex-col gap-2">
       <input type="hidden" name="itemId" value={item.id} />
-      <label className="flex items-center gap-1 text-xs">
-        <input type="checkbox" name="dropped" defaultChecked={item.dropped} />
-        Skip
-      </label>
-      {item.channel !== "video" && (
-        <Input name="brief" defaultValue={item.brief ?? ""} maxLength={300} placeholder="Brief for the writer (optional)" className="h-8 min-w-56 flex-1 text-xs" />
-      )}
-      <SubmitButton size="sm" variant="outline" pendingText="…">Save</SubmitButton>
+      <input type="hidden" name="dropped" value={item.dropped ? "true" : "false"} />
+      <div className="flex items-center gap-2">
+        <Input name="brief" defaultValue={item.brief ?? ""} maxLength={300} aria-label={`Brief for the writer, ${name}`}
+          placeholder="Brief for the writer (optional)" className="h-8 min-w-0 flex-1 text-xs" />
+        <SubmitButton size="sm" variant="outline" pendingText="…" aria-label={`Save the brief, ${name}`}>Save</SubmitButton>
+      </div>
       <Status state={state} />
     </form>
   );

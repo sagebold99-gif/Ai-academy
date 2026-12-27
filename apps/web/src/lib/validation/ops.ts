@@ -166,7 +166,8 @@ export const saveMemorySchema = z.object({
   key: z.string().trim().regex(/^[a-z0-9][a-z0-9._-]{0,79}$/, "Use lower-case letters, digits, dots and dashes (up to 80)"),
   text: z.string().trim().min(3, "Write at least 3 characters").max(2000, "Keep it to 2,000 characters"),
 });
-export const deleteMemorySchema = z.object({ scope: memoryScopeSchema, key: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,79}$/) });
+/** Admin > Agent memory also lists the Curriculum reviewer's note on each course (scope course:<id>). */
+export const deleteMemorySchema = z.object({ scope: z.union([memoryScopeSchema, z.string().regex(/^course:[0-9a-f-]{36}$/)]), key: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,79}$/) });
 export const claimSuperadminSchema = z.object({});
 
 // Help desk for people (B11).

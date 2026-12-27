@@ -17,7 +17,7 @@
      picked AI story, chosen when the video is made;
    - the Analyst's numbers for the week before: posts and videos that went out, video views, the best video and the
      posting hour that did best (from the C4 insights).
-2. **You look at it** on Admin > Weekly plan (it also shows in Admin > Inbox and the daily digest). Tick "Skip" on any
+2. **You look at it** on Admin > Weekly plan (it also shows in Admin > Inbox and the daily digest). Press "Skip" on any
    slot, add a short brief for the writer ("mention the 3 Jan workshop"), or press "Make again" for a fresh draft.
 3. **Approve this week**, once. From their next runs:
    - the **Writer** drafts each post with the planned kind, fact and brief, and leaves skipped slots empty;
@@ -37,7 +37,7 @@ out.
 | SQL tests (planning, edits, approval, writer and video hand-off, report, access) | `supabase/tests/45_planner_test.sql` |
 | Writer following the plan (kind, fact, brief, skipped slots) | `services/content/src/brand/jobs.ts`, `brand/db.ts`, `brand/writer.ts` |
 | Planner job | `services/content/src/ops.ts` (`runPlanWeek`), `.github/workflows/ops-plan.yml` |
-| Admin page | `apps/web/src/app/(app)/admin/plan/` |
+| Admin page | `apps/web/src/app/(app)/admin/plan/`, layout in [admin-cards.md](../admin-cards.md) |
 
 The plan tables can't be read directly by anyone: the worker (`content_service`) and admins use the functions, and
 every admin change writes `audit_log` (`ops.plan_made`, `ops.plan_approved`, `ops.plan_reopened`,
