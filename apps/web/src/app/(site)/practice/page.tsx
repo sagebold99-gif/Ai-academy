@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { TOPICS } from "@/lib/practice/problems";
 import { getCodingProfile } from "@/lib/practice/profile";
 import { PracticeList } from "./practice-list";
 
-const description = "Free coding problems picked for AI engineers, on HackerRank, LeetCode, Codeforces, Codewars, CodeChef and Exercism. Sorted by topic, level and course.";
+const description = `Free practice for AI engineers in ${Object.keys(TOPICS).length} modules, from Python, NumPy, pandas and SQL to machine learning and retrieval, on HackerRank, LeetCode, Deep-ML and more.`;
 export const metadata: Metadata = {
   title: "Coding practice",
   description,
@@ -26,7 +27,7 @@ export default function PracticePage() {
         <p className="max-w-3xl text-muted-foreground">
           Problems picked for the coding you do as an AI engineer, on the sites interviewers know. They&apos;re free, and
           each one opens on its own site, where you may need a free account. To try an idea first, use our{" "}
-          <Link href="/playground" className="text-primary hover:underline">playground</Link>.
+          <Link href="/playground" className="text-primary hover:underline">playground</Link>. Open a module to see its problems.
         </p>
       </header>
       <Suspense fallback={<PracticeList done={null} />}><MyList /></Suspense>

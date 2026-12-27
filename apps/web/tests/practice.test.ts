@@ -19,6 +19,16 @@ describe("the practice list", () => {
     for (const course of Object.keys(COURSES)) expect(filterProblems({ ...NO_FILTER, course }).length, course).toBeGreaterThanOrEqual(10);
     for (const topic of Object.keys(TOPICS)) expect(filterProblems({ ...NO_FILTER, topic, level: "1" }).length, topic).toBeGreaterThan(0);
   });
+  it("lists every module's problems easiest first, with at least six in each", () => {
+    for (const topic of Object.keys(TOPICS)) {
+      const levels = filterProblems({ ...NO_FILTER, topic }).map((p) => p.level);
+      expect(levels.length, topic).toBeGreaterThanOrEqual(6);
+      expect(levels, topic).toEqual([...levels].sort());
+    }
+  });
+  it("ties modules only to courses the filter offers", () => {
+    for (const [id, t] of Object.entries(TOPICS)) for (const c of t.courses) expect(COURSES, id).toHaveProperty(c);
+  });
   it("combines filters", () => {
     const r = filterProblems({ course: "data-science", topic: "sql", level: "1", site: "hackerrank" });
     expect(r.length).toBeGreaterThan(0);
