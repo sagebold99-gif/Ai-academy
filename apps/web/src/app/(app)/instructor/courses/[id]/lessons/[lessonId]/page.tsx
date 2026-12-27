@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
+import { AutosaveTextarea } from "@/components/autosave";
 import { Field, FormShell } from "@/components/form-shell";
 import { QuizEditor, type EditorQuestion } from "@/components/builder/quiz-editor";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { requireUser } from "@/lib/auth/dal";
 import { getEditableCourse, isUuid } from "@/lib/lms/builder";
 import { KIND_LABEL } from "@/lib/lms/format";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +19,7 @@ export const metadata: Metadata = { title: "Edit lesson · Instructor" };
 
 export default async function LessonEditor({ params }: PageProps<"/instructor/courses/[id]/lessons/[lessonId]">) {
   const { id, lessonId } = await params;
-  const course = await getEditableCourse(id);
+  const [course, user] = await Promise.all([getEditableCourse(id), requireUser()]);
   if (!isUuid(lessonId)) notFound();
   const supabase = await createClient();
   const [{ data: lesson }, { data: content }] = await Promise.all([
@@ -74,7 +76,8 @@ export default async function LessonEditor({ params }: PageProps<"/instructor/co
             </div>
 
             <Field name="body_md" label="Lesson notes" hint="Markdown: headings, lists, code blocks and links" className="sm:col-span-2">
-              <Textarea id="body_md" name="body_md" defaultValue={content?.body_md ?? ""} maxLength={100000} className="min-h-64 font-mono text-xs" />
+              <AutosaveTextarea id="body_md" name="body_md" defaultValue={content?.body_md ?? ""} maxLength={100000} className="min-h-64 font-mono text-xs"
+                draft={{ userId: user.id, page: `/instructor/lessons/${lesson.id}`, field: "body_md" }} />
             </Field>
             <Field name="resources" label="Resources" hint="One per line: Label | https://link" className="sm:col-span-2">
               <Textarea id="resources" name="resources" className="min-h-20 font-mono text-xs"

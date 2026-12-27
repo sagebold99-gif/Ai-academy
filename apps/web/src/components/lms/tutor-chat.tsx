@@ -2,6 +2,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowUp, UserRound } from "lucide-react";
 import { AgentAvatar } from "@/components/agent-avatar";
+import { DraftIndicator, useDraft } from "@/components/autosave";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/tooltip";
 import { idleState, type ActionState } from "@/lib/action-state";
@@ -77,8 +78,10 @@ function Message({ who, children, meta, persona, fresh }: {
  * The tutor chat under a lesson: the learner's questions and the answers as a conversation, oldest first, with a
  * thinking animation while an answer is being written. Questions still go through the askTutor action unchanged.
  */
-export function TutorChat({ lessonId, persona, questions, note }: {
+export function TutorChat({ lessonId, userId, persona, questions, note }: {
   lessonId: string;
+  /** For the draft kept in this browser; null keeps no draft. */
+  userId: string | null;
   persona: TutorPersona;
   /** Newest first, as learn_my_questions returns them. */
   questions: MyQuestion[];
@@ -86,10 +89,18 @@ export function TutorChat({ lessonId, persona, questions, note }: {
   note: string;
 }) {
   const [draft, setDraft] = useState("");
+  // The question being typed is kept in this browser (800 ms after the last key) until it is sent.
+  const saved = useDraft(userId ? { userId, page: `/learn/lesson/${lessonId}`, field: "tutor-question" } : null, draft);
+  const { read: readSaved, clear: clearSaved } = saved;
+  useEffect(() => {
+    const d = readSaved();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the draft is only known in the browser
+    if (d) setDraft((cur) => cur || d);
+  }, [readSaved]);
   // Clear the box once a question goes through; keep it if the tutor refused it, so nothing typed is lost.
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
     const r = await askTutor(prev, fd);
-    if (r.status === "ok") setDraft("");
+    if (r.status === "ok") { setDraft(""); clearSaved(); }
     return r;
   }, idleState);
   const [sent, setSent] = useState<string | null>(null);
@@ -154,7 +165,10 @@ export function TutorChat({ lessonId, persona, questions, note }: {
         </form>
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
           <span>{note}</span>
-          <span className="tabular-nums">{draft.length}/1000 · Ctrl + Enter to send</span>
+          <span className="flex flex-wrap items-center gap-2">
+            <DraftIndicator status={saved.status} />
+            <span className="tabular-nums">{draft.length}/1000 · Ctrl + Enter to send</span>
+          </span>
         </div>
         <p className="text-[11px] text-muted-foreground">{persona.smallPrint}</p>
         {!pending && state.status === "ok" && <p className="text-xs text-muted-foreground" role="status">{state.message}</p>}
