@@ -1,6 +1,6 @@
 # Interactive lessons
 
-_Last updated 2026-12-26._
+_Last updated 2026-12-27._
 
 A lesson is Markdown in `lesson_content.body_md`. Six fenced code blocks become interactive when the lesson is
 shown. Nothing else changes: no new table, no new API, and the text stays readable as plain Markdown.
@@ -12,7 +12,7 @@ shown. Nothing else changes: no new table, no new API, and the text stays readab
 | `practice` | Writes an answer, then compares it with a model answer | In this browser |
 | `calc` | Moves sliders and sees the numbers change | No |
 | `checklist` | Ticks off habits or steps | In this browser |
-| `playground` | Edits starter Python and runs it in the browser, with an optional output check | In this browser |
+| `playground` | Edits starter code (Python, JavaScript, TypeScript or SQL) and runs it in the browser, with an optional output check | In this browser |
 
 Nothing here is graded or sent to the server. Marks come only from quizzes, assignments and exams, so never put a
 question here whose answer must stay private: the page contains the feedback and the model answer from the start.
@@ -91,12 +91,34 @@ print(count_words("ship the demo on friday"))
 
 ## Playground
 
-Task text (Markdown), then a line `---`, then the starter code, then optionally another `---` and the output a correct
+An optional `language:` line right under the title (`python`, `js`, `ts` or `sql`; Python when left out), then task
+text (Markdown), then a line `---`, then the starter code, then optionally another `---` and the output a correct
 answer prints. The starter code is written plainly, not in a `~~~` fence, and keeps its indentation; it can be empty
 for free play. Without the second `---` there is no check. The check ignores spaces at line ends and blank lines at the
 end. It is a hint, not a grade: the expected output is in the page. A line that is exactly `---` can't appear inside
-the code. Python only. Every playground on a page shares one Python session, like notebook cells, so a later block can
-use a variable an earlier one made once both have run. More: [coding-playground.md](coding-playground.md).
+the code. Playgrounds of one language on a page share one session, like notebook cells: a later Python block can use
+a variable an earlier one made, and a later SQL block can query a table an earlier one created, once both have run.
+JavaScript and TypeScript runs start fresh each time. For SQL, the check matches the printed table, which ends in a
+line such as `(3 rows)`.
+
+````markdown
+```playground
+title: Revenue by course
+language: sql
+Finish the query so it adds up `paid_inr` for each course.
+---
+CREATE TABLE IF NOT EXISTS orders (course TEXT, paid_inr INTEGER);
+DELETE FROM orders;
+INSERT INTO orders VALUES ('RAG', 49999), ('RAG', 49999), ('Intro', 0);
+SELECT course FROM orders GROUP BY course ORDER BY course;
+---
+course | revenue
+-------+--------
+Intro  | 0
+RAG    | 99998
+(2 rows)
+```
+```` More: [coding-playground.md](coding-playground.md).
 
 ## Code
 

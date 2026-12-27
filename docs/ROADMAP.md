@@ -11,7 +11,7 @@ in a later phase.
 Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
 after the owner approves the current one.
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-27_
 
 Production test and the plan from here (2026-12-22): [NEXT-STEPS.md](NEXT-STEPS.md). It lists what was tested, the
 bugs fixed, the gaps, and every feature still off (AI Shorts and Reels included) with what Rishi and Claude each do.
@@ -62,6 +62,8 @@ The day's model budget (Rishi, 2026-12-25: use the hub's 500 calls every day, mo
 The agent team around the clock (Rishi, 2026-12-24: run the academy fully agentic on the LLM hub, 24/7, with Rishi as the only person in the loop): plan in [automation/agents-24x7.md](automation/agents-24x7.md). Phase A (now, free hub models): each agent's model route from the database, a 06:00 IST day plan per team, a 03:30 IST night top-up that spends what's left of the day's shares on backlog work, and a morning report on the approval desk. Phase A live on production (PR #107, migration 20261226700000_ops_agents_24x7.sql applied 2026-12-25 00:20 IST on Rishi's "Apply after merge"; first night top-up 03:30 IST, first day plan and morning report 06:00 IST).
 
 Live class toolkit (Rishi, 2026-12-25: instructors get each live class's topic, speaker notes, deck and notebooks, with live code): a class plan page per live session (topic, instructor-only speaker notes, class notes, starter code, decks and notebooks by link or upload), a teaching console (deck and notebook tabs, live Python in the browser, speaker notes, class clock) and a learner class page. Python runs in the browser with Pyodide, so it costs nothing on Vercel. [live-class-toolkit.md](live-class-toolkit.md). Migration 20261226900000 is applied to production only on Rishi's word.
+
+Playground languages (Rishi, 2026-12-27: "add few more languages"): JavaScript, TypeScript and SQL (SQLite) next to Python, in the /playground language picker and in lesson `playground` blocks (`language:` line). All run in the learner's browser. [coding-playground.md](coding-playground.md).
 
 Coding playground (Rishi, 2026-12-26: "Integrate IDE and coding playground", in one PR): the VS Code editor (Monaco) with Python running in the learner's browser through the live class toolkit's Pyodide runner, so it costs nothing to serve. A public `/playground` page (examples, open a `.py` or `.ipynb` from the computer, download), a `playground` lesson block with starter code and an optional output check, and the same editor in the live class scratch pad. No database change. [coding-playground.md](coding-playground.md).
 

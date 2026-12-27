@@ -84,7 +84,7 @@ describe("markdown rendering", () => {
   });
   it("parses a playground and keeps the code's indentation", () => {
     const b = parseBlock("playground", "title: Count words\nWrite **count_words**.\n---\n\ndef count_words(s):\n    return len(s.split())\nprint(count_words(\"a b c\"))\n---\n3\n");
-    expect(b).toEqual({ kind: "playground", title: "Count words", body: "Write **count_words**.",
+    expect(b).toEqual({ kind: "playground", title: "Count words", language: "python", body: "Write **count_words**.",
       code: 'def count_words(s):\n    return len(s.split())\nprint(count_words("a b c"))\n', expect: "3" });
     expect(parseBlock("playground", "title: Free play\n---\nprint(1)")).toMatchObject({ body: "", code: "print(1)\n", expect: null });
     expect(parseBlock("playground", "title: No code line\nprint(1)")).toBeNull();

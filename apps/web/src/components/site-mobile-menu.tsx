@@ -8,7 +8,7 @@ const LINKS = [
   { href: "/courses", label: "Courses" },
   { href: "/paths/applied-llm-engineering", label: "Learning paths" },
   { href: "/careers", label: "Career help" },
-  { href: "/playground", label: "Python playground" },
+  { href: "/playground", label: "Coding playground" },
   { href: "/certificates", label: "Verify a certificate" },
 ] as const;
 
