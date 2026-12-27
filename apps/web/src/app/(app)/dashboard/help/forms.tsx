@@ -1,11 +1,12 @@
 "use client";
 import { SubmitButton } from "@/components/submit-button";
+import { TicketFields } from "@/components/ticket-fields";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
 import { useActionForm } from "@/lib/use-action-form";
-import { reopenHelp, submitHelp } from "./actions";
+import { raiseTicket, reopenHelp } from "./actions";
 
 export function HelpForm() {
-  const [state, formAction, ref] = useActionForm(submitHelp, { resetOnOk: true });
+  const [state, formAction, ref] = useActionForm(raiseTicket, { resetOnOk: true });
   const errors = state.status === "error" ? state.fieldErrors : undefined;
   return (
     <form ref={ref} action={formAction} className="flex flex-col gap-3" key={state.status === "ok" ? "sent" : "form"}>
@@ -20,6 +21,7 @@ export function HelpForm() {
           placeholder="Which course and lesson, what you tried, and what happened. Never share passwords or card details." />
         <FieldError errors={errors?.body} />
       </div>
+      <TicketFields kind="" errors={errors} />
       <div className="flex items-center gap-3">
         <SubmitButton size="sm" pendingText="Sending…">Send</SubmitButton>
         {state.status === "ok" && <p className="text-xs text-muted-foreground">{state.message}</p>}

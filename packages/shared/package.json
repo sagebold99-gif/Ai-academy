@@ -16,7 +16,8 @@
     "./help-articles": { "types": "./dist/help-articles.d.ts", "default": "./dist/help-articles.js" },
     "./help-search": { "types": "./dist/help-search.d.ts", "default": "./dist/help-search.js" },
     "./lesson-text": { "types": "./dist/lesson-text.d.ts", "default": "./dist/lesson-text.js" },
-    "./safe-fetch": { "types": "./dist/safe-fetch.d.ts", "default": "./dist/safe-fetch.js" }
+    "./safe-fetch": { "types": "./dist/safe-fetch.d.ts", "default": "./dist/safe-fetch.js" },
+    "./ticket": { "types": "./dist/ticket.d.ts", "default": "./dist/ticket.js" }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

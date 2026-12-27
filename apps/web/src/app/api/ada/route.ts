@@ -3,39 +3,22 @@ import { getSessionUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { fallbackAnswer, lessonBusy, type FallbackReason } from "@/lib/ada/fallback";
 import { adaHubConfig, HubError, streamAda } from "@/lib/ada/hub";
-import { needsPerson, toolsFor } from "@/lib/ada/intents";
+import { needsPerson, stillStuck, toolsFor } from "@/lib/ada/intents";
 import { aboutTheirRecords, aboutTheSite, lessonPath, loadLesson, TRIES_BEFORE_HELP_DESK } from "@/lib/ada/lesson";
-import { ADA_BURST, ADA_BURST_BUCKET, ADA_DAY_BUCKET, audienceFor, dailyLimit, MAX_TOKENS, tutorHourLimit } from "@/lib/ada/limits";
+import { ownerSwitchOn, withinLimits } from "@/lib/ada/gate";
+import { audienceFor, MAX_TOKENS } from "@/lib/ada/limits";
 import { retryAfterSeconds, tryAgainIn } from "@/lib/limit-text";
 import { buildAdaMessages, handoffDraft } from "@/lib/ada/prompt";
 import { searchHelp, tokens } from "@/lib/ada/search";
 import { markerFilter } from "@/lib/ada/stream";
-import { runTools, type AdaDb } from "@/lib/ada/tools";
+import { runTools } from "@/lib/ada/tools";
 import { resourceKinds } from "@/lib/learn-more";
-import { ADA_MAX_INPUT, ADA_MAX_TURNS, type AdaAudience, type AdaEvent, type AdaStatus } from "@/lib/ada/types";
+import { ADA_MAX_INPUT, ADA_MAX_TURNS, type AdaEvent, type AdaStatus } from "@/lib/ada/types";
 
 // Ada, the floating support assistant (docs/ada.md). GET: what the panel needs when it opens. POST: one answer,
 // streamed as newline-delimited JSON events (lib/ada/types.ts, AdaEvent).
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
-
-/** True when the owner's AI switch (Admin > Agent team, the tutor) is on. Off or unreadable: no model calls. */
-async function ownerSwitchOn(db: AdaDb): Promise<boolean> {
-  const { data, error } = await db.rpc("learn_tutor_enabled");
-  return !error && data === true;
-}
-
-/** False when the person is over a limit. Fails open, like every other limit on the site. */
-async function withinLimits(db: AdaDb, audience: AdaAudience): Promise<"ok" | "burst" | "hour" | "day"> {
-  const burst = await db.rpc("check_rate_limit", { _bucket: ADA_BURST_BUCKET, _max: ADA_BURST.max, _window_seconds: ADA_BURST.windowSeconds });
-  if (!burst.error && burst.data === false) return "burst";
-  const h = tutorHourLimit();
-  const hour = await db.rpc("check_rate_limit", { _bucket: h.bucket, _max: h.max, _window_seconds: h.windowSeconds });
-  if (!hour.error && hour.data === false) return "hour";
-  const day = await db.rpc("check_rate_limit", { _bucket: ADA_DAY_BUCKET, _max: dailyLimit(audience), _window_seconds: 86_400 });
-  if (!day.error && day.data === false) return "day";
-  return "ok";
-}
 
 export async function GET() {
   const user = await getSessionUser();
@@ -70,7 +53,7 @@ export async function POST(req: Request) {
   const sources = articles.map((a) => ({ id: a.id, title: a.title, href: a.href }));
   // On a lesson page "error", "bug" or "human" is usually the lesson's subject, so only site words count there.
   const onLesson = lessonPath(page) !== null;
-  const personHint = onLesson ? aboutTheSite(message) : needsPerson(message);
+  const personHint = onLesson ? aboutTheSite(message) : needsPerson(message) || (history.length > 0 && stillStuck(message));
   const handoff = user && personHint ? handoffDraft(message, history, page) : null;
 
   const enc = new TextEncoder();
@@ -138,7 +121,7 @@ export async function POST(req: Request) {
         if (rest) send({ type: "delta", text: rest });
         // Ada explains lessons herself. The help desk is offered only once she has tried and still asks for it.
         const tried = history.filter((t) => t.role === "user").length >= TRIES_BEFORE_HELP_DESK;
-        if (handoff || (filter.found && (!teaching || tried))) send({ type: "handoff", handoff: handoff ?? handoffDraft(message, history, page) });
+        if (handoff || (filter.found && (!teaching || tried))) send({ type: "handoff", handoff: { ...(handoff ?? handoffDraft(message, history, page)), tried: true } });
         if (lesson && teaching && !style?.error) send({ type: "learn", learn: { lessonId: lesson.id, kinds: resourceKinds() } });
         send({ type: "done" });
       } catch {

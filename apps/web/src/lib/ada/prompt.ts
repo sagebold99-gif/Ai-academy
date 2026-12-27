@@ -8,7 +8,7 @@ import type { AdaAudience, AdaTurn } from "./types";
 /** Ada writes this on its own last line when a person on the team has to act. The server removes it. */
 export const HANDOFF_MARK = "[[help-desk]]";
 
-export const ADA_PROMPT_VERSION = "ada-support@2";
+export const ADA_PROMPT_VERSION = "ada-support@3";
 
 export const ADA_SYSTEM = [
   "You are Ada, the AI support assistant of Ship AI Academy, an online school for applied AI engineering (shipaiacademy.com).",
@@ -34,8 +34,9 @@ export const ADA_SYSTEM = [
   "- No medical, legal or financial advice.",
   `- When a person on the team has to act (a refund, a payment that didn't open a course, an account or certificate`,
   `  change, something broken, a complaint, or anything you can't answer from the data), end your reply with one`,
-  `  last line that is exactly ${HANDOFF_MARK} and nothing else. The site then offers the person a help request to`,
-  "  check and send. Don't mention that line.",
+  `  last line that is exactly ${HANDOFF_MARK} and nothing else. The site then asks them whether to raise a ticket, writes`,
+  "  the summary and asks for missing details. So say what you found and what only a person can do, and don't mention",
+  "  that line, ask for the details yourself or say that you raised or will raise anything.",
 ].join("\n");
 
 /** Added when the person has a lesson open that they may read. */
@@ -99,7 +100,7 @@ export function buildAdaMessages(p: PromptInput): ChatMessage[] {
   return [{ role: "system", content: p.lesson ? `${ADA_SYSTEM}\n\n${ADA_LESSON}` : ADA_SYSTEM }, ...history, { role: "user", content: JSON.stringify(payload) }];
 }
 
-/** A help request built in code from the person's own words, for them to check and send. Never from model text. */
+/** The ticket in the person's own words, for when no summary can be written (lib/ada/ticket.ts). Never model text. */
 export function handoffDraft(question: string, history: AdaTurn[], page: string | null): { subject: string; body: string } {
   const clean = (s: string) => s.replace(/\s+/g, " ").trim();
   const q = clean(question);

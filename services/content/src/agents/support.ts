@@ -5,6 +5,7 @@ import { memoryNotes, type Handler, type HandlerResult, type Handoff, type TaskC
 import type { LlmOptions } from "../llm.js";
 import { helpNotesHandler } from "./help-notes.js";
 import { withPersona } from "@academy/shared/personas";
+import { handedOver } from "@academy/shared/ticket";
 
 export const SUPPORT_PROMPT = "support-reply@4";
 export const HELP_SCOPE = "dept:student-success";
@@ -86,6 +87,15 @@ export function needsAnswer(t: RoutedTicket, desk: Desk, sources: Source[], why:
  * it, everything the team has. Still no answer: it waits for the superadmin as "Needs your answer".
  */
 async function deskReply(llm: LlmOptions, t: SupportReplyInput, ctx: TaskContext, desk: Desk): Promise<HandlerResult> {
+  // Ada already tried and the person asked for a person (docs/ticket-handover.md): no agent answers it a second time. The
+  // look-ups still go along. Sent back with the superadmin's note, Sam writes the reply as usual.
+  if (handedOver(t.body) && !t.owner_note) {
+    const { sources } = gather(t, desk, ctx.memory);
+    return {
+      output: { confident: false, handed_over: true, used_notes: [], round: t.round ?? 0, tools: sources.map((s) => s.key), _meta: { prompt: DESK_PROMPT, route: null, model: null } },
+      handoffs: [needsAnswer(t, desk, sources, "Ada couldn't settle this, so they raised a ticket for a person.")],
+    };
+  }
   const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent };
   let sources: Source[] = [];
   let used: string[] = [];

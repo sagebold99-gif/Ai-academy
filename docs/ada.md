@@ -19,8 +19,9 @@ An **Ask Ada** button in the bottom-right corner of every page (signed in or not
 - On a lesson page Ada explains the open lesson herself, in simple words with an everyday example, and offers checked web
   resources (Read, Watch, Try it): [automation/desk-tools.md](automation/desk-tools.md).
 - When a person on the team has to act (a refund, a payment that didn't open a course, an account or certificate
-  change, something broken, a complaint, or anything Ada can't answer), Ada offers **Send this to the help desk**.
-  The person reads and edits the drafted request and presses Send. Ada never sends it herself.
+  change, something broken, a complaint, or anything Ada can't answer), Ada asks **Would you like to raise a ticket?**
+  On yes she writes the summary and asks for the details a person will need. The person checks it and presses Send; Ada
+  never sends it herself: [ticket-handover.md](ticket-handover.md).
 - The panel says Ada is an AI ("Ada · AI support assistant", a drawn robot with a headset, small print under the box).
 - The conversation stays in that browser tab only (sessionStorage), up to 30 messages. "New chat" clears it.
 - Escape or the close button closes the panel; focus goes back to the button. Phones get a near full-screen sheet.
@@ -44,11 +45,11 @@ needs (`lib/ada/intents.ts`, fixed rules, the same message always runs the same 
 | `my_help_requests` | signed in | Their last 5 help requests through `help_my_tickets`, with any answer | Answer or close one |
 | `my_teaching` | instructors (their own courses), admins (any course) | Course status, lessons, learner count, prices | Publish, change prices or touch learners |
 | `catalog` | signed in | Published courses and prices (test courses hidden) | Change anything |
-| Help desk hand-off | signed in | A help request drafted from the person's own words; sent only when they press Send, through the same `help_submit` as the Help page | Send by itself, or skip the 5-a-day limit |
+| Raise a ticket | signed in | A ticket drafted from the chat, with the missing details asked for; sent only when they press Send, through the same `help_submit` as the Help page | Send by itself, or skip the 5-a-day limit |
 
-The hand-off goes into the agent team's help desk chain like any help request: Dispatcher, help desk (Sam), quality
-gate, then the superadmin's approval desk. Routine replies skip the desk only while the superadmin has that on
-([automation/desk-tools.md](automation/desk-tools.md)).
+A ticket raised after Ada answered goes to the superadmin's approval desk with the look-ups beside it, and no agent answers
+it again. One raised while her model was off or over a limit goes through the help desk's agents first, like a request from
+the Help page ([automation/desk-tools.md](automation/desk-tools.md)).
 
 ## Model calls
 
@@ -87,11 +88,13 @@ app/layout.tsx ─ <AdaLauncher/>          components/ada/ada-launcher.tsx   the
                  ada-panel.tsx           the dialog: header, log, starters, composer
                    ├ use-ada-chat.ts     state (useReducer), streaming fetch, abort, sessionStorage
                    ├ rich-text.tsx       safe text: paragraphs, lists, bold, code, same-site links only
-                   └ handoff-card.tsx    the drafted help request → submitHelp (dashboard/help/actions.ts)
+                   └ handoff-card.tsx    "raise a ticket?", the draft and its form → raiseTicket (dashboard/help/actions.ts)
 
 app/api/ada/route.ts   GET status · POST answer as newline-delimited JSON events
+app/api/ada/ticket/route.ts   POST the chat, get a ticket draft back (sends nothing)
 lib/ada/  intents.ts (tools a message needs, who may use each) · tools.ts (lookups) · search.ts + knowledge.ts (from packages/shared) · lesson.ts
-          prompt.ts (instructions, JSON payload, help request draft) · hub.ts (streamed hub call)
+          gate.ts (owner's switch and limits) · ticket.ts (ticket prompt and checks)
+          prompt.ts (instructions, JSON payload) · hub.ts (streamed hub call)
           stream.ts (SSE reader, marker filter) · fallback.ts (answers without a model) · limits.ts · persona.ts
 ```
 
