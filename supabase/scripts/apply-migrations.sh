@@ -7,6 +7,9 @@
 # With DRY_RUN=1 it only reads: it prints what would be applied and changes nothing, not even the tracking table.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=db-url.sh
+source "$here/db-url.sh"
+DATABASE_URL="$(db_url_clean "${DATABASE_URL:-}")"
 dry="${DRY_RUN:-0}"
 if [ "$dry" = 1 ]; then
   has_table="$(psql "$DATABASE_URL" -At -c "select to_regclass('supabase_migrations.schema_migrations') is not null")"
