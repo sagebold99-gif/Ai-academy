@@ -1,0 +1,1 @@
+_2026-12-27: coding tests PR open (timed tests in Python, JavaScript, TypeScript and SQL, marked by hidden tests in a throwaway Vercel Sandbox on the free plan; migration 20270103000000; practice only, hidden until an admin opens a test): [coding-tests.md](../../coding-tests.md)._

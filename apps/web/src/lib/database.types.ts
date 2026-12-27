@@ -5,7 +5,7 @@ import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/share
 import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions & ShareFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions & ShareFunctions & PracticeFunctions & CodingTestFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -693,4 +693,82 @@ type ShareFunctions = {
 export type SharedAnswer = {
   question: string; answer: string; answered_by: "tutor" | "staff"; course_title: string; course_slug: string;
   lesson_title: string | null; lesson_slug: string | null; shared_at: string;
+};
+
+/** Coding practice, migration 20270102000000_coding_practice.sql. */
+type PracticeFunctions = {
+  coding_profile_mine: { Args: Record<string, never>; Returns: CodingProfile };
+  coding_profile_save: {
+    Args: { _codeforces: string; _codewars: string; _hackerrank: string; _leetcode: string; _certificates: string[] };
+    Returns: undefined;
+  };
+  practice_set_done: { Args: { _problem: string; _done: boolean }; Returns: undefined };
+  coding_profile_delete: { Args: Record<string, never>; Returns: undefined };
+  coding_profile_set_stats: {
+    Args: { _user_id: string; _site: "codeforces" | "codewars"; _username: string; _stats: SiteStats; _solved: string[] };
+    Returns: boolean;
+  };
+};
+/** What we read from an outside coding site. */
+export type SiteStats = {
+  /** ok: read now. not_found: the site has no such user. unavailable: no answer; older totals are kept. */
+  state: "ok" | "not_found" | "unavailable";
+  tried_at: string;
+  checked_at?: string;
+  solved?: number;
+  /** Codeforces rating or Codewars honor. */
+  points?: number;
+  rank?: string;
+};
+export type CodingProfile = {
+  codeforces: string | null; codewars: string | null; hackerrank: string | null; leetcode: string | null;
+  certificates: string[]; stats: { codeforces?: SiteStats; codewars?: SiteStats }; done: string[];
+};
+
+/** Coding tests, migration 20270103000000_coding_tests.sql. */
+type CodingTestFunctions = {
+  coding_tests_mine: { Args: Record<string, never>; Returns: CodingTestSummary[] };
+  coding_test_start: { Args: { _test: string }; Returns: string };
+  coding_attempt_view: { Args: { _attempt: string }; Returns: CodingAttemptView };
+  coding_submit: { Args: { _attempt: string; _question: string; _code: string }; Returns: string };
+  coding_attempt_finish: { Args: { _attempt: string }; Returns: undefined };
+  coding_admin_overview: { Args: Record<string, never>; Returns: CodingAdminOverview };
+  coding_admin_set_status: { Args: { _test: string; _status: CodingTestStatus }; Returns: undefined };
+  coding_admin_set_marking: { Args: { _enabled: boolean }; Returns: undefined };
+  // Service role only: the one call that returns hidden tests.
+  coding_svc_claim: { Args: { _submission?: string }; Returns: CodingJob | null };
+  coding_svc_result: { Args: { _submission: string; _try: number; _passed: number; _total: number; _outcome: CodingOutcome }; Returns: boolean };
+  coding_svc_release: { Args: { _submission: string; _try: number; _why: string; _pause_minutes?: number }; Returns: boolean };
+};
+export type CodingTestStatus = "draft" | "trial" | "open";
+export type CodingLanguage = "python" | "javascript" | "typescript" | "sql";
+export type CodingOutcome = "ok" | "wrong" | "error" | "slow";
+export type CodingTestCase = { name: string; before?: string; after?: string; expect: string };
+export type CodingJob = { id: string; try: number; language: CodingLanguage; code: string; tests: CodingTestCase[] };
+/** `pct` counts the best marked answer to each question; `waiting` answers are not in it yet. */
+type CodingScore = { pct: number; waiting: number; failed: number };
+export type CodingTestSummary = {
+  id: string; title: string; description: string; minutes: number; max_attempts: number; pass_pct: number;
+  status: CodingTestStatus; questions: number; languages: CodingLanguage[];
+  attempts: ({ id: string; attempt_no: number; started_at: string; live: boolean } & CodingScore)[];
+};
+export type CodingAnswer = {
+  id: string; code: string; status: "waiting" | "running" | "done" | "failed";
+  passed: number | null; total: number | null; outcome: CodingOutcome | null; created_at: string;
+};
+export type CodingAttemptQuestion = {
+  id: string; title: string; language: CodingLanguage; level: number; points: number; prompt_md: string; starter: string;
+  samples: CodingTestCase[];
+  /** Newest first. */
+  answers: CodingAnswer[];
+};
+export type CodingAttemptView = {
+  id: string; title: string; attempt_no: number; max_attempts: number; pass_pct: number; server_now: string; deadline_at: string;
+  live: boolean; marking_paused: boolean; questions: CodingAttemptQuestion[];
+} & CodingScore;
+export type CodingAdminOverview = {
+  marking: { enabled: boolean; monthly_cap: number; runs: number; paused: boolean; paused_until: string | null; paused_why: string | null };
+  waiting: number; failed: number;
+  tests: { id: string; title: string; status: CodingTestStatus; minutes: number; pass_pct: number; max_attempts: number; questions: number; learners: number; attempts: number }[];
+  questions: { title: string; language: CodingLanguage; level: number; answers: number; full_marks: number; slow: number }[];
 };

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Award, BadgePercent, BookOpen, Bot, Brain, CalendarDays, CircleHelp, ClipboardCheck, Compass, GraduationCap, Handshake, IndianRupee, Inbox, LayoutDashboard, LifeBuoy, LibraryBig, ListChecks, Menu, MessagesSquare, Newspaper, Receipt, School, ScrollText, Share2, ShieldCheck, SquareTerminal, Star, UserRound, Users, Wallet, X } from "lucide-react";
+import { Award, BadgePercent, BookOpen, Bot, Brain, CalendarDays, CircleHelp, ClipboardCheck, Code2, Compass, GraduationCap, Handshake, IndianRupee, Inbox, LayoutDashboard, LifeBuoy, LibraryBig, ListChecks, Menu, MessagesSquare, Newspaper, Receipt, School, ScrollText, Share2, ShieldCheck, SquareTerminal, Star, UserRound, Users, Wallet, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -15,6 +15,7 @@ const SECTIONS = [
       { href: "/dashboard/certificates", label: "Certificates", icon: Award },
       { href: "/dashboard/sessions", label: "1:1 sessions", icon: Handshake },
       { href: "/dashboard/orders", label: "Orders", icon: Receipt },
+      { href: "/dashboard/coding", label: "Coding profile", icon: Code2 },
       { href: "/playground", label: "Code playground", icon: SquareTerminal },
       { href: "/courses", label: "Explore courses", icon: Compass },
       { href: "/paths/applied-llm-engineering", label: "Learning path", icon: BookOpen },
@@ -45,6 +46,7 @@ const SECTIONS = [
       { href: "/admin/plan", label: "Weekly plan", icon: CalendarDays },
       { href: "/admin/learning", label: "Learning team", icon: School },
       { href: "/admin/courses", label: "Courses", icon: LibraryBig },
+      { href: "/admin/coding", label: "Coding tests", icon: Code2 },
       { href: "/admin/users", label: "Users & roles", icon: Users },
       { href: "/admin/billing", label: "Billing", icon: IndianRupee },
       { href: "/admin/campaigns", label: "Campaigns", icon: BadgePercent },

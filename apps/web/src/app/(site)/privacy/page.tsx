@@ -26,6 +26,8 @@ async function PrivacyContent() {
           <li><strong>Learning records:</strong> which lessons you&apos;ve completed, quiz and exam answers and scores, assignments, certificates and help requests.</li>
           <li><strong>Orders:</strong> what you bought, the price, GST, coupons and invoices. Card, UPI and bank details go straight to our payment partner; we never see or store them.</li>
           <li><strong>Soft-skills check,</strong> if you take it: that you agreed and when, your answers and your points. We ask for your agreement each time. We use them only to put your practice in order. Only you can see them; our staff see totals, and only for groups of 10 or more. They never go to an AI model or an employer.</li>
+          <li><strong>Coding profile,</strong> if you fill it in: your usernames on coding sites, certificate links, the practice problems you tick, and your public totals on Codeforces and Codewars. Only you can see them, and they never count toward a course or certificate.</li>
+          <li><strong>Coding tests,</strong> if you take one: the code you hand in, when, and how many tests it passed. We run it once in a temporary, closed-off computer at Vercel that is deleted straight after.</li>
           <li><strong>Questions to the AI tutor</strong>, if you use it.</li>
           <li><strong>Referrals:</strong> referral codes used and commissions, if you join the programme.</li>
           <li><strong>Basic technical data:</strong> sign-in cookies that keep you signed in, and server logs (such as IP address and time of a request) used for security.</li>
@@ -57,6 +59,7 @@ async function PrivacyContent() {
           <li><strong>Cashfree Payments</strong> (and Razorpay, if we use it) process payments. They receive your name, email, mobile number and the amount.</li>
           <li><strong>Google (Gmail)</strong> sends our emails.</li>
           <li><strong>Cloudflare</strong> and the AI model providers it routes to answer AI tutor questions. Your question and the lesson it&apos;s about are sent; your name and email are not.</li>
+          <li><strong>Codeforces</strong> and <strong>Codewars</strong> receive the username you saved for them, when we read your public totals there. Nothing else about you is sent.</li>
         </ul>
         <p>Some of these services store data outside India. We also share data when the law requires it, for example with tax authorities.</p>
       </section>
