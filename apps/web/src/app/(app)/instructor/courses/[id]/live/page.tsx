@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { batchByClass } from "@/lib/lms/batch-view";
+import { getBatches } from "@/lib/lms/batches";
 import { getEditableCourse } from "@/lib/lms/builder";
 import { getLiveLinks, LIVE_COLUMNS, nowMs, PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
 import { createClient } from "@/lib/supabase/server";
@@ -21,6 +23,9 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
   const supabase = await createClient();
   const { data: sessions } = await supabase.from("live_sessions").select(LIVE_COLUMNS).eq("course_id", course.id).order("starts_at", { ascending: false });
   const links = new Map(await Promise.all((sessions ?? []).map(async (s) => [s.id, await getLiveLinks(s.id)] as const)));
+  // Without the batches (an error, or the database update isn't applied) the page still works for the whole course.
+  const batches = ((await getBatches().catch(() => null)) ?? []).filter((b) => b.course_id === course.id);
+  const batchOf = batchByClass(batches);
   const now = nowMs();
 
   return (
@@ -50,6 +55,7 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
               <NativeSelect id="audience" name="audience" defaultValue="all">
                 <option value="all">Everyone enrolled</option>
                 <option value="cohort">Live cohort only</option>
+                {batches.map((b) => <option key={b.id} value={`batch:${b.id}`}>Batch: {b.name}</option>)}
               </NativeSelect>
             </Field>
             <Field name="join_url" label="Meeting link"><Input id="join_url" name="join_url" type="url" required pattern="https://.*" maxLength={500} placeholder="https://meet.google.com/…" /></Field>
@@ -64,6 +70,7 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
           const l = links.get(s.id);
           const past = sessionEnds(s).getTime() < now;
           const cancelled = s.status === "cancelled";
+          const batch = batchOf.get(s.id);
           return (
             <Card key={s.id}>
               <CardContent className="flex flex-col gap-3 pt-5">
@@ -76,7 +83,8 @@ export default async function LiveSessions({ params }: PageProps<"/instructor/co
                     </p>
                     {s.description && <p className="mt-1 whitespace-pre-line text-sm">{s.description}</p>}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {batch && <Badge variant="outline">Only {batch.name}</Badge>}
                     {cancelled ? <Badge variant="secondary">Cancelled</Badge> : past ? <Badge variant="outline">Ended</Badge> : <Badge>Upcoming</Badge>}
                     {l?.join_url && !cancelled && (
                       <a href={l.join_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">

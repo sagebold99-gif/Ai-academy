@@ -28,6 +28,8 @@ learner materials and a **Try the code** runner, plus the join link 15 minutes b
 after. They never see speaker notes or instructor-only items, and cohort-only classes stay closed to self-paced
 learners.
 
+A class can also be for one batch of students, taught by that batch's instructor: [student-batches.md](student-batches.md).
+
 ## How it works
 
 - **Database** (`supabase/migrations/20261226900000_live_class_toolkit.sql`): new `live_sessions` columns `topic`,

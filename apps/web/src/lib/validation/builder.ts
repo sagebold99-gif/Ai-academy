@@ -204,6 +204,9 @@ export const quizSaveSchema = z.object({
   questions: jsonField.pipe(z.array(quizQuestionSchema).max(50, "At most 50 questions")).superRefine(checkQuestions),
 });
 
+/** The batch in a class's "who can join" choice, or null when it isn't one batch. */
+export const audienceBatch = (audience: string): string | null => (audience.startsWith("batch:") ? audience.slice("batch:".length) : null);
+
 export const liveSessionSchema = z.object({
   courseId: z.uuid(),
   title: z.string().trim().min(3, "At least 3 characters").max(160),
@@ -213,7 +216,11 @@ export const liveSessionSchema = z.object({
   duration_minutes: z.coerce.number().int().min(5).max(600),
   provider: z.enum(LIVE_PROVIDERS),
   join_url: httpsUrl,
-  audience: z.enum(["all", "cohort"]).default("all"),
+  /** Everyone enrolled ("all"), the live cohort ("cohort"), or one batch ("batch:<id>", docs/student-batches.md). */
+  audience: z
+    .string()
+    .refine((v) => v === "all" || v === "cohort" || z.uuid().safeParse(audienceBatch(v)).success, "Pick who can join")
+    .default("all"),
   topic: optText(200).optional(),
 });
 /** Live class toolkit: the class plan (topic, speaker notes, class notes, starter code). */
