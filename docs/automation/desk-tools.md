@@ -32,6 +32,8 @@ for the person who asked only (`ops.desk_facts`).
 One list, in SQL (`ops.help_critical`), checked when the request arrives and again when a reply is about to go: money and refunds,
 changing a mark or a certificate, accounts and personal data, complaints and legal matters, safety, urgent requests, and a script
 the word check can't read. "How do I get my certificate?" is routine; "change my certificate" is not.
+"Explain this lesson" stays a lesson question even if it mentions a word like account or price; words about the person's own money,
+sign-in or a fault still come to you.
 
 The switch is on **Admin > Approvals > Routine help replies**, superadmin only, off by default. `ops.help_answer_send` is the only
 way a reply leaves without you. It reads the facts itself, not what the agents say: the switch, the person's own words, the Quality
@@ -57,7 +59,7 @@ lesson searches the web at once; the result is kept for everyone on that lesson.
 | Source | Kind | Needs |
 |---|---|---|
 | Wikipedia | Read | nothing |
-| GitHub | Try it | nothing |
+| GitHub (one short search, one broad one) | Try it | nothing |
 | Tavily (articles, courses, YouTube) | Read, Watch, Try it | `TAVILY_API_KEY` in Vercel. Free plan: 1,000 searches a month, no card. Without it, Watch is hidden |
 
 ## 5. Setting up
@@ -78,4 +80,4 @@ lesson searches the web at once; the result is kept for everyone on that lesson.
 | Read, Watch, Try it | `apps/web/src/lib/learn-more.ts`, `components/lms/learn-more.tsx` |
 | Switch and cards | `apps/web/src/app/(app)/admin/approvals/` |
 
-Prompts: `support-desk@1`, `quality-desk@1`, `lesson-resources@1`, `ada-support@2`.
+Prompts: `support-desk@2`, `quality-desk@1`, `lesson-resources@2`, `ada-support@2`.

@@ -93,9 +93,13 @@ const ASK_ADA = "Still not clear? Open the lesson and ask Ada in the chat. She c
 /** The most a whole reply may hold (contracts.ts). The model's own part is shorter, so the sign-off always fits. */
 const MAX_REPLY = 2000;
 
+/** Replies go out as plain text, so marks like **this** or *this* would show as they are. */
+export const withoutMarks = (s: string): string =>
+  s.replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/(?<![\w*])\*([^*\s](?:[^*\n]*[^*\s])?)\*(?![\w*])/g, "$1");
+
 /** The model's words plus what code adds: the links (never written by the model) and the sign-off. */
 export function finishReply(reply: string, desk: Desk, used: string[]): string {
-  const parts = [reply.trim()];
+  const parts = [withoutMarks(reply.trim())];
   const add = (p: string) => {
     if ([...parts, p, SIGN_OFF].join("\n\n").length <= MAX_REPLY) parts.push(p);
   };

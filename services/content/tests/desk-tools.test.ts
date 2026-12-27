@@ -78,6 +78,10 @@ describe("the finished reply", () => {
     expect(r.endsWith("The AI Academy team")).toBe(true);
     expect(finishReply("Hi there.", DESK, ["page:checkout"])).toBe("Hi there.\n\nThe AI Academy team");
   });
+  it("takes out Markdown marks and leaves sums and lists alone", () => {
+    expect(finishReply("Hi. It tells you *where* things are, **not** what.\n\n* 2 * 3 * 4\n- a*b*c", DESK, ["page:checkout"]))
+      .toBe("Hi. It tells you where things are, not what.\n\n* 2 * 3 * 4\n- a*b*c\n\nThe AI Academy team");
+  });
   it("never goes over the limit", () => {
     expect(finishReply("a".repeat(1600), { ...DESK, lesson: { ...DESK.lesson!, resources: [{ ...DESK.lesson!.resources[0]!, title: "b".repeat(500) }] } }, ["lesson"]).length).toBeLessThanOrEqual(2000);
   });
@@ -90,7 +94,7 @@ describe("Help desk with tools", () => {
     expect(llm.sent[0]!.user).toContain("Classification gives one label per picture");
     expect(r.handoffs![0]!.type).toBe("quality.check");
     expect(r.handoffs![0]!.input).toMatchObject({ used_notes: ["lesson"], confident: true });
-    expect(r.output._meta).toMatchObject({ prompt: "support-desk@1" });
+    expect(r.output._meta).toMatchObject({ prompt: "support-desk@2" });
   });
   it("looks wider once, then asks the superadmin instead of sending a filler reply", async () => {
     const llm = hub({ ...GOOD, confident: false });
