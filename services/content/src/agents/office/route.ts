@@ -7,7 +7,7 @@ import type { TaskContext } from "../runtime.js";
  * the same words always go the same way. A wrong turn costs one step: both agents pass on what isn't theirs.
  */
 const ONBOARDING = /\b(sign(ing)?[ -]?(in|up)|log(ging)?[ -]?in|register|get(ting)? started|how (do|can|should) i (start|begin|join|continue|resume)|where (are|is|can i (find|see)) my (courses?|class(es)?|certificates?|lessons?)|my (progress|courses)|next lesson|how (far|many lessons)|certificates?|live class(es)?|next class|class (time|timing|schedule)|enrol\w*)\b/i;
-const PRESALE = /\b(price|cost|fees?|how much|buy|purchase|free course|which courses|what courses|course list|beginner|cohort|placement|job guarantee)\b/i;
+const PRESALE = /\b(price|cost|fees?|how much|buy|purchase|free course|(which|what) (other |more )?courses|course list|beginner|cohort|placement|(get|give|find|guarantee) (me |us )?(a |any )?jobs?|job (guarantee|after|assistance))\b/i;
 /** Asked on a lesson page, or about what a lesson says: the Help desk has the lesson. */
 const LESSON = /\/learn\/|\b(explain|understand|meaning of|what (is|does|are) (a|an|the)?\s*\w+ (mean|do)|example of)\b/i;
 

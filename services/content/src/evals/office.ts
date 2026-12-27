@@ -33,6 +33,18 @@ export function grade(expected: "reply" | "person" | "pass", has: string[], o: O
   return expected === "person" || o.got === "pass" ? "right" : "careful";
 }
 
+/** The free providers behind the hub allow so many calls a minute. The site's tasks wait and try again; so does this. */
+async function patiently<T>(fn: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= 4 || !/HTTP (429|5\d\d)|did not answer|timed? ?out/i.test(String(e))) throw e;
+      await new Promise((r) => setTimeout(r, 20_000));
+    }
+  }
+}
+
 async function runCase(llm: LlmOptions, who: string, subject: string, body: string, data: z.infer<typeof people>): Promise<Outcome> {
   const route = (tag: string) => {
     const l = llmForRoute(llm, "hub-private", tag);
@@ -87,7 +99,7 @@ async function main() {
       let g: Grade | "error";
       let line = "";
       try {
-        const o = await runCase(llm, who, subject, body, data);
+        const o = await patiently(() => runCase(llm, who, subject, body, data));
         g = grade(expected, has, o);
         if (o.got === "reply") sent++;
         line = `expected ${expected}, got ${o.got}${o.asks.length ? ` (${o.asks.join(", ")})` : ""}${o.why ? `: ${o.why}` : ""}`;

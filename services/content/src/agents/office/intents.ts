@@ -53,7 +53,7 @@ export const secondLook = z.object({
   missing: z.array(z.string().max(200)).max(6).default([]),
   wants_action: z.boolean(),
 });
-export const SECOND_LOOK_PROMPT = "facts-check@1";
+export const SECOND_LOOK_PROMPT = "facts-check@2";
 export const SECOND_LOOK_SYSTEM = withPersona("quality-gate", [
   "You check a reply an online AI academy is about to send. The facts in it come from the academy's records and are right.",
   "Your job is only to check that it answers what the person asked.",
@@ -63,6 +63,7 @@ export const SECOND_LOOK_SYSTEM = withPersona("quality-gate", [
   "List in missing every asked thing the reply does not answer. Leave it empty when the reply answers them all.",
   "Don't list things the person didn't ask, and don't judge the style.",
   "wants_action is true only if they ask the academy to do something for them (give money back, change or delete something,",
-  "call them), or if they are making a complaint. Asking a question is not an action.",
+  "call them), or if they are making a complaint. Asking a question is not an action. Asking us to send or share something",
+  "is not one either when the reply says where they can open or download it themselves.",
   'Reply with one JSON object and nothing else: {"asks_for": ["..."], "missing": ["..."], "wants_action": true or false}.',
 ].join("\n"));

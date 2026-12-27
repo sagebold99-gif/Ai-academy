@@ -98,4 +98,4 @@ someone's inbox. After a switch is on, mark replies **Right** or **Wrong** on Ad
 | The email to a stranger | `mail_answer` in `services/notifications/src/templates.ts` |
 | The score | `services/content/evals/office/`, `services/content/src/evals/office.ts` |
 
-Prompts: `office-asks@1`, `facts-check@1`, `admissions-check@1`.
+Prompts: `office-asks@1`, `facts-check@2`, `admissions-check@1`.

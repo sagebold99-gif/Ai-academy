@@ -125,10 +125,14 @@ function payAgain(c: Ctx): Part {
     const slug = c.facts.public.courses.find((p) => p.title === closed.course)?.slug;
     return text(`${orderLine(c, closed)} To pay now, open ${slug ? c.page(`/courses/${slug}`) : `the course page (${c.page("/courses")})`} and press Buy again: that makes a new order at today's price.`);
   }
-  return howToPay(c);
+  return howToBuy(c);
 }
 
-const howToPay = (c: Ctx): Part =>
+/** With an order already waiting, paying means finishing that one. */
+function howToPay(c: Ctx): Part {
+  return ordersMeant(c)?.some((o) => o.status === "created") ? payAgain(c) : howToBuy(c);
+}
+const howToBuy = (c: Ctx): Part =>
   text(`To buy a course, open its page from ${c.page("/courses")} and press Buy. Checkout shows the price, GST and the total before you pay. The course opens as soon as the payment is confirmed, usually within a few minutes.`);
 
 function priceLine(c: Ctx, p: PublicCourse): string {

@@ -99,6 +99,7 @@ describe("replies are filled from the records", () => {
     expect(reply(ask(["order_status"], "Did my ML payment go through?"))).toContain("Order AB12CD34 for Machine Learning (₹41,298.82 including GST) was paid on 20 December 2026");
     const waiting = facts(me({ orders: [order({ status: "created", paid_at: null, invoice: null, opened: false })], courses: [] }));
     expect(reply(ask(["order_status"], "Is my order fine?", waiting))).toContain("is waiting for payment");
+    expect(reply(ask(["how_to_pay"], "how do i complete the payment", waiting))).toContain("/dashboard/orders/ab12cd34");
     expect(reply(ask(["pay_again"], "I want to pay now", facts(me({ orders: [order({ status: "expired", paid_at: null, opened: false, invoice: null })], courses: [] }))))).toContain("/courses/machine-learning");
   });
   it("money they say they paid, which the records don't show, is a person's job", () => {
