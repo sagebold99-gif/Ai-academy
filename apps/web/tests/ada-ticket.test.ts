@@ -70,6 +70,7 @@ describe("the ticket's text", () => {
   it("takes out passwords, codes and card numbers, and keeps a UPI reference", () => {
     expect(hideSecrets("password: hunter2, otp 482913, card 4111 1111 1111 1111")).toBe("password: [hidden] otp [hidden], card [card number hidden]");
     expect(hideSecrets("UTR 412345678901")).toBe("UTR 412345678901");
+    expect(hideSecrets("My password is not accepted")).toBe("My password is not accepted");
     expect(composeTicket({ kind: "account", subject: "Sign in", summary: "My password is hunter2 and it fails." }).body).not.toContain("hunter2");
   });
 });
