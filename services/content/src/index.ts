@@ -17,6 +17,7 @@ import { supabaseImageHost } from "./brand/image.js";
 import { runBrandDraft, runBrandPublish } from "./brand/jobs.js";
 import { pgVideoRepo, pgYoutubeRepo } from "./video/db.js";
 import { pgInsightsRepo, runInsights } from "./video/insights.js";
+import { pgSearchRepo, runSearchConsole } from "./search/console.js";
 import { runVideoCleanup, runVideoPublish, runVideoRender, runVideoSample, runYoutubePublish } from "./video/jobs.js";
 import type { Toolchain } from "./video/render.js";
 import { supabaseVideoStore } from "./video/storage.js";
@@ -33,7 +34,7 @@ import { runR4Agents } from "./agents/r4.js";
 // research-find (daily, needs the database) finds papers for the enabled topics and queues research videos for video-render.
 // research-render renders the saved plans in research-samples/ to ./research-sample; research-sample finds this week's
 // papers for RESEARCH_TOPICS, plans each through the AI model and renders it there too. Neither needs a database or posts.
-const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending", "agents", "agents-pending", "audit", "research-sample", "research-render", "research-find"] as const;
+const JOBS = ["ingest", "summarise", "all", "brand-draft", "brand-publish", "video-render", "video-publish", "youtube-publish", "video-insights", "video-cleanup", "video-sample", "ops-digest", "plan-week", "course-draft", "tutor-answer", "learner-nudges", "learn-pending", "agents", "agents-pending", "audit", "research-sample", "research-render", "research-find", "search-console"] as const;
 const job = process.argv[2] ?? "all";
 if (!(JOBS as readonly string[]).includes(job)) {
   console.error(`usage: content [${JOBS.join("|")}]`);
@@ -332,6 +333,17 @@ try {
       youtube: cfg.YT_CLIENT_ID && cfg.YT_CLIENT_SECRET && cfg.YT_REFRESH_TOKEN
         ? { clientId: cfg.YT_CLIENT_ID, clientSecret: cfg.YT_CLIENT_SECRET, refreshToken: cfg.YT_REFRESH_TOKEN }
         : null,
+      log,
+    }));
+  }
+  if (job === "search-console") {
+    await as(job, () => runSearchConsole({
+      repo: pgSearchRepo(pool),
+      options: cfg.GSC_CLIENT_ID && cfg.GSC_CLIENT_SECRET && cfg.GSC_REFRESH_TOKEN
+        ? { clientId: cfg.GSC_CLIENT_ID, clientSecret: cfg.GSC_CLIENT_SECRET, refreshToken: cfg.GSC_REFRESH_TOKEN, site: cfg.GSC_SITE }
+        : null,
+      now: new Date(),
+      weeks: cfg.GSC_WEEKS,
       log,
     }));
   }

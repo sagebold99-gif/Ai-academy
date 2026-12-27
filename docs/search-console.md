@@ -55,6 +55,10 @@ A new site usually takes a few days to two weeks to appear. Search `site:shipaia
 - `app/opengraph-image.tsx` (and `twitter-image.tsx`) give every page a 1200×630 preview image.
 - Check with Google's Rich Results Test (https://search.google.com/test/rich-results) on a course page after deploy.
 
+## Weekly numbers (2026-12-27)
+
+A Thursday job reads Search Console and shows the weeks at Admin > Search numbers: [search-numbers.md](search-numbers.md).
+
 ## SEO fixes (2026-12-27)
 
 A check of the live site on 2026-12-27 found several gaps. These are fixed in code; they take effect with the

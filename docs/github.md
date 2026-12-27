@@ -46,9 +46,11 @@ secret-scanning alerts in the daily digest (GITHUB_TOKEN can't read them).
 The same topic can take app alerts later (Apprise/ntfy from the notifications service), so keep it out of the repo.
 
 ## Repo settings (admin UI, one time)
-- [ ] **Settings → General**: allow **squash merging only**, enable **Allow auto-merge**, **Automatically delete head branches**.
+- [ ] **Settings → General → Pull Requests**: tick **Allow merge commits** only (untick squash merging and rebase merging), so
+      every PR lands on `main` as a normal merge commit and its own commits stay visible. Enable **Allow auto-merge** and
+      **Automatically delete head branches**. Why and in which order: [pr-workflow.md](pr-workflow.md#how-prs-are-merged).
 - [ ] **Settings → Rules → Rulesets → New → Import a ruleset** → `.github/rulesets/main.json`
-      (PR required, squash only, linear history, `ci-ok` must pass, CodeQL high+ blocks, no force-push/deletion;
+      (PR required, merge commits only, `ci-ok` must pass, CodeQL high+ blocks, no force-push/deletion;
       admins can bypass through a PR in emergencies). Import *after* this PR merges so `ci-ok` and CodeQL have run once.
 - [ ] **Settings → Advanced Security**: enable Dependency graph, **Dependabot alerts**, **Dependabot security updates**,
       **Secret Protection** + **Push protection**, **Private vulnerability reporting**. Code scanning: leave on
