@@ -45,7 +45,7 @@ learner's ticks are stored by site and key, so changing a key loses its ticks.
 1. Merge, and wait for the deploy. `/practice` works at once, without ticks.
 2. Run the database update: https://github.com/sagebold99-gif/Ai-academy/actions/workflows/db-migrate-prod.yml (dry run,
    then with "apply" ticked). Until then `/dashboard/coding` says it isn't open yet.
-3. `SUPABASE_SECRET_KEY` must be set in Vercel for the totals. It already is on production, for payments and the tutor.
+3. `SUPABASE_SECRET_KEY` must be set in Vercel for the totals. The payment callbacks and the instant tutor use the same key (docs/secrets.md).
 
 ## Next
 
