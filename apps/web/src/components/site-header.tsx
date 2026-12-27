@@ -33,6 +33,7 @@ export function SiteHeader() {
             <Link href="/paths/applied-llm-engineering" className="hover:text-foreground">Learning paths</Link>
             <Link href="/careers" className="hover:text-foreground">Career help</Link>
             <Link href="/playground" className="hover:text-foreground">Playground</Link>
+            <Link href="/news" className="hover:text-foreground">AI news</Link>
           </nav>
         </div>
         <div className="flex items-center gap-1.5">

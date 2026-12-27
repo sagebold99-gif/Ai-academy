@@ -8,13 +8,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCard } from "@/components/lms/course-card";
 import { PathCard } from "@/components/lms/path-card";
 import { getCatalog, getSiteLive } from "@/lib/lms/catalog";
-import { JsonLd, SITE_ALT_NAMES, SITE_NAME, organizationLd, siteUrl } from "@/lib/seo";
+import { JsonLd, OG_BASE, SITE_ALT_NAMES, SITE_NAME, SITE_OG_IMAGE, organizationLd, siteUrl } from "@/lib/seo";
 
 // The home page is the one most searches land on: name the site and its one true address.
 export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME} · Applied AI engineering courses` },
   alternates: { canonical: "/" },
-  openGraph: { siteName: SITE_NAME, title: `${SITE_NAME} · Applied AI engineering courses`, url: "/" },
+  // Setting openGraph here replaces the root layout's, so the type, locale and preview image are stated again.
+  openGraph: { ...OG_BASE, title: `${SITE_NAME} · Applied AI engineering courses`, url: "/", images: [SITE_OG_IMAGE] },
 };
 
 const LABS = { icon: Code2, title: "Labs, not lectures", body: "Every module ships a runnable notebook on free Colab or Kaggle GPUs." };
@@ -48,7 +49,7 @@ async function Pitch() {
   const live = await getSiteLive();
   return (
     <p className="animate-fade-up max-w-2xl text-lg text-muted-foreground [animation-delay:120ms]">
-      Hands-on courses{live.upcoming > 0 ? ", live classes" : ""}, auto-graded labs and verifiable certificates, taught by a practising AI engineer.
+      Hands-on courses for working engineers, with{live.upcoming > 0 ? " live classes," : ""} auto-graded labs and verifiable certificates, taught by a practising AI engineer.
     </p>
   );
 }
@@ -117,7 +118,7 @@ export default function Home() {
             Ship production AI,{" "}
             <span className="bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 bg-clip-text text-transparent">not notebooks.</span>
           </h1>
-          <Suspense fallback={<p className="max-w-2xl text-lg text-muted-foreground">Hands-on courses, auto-graded labs and verifiable certificates, taught by a practising AI engineer.</p>}>
+          <Suspense fallback={<p className="max-w-2xl text-lg text-muted-foreground">Hands-on courses for working engineers, with auto-graded labs and verifiable certificates, taught by a practising AI engineer.</p>}>
             <Pitch />
           </Suspense>
           <div className="animate-fade-up flex flex-wrap gap-3 [animation-delay:180ms]">
