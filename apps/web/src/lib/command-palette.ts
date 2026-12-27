@@ -46,6 +46,7 @@ export const PAGES: readonly { href: string; title: string; keywords?: string }[
   { href: "/admin/courses", title: "Admin courses" },
   { href: "/admin/users", title: "Users and roles" },
   { href: "/admin/billing", title: "Billing", keywords: "gst coupons orders" },
+  { href: "/admin/campaigns", title: "Campaigns", keywords: "offers discounts occasions calendar sale" },
   { href: "/admin/referrals", title: "Referrals and payouts" },
   { href: "/admin/content", title: "Content", keywords: "news videos brand research" },
   { href: "/admin/audit", title: "Audit log" },

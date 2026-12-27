@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Award, BookOpen, Bot, Brain, CalendarDays, CircleHelp, ClipboardCheck, Code2, Compass, GraduationCap, Handshake, IndianRupee, Inbox, LayoutDashboard, LifeBuoy, LibraryBig, ListChecks, Menu, MessagesSquare, Newspaper, Receipt, School, ScrollText, Share2, ShieldCheck, SquareTerminal, Star, UserRound, Users, Wallet, X } from "lucide-react";
+import { Award, BadgePercent, BookOpen, Bot, Brain, CalendarDays, CircleHelp, ClipboardCheck, Code2, Compass, GraduationCap, Handshake, IndianRupee, Inbox, LayoutDashboard, LifeBuoy, LibraryBig, ListChecks, Menu, MessagesSquare, Newspaper, Receipt, School, ScrollText, Share2, ShieldCheck, SquareTerminal, Star, UserRound, Users, Wallet, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -49,6 +49,7 @@ const SECTIONS = [
       { href: "/admin/coding", label: "Coding tests", icon: Code2 },
       { href: "/admin/users", label: "Users & roles", icon: Users },
       { href: "/admin/billing", label: "Billing", icon: IndianRupee },
+      { href: "/admin/campaigns", label: "Campaigns", icon: BadgePercent },
       { href: "/admin/referrals", label: "Referrals & payouts", icon: Wallet },
       { href: "/admin/content", label: "Content", icon: Newspaper },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },

@@ -14,7 +14,7 @@ Each agent's name, manner and rules: [personas.md](personas.md).
 
 ## 1. What changes, in one paragraph
 
-The team is organised into **7 departments** with **26 agents**. Every piece of work becomes a **task** with a type,
+The team is organised into **7 departments** with **27 agents** (26 until 2026-12-27, when the Campaign manager joined Marketing). Every piece of work becomes a **task** with a type,
 one owner agent and a state that can only move along fixed arrows, so the same input always takes the same path.
 Agents hand work to each other only through **typed hand-offs** that the database checks. What an agent remembers
 lives in **scoped memory** that is written only when a task finishes, so every remembered fact names the task it
@@ -84,6 +84,7 @@ course) accepts it.
 Unchanged from [agent-team.md](agent-team.md) section 2.2: Scout, Planner, Writer, Designer, Video producer,
 Publisher, Community manager, Analyst, Email marketer. Every public post still waits for Rishi on its own page.
 The Designer (previews), Community manager and Email marketer (newsletter) were built in step R4.
+The Campaign manager (`campaign-manager`, 2026-12-27) runs the occasion campaigns: [campaigns.md](campaigns.md).
 
 ### 3.6 Finance and compliance (`finance`)
 
