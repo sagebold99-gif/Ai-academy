@@ -36,6 +36,10 @@ jobs:
       - name: Try every chat
         working-directory: apps/web
         env:
+          # Placeholders: the check never opens a database.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_key
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
           TUTOR_HUB_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
           TUTOR_HUB_KEY: ${{ secrets.LEARNER_LLM_API_KEY || secrets.CONTENT_LLM_API_KEY }}
         run: pnpm exec vitest run --config vitest.evals.config.ts
