@@ -41,6 +41,16 @@ export type LiveRoom = {
   materials: LiveMaterial[];
 };
 
+/** What the Present window may show: learners will see that screen, so nothing marked "Only instructors". */
+export function presentable<T extends { audience: MaterialAudience }>(materials: T[]): T[] {
+  return materials.filter((m) => m.audience === "learners");
+}
+
+/** Asked before a class is deleted. */
+export function deleteClassQuestion(title: string): string {
+  return `Delete "${title}"? Its notes and files are deleted too, and this can't be undone.`;
+}
+
 // ---------------------------------------------------------------- files
 
 /** File types the bucket takes (supabase migration 20261226900000), keyed by extension. */

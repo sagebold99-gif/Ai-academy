@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown, MonitorPlay, NotebookPen } from "lucide-react";
+import { MonitorPlay, NotebookPen, Pencil } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Field, FormShell, LocalTime, TzField } from "@/components/form-shell";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { MetaCard, MetaList, type Meta } from "@/components/ui/meta-card";
+import { Panel } from "@/components/ui/panel";
 import { Progress } from "@/components/ui/progress";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { createLiveSession, deleteLiveSession, setLiveRecording, setLiveStatus } from "@/app/(app)/instructor/actions";
@@ -15,6 +16,7 @@ import {
   type Batch, type BatchDetail, type BatchState,
 } from "@/lib/lms/batch-view";
 import { pct } from "@/lib/lms/format";
+import { deleteClassQuestion } from "@/lib/lms/live-materials";
 import { PROVIDER_LABEL, sessionEnds } from "@/lib/lms/live";
 import { formatShortDateTime } from "@/lib/utils";
 import { LIVE_PROVIDERS } from "@/lib/validation/builder";
@@ -24,24 +26,6 @@ export function BatchesNotReady() {
   return (
     <Card>
       <CardContent className="py-6 text-sm text-muted-foreground">Batches need a database update that isn&apos;t applied yet.</CardContent>
-    </Card>
-  );
-}
-
-/** A closed panel that opens to a form. */
-export function Panel({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
-  return (
-    <Card>
-      <details className="group">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-5 [&::-webkit-details-marker]:hidden">
-          <span>
-            <span className="block font-semibold">{title}</span>
-            <span className="block text-sm text-muted-foreground">{hint}</span>
-          </span>
-          <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-        </summary>
-        <CardContent className="pt-1">{children}</CardContent>
-      </details>
     </Card>
   );
 }
@@ -205,6 +189,7 @@ export function BatchClasses({ batch, now }: { batch: BatchDetail; now: number }
                       {cancelled ? <Badge variant="secondary">Cancelled</Badge> : past ? <Badge variant="outline">Ended</Badge> : <Badge>Upcoming</Badge>}
                     </div>
                     <div className="flex flex-wrap gap-2">
+                      <Link href={`${base}/${c.id}?edit=1`} className={buttonVariants({ size: "sm", variant: "outline" })}><Pencil /> Edit</Link>
                       <Link href={`${base}/${c.id}`} className={buttonVariants({ size: "sm", variant: "outline" })}><NotebookPen /> Notes, deck and notebooks</Link>
                       {!cancelled && <Link href={`${base}/${c.id}/teach`} className={buttonVariants({ size: "sm" })}><MonitorPlay /> Teach</Link>}
                       {!past && (
@@ -212,8 +197,8 @@ export function BatchClasses({ batch, now }: { batch: BatchDetail; now: number }
                           {cancelled ? "Restore" : "Cancel class"}
                         </ActionButton>
                       )}
-                      <ActionButton action={deleteLiveSession} fields={{ sessionId: c.id }} variant="ghost" size="sm" pendingText="Deleting…"
-                        confirm={`Delete "${c.title}" with its notes and files?`}>
+                      <ActionButton action={deleteLiveSession} fields={{ sessionId: c.id }} variant="ghost" size="sm" className="ml-auto" pendingText="Deleting…"
+                        confirm={deleteClassQuestion(c.title)}>
                         Delete
                       </ActionButton>
                     </div>

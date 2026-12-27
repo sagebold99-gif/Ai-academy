@@ -3,16 +3,18 @@ import { notFound } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Eye, EyeOff, GraduationCap, MonitorPlay } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { AutosaveTextarea } from "@/components/autosave";
-import { Field, FormShell, LocalTime } from "@/components/form-shell";
+import { Field, FormShell, IsoDateTimeInput, LocalTime, TzField } from "@/components/form-shell";
 import { MaterialUpload } from "@/components/live/material-upload";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Panel } from "@/components/ui/panel";
 import { requireUser } from "@/lib/auth/dal";
 import { getLiveLinks, PROVIDER_LABEL } from "@/lib/lms/live";
 import { formatBytes, KIND_LABEL, MATERIAL_KINDS } from "@/lib/lms/live-materials";
 import { getClass, getLiveRoom } from "@/lib/lms/live-room";
+import { LIVE_PROVIDERS } from "@/lib/validation/builder";
 import {
   addLiveMaterialFile,
   addLiveMaterialLink,
@@ -20,6 +22,7 @@ import {
   moveLiveMaterial,
   saveLiveClassPrep,
   setLiveMaterialAudience,
+  updateLiveSession,
 } from "@/app/(app)/instructor/actions";
 
 /** Where a class's pages live: the course's Live sessions tab, or its batch. */
@@ -27,9 +30,9 @@ export type ClassPlace = { base: string; back: { href: string; label: string } }
 
 /**
  * Preparing one class: plan, notes, starter code and materials. The page that shows it checks who may open the class
- * first; the database checks every save again (can_teach_class).
+ * first; the database checks every save again (can_teach_class). `editing` opens the class details form.
  */
-export async function ClassPlan({ courseId, sessionId, base, back }: ClassPlace & { courseId: string; sessionId: string }) {
+export async function ClassPlan({ courseId, sessionId, base, back, editing = false }: ClassPlace & { courseId: string; sessionId: string; editing?: boolean }) {
   const [user, cls] = await Promise.all([requireUser(), getClass(sessionId, courseId)]);
   if (!cls) notFound();
   const [room, links] = await Promise.all([getLiveRoom(cls.id), getLiveLinks(cls.id)]);
@@ -59,6 +62,27 @@ export async function ClassPlan({ courseId, sessionId, base, back }: ClassPlace 
           )}
         </div>
       </div>
+
+      <Panel title="Class details" hint="Change the title, time, length, meeting link or agenda. Notes and files stay." open={editing}>
+        <FormShell action={updateLiveSession} submitLabel="Save changes" className="grid gap-5 sm:grid-cols-2">
+          <input type="hidden" name="sessionId" value={cls.id} />
+          <TzField />
+          <Field id="class-title" name="title" label="Title" className="sm:col-span-2"><Input id="class-title" name="title" required minLength={3} maxLength={160} defaultValue={cls.title} /></Field>
+          <Field id="class-starts_at" name="starts_at" label="Starts at (your local time)"><IsoDateTimeInput id="class-starts_at" name="starts_at" iso={cls.starts_at} required /></Field>
+          <Field id="class-duration_minutes" name="duration_minutes" label="Length in minutes"><Input id="class-duration_minutes" name="duration_minutes" type="number" min={5} max={600} required defaultValue={cls.duration_minutes} /></Field>
+          <Field id="class-provider" name="provider" label="Meeting app">
+            <NativeSelect id="class-provider" name="provider" defaultValue={cls.provider}>
+              {LIVE_PROVIDERS.map((p) => <option key={p} value={p}>{PROVIDER_LABEL[p]}</option>)}
+            </NativeSelect>
+          </Field>
+          <Field id="class-join_url" name="join_url" label="Meeting link"><Input id="class-join_url" name="join_url" type="url" required pattern="https://.*" maxLength={500} defaultValue={links?.join_url ?? ""} placeholder="https://meet.google.com/…" /></Field>
+          <Field id="class-description" name="description" label="Agenda (optional)" className="sm:col-span-2"><Textarea id="class-description" name="description" maxLength={2000} className="min-h-16" defaultValue={cls.description ?? ""} /></Field>
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            Learners see the new details on their course page, and reminders use the new time. The site doesn&apos;t email
+            them about the change itself. Who can join is set when the class is scheduled.
+          </p>
+        </FormShell>
+      </Panel>
 
       <Card>
         <CardHeader>

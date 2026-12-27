@@ -36,6 +36,11 @@ optional live cohort price per course, with seats, cohort-only live classes and 
 Student batches (Rishi, 2026-12-27): admins group a course's students into batches with dates, seats, an instructor and
 their own live classes, and see an overview of each. Attendance isn't recorded yet. [student-batches.md](student-batches.md).
 
+Instructor side test and fixes (Rishi, 2026-12-27, "Build them"): a scheduled class can be edited, Delete asks first
+and also removes the uploaded files, and a Present window for screen sharing leaves the speaker notes out. Offered, not
+started: Word and PowerPoint shown in the page, "View as learner", file uploads in lessons, quieter notebook output.
+[live-class-toolkit.md](live-class-toolkit.md).
+
 Production-readiness NOW items (Rishi, 2026-12-27, "Can we implement this?" about his production-ready plan): 13 items
 in two pull requests. Security (SSRF guard, signed video links, same sign-in answers, admin gateway, audit hash chain,
 limits; Cloudflare and R2 steps are Rishi's): [security-hardening.md](security-hardening.md). Experience (command
