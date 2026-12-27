@@ -61,6 +61,8 @@ Sam writes the reply. The agents know a handed-over ticket by one line in it, `(
 
 - The model only writes the draft. Code keeps a detail only when it stands word for word in the chat, and drops the whole
   summary for the person's own words when it holds a number the chat doesn't.
+- What Ada said after the person's last message isn't given to the model, so the summary can't claim they tried something
+  she only suggested. Someone with a single course gets that course filled in, to check.
 - Card numbers and the values of passwords, codes and PINs are taken out before the model sees the chat and again before
   the ticket is sent. A 12-digit UPI reference stays, also through Trust and safety, which used to hide it as an Aadhaar
   number.

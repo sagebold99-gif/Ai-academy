@@ -11,9 +11,9 @@ import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
 import { useActionForm } from "@/lib/use-action-form";
 
 /** Asks the server for the draft. Any failure falls back to the person's own words, so a ticket can always be raised. */
-async function writeDraft(handoff: AdaHandoff, turns: AdaTurn[], page: string): Promise<AdaTicketDraft> {
+async function writeDraft(handoff: AdaHandoff, turns: AdaTurn[]): Promise<AdaTicketDraft> {
   try {
-    const res = await fetch("/api/ada/ticket", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ turns, page }) });
+    const res = await fetch("/api/ada/ticket", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ turns }) });
     if (res.ok) return (await res.json()) as AdaTicketDraft;
   } catch { /* offline or blocked */ }
   return { kind: kindOf(handoff.body), subject: handoff.subject, summary: handoff.body, details: {}, said: null, courses: [], by: "rules" };
@@ -30,10 +30,9 @@ export function HandoffCard({ handoff, turns, checked, onLink }: { handoff: AdaH
   const [page, setPage] = useState("");
 
   const yes = async () => {
-    const at = window.location.pathname.slice(0, 200);
-    setPage(at);
+    setPage(window.location.pathname.slice(0, 200));
     setStep("writing");
-    setDraft(await writeDraft(handoff, turns, at));
+    setDraft(await writeDraft(handoff, turns));
     setStep("check");
   };
 

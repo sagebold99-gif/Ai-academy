@@ -22,7 +22,7 @@ async function patiently<T>(fn: () => Promise<T>): Promise<T> {
     try {
       return await fn();
     } catch (e) {
-      if (!(e instanceof HubError) || i >= 4) throw e;
+      if (!(e instanceof HubError) || i >= 4 || /no JSON/.test(e.message)) throw e;
       await new Promise((r) => setTimeout(r, 20_000));
     }
   }
@@ -48,6 +48,8 @@ it("offers a ticket when stuck, and drafts it right", async () => {
       for await (const p of streamAda(cfg, messages)) text += filter.push(p);
       return text + filter.end();
     });
+    // The card does this; an answer that also says it, or claims to have done it, confuses.
+    if (/\b(send|submit|open|raise)( \w+){0,3} help request|\bI(['’]ll| will| can| have|['’]ve)( \w+)? (forward|pass|raise|sent|submit)/i.test(answer)) rows.push(`| wording | ${c.name} | tells them to send a request, or says she does |`);
     const offered = hint || filter.found;
     console.log(`\n## ${c.name}: ${offered ? `offers a ticket (${hint ? "rule" : "Ada"})` : "no ticket"}\n${answer.trim()}`);
     if (c.expect === "answer") {
@@ -60,7 +62,12 @@ it("offers a ticket when stuck, and drafts it right", async () => {
     if (offered) n.offered++;
     else rows.push(`| missed | ${c.name} | no ticket offered |`);
     const turns = [...c.turns, { role: "assistant" as const, content: answer.trim() || "." }];
-    const t = modelTicket(await patiently(() => askAdaJson(cfg, TICKET_JOB, ticketMessages(turns, c.page))), turns, []);
+    const mine = c.data as { my_learning?: { courses: { course: string }[] }; my_orders?: { orders: { course: string }[] } };
+    const courses = [...new Set([...(mine.my_learning?.courses ?? []), ...(mine.my_orders?.orders ?? [])].map((x) => x.course))];
+    // As on the site: no usable answer means their own words.
+    const value = await patiently(() => askAdaJson(cfg, TICKET_JOB, ticketMessages(turns))).catch((e: unknown) => String(e));
+    if (typeof value === "string") console.log(value);
+    const t = modelTicket(value, turns, courses);
     console.log(JSON.stringify(t));
     const all = `${t.subject} ${t.summary} ${Object.values(t.details).join(" ")}`;
     const off = [

@@ -16,7 +16,6 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 const bodySchema = z.object({
   turns: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) })).min(1).max(ADA_MAX_TURNS)
     .refine((t) => t.some((x) => x.role === "user"), "nothing asked"),
-  page: z.string().max(200).regex(/^\/[^\s]*$/).nullable().default(null),
 });
 
 /** Titles of their own courses and orders, for the course box. */
@@ -33,7 +32,7 @@ async function ownCourses(db: AdaDb, userId: string, audience: AdaAudience): Pro
 export async function POST(req: Request) {
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad request" }, { status: 400, headers: NO_STORE });
-  const { turns, page } = parsed.data;
+  const { turns } = parsed.data;
   const user = await getSessionUser();
   if (!user) return Response.json({ error: "sign in" }, { status: 401, headers: NO_STORE });
   if (user.profile.is_suspended) return Response.json({ error: "suspended" }, { status: 403, headers: NO_STORE });
@@ -46,7 +45,7 @@ export async function POST(req: Request) {
     return Response.json(ruleTicket(turns, courses), { headers: NO_STORE });
   }
   try {
-    const value = await askAdaJson(cfg, TICKET_JOB, ticketMessages(turns, page), req.signal);
+    const value = await askAdaJson(cfg, TICKET_JOB, ticketMessages(turns), req.signal);
     return Response.json(modelTicket(value, turns, courses), { headers: NO_STORE });
   } catch (e) {
     console.warn(`ada ticket: model call ${e instanceof HubError ? e.kind : "failed"}`);

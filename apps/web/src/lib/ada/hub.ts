@@ -65,7 +65,7 @@ export async function askAdaJson(cfg: InstantConfig, job: string, messages: Chat
   const res = await doFetch(`${cfg.baseUrl}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${cfg.key}`, "user-agent": "ai-academy-web/1.0", "x-hub-job": job },
-    body: JSON.stringify({ model: TUTOR_ROUTE, temperature: 0, max_tokens: 900, response_format: { type: "json_object" }, messages }),
+    body: JSON.stringify({ model: TUTOR_ROUTE, temperature: 0, max_tokens: 1800, response_format: { type: "json_object" }, messages }),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   }).catch(() => {
     throw new HubError("failed", "the hub could not be reached in time");
