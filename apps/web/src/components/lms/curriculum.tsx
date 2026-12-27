@@ -3,7 +3,7 @@ import { CheckCircle2, ChevronDown, Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { LessonIcon } from "@/components/lms/lesson-icon";
 import type { CourseDetail } from "@/lib/lms/catalog";
-import { KIND_LABEL, formatMinutes } from "@/lib/lms/format";
+import { lessonLabel, formatMinutes } from "@/lib/lms/format";
 import { cn } from "@/lib/utils";
 
 /** Course-page syllabus. `canOpen(lesson)` decides link vs locked row. */
@@ -36,10 +36,10 @@ export function Curriculum({ course, completed, canOpen }: {
                 const isDone = completed.has(l.id);
                 const row = (
                   <>
-                    {isDone ? <CheckCircle2 className="size-4 shrink-0 text-success" /> : <LessonIcon kind={l.kind} className="text-muted-foreground" />}
+                    {isDone ? <CheckCircle2 className="size-4 shrink-0 text-success" /> : <LessonIcon kind={l.has_video ? "video" : l.kind} className="text-muted-foreground" />}
                     <span className={cn("min-w-0 flex-1 truncate text-sm", open && "group-hover/row:text-primary")}>{l.title}</span>
                     {l.is_preview && <Badge variant="outline" className="hidden sm:inline-flex">Preview</Badge>}
-                    <span className="hidden w-24 text-right text-xs text-muted-foreground sm:block">{KIND_LABEL[l.kind]}</span>
+                    <span className="hidden w-24 text-right text-xs text-muted-foreground sm:block">{lessonLabel(l)}</span>
                     <span className="w-14 text-right text-xs tabular-nums text-muted-foreground">{formatMinutes(l.duration_minutes)}</span>
                     {!open && <Lock className="size-3.5 shrink-0 text-muted-foreground" />}
                   </>

@@ -21,6 +21,9 @@ A video takes about a minute on 4 cores. The Inter font is read from `/usr/share
 - Each sentence of narration is voiced separately, so captions and on-screen reveals follow the voice exactly.
 - Beat types: title, bullets, checklist, flow, compare, number, quote, end (see SPEC.md).
 - Colours follow the site's dark theme with the `sky` accent.
+- The footer names the course and the unit ("Week" or "Module") from the script, see SPEC.md.
+- Voices: each video can use a different Kokoro voice (`voice` in the script). Voices starting `bf_`/`bm_` are read
+  with a British accent. The 2026-12-27 videos rotate eight voices so neighbouring modules sound different.
 
 ## Where the videos go
 

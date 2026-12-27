@@ -24,7 +24,10 @@ function anon() {
 }
 
 export type CourseCard = Course & { lesson_count: number; total_minutes: number; module_count: number };
-export type LessonMeta = Pick<Lesson, "id" | "slug" | "title" | "kind" | "duration_minutes" | "is_preview" | "position" | "module_id" | "pass_pct">;
+export type LessonMeta = Pick<Lesson, "id" | "slug" | "title" | "kind" | "duration_minutes" | "is_preview" | "position" | "module_id" | "pass_pct"> & {
+  /** The lesson has a video on top of its text (set from course_video_lessons; false when that is unavailable). */
+  has_video?: boolean;
+};
 export type CurriculumModule = CourseModule & { lessons: LessonMeta[] };
 export type CourseDetail = CourseCard & { modules: CurriculumModule[]; paths: Pick<LearningPath, "slug" | "title">[] };
 export type PathDetail = LearningPath & { courses: CourseCard[] };
@@ -82,18 +85,29 @@ export async function getCourse(slug: string): Promise<CourseDetail | null> {
   const { data: course, error } = await db.from("courses").select("*").eq("slug", slug).maybeSingle();
   if (error) throw new Error(`catalog query failed: ${error.message}`);
   if (!course) return null;
-  const [modules, lessons, links, [card]] = await Promise.all([
+  const [modules, lessons, links, [card], videoIds] = await Promise.all([
     db.from("course_modules").select("*").eq("course_id", course.id).order("position").then(unwrap),
     db.from("lessons").select("id, slug, title, kind, duration_minutes, is_preview, position, module_id, pass_pct")
       .eq("course_id", course.id).order("position").then(unwrap),
     db.from("learning_path_courses").select("learning_paths(slug, title)").eq("course_id", course.id).then(unwrap),
     withStats([course]),
+    lessonsWithVideo(course.id),
   ]);
   return {
     ...card,
-    modules: modules.map((m) => ({ ...m, lessons: lessons.filter((l) => l.module_id === m.id) })),
+    modules: modules.map((m) => ({
+      ...m,
+      lessons: lessons.filter((l) => l.module_id === m.id).map((l) => ({ ...l, has_video: l.kind === "video" || videoIds.has(l.id) })),
+    })),
     paths: links.flatMap((l) => (l.learning_paths ? [l.learning_paths] : [])),
   };
+}
+
+/** Ids of lessons that carry a video. Empty (labels fall back to the lesson kind) if the function is missing or fails. */
+async function lessonsWithVideo(courseId: string): Promise<Set<string>> {
+  const { data, error } = await anon().rpc("course_video_lessons", { _course_id: courseId });
+  if (error || !Array.isArray(data)) return new Set();
+  return new Set((data as unknown[]).map(String));
 }
 
 const NO_EXTRAS: CoursePublicExtras = { instructor: null, review_count: 0, rating_avg: null, reviews: [], next_live: null };
