@@ -12,6 +12,7 @@ import {
   assignmentIdSchema,
   assignmentSchema,
   assignmentStatusSchema,
+  audienceBatch,
   cohortTierSchema,
   courseDetailsSchema,
   courseIdOnly,
@@ -270,6 +271,7 @@ export const saveQuiz = action({ schema: quizSaveSchema, roles: STAFF }, async (
 
 export const createLiveSession = action({ schema: liveSessionSchema, roles: STAFF }, async (input) => {
   const supabase = await createClient();
+  const batchId = audienceBatch(input.audience);
   const { error } = await supabase.from("live_sessions").insert({
     course_id: input.courseId,
     title: input.title,
@@ -280,6 +282,7 @@ export const createLiveSession = action({ schema: liveSessionSchema, roles: STAF
     join_url: input.join_url,
     // Sent only when it differs from the default, so scheduling keeps working before migration 20261226300000.
     ...(input.audience === "cohort" ? { audience: "cohort" } : {}),
+    ...(batchId ? { batch_id: batchId } : {}),
     ...(input.topic ? { topic: input.topic } : {}),
   });
   if (error) return fail(error);
