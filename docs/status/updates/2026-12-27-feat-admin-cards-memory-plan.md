@@ -1,0 +1,1 @@
+_2026-12-27: admin cards PR open (Agent memory and Weekly plan use one shared card with labelled details; the plan shows each fact once; Delete works on course notes; no database change): [admin-cards.md](../../admin-cards.md)._

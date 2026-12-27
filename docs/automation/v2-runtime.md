@@ -17,7 +17,7 @@
 | **History** (`ops.task_events`) | Append-only: every task's creation and moves, every memory write and delete, with who did it |
 | **Superadmin** | One admin account, named in `ops.settings.superadmin_id`. Only the superadmin approves, rejects or sends back agent work and changes memory. Other admins can look |
 | **Admin > Approvals** | Agent work waiting for the superadmin, with the brief, the person's message, the draft and the quality gate's findings. Approve (after editing if you like, and optionally save the reply as a help note), Send back with a note, or Reject. Failed tasks can be tried again |
-| **Admin > Agent memory** | The notes the agents use, with versions and sources. The superadmin adds, changes and deletes them |
+| **Admin > Agent memory** | The notes the agents use, with versions and sources. The superadmin adds, changes and deletes them. Layout: [admin-cards.md](../admin-cards.md) |
 | **Admin > Agent team** | Grouped by department, with the superadmin, the Auditor's last result, and each agent's model route |
 | **Help page** (`/dashboard/help`) | Any signed-in student or instructor can ask for help (5 a day) and read the answers. An email says when an answer is there |
 | **Inbox** | New lines: agent work to approve, failed agent tasks, Auditor findings, and a warning when work waits but nobody is the superadmin |

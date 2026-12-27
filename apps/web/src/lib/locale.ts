@@ -40,12 +40,13 @@ export function formatNumber(n: number, maximumFractionDigits?: number): string 
 // ---------------------------------------------------------------------------
 
 /** Date styles used across the site. */
-export type DateStyle = "medium" | "long" | "short" | "weekday";
+export type DateStyle = "medium" | "long" | "short" | "weekday" | "dayOfWeek";
 const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   medium: { dateStyle: "medium" }, // 27 Dec 2026
   long: { day: "numeric", month: "long", year: "numeric" }, // 27 December 2026
   short: { day: "numeric", month: "short" }, // 27 Dec
   weekday: { weekday: "long", day: "numeric", month: "short" }, // Sunday 27 Dec
+  dayOfWeek: { weekday: "short", day: "numeric" }, // Sun 27, inside a week that is already named
 };
 
 const ist = Object.fromEntries(

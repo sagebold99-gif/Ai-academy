@@ -43,13 +43,13 @@ export function SaveMemoryForm({ scopes, scope, noteKey, text }: { scopes: { val
   );
 }
 
-export function DeleteMemoryForm({ scope, noteKey }: { scope: string; noteKey: string }) {
+export function DeleteMemoryForm({ scope, noteKey, title }: { scope: string; noteKey: string; title: string }) {
   const [state, formAction] = useActionState(deleteMemory, idleState);
   return (
     <form action={formAction} className="flex items-center gap-2">
       <input type="hidden" name="scope" value={scope} />
       <input type="hidden" name="key" value={noteKey} />
-      <SubmitButton size="sm" variant="outline" pendingText="…">Delete</SubmitButton>
+      <SubmitButton size="sm" variant="outline" pendingText="…" aria-label={`Delete ${title}`}>Delete</SubmitButton>
       <Status state={state} />
     </form>
   );
