@@ -1,4 +1,6 @@
-# AI Academy
+<img src="apps/web/public/brand/prompt-sail-tile.svg" width="48" height="48" alt="Ship AI Academy logo">
+
+# Ship AI Academy
 
 Microservices monorepo (pnpm + Turborepo). See [ADR 0001](docs/adr/0001-microservices.md).
 

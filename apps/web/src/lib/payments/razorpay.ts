@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { publicEnv } from "@/lib/env";
 import type { CheckoutOrder, CheckoutSession, PaymentProvider, VerifiedPayment, WebhookEvent } from "./provider";
 
 /**
@@ -105,6 +106,7 @@ export const razorpay: PaymentProvider = {
       if (order.amount !== o.totalPaise || order.receipt !== o.orderId) throw new Error("Razorpay returned a different order");
       rzpOrderId = order.id;
     }
+    const site = publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
     return {
       provider: "razorpay",
       providerOrderId: rzpOrderId,
@@ -114,7 +116,9 @@ export const razorpay: PaymentProvider = {
         order_id: rzpOrderId,
         amount: o.totalPaise,
         currency: "INR",
-        name: "AI Academy",
+        name: "Ship AI Academy",
+        // The Prompt Sail logo in Razorpay's checkout window; Razorpay wants an https address.
+        ...(site.startsWith("https://") ? { image: `${site}/brand/prompt-sail-tile-256.png` } : {}),
         description: o.courseTitle.slice(0, 250),
         prefill_name: o.buyerName.slice(0, 100),
         prefill_email: o.buyerEmail,

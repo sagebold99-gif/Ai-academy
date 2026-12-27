@@ -97,7 +97,7 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
     lang: "en-IN",
     // Without a default font pdfkit would load Helvetica from disk.
     font: fonts.sans as unknown as string,
-    info: { Title: `${title} · ${name}`, Author: "AI Academy", Subject: `Certificate of completion ${cert.code}`, CreationDate: issued },
+    info: { Title: `${title} · ${name}`, Author: "Ship AI Academy", Subject: `Certificate of completion ${cert.code}`, CreationDate: issued },
   });
   const chunks: Buffer[] = [];
   const done = new Promise<void>((resolve, reject) => {
@@ -119,10 +119,11 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
     doc.text(text, x - (align === "center" ? w / 2 : align === "right" ? w : 0), baseline, { lineBreak: false, baseline: "alphabetic", characterSpacing: spacing });
   };
   const line = (x: number, y: number, w: number, color: string) => doc.rect(x, y, w, 1).fill(color);
-  const mark = (x: number, y: number, size: number, color: string, strokeWidth: number, opacity = 1) => {
-    doc.save().translate(x, y).scale(size / 24).lineWidth(strokeWidth).lineCap("round").lineJoin("round").strokeColor(color, opacity);
-    doc.path("M12 3 3 8l9 5 9-5-9-5Z").stroke();
-    doc.path("M7 10.5V15c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5").stroke();
+  // The Prompt Sail mark (docs/brand.md): ">_" drawn as a sailboat, on a 64-unit grid scaled to `size`.
+  const mark = (x: number, y: number, size: number, color: string, opacity = 1) => {
+    doc.save().translate(x, y).scale(size / 64).lineCap("round").lineJoin("round").strokeColor(color, opacity).fillColor(color, opacity);
+    doc.lineWidth(7.5).path("M19 10 L41 25.5 L19 41").stroke();
+    doc.lineWidth(2).path("M9 47 H55 L49.5 55 H14.5 Z").fillAndStroke();
     doc.restore();
   };
 
@@ -132,12 +133,12 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
   const sheetH = A4.height / SCALE;
   doc.lineWidth(2).rect(27, 27, SHEET_W - 54, sheetH - 54).stroke(ACCENT);
   doc.lineWidth(1).rect(34.5, 34.5, SHEET_W - 69, sheetH - 69).stroke(RULE);
-  mark(381, 210, 360, ACCENT, 1.4, 0.045);
+  mark(381, 210, 360, ACCENT, 0.045);
 
   // Header: logo, name, certificate ID.
   doc.roundedRect(LEFT, 64, 34, 34, 9).fill(ACCENT);
-  mark(LEFT + 7, 71, 20, "#ffffff", 2.2);
-  put("AI Academy", LEFT + 44, 64, 34, "semibold", 19, INK);
+  mark(LEFT + 4, 68, 26, "#ffffff");
+  put("Ship AI Academy", LEFT + 44, 64, 34, "semibold", 19, INK);
   put(cert.code, RIGHT, 64, 34, "mono", 12, INK, { align: "right", spacing: 0.24 });
   put("CERTIFICATE ID", RIGHT - width(cert.code, "mono", 12, 0.24) - 10, 64, 34, "sans", 12, MUTED, { align: "right", spacing: 0.96 });
 
@@ -183,7 +184,7 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
   put(formatDate(issued, "long"), LEFT, 573, 25.5, "medium", 17, INK);
   line(LEFT, 605, 220, INK);
   put("DATE OF ISSUE", LEFT, 612, 18, "sans", 12, MUTED, { spacing: 0.96 });
-  put("For AI Academy", RIGHT, 573, 25.5, "medium", 17, INK, { align: "right" });
+  put("For Ship AI Academy", RIGHT, 573, 25.5, "medium", 17, INK, { align: "right" });
   line(RIGHT - 220, 605, 220, INK);
   put("AUTHORISED SIGNATORY", RIGHT, 612, 18, "sans", 12, MUTED, { align: "right", spacing: 0.96 });
   seal(CENTER, 568);
@@ -197,7 +198,7 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
   put("Scan to verify, or visit", LEFT + 76, 679, 19.5, "semibold", 13, INK);
   put(verifyDisplay, LEFT + 76, 701.5, 19, "mono", 12.5, "#3a3950");
   doc.link(LEFT, 669, 76 + width(verifyDisplay, "mono", 12.5), 62, verifyUrl);
-  const issuer = ["Issued by AI Academy", ...(legalName && legalName !== "AI Academy" && covers(fonts.sans, legalName) ? [legalName] : [])];
+  const issuer = ["Issued by Ship AI Academy", ...(legalName && legalName !== "AI Academy" && legalName !== "Ship AI Academy" && covers(fonts.sans, legalName) ? [legalName] : [])];
   issuer.forEach((text, i) => put(text, RIGHT, 700 - issuer.length * 9 + i * 18, 18, "sans", 12.5, MUTED, { align: "right" }));
 
   function seal(cx: number, cy: number) {
@@ -207,7 +208,7 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
     doc.lineWidth(1).circle(70, 70, 61).dash(2, { space: 3 }).stroke(ACCENT).undash();
     doc.circle(70, 70, 40).fill(ACCENT);
     // Letters run clockwise from the left on a circle of radius 50, spaced to close the ring evenly.
-    const text = "AI ACADEMY · VERIFIED CERTIFICATE · ";
+    const text = "SHIP AI ACADEMY · VERIFIED CERTIFICATE · ";
     const widths = [...text].map((ch) => width(ch, "semibold", 10.5));
     const gap = (2 * Math.PI * 50 - widths.reduce((a, b) => a + b, 0)) / widths.length;
     let along = 0;
@@ -219,7 +220,7 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
       doc.font("semibold").fontSize(10.5).fillColor(ACCENT).text(ch, 70 - widths[i] / 2, 20, { lineBreak: false, baseline: "alphabetic" });
       doc.restore();
     });
-    mark(52, 52, 36, "#ffffff", 1.8);
+    mark(52, 52, 36, "#ffffff");
     doc.restore();
   }
 

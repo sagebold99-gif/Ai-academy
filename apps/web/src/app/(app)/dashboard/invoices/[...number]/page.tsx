@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LogoMark } from "@/components/brand";
 import { PrintButton } from "@/components/print-button";
 import { requireUser } from "@/lib/auth/dal";
 import type { BillingDocument, BillingParty } from "@/lib/lms/billing";
@@ -45,7 +46,11 @@ export default async function BillingDocumentPage({ params }: PageProps<"/dashbo
         <Link href={`/dashboard/orders/${d.order_id}`} className="text-sm text-muted-foreground hover:underline">← Order</Link>
         <PrintButton />
       </div>
-      <article className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 sm:p-10 print:border-0 print:p-0">
+      <article className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 sm:p-10 print:border-0 print:p-0 [-webkit-print-color-adjust:exact] [print-color-adjust:exact]">
+        <div className="flex items-center gap-2.5">
+          <LogoMark className="size-9 shrink-0" />
+          <span className="text-lg tracking-tight"><span className="font-bold">Ship AI</span> <span className="font-medium text-muted-foreground">Academy</span></span>
+        </div>
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-xl font-semibold">{credit ? "Credit note" : d.seller.gstin ? "Tax invoice" : "Invoice"}</h1>
