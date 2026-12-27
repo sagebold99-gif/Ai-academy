@@ -95,6 +95,8 @@ type ContentFunctions = {
   // Track C stage C4 (insights and the AI news page), migration 20261222100000_content_c4_insights.sql
   content_admin_video_metrics: { Args: { _ids: string[] }; Returns: VideoMetric[] };
   content_admin_video_insights: { Args: { _days?: number }; Returns: VideoInsights };
+  // Weekly Search Console read, migration 20270106180000_search_console.sql. Parsed by src/lib/search-numbers.ts.
+  content_admin_search: { Args: { _weeks?: number }; Returns: unknown };
   content_admin_news_save_settings: { Args: { _enabled: boolean }; Returns: undefined };
   content_admin_reels_trial_save: { Args: { _mode: ReelsTrial | null }; Returns: undefined };
   news_feed: { Args: { _limit?: number; _before?: string | null }; Returns: NewsFeedItem[] };

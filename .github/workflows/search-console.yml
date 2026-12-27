@@ -1,0 +1,58 @@
+# Weekly Google Search Console read (docs/search-numbers.md): clicks, impressions, average position and the top
+# search words, pages, countries and devices for the last complete weeks, shown on Admin > Search numbers.
+# Read-only. Runs on Thursday because Google's final numbers for a week are ready about three days after its Sunday.
+#   Secret CONTENT_DATABASE_URL  the content worker's LOGIN user (member of content_service). Unset = the job fails and says so.
+#   Secrets GSC_CLIENT_ID, GSC_CLIENT_SECRET, GSC_REFRESH_TOKEN  a Google OAuth client and a refresh token with the
+#     read-only scope webmasters.readonly. Unset = the job says it is not set up and ends without an error.
+#   Variable GSC_SITE (optional)  the property as Search Console names it. Default sc-domain:shipaiacademy.com.
+# This repo is public, so its Actions logs are public: the worker logs counts only, never search words.
+name: search-console
+on:
+  schedule:
+    - cron: "10 3 * * 4" # Thursday 08:40 IST
+  workflow_dispatch:
+
+concurrency:
+  group: search-console
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      DATABASE_URL: ${{ secrets.CONTENT_DATABASE_URL }}
+      GSC_CLIENT_ID: ${{ secrets.GSC_CLIENT_ID }}
+      GSC_CLIENT_SECRET: ${{ secrets.GSC_CLIENT_SECRET }}
+      GSC_REFRESH_TOKEN: ${{ secrets.GSC_REFRESH_TOKEN }}
+      GSC_SITE: ${{ vars.GSC_SITE }}
+    steps:
+      - name: Check setup
+        id: setup
+        run: |
+          if [ -z "$GSC_CLIENT_ID" ] || [ -z "$GSC_CLIENT_SECRET" ] || [ -z "$GSC_REFRESH_TOKEN" ]; then
+            echo "::notice::Search Console is not set up yet (GSC_CLIENT_ID, GSC_CLIENT_SECRET, GSC_REFRESH_TOKEN). Nothing was read. Steps: docs/search-numbers.md."
+          elif [ -z "$DATABASE_URL" ]; then
+            echo "::error::CONTENT_DATABASE_URL is not set, so this job did not run (see docs/search-numbers.md)."
+            exit 1
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - if: steps.setup.outputs.ready == 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
+      - name: Read last weeks' numbers
+        if: steps.setup.outputs.ready == 'true'
+        run: node services/content/dist/index.js search-console

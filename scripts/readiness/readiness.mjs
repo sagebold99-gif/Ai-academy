@@ -300,6 +300,7 @@ const WORKFLOWS = [
   ["ops-learning.yml", "Agents", "Course drafts and nudges"],
   ["ops-digest.yml", "Agents", "Daily digest"],
   ["ops-plan.yml", "Agents", "Weekly plan"],
+  ["search-console.yml", "Agents", "Weekly search numbers"],
   ["security-alerts.yml", "Monitoring", "Security alerts"],
 ];
 
