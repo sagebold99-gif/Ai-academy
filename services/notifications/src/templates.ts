@@ -158,7 +158,10 @@ function renderBody(template: string, data: Record<string, unknown>, siteUrl: st
       if (!token || !body) throw new PermanentError("newsletter needs a body and an unsubscribe token");
       const subject = String(data.subject ?? "This week at AI Academy").replace(/[\r\n]+/g, " ").slice(0, 150);
       const unsubscribe = `${siteUrl}/newsletter/unsubscribe?token=${token}`;
-      const why = `You get this email because you signed up for the AI Academy newsletter at ${siteUrl}/newsletter and confirmed your address.`;
+      // An offer email (docs/automation/campaigns.md) goes only to subscribers who ticked offer emails when they signed up.
+      const why = data.kind === "offer"
+        ? `You get this email because you asked to hear about course offers when you signed up for the AI Academy newsletter at ${siteUrl}/newsletter and confirmed your address.`
+        : `You get this email because you signed up for the AI Academy newsletter at ${siteUrl}/newsletter and confirmed your address.`;
       return {
         subject,
         text: `${body}\n\n--\n${why}\nUnsubscribe: ${unsubscribe}\n`,

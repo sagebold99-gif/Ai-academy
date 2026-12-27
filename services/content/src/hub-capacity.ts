@@ -101,7 +101,7 @@ export const LIVE_JOBS: ReadonlySet<string> = new Set([
 
 /** Model-calling work that is not live (the marketing, learning and other teams of ops.llm_jobs): sized by capacity. */
 export const BULK_JOBS: ReadonlySet<string> = new Set([
-  "summarise", "research-plan", "brand-draft", "video-render", "community", "email-draft",
+  "summarise", "research-plan", "brand-draft", "video-render", "community", "email-draft", "campaign-plan",
   "course-draft", "assessment-draft", "curriculum-review", "grading-draft", "instructor-check",
   "admissions-suggest",
 ]);

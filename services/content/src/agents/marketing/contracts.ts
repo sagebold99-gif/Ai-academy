@@ -148,3 +148,101 @@ export const emailCampaignInput = emailDraftInput.extend({
   owner_brief: ownerBrief,
 });
 export type EmailCampaignInput = z.infer<typeof emailCampaignInput>;
+
+// ---------------------------------------------------------------------------
+// Campaign manager (docs/automation/campaigns.md)
+// ---------------------------------------------------------------------------
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const campaignCourse = z.object({
+  title: z.string().min(1).max(160),
+  slug: z.string().max(120),
+  price_paise: z.number().int().positive(),
+  cohort_price_paise: z.number().int().positive().nullish(),
+});
+
+/** One campaign as ops.campaign_facts builds it: its terms, the courses on sale and who asked for offer emails. */
+export const campaignFacts = z.object({
+  id: uuid,
+  name: z.string().min(3).max(80),
+  code: z.string().regex(/^[A-Z0-9]{5,20}$/),
+  percent: z.number().int().min(5).max(10),
+  banner: z.string().max(160).nullish(),
+  starts_on: isoDay,
+  ends_on: isoDay,
+  note: z.string().max(300).nullish(),
+  courses: z.array(campaignCourse).max(20).default([]),
+  subscribers: z.number().int().min(0).default(0),
+  brand: brandFields.nullish(),
+});
+export type CampaignFacts = z.infer<typeof campaignFacts>;
+
+/** An earlier campaign's numbers (ops.campaign_past). */
+export const campaignPast = z.object({
+  name: z.string().max(80),
+  percent: z.number().int(),
+  days: z.number().int().min(1),
+  ended_on: z.string().max(10),
+  views: z.number().int().min(0),
+  checkouts: z.number().int().min(0),
+  paid: z.number().int().min(0),
+  revenue_paise: z.number().int().min(0),
+  before_paid: z.number().int().min(0),
+});
+export type CampaignPast = z.infer<typeof campaignPast>;
+
+/** campaign.plan: a new proposal, or a rewrite after the superadmin's note or a change of terms. */
+export const campaignPlanInput = z.object({
+  campaign_id: uuid,
+  campaign: campaignFacts,
+  past: z.array(campaignPast).max(5).default([]),
+  owner_note: z.string().max(1000).optional(),
+});
+export type CampaignPlanInput = z.infer<typeof campaignPlanInput>;
+
+export const campaignLaunchInput = campaignPlanInput.extend({
+  draft: z.string().min(10).max(160),
+  draft_label: z.string().max(60),
+  to: z.string().min(3).max(120),
+  sections: z.array(section).max(8),
+  owner_brief: ownerBrief,
+});
+export type CampaignLaunchInput = z.infer<typeof campaignLaunchInput>;
+
+export const campaignAnnounceInput = z.object({
+  campaign_id: uuid,
+  subject: z.string().min(3).max(150),
+  draft: z.string().min(50).max(4000),
+  draft_label: z.string().max(60),
+  to: z.string().min(3).max(120),
+  sections: z.array(section).max(8),
+  owner_brief: ownerBrief,
+});
+export type CampaignAnnounceInput = z.infer<typeof campaignAnnounceInput>;
+
+/** A campaign's numbers (ops.campaign_stats). */
+export const campaignStats = z.object({
+  views: z.number().int().min(0),
+  checkouts: z.number().int().min(0),
+  orders: z.number().int().min(0),
+  paid: z.number().int().min(0),
+  refunded: z.number().int().min(0).default(0),
+  revenue_paise: z.number().int().min(0),
+  discount_paise: z.number().int().min(0),
+  all_paid: z.number().int().min(0),
+  all_revenue_paise: z.number().int().min(0),
+  before_paid: z.number().int().min(0),
+  before_revenue_paise: z.number().int().min(0),
+  by_course: z.array(z.object({ title: z.string().max(200), paid: z.number().int(), revenue_paise: z.number().int() })).max(10).default([]),
+  by_day: z.array(z.object({ day: isoDay, views: z.number().int(), checkouts: z.number().int(), paid: z.number().int() })).max(8).default([]),
+});
+export type CampaignStats = z.infer<typeof campaignStats>;
+
+export const campaignReviewInput = z.object({
+  campaign_id: uuid,
+  campaign: campaignFacts,
+  status: z.enum(["ended", "stopped"]),
+  stats: campaignStats,
+  past: z.array(campaignPast).max(5).default([]),
+});
+export type CampaignReviewInput = z.infer<typeof campaignReviewInput>;

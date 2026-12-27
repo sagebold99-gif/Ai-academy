@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowRight, Info } from "lucide-react";
+import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { requireUser } from "@/lib/auth/dal";
+import { offerAppliedLine } from "@/lib/campaign-format";
+import { getActiveCampaign, trackCampaign } from "@/lib/campaigns";
 import { getCourse } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
 import type { Quote } from "@/lib/lms/billing";
@@ -62,6 +64,11 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
   const tier = sp.tier === "cohort" && course.cohort_price_paise != null ? "cohort" : "self_paced";
   const rawCoupon = typeof sp.coupon === "string" ? sp.coupon : "";
   const parsedCoupon = rawCoupon.trim() ? couponCode.safeParse(rawCoupon) : null;
+  // An occasion campaign that is on (docs/automation/campaigns.md): its code is tried without being typed, unless the
+  // address carries a coupon box (even an empty one, from Apply) or ?nocoupon=1 (from Remove), so removing it sticks.
+  // Null when no campaign is on or the campaigns update isn't on the database yet.
+  const campaign = await getActiveCampaign();
+  const optedOut = sp.nocoupon === "1" || sp.coupon !== undefined;
   let couponError: string | null = parsedCoupon && !parsedCoupon.success ? "That coupon code is not valid" : null;
   let quote: Quote | null = null;
   // The cohort tier goes through quote_order_tier (migration 20261226300000); self-paced keeps the original call.
@@ -73,6 +80,10 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
     const { data, error } = await fetchQuote(parsedCoupon.data);
     if (error) couponError = dbErrorMessage(error);
     else quote = data as unknown as Quote;
+  } else if (campaign && !optedOut) {
+    // If the code can't be used here (already used by this buyer, just ended), the normal price shows and nothing is said.
+    const { data, error } = await fetchQuote(campaign.code);
+    if (!error && data) quote = data as unknown as Quote;
   }
   if (!quote) {
     const { data, error } = await fetchQuote(null);
@@ -96,6 +107,13 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
     );
   }
   const provider = activePaymentProvider();
+  const hrefWith = (query: Record<string, string>) => {
+    const q = new URLSearchParams({ ...(tier === "cohort" ? { tier: "cohort" } : {}), ...query }).toString();
+    return q ? `/checkout/${slug}?${q}` : `/checkout/${slug}`;
+  };
+  const campaignApplied = campaign !== null && quote.coupon_code?.toUpperCase() === campaign.code;
+  // Counted only when the campaign's code is the one in the price shown. Never throws.
+  if (campaign && campaignApplied) await trackCampaign("checkout", campaign.id, course.id);
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -129,11 +147,23 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
             {tier === "cohort" && <input type="hidden" name="tier" value="cohort" />}
             <Label htmlFor="coupon">Coupon code</Label>
             <div className="flex gap-2">
-              <Input id="coupon" name="coupon" defaultValue={rawCoupon} placeholder="Optional" maxLength={32} autoComplete="off" className="max-w-60 uppercase" />
+              <Input id="coupon" name="coupon" defaultValue={rawCoupon || (campaignApplied ? quote.coupon_code ?? "" : "")} placeholder="Optional" maxLength={32} autoComplete="off" className="max-w-60 uppercase" />
               <Button type="submit" variant="outline">Apply</Button>
-              {quote.coupon_code && <Link href={tier === "cohort" ? `/checkout/${slug}?tier=cohort` : `/checkout/${slug}`} className={buttonVariants({ variant: "ghost" })}>Remove</Link>}
+              {quote.coupon_code && <Link href={hrefWith(campaign ? { nocoupon: "1" } : {})} className={buttonVariants({ variant: "ghost" })}>Remove</Link>}
             </div>
             {couponError && <p role="alert" className="text-sm text-destructive">{couponError}</p>}
+            {campaign && campaignApplied && (
+              <p role="status" className="flex items-center gap-2 text-sm">
+                <CheckCircle2 aria-hidden className="size-4 shrink-0 text-success" />
+                <span>{offerAppliedLine(campaign)}</span>
+              </p>
+            )}
+            {campaign && sp.nocoupon === "1" && !quote.coupon_code && (
+              <p className="text-xs text-muted-foreground">
+                {campaign.name}: {campaign.percent}% off with code <span className="font-mono">{campaign.code}</span>.{" "}
+                <Link href={hrefWith({ coupon: campaign.code })} className="underline">Use it</Link>
+              </p>
+            )}
           </form>
 
           <ActionButton action={placeOrder} fields={{ courseId: course.id, courseSlug: slug, coupon: quote.coupon_code ?? "", tier }}

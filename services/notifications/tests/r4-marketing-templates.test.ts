@@ -29,6 +29,15 @@ describe("newsletter templates (agent team R4)", () => {
     expect(m.headers).toEqual({ "List-Unsubscribe": `<${link}>` });
   });
 
+  it("tells an offer email's reader that they asked for offers, with the same unsubscribe link", () => {
+    const m = render("newsletter", { kind: "offer", subject: "Republic Day offer: 5% off", body: "Hi there,\n\nUse code REPUBLICDAY27.", unsubscribeToken: TOKEN }, SITE);
+    const link = `${SITE}/newsletter/unsubscribe?token=${TOKEN}`;
+    expect(m.text).toMatch(/because you asked to hear about course offers when you signed up/);
+    expect(m.html).toMatch(/asked to hear about course offers/);
+    expect(m.text).toContain(`Unsubscribe: ${link}`);
+    expect(m.headers).toEqual({ "List-Unsubscribe": `<${link}>` });
+  });
+
   it("never sends a newsletter that can't be unsubscribed from", () => {
     expect(() => render("newsletter", { subject: "s", body: "text" }, SITE)).toThrow(PermanentError);
     expect(() => render("newsletter", { subject: "s", body: "", unsubscribeToken: TOKEN }, SITE)).toThrow(PermanentError);

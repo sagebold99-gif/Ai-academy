@@ -1,18 +1,25 @@
 "use server";
 import { action, dbErrorMessage } from "@/lib/action";
+import { campaignRpc, isMissingFunction } from "@/lib/campaigns";
 import { marketingRpc } from "@/lib/marketing";
 import { createClient } from "@/lib/supabase/server";
 import { newsletterSignupSchema, newsletterTokenSchema } from "@/lib/validation/newsletter";
 
 // The newsletter is public: no sign-in. The database limits sign-ups (per address, per person and for the whole site)
 // and answers the same way whether or not an address is already on the list.
-export const subscribeNewsletter = action({ schema: newsletterSignupSchema, roles: "public" }, async ({ email }) => {
+export const subscribeNewsletter = action({ schema: newsletterSignupSchema, roles: "public" }, async ({ email, offers }) => {
   const supabase = await createClient();
-  const { error } = await marketingRpc(supabase, "newsletter_subscribe", { _email: email });
+  // The same sign-up, plus whether the person also wants offer emails (migration 20270102000000). The choice is saved
+  // only while the address is not confirmed yet, so the confirmation link ratifies it.
+  let { error } = await campaignRpc(supabase, "newsletter_subscribe_offers", { _email: email, _offers: offers });
+  // Until that migration is on this database, sign up for the newsletter alone, as before.
+  const withoutOffers = isMissingFunction(error);
+  if (withoutOffers) ({ error } = await marketingRpc(supabase, "newsletter_subscribe", { _email: email }));
   if (error) return { status: "error", message: error.code === "22023" && error.message ? error.message : dbErrorMessage(error) };
   return {
     status: "ok",
-    message: "Thanks. Check your inbox: unless this address is already on the list, we've sent a link to confirm. Nothing comes until you confirm.",
+    message: "Thanks. Check your inbox: unless this address is already on the list, we've sent a link to confirm. Nothing comes until you confirm."
+      + (withoutOffers && offers ? " Offer emails aren't set up yet, so for now you'll get the newsletter only." : ""),
   };
 });
 

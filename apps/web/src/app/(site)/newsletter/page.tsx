@@ -25,8 +25,14 @@ export default function NewsletterPage() {
         <Field name="email" label="Email">
           <Input id="email" name="email" type="email" autoComplete="email" maxLength={254} required />
         </Field>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="offers" className="mt-1" />
+          <span>Also email me when courses are on offer (a few times a year)</span>
+        </label>
       </FormShell>
-      <p className="text-xs text-muted-foreground">We use your address only for this newsletter and never share it.</p>
+      <p className="text-xs text-muted-foreground">
+        We use your address for this newsletter, and for offer emails only if you tick the box. We never share it.
+      </p>
     </div>
   );
 }

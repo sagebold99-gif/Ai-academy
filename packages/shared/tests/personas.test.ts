@@ -7,9 +7,9 @@ import { PERSONAS, PERSONA_KEYS, PERSONA_VERSION, TEAM_RULES, persona, personaLa
 const all = PERSONA_KEYS.map((k) => PERSONAS[k] as Persona);
 
 describe("agent personas", () => {
-  it("covers all 26 agents, each with its own name", () => {
-    expect(all).toHaveLength(26);
-    expect(new Set(all.map((p) => p.name)).size).toBe(26);
+  it("covers all 27 agents, each with its own name", () => {
+    expect(all).toHaveLength(27);
+    expect(new Set(all.map((p) => p.name)).size).toBe(27);
     for (const k of PERSONA_KEYS) expect(PERSONAS[k].key).toBe(k);
     expect(PERSONA_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
   });
@@ -80,7 +80,9 @@ describe("personas stay in step with the database and the docs", () => {
 });
 
 describe("personas match the database rows", () => {
-  const sql = readFileSync(fileURLToPath(new URL("../../../supabase/migrations/20261226800000_ops_agents_daily.sql", import.meta.url)), "utf8");
+  // The first 26 agents got their names in one migration; an agent added later brings its own row.
+  const sql = ["20261226800000_ops_agents_daily.sql", "20270102000000_sales_campaigns.sql"]
+    .map((f) => readFileSync(fileURLToPath(new URL(`../../../supabase/migrations/${f}`, import.meta.url)), "utf8")).join("\n");
   it("sets each agent's persona name and duty as this file has them", () => {
     for (const p of all) expect(sql).toContain(`('${p.key}', '${p.name}', '${p.duty}')`);
   });
