@@ -12,6 +12,13 @@ export type AdaSource = { id: string; title: string; href: string };
 /** A help request Ada suggests. The person reads and edits it, and only their press sends it to the help desk. */
 export type AdaHandoff = { subject: string; body: string };
 
+/** How someone likes to learn; also the kinds of web resources Ada finds (docs/automation/desk-tools.md). */
+export const LEARN_KINDS = ["read", "watch", "try"] as const;
+export type LearnKind = (typeof LEARN_KINDS)[number];
+
+/** Offered under an answer about a lesson: checked web resources of these kinds. */
+export type AdaLearn = { lessonId: string; kinds: LearnKind[] };
+
 /** What GET /api/ada answers when the panel opens. */
 export type AdaStatus = {
   audience: AdaAudience;
@@ -26,6 +33,7 @@ export type AdaEvent =
   | { type: "sources"; sources: AdaSource[] }
   | { type: "delta"; text: string }
   | { type: "handoff"; handoff: AdaHandoff }
+  | { type: "learn"; learn: AdaLearn }
   | { type: "done" }
   | { type: "error"; message: string; handoff?: AdaHandoff };
 

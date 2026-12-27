@@ -56,9 +56,23 @@ export type OwnerBrief = z.infer<typeof ownerBrief>;
 
 export const supportSendInput = qualityCheckInput.extend({
   findings: z.array(z.string().max(300)).max(20),
+  /** What the specialists found, for a critical request. */
+  sections: z.array(z.object({ label: z.string().max(80), text: z.string().max(3000) })).max(8).optional(),
   owner_brief: ownerBrief,
 });
 export type SupportSendInput = z.infer<typeof supportSendInput>;
+
+/** support.answer: a routine reply that passed the Quality gate. The database checks it all again before it goes. */
+export const supportAnswerInput = qualityCheckInput;
+
+/** support.open: a request the agents could not answer. The superadmin writes the answer, or sends back a note. */
+export const supportOpenInput = routedFields.extend({
+  draft: z.literal(""),
+  draft_label: z.string().max(60),
+  sections: z.array(z.object({ label: z.string().max(80), text: z.string().max(3000) })).max(8),
+  findings: z.array(z.string().max(300)).max(20),
+  owner_brief: ownerBrief,
+});
 
 // ---------------------------------------------------------------------------
 // Model answers
@@ -74,6 +88,20 @@ export const supportAnswer = z.object({
   reply: z.string().trim().min(20).max(2000),
   used_notes: z.array(z.string()).max(10).default([]),
   confident: z.boolean(),
+});
+
+/** The same with the specialists' look-ups; shorter, because code adds the links and the sign-off (desk.ts). */
+export const deskAnswer = z.object({
+  reply: z.string().trim().min(20).max(1600),
+  used_notes: z.array(z.string()).max(12).default([]),
+  confident: z.boolean(),
+});
+
+/** resources.find: what to search for a lesson, and which of the pages that opened to keep. */
+export const resourcesFindInput = z.object({ lesson_id: uuid, kind: z.enum(["read", "watch", "try"]) });
+export const resourceQueries = z.object({ queries: z.array(z.string().trim().min(3).max(120)).min(1).max(2) });
+export const resourcePicks = z.object({
+  picks: z.array(z.object({ id: z.number().int().min(1).max(20), why: z.string().trim().min(10).max(200) })).max(4),
 });
 
 export const RUBRIC = ["answers", "tone", "promises", "facts"] as const;

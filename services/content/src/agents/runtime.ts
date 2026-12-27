@@ -1,5 +1,6 @@
 import type pg from "pg";
 import { safeRunError } from "@academy/shared/agents";
+import type { Desk } from "./desk.js";
 
 /**
  * The v2 agent runtime (docs/automation/departments.md section 4). An agent claims its queued tasks oldest first,
@@ -13,7 +14,11 @@ export type ClaimedTask = { id: number; type: string; input: Record<string, unkn
 export type ChainLink = { id: number; type: string; output: Record<string, unknown> | null; owner_note: string | null };
 export type MemoryItem = { scope: string; key: string; value: unknown; version: number };
 /** `on`: agents that are on (built, switched on, not stopped), so a chain can skip an optional step that is off. */
-export type TaskContext = { chain: ChainLink[]; memory: MemoryItem[]; on?: string[] };
+export type TaskContext = {
+  chain: ChainLink[]; memory: MemoryItem[]; on?: string[];
+  /** What the specialists' tools show for a help request or a resource search; missing before migration 20270108000000. */
+  desk?: Desk | null;
+};
 
 export type Handoff = { type: string; input: Record<string, unknown>; key?: string };
 export type MemoryWrite = { scope: string; key: string; value: unknown };
@@ -64,7 +69,7 @@ export function pgTaskRepo(pool: pg.Pool): TaskRepo {
     async context(task) {
       const r = await pool.query<{ ctx: TaskContext }>("select ops.task_context($1) as ctx", [task]);
       const ctx = r.rows[0]?.ctx;
-      return { chain: ctx?.chain ?? [], memory: ctx?.memory ?? [], on: ctx?.on ?? [] };
+      return { chain: ctx?.chain ?? [], memory: ctx?.memory ?? [], on: ctx?.on ?? [], desk: ctx?.desk ?? null };
     },
     async finish(task, result) {
       const r = await pool.query<{ ids: string[] }>("select ops.task_finish($1, $2, $3, $4) as ids", [

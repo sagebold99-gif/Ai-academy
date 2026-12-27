@@ -19,6 +19,8 @@ vi.mock("@/lib/ada/hub", async () => {
   return { HubError, adaHubConfig: () => config(), streamAda: (...a: unknown[]) => stream(...a) };
 });
 
+vi.mock("@/lib/learn-more", () => ({ resourceKinds: () => ["read", "try"] }));
+
 const { GET, POST } = await import("@/app/api/ada/route");
 const { HubError } = await import("@/lib/ada/hub");
 
@@ -140,5 +142,72 @@ describe("Ada hourly tutor limit", () => {
     const err = ev.find((e) => e.type === "error") as Extract<AdaEvent, { type: "error" }> | undefined;
     expect(err?.message).toMatch(/most questions for this hour/);
     expect(stream).not.toHaveBeenCalled();
+  });
+});
+
+describe("Ada on a lesson page", () => {
+  const page = "/learn/computer-vision/the-map-of-vision-tasks";
+  const LESSON = "Classification gives one label per picture. Detection draws a box around each object.";
+  /** courses, lessons and lesson_content rows as the person's own session returns them. */
+  const rows = (body: string | null) =>
+    from.mockImplementation((table: string) => {
+      const data = { courses: { id: "c1", title: "Computer Vision" }, lessons: { id: "l1", title: "The map of vision tasks" }, lesson_content: body === null ? null : { body_md: body } }[table];
+      const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data, error: null }) };
+      return q;
+    });
+  const says = (...pieces: string[]) => stream.mockImplementation(async function* () { yield* pieces; });
+  const payload = () => {
+    const m = stream.mock.calls[0][1] as { role: string; content: string }[];
+    return { system: m[0].content, data: JSON.parse(m.at(-1)!.content) as Record<string, unknown> };
+  };
+  beforeEach(() => user.mockResolvedValue(learner));
+
+  it("explains from the open lesson, offers more ways to learn, and sends nobody to the help desk", async () => {
+    rows(LESSON);
+    says("A camera can answer different questions.\n[[help-desk]]");
+    const ev = await events(await post({ message: "I don't understand this lesson, explain it simply", page }));
+    expect(payload().data.lesson).toMatchObject({ title: "The map of vision tasks", text: LESSON });
+    expect(payload().system).toMatch(/you are their teacher/);
+    expect(stream.mock.calls[0][4]).toBe(1400);
+    expect(ev.some((e) => e.type === "handoff")).toBe(false);
+    expect(ev.find((e) => e.type === "sources")).toEqual({ type: "sources", sources: [] });
+    expect(ev.find((e) => e.type === "learn")).toEqual({ type: "learn", learn: { lessonId: "l1", kinds: ["read", "try"] } });
+  });
+
+  it("offers the help desk once she has tried twice and still asks for it", async () => {
+    rows(LESSON);
+    says("Sorry.\n[[help-desk]]");
+    const history = ["explain", "again please"].flatMap((q) => [{ role: "user", content: q }, { role: "assistant", content: "…" }]);
+    expect((await events(await post({ message: "still not clear to me", page, history }))).some((e) => e.type === "handoff")).toBe(true);
+  });
+
+  it("a lesson they may not open, or before the database update, works as before", async () => {
+    rows(null);
+    says("Hello.");
+    await events(await post({ message: "explain this lesson", page }));
+    expect(payload().data.lesson).toBeUndefined();
+    stream.mockClear();
+    rows(LESSON);
+    says("Hello.");
+    rpc.mockImplementation(async (name: string) => (name === "learn_my_style" ? { data: null, error: { code: "PGRST202" } } : { data: true, error: null }));
+    const ev = await events(await post({ message: "explain this lesson", page }));
+    expect(payload().data.lesson).toMatchObject({ text: LESSON });
+    expect(ev.some((e) => e.type === "learn")).toBe(false);
+  });
+
+  it("a problem with the site still goes to a person", async () => {
+    rows(LESSON);
+    says("The team can look.");
+    const ev = await events(await post({ message: "The video is not loading on this lesson", page }));
+    expect(ev.some((e) => e.type === "learn")).toBe(false);
+    expect(ev.some((e) => e.type === "handoff")).toBe(true);
+  });
+
+  it("says so plainly when the hub is out of calls", async () => {
+    rows(LESSON);
+    stream.mockImplementation(async function* () { yield* []; throw new HubError("busy", "x"); });
+    const ev = await events(await post({ message: "explain this lesson", page }));
+    expect(text(ev)).toMatch(/ask me again in a few minutes/);
+    expect(ev.some((e) => e.type === "handoff")).toBe(true);
   });
 });

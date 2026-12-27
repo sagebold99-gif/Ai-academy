@@ -147,9 +147,12 @@ other way round.
 | From type | Agent | May hand off to | Input it must carry |
 |---|---|---|---|
 | `intake.help` | Dispatcher | `support.reply` | ticket id, category, urgent flag |
-| `support.reply` | Help desk | `quality.check` | ticket id, reply text, help notes used, confident flag |
+| `support.reply` | Help desk | `quality.check`, or `support.open` when nothing answers it ([desk-tools.md](desk-tools.md)) | ticket id, reply text, help notes used, confident flag |
 | `quality.check` | Quality gate | `support.send` (outward) when it passes; `support.reply` (with the findings, once) when it fails; `support.send` with the findings when it fails a second time | the draft, the checks and their results, a brief for Rishi |
 | `support.send` | (none: outward) | | a brief for Rishi: title, summary, risk |
+| `support.answer` | Help desk | (none: sent by the database while the switch is on) | the reply that passed the Quality gate |
+| `support.open` | (none: outward) | `support.reply` with your note | what the specialists found, an empty answer box |
+| `resources.find` | Tutor | `resources.share` (outward) while the switch is off | lesson, kind; never who asked |
 
 Every input and output has a Zod schema in `services/content/src/agents/contracts.ts`; the worker refuses a model
 answer that doesn't fit, and the database refuses a hand-off to a type the sending type doesn't list. New

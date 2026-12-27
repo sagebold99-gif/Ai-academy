@@ -25,7 +25,7 @@ export default async function HelpPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Help</h1>
         <p className="text-sm text-muted-foreground">
           Ask about your account, a course, a payment or something that doesn&apos;t work. We answer here and by email.
-          Our help desk writes replies with AI from notes our team keeps; a person handles payments, results, accounts and anything else.
+          Our help desk writes replies with AI from your lessons, your own records and our help pages; a person handles payments, results, accounts and anything else.
         </p>
       </div>
       <Card>

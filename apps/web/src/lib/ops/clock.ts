@@ -1,12 +1,13 @@
 import "server-only";
 import { after } from "next/server";
 import { z } from "zod";
-import { probePrivateRoute, runLearnerWork, type LlmOptions } from "@academy/content/learner-work";
+import { probePrivateRoute, runLearnerWork } from "@academy/content/learner-work";
 import { verifyRequest, SIGNATURE_HEADER } from "@academy/shared/service-auth";
 import { markAnswers } from "@/lib/coding/mark";
 import { publicEnv } from "@/lib/env";
 import { serviceDb } from "@/lib/supabase/service";
-import { instantConfig } from "@/lib/tutor-instant";
+import { webOptions } from "@/lib/learn-more";
+import { learnerLlm } from "./learner-llm";
 import { deskTurn } from "./telegram";
 import { serviceHelpTestRepo, serviceLearnRepo, serviceOpsRepo, serviceTaskRepo } from "./service-repos";
 
@@ -27,15 +28,8 @@ const command = z.discriminatedUnion("job", [
 /** Tasks per agent in one call, and when to stop starting agents: together they keep a call under maxDuration. */
 const PER_AGENT = 2;
 const BUDGET_MS = 150_000;
-const MODEL_TIMEOUT_MS = 25_000;
 
 const log = (m: string) => console.log(`[ops] ${m}`);
-
-/** Learners' work uses the academy's learner key (TUTOR_HUB_KEY), never the content jobs' key. */
-function learnerLlm(): LlmOptions | null {
-  const hub = instantConfig();
-  return hub && { baseUrl: hub.baseUrl, apiKey: hub.key, model: "hub-private", privateGateway: "llm-hub-private", timeoutMs: MODEL_TIMEOUT_MS };
-}
 
 export async function handleClock(req: Request): Promise<Response> {
   const secret = process.env.OPS_CLOCK_SECRET ?? "";
@@ -91,7 +85,7 @@ export async function handleClock(req: Request): Promise<Response> {
     ({ modelError } = await runLearnerWork({
       tasks: serviceTaskRepo(db), learn: serviceLearnRepo(db), ops: serviceOpsRepo(db), llm,
       siteHost: new URL(publicEnv.NEXT_PUBLIC_SITE_URL).host, limit: PER_AGENT, budgetMs: BUDGET_MS, log,
-      helpTests: serviceHelpTestRepo(db),
+      helpTests: serviceHelpTestRepo(db), web: webOptions(),
     }));
   }
   // The result decides whether the next tick hands out work or waits and tests again (ops.clock_tick). A run without

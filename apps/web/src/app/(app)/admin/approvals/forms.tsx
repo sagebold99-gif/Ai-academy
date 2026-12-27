@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
 import { idleState, type ActionState } from "@/lib/action-state";
-import { decideTask, decideWaiting } from "./actions";
+import { decideTask, decideWaiting, setRoutineAnswers } from "./actions";
 
 function Status({ state }: { state: ActionState }) {
   if (state.status === "ok") return <p className="text-xs text-muted-foreground">{state.message}</p>;
@@ -61,8 +61,8 @@ export function DecideForm({ taskId, reply, subject, holding = false }: { taskId
  * Approve, reject or send back one outward task of the later agents (step R4). The draft, when the task has one, can
  * be edited before approving. Reports for the superadmin only have "Mark as read".
  */
-export function AgentDecideForm({ taskId, draft, draftLabel, canSendBack, isReport }: {
-  taskId: number; draft: string | null; draftLabel: string; canSendBack: boolean; isReport: boolean;
+export function AgentDecideForm({ taskId, draft, draftLabel, canSendBack, isReport, approveLabel = "Approve" }: {
+  taskId: number; draft: string | null; draftLabel: string; canSendBack: boolean; isReport: boolean; approveLabel?: string;
 }) {
   const [state, formAction] = useActionState(decideTask, idleState);
   const errors = state.status === "error" ? state.fieldErrors : undefined;
@@ -73,7 +73,7 @@ export function AgentDecideForm({ taskId, draft, draftLabel, canSendBack, isRepo
       <input type="hidden" name="field" value="draft" />
       {draft !== null && (
         <div className="flex flex-col gap-1">
-          <Label htmlFor={`draft-${taskId}`}>{draftLabel} (edit before approving if you like)</Label>
+          <Label htmlFor={`draft-${taskId}`}>{draftLabel}{draft ? " (edit before approving if you like)" : ""}</Label>
           <Textarea id={`draft-${taskId}`} name="reply" defaultValue={draft} rows={8} maxLength={4000} />
           <FieldError errors={errors?.reply} />
         </div>
@@ -86,11 +86,23 @@ export function AgentDecideForm({ taskId, draft, draftLabel, canSendBack, isRepo
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <SubmitButton size="sm" name="decision" value="approve" pendingText="…">{isReport ? "Mark as read" : "Approve"}</SubmitButton>
+        <SubmitButton size="sm" name="decision" value="approve" pendingText="…">{isReport ? "Mark as read" : approveLabel}</SubmitButton>
         {canSendBack && <SubmitButton size="sm" variant="outline" name="decision" value="send_back" pendingText="…">Send back</SubmitButton>}
         {!isReport && <SubmitButton size="sm" variant="outline" name="decision" value="reject" pendingText="…">Reject</SubmitButton>}
         <Status state={state} />
       </div>
+    </form>
+  );
+}
+
+/** Lets the agents send routine help replies by themselves, or makes every reply wait again. */
+export function RoutineAnswersForm({ on }: { on: boolean }) {
+  const [state, formAction] = useActionState(setRoutineAnswers, idleState);
+  return (
+    <form action={formAction} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="on" value={on ? "no" : "yes"} />
+      <SubmitButton size="sm" variant={on ? "outline" : "default"} pendingText="…">{on ? "Turn off" : "Turn on"}</SubmitButton>
+      <Status state={state} />
     </form>
   );
 }
