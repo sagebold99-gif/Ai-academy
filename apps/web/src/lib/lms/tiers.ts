@@ -1,4 +1,5 @@
 import type { Course } from "@/lib/database.types";
+import { formatDay } from "@/lib/locale";
 
 /**
  * How a course is sold, for the course page's "Two ways to learn" comparison and the catalog card.
@@ -25,12 +26,10 @@ export type CourseOffer = {
 /** A feature row. `true`/`false` render as included / not included; a string is shown as the cell's text. */
 export type TierFeature = { label: string; selfPaced: boolean | string; cohort: boolean | string };
 
-const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
-
 /** `today` is a YYYY-MM-DD string (UTC), passed in so the label is testable and stable across renders. */
 export function cohortStartLabel(startsOn: string | null, today: string): string | null {
   if (!startsOn || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn)) return null;
-  const pretty = dateFmt.format(new Date(`${startsOn}T00:00:00Z`));
+  const pretty = formatDay(startsOn);
   return startsOn < today ? `Started ${pretty}` : `Starts ${pretty}`;
 }
 

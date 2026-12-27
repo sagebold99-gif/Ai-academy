@@ -7,10 +7,10 @@ import { getSkillTotals } from "@/lib/career";
 import type { FirstWeekEmail, LearnLesson, LearnSettings, LessonDraft, TutorQuestion } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { AnswerQuestionForm, DecideDraftForm, FirstWeekForm, LearnSettingsForm, LiveRemindersForm, RequestDraftForm } from "./forms";
+import { formatShortDateTime } from "@/lib/locale";
 
 export const metadata: Metadata = { title: "Learning team" };
 
-const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 const OPEN: Record<string, string> = { queued: "Draft asked for", writing: "Being written", review: "Draft waiting below" };
 
 function DraftCard({ d }: { d: LessonDraft }) {
@@ -59,7 +59,7 @@ function QuestionCard({ q }: { q: TutorQuestion }) {
         <CardTitle className="text-base">{q.question}</CardTitle>
         <CardDescription>
           {q.learner_name ?? "A learner"} · {q.course_title}
-          {q.lesson_title ? ` · ${q.lesson_title}` : ""} · {when.format(new Date(q.created_at))}
+          {q.lesson_title ? ` · ${q.lesson_title}` : ""} · {formatShortDateTime(q.created_at)}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

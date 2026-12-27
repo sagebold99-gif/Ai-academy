@@ -2,7 +2,7 @@ import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import { ORDER_STATUS, statusKey } from "@/lib/lms/billing";
 import { isTestCourse } from "@/lib/lms/format";
-import { formatINR } from "@/lib/utils";
+import { formatDate, formatINR } from "@/lib/utils";
 import { toolAllowed, type AdaToolName } from "./intents";
 import type { AdaAudience } from "./types";
 
@@ -18,8 +18,7 @@ export type ToolContext = { db: AdaDb; userId: string; audience: AdaAudience };
 const MAX_ROWS = 10;
 const TOOL_TIMEOUT_MS = 4000;
 
-const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
-const date = (iso: string | null | undefined) => (iso ? day.format(new Date(iso)) : null);
+const date = (iso: string | null | undefined) => (iso ? formatDate(iso) : null);
 const clip = (s: string | null | undefined, n: number) => (s ? (s.length > n ? `${s.slice(0, n - 1)}…` : s) : null);
 
 type Runner = (ctx: ToolContext) => Promise<unknown>;

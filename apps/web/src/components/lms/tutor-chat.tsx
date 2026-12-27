@@ -6,10 +6,9 @@ import { Button } from "@/components/ui/button";
 import { idleState, type ActionState } from "@/lib/action-state";
 import type { MyQuestion } from "@/lib/database.types";
 import { thinkingLine, type TutorPersona } from "@/lib/tutor-persona";
-import { cn } from "@/lib/utils";
+import { cn, formatShortDateTime } from "@/lib/utils";
 import { askTutor } from "@/app/learn/actions";
 
-const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 function TutorAvatar({ size = "md" }: { size?: "sm" | "md" }) {
   return <AgentAvatar agent="tutor" icon={size === "sm"} className={size === "md" ? "size-14" : "size-8"} />;
@@ -166,7 +165,7 @@ export function TutorChat({ lessonId, persona, questions, note }: {
 function QuestionAndAnswer({ q, persona, fresh }: { q: MyQuestion; persona: TutorPersona; fresh: boolean }) {
   return (
     <>
-      <Message who="learner" persona={persona} meta={when.format(new Date(q.created_at))}>{q.question}</Message>
+      <Message who="learner" persona={persona} meta={formatShortDateTime(q.created_at)}>{q.question}</Message>
       {q.status === "answered" && q.answer ? (
         <Message who={q.answered_by === "staff" ? "teacher" : "tutor"} persona={persona} fresh={fresh}>{q.answer}</Message>
       ) : q.status === "closed" ? (

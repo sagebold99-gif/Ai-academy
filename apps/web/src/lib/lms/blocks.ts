@@ -4,6 +4,7 @@
  * A block that doesn't parse returns null and is shown as plain text, so a typo never hides content.
  */
 import { findLanguage, language, type LanguageId } from "@/lib/code/languages";
+import { formatNumber } from "@/lib/locale";
 
 export const BLOCK_KINDS = ["scenario", "scene", "practice", "calc", "checklist", "playground"] as const;
 export type BlockKind = (typeof BLOCK_KINDS)[number];
@@ -203,7 +204,7 @@ export function evaluate(expr: string, scope: ReadonlyMap<string, number>): numb
 export function formatCalc(v: number, unit: CalcUnit): string {
   if (!Number.isFinite(v)) return "–";
   const digits = Math.abs(v) >= 100 ? 0 : 2;
-  const n = (d: number) => v.toLocaleString("en-IN", { maximumFractionDigits: d });
+  const n = (d: number) => formatNumber(v, d);
   if (unit === "inr") return `₹${n(digits)}`;
   if (unit === "usd") return `$${n(digits)}`;
   if (unit === "pct") return `${n(1)}%`;

@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/auth/dal";
 import { ROLES, ROLE_LABEL } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatNumber } from "@/lib/utils";
 import { userSearchSchema } from "@/lib/validation/admin";
 import { RoleToggles, SuspendToggle } from "./user-row-actions";
 
@@ -89,7 +89,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
         </TBody>
       </Table>
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>{new Intl.NumberFormat("en-IN").format(count ?? 0)} users · page {page} of {pages}</span>
+        <span>{formatNumber(count ?? 0)} users · page {page} of {pages}</span>
         <div className="flex gap-2">
           {page > 1 && <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={href(page - 1)}>Previous</Link>}
           {page < pages && <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={href(page + 1)}>Next</Link>}
