@@ -4,6 +4,7 @@ import { assessmentDesigner } from "./assessment-designer.js";
 import { curriculumReviewer } from "./curriculum-reviewer.js";
 import { instructorSuccess } from "./instructor-success.js";
 import { admissionsAdvisor } from "./admissions-advisor.js";
+import { admissionsAll } from "../office/index.js";
 
 /**
  * Agents of this group (academics, instructor relations, admissions), in hand-off order (docs/automation/r4-agents.md).
@@ -15,5 +16,12 @@ export const academicsAgents: AgentSpec[] = [
   curriculumReviewer,
   instructorSuccess,
   gradingAssistant,
-  admissionsAdvisor,
+  {
+    ...admissionsAdvisor,
+    // The same agent also answers emails from people with no account (docs/automation/operations.md).
+    make: (d) => {
+      const h = admissionsAdvisor.make(d);
+      return typeof h === "string" ? h : admissionsAll(d.llm, d.siteUrl ? new URL(d.siteUrl).host : null);
+    },
+  },
 ];

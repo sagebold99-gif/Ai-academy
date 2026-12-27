@@ -38,6 +38,7 @@ import {
   Users,
   UsersRound,
   Wallet,
+  Workflow,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -84,6 +85,7 @@ const SECTIONS = [
       { href: "/admin", label: "Overview", icon: ShieldCheck, exact: true },
       { href: "/admin/inbox", label: "Inbox", icon: Inbox },
       { href: "/admin/approvals", label: "Approvals", icon: ClipboardCheck },
+      { href: "/admin/operations", label: "Operations", icon: Workflow },
       { href: "/admin/week", label: "Week review", icon: ListChecks },
       { href: "/admin/help", label: "Help requests", icon: LifeBuoy },
       { href: "/admin/reviews", label: "Course reviews", icon: Star },

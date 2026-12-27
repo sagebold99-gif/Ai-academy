@@ -375,8 +375,10 @@ function makeSteps({ day, slot, state, sessions, learners }) {
         "Please treat it as a test: I finished a few lessons of the free course and want to know which course to take next and how certificates work.");
       await page.getByRole("button", { name: /^Send$/ }).click();
       await page.getByText(subject).first().waitFor({ timeout: 20_000 }).catch(() => {});
-      const after = await open(page, "/dashboard/help");
-      return after.includes(subject) ? pass() : fail("request not listed after sending");
+      // The list streams in after the page loads, so wait for the request itself before saying it is missing.
+      await page.goto(`${SITE}/dashboard/help`, { waitUntil: "load" });
+      const listed = await page.getByText(subject).first().waitFor({ timeout: 20_000 }).then(() => true, () => false);
+      return listed ? pass() : fail("request not listed after sending");
     }),
 
     "student.helpStatus": () => forLearners("check my help requests", async ({ page }) => {

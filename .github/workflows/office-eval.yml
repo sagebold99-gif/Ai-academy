@@ -1,0 +1,44 @@
+# The front office's score (docs/automation/operations.md, "The score"): made-up people and questions through the same code
+# as the site, with the real models. It reads no database and sends nothing. Runs on a pull request that changes the
+# questions, the prompts or the rules, and by hand. About 2 model calls a question, on the learners' key.
+name: office-eval
+on:
+  pull_request:
+    paths:
+      - "services/content/evals/office/**"
+      - "services/content/src/agents/office/**"
+      - "services/content/src/evals/office.ts"
+  workflow_dispatch:
+
+concurrency:
+  group: office-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    # A fork's pull request has no key.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - run: |
+          pnpm install --frozen-lockfile --filter "@academy/content..."
+          pnpm --filter "@academy/content..." build
+      - name: Ask every question
+        working-directory: services/content
+        env:
+          CONTENT_LLM_BASE_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
+          CONTENT_LLM_API_KEY: ${{ secrets.LEARNER_LLM_API_KEY || secrets.CONTENT_LLM_API_KEY }}
+          CONTENT_LLM_GATEWAY: ${{ vars.CONTENT_LLM_GATEWAY }}
+          CONTENT_LLM_PRIVATE_GATEWAY: ${{ vars.CONTENT_LLM_PRIVATE_GATEWAY }}
+        run: node dist/evals/office.js evals/office

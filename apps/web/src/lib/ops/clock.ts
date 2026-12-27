@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { z } from "zod";
-import { probePrivateRoute, runLearnerWork } from "@academy/content/learner-work";
+import { probePrivateRoute, runLearnerWork, runMailIntake } from "@academy/content/learner-work";
 import { verifyRequest, SIGNATURE_HEADER } from "@academy/shared/service-auth";
 import { markAnswers } from "@/lib/coding/mark";
 import { publicEnv } from "@/lib/env";
@@ -9,7 +9,8 @@ import { serviceDb } from "@/lib/supabase/service";
 import { webOptions } from "@/lib/learn-more";
 import { learnerLlm } from "./learner-llm";
 import { deskTurn } from "./telegram";
-import { serviceHelpTestRepo, serviceLearnRepo, serviceOpsRepo, serviceTaskRepo } from "./service-repos";
+import { serviceHelpTestRepo, serviceLearnRepo, serviceMailRepo, serviceOpsRepo, serviceTaskRepo } from "./service-repos";
+import { zohoConfig } from "./zoho-config";
 
 /**
  * The website's side of the operations clock (docs/automation/clock-and-health.md). The clock Worker calls it about
@@ -59,6 +60,14 @@ export async function handleClock(req: Request): Promise<Response> {
     if (purgeError) log(`skill check purge failed (${purgeError.code || "no answer"})`);
     // Coding answers whose marking was paused or lost (docs/coding-tests.md), once the clock has its reply.
     after(() => markAnswers({ limit: 5 }));
+    // The academy's mailbox, about every 5 minutes while the superadmin has it on (docs/automation/operations.md).
+    after(async () => {
+      try {
+        await runMailIntake({ repo: serviceMailRepo(db), zoho: zohoConfig(), log });
+      } catch {
+        log("mailbox: the database call failed");
+      }
+    });
     return Response.json(data);
   }
   if (cmd.data.job === "undo") {

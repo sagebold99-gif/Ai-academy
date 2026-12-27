@@ -1,0 +1,1 @@
+_2026-12-27: front office PR open (payment and onboarding questions answered from the person's own records, emails to hello@, support@ and billing@ read and answered, Admin > Operations with one switch per kind, a scored question set; migration 20270110000000, not applied; everything starts off): [operations.md](../../automation/operations.md)._

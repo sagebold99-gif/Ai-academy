@@ -39,7 +39,7 @@ export function safeNote(note: string): string {
  * code drops any id that isn't there. Approving (admissions.send) emails the suggestion.
  */
 export function admissionsHandler(llm: LlmOptions): Handler {
-  return async (task) => {
+  return async (task, ctx) => {
     const t: AdmissionsSuggestInput = admissionsSuggestInput.parse(task.input);
     if (t.catalog.courses.length === 0) throw new Error("the catalog has no published course");
     const byId = new Map(t.catalog.courses.map((c) => [c.id, c]));
@@ -91,7 +91,8 @@ export function admissionsHandler(llm: LlmOptions): Handler {
     });
     return {
       output: { method, courses: courses.map((c) => c.id), _meta: { prompt: ADMISSIONS_PROMPT, route: method === "model" ? llm.model : null, model } },
-      handoffs: [{ type: "admissions.send", input: send }],
+      // The Quality gate looks first; before migration 20270110000000 it goes straight to the superadmin's desk.
+      handoffs: [{ type: ctx.office ? "admissions.check" : "admissions.send", input: send }],
     };
   };
 }

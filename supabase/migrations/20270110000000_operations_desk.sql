@@ -322,7 +322,7 @@ begin
       jsonb_build_object('ticket_id', _ticket, 'user_id', _uid, 'subject', _subject, 'body', _body), null, 'ticket:' || _ticket);
   elsif _outcome = 'question' then
     perform ops.task_create('mail.answer',
-      jsonb_strip_nulls(jsonb_build_object('mail_id', _id, 'subject', _subject, 'body', _body,
+      jsonb_strip_nulls(jsonb_build_object('mail_id', _id, 'subject', _subject, 'body', _body, 'from_email', _from,
                                            'from_name', nullif(left(btrim(coalesce(_m ->> 'from_name', '')), 80), ''))),
       null, 'mail:' || _id);
   elsif _outcome = 'unverified' then
@@ -568,6 +568,9 @@ begin
       (_t.input - 'notes' - 'reply') || jsonb_build_object(
         'draft', _reply, 'draft_label', 'Reply', 'findings', '[]'::jsonb,
         'to', coalesce(_t.input ->> 'from_name', 'Someone with no account'),
+        'sections', jsonb_build_array(
+          jsonb_build_object('label', 'From', 'text', coalesce(_t.input ->> 'from_email', '')),
+          jsonb_build_object('label', 'They wrote', 'text', left(coalesce(_t.input ->> 'subject', '') || E'\n\n' || coalesce(_t.input ->> 'body', ''), 3000))),
         'owner_brief', jsonb_build_object(
           'title', left('Email reply about "' || coalesce(_t.input ->> 'subject', 'a question') || '"', 120),
           'summary', left('Written from the public course list and policies, and checked. ' || _why, 600),

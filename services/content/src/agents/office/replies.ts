@@ -30,8 +30,10 @@ export function coursesNamed<T extends { title: string }>(text: string, courses:
   if (full.length) return full;
   return courses.filter((_c, i) => {
     const t = titles[i]!;
-    const initials = t.filter((w) => !["to", "of", "and", "the", "in"].includes(w)).map((w) => w[0]).join("");
-    if (initials.length >= 2 && initials.length <= 5 && has.has(initials) && !["is", "it", "do", "as", "at", "am"].includes(initials)) return true;
+    const main = t.filter((w) => !["to", "of", "and", "the", "in"].includes(w));
+    // Also without the "AI" in the middle: people write FDE for Forward Deployed AI Engineer.
+    const initials = [main, main.filter((w) => w !== "ai")].map((x) => x.map((w) => w[0]).join(""));
+    if (initials.some((i) => i.length >= 2 && i.length <= 5 && has.has(i) && !["is", "it", "do", "as", "at", "am"].includes(i))) return true;
     return t.some((w) => w.length >= 2 && !COMMON.has(w) && has.has(w) && titles.filter((o) => o.includes(w)).length === 1);
   });
 }
@@ -45,7 +47,7 @@ type Ctx = { facts: OfficeFacts; text: string; page: (path: string) => string };
 const list = (lines: string[]) => lines.map((l) => `- ${l}`).join("\n");
 const person = (why: string): Part => ({ person: why });
 const text = (t: string): Part => ({ text: t });
-const plusGst = (c: Ctx, paise: number) => (paise === 0 ? "free" : `${inr(paise)} plus ${c.facts.public.gst_rate}% GST`);
+const plusGst = (c: Ctx, paise: number) => (paise === 0 ? "free" : `${inr(paise).replace(/\.00$/, "")} plus ${c.facts.public.gst_rate}% GST`);
 
 /** Their orders the text is about: those of the course it names, else all of them (newest first). Null = it names a course they never ordered. */
 function ordersMeant(c: Ctx): MyOrder[] | null {
@@ -231,15 +233,15 @@ const ownRecords = (c: Ctx): Part =>
 type Renderer = (c: Ctx) => Part;
 const PUBLIC: Partial<Record<Ask, Renderer>> = {
   price, how_to_pay: howToPay, course_list: courseList, course_info: courseInfo, free_course: freeCourse, cohort, sign_in: signIn,
-  certificate_check: certificateCheck, jobs,
+  certificate_check: certificateCheck, jobs, how_to_start: howToStart,
 };
 const OWN: Partial<Record<Ask, Renderer>> = {
-  order_status: orderStatus, invoice, access_missing: accessMissing, pay_again: payAgain, how_to_start: howToStart, progress, certificate, live_class: liveClass,
+  order_status: orderStatus, invoice, access_missing: accessMissing, pay_again: payAgain, progress, certificate, live_class: liveClass,
 };
 
 /** Letters only, so a name can't carry a link or an instruction into a reply. */
 export const firstName = (name: string | null | undefined): string =>
-  /^\p{L}[\p{L}'-]{0,29}/u.exec((name ?? "").trim().split(/\s+/)[0] ?? "")?.[0] ?? "there";
+  /^(\p{L}[\p{L}'-]{0,29})[.,]?$/u.exec((name ?? "").trim().split(/\s+/)[0] ?? "")?.[1] ?? "there";
 
 /**
  * The whole reply for what they ask, in the order they asked it. `site` is set for emails, which need full addresses.

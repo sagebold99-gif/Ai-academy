@@ -86,6 +86,13 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   "support.open": "Needs your answer",
   "resources.find": "Look on the web for a lesson's extra resources",
   "resources.share": "Web resources for a lesson",
+  // The front office (docs/automation/operations.md).
+  "payment.answer": "Answer a payment question from the person's orders",
+  "onboarding.answer": "Answer a question on signing in, starting, progress or certificates",
+  "mail.answer": "Answer an email from someone with no account",
+  "facts.check": "Check a reply against fresh records",
+  "admissions.check": "Check a course suggestion before it is emailed",
+  "mail.send": "Reply to an email from someone with no account",
   "site.publish": "AI news and paper write-ups for the site",
 };
 
@@ -96,6 +103,7 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
 export const OUTWARD_TASK_AUTHOR: Record<string, string> = {
   "support.send": "support-desk",
   "support.open": "support-desk",
+  "mail.send": "admissions-advisor",
   "resources.share": "tutor",
   "safety.hold": "trust-safety",
   "grading.share": "grading-assistant",
@@ -137,6 +145,11 @@ export const AGENT_JOBS = {
   "course-draft": { agent: "course-assistant", items: "drafted" },
   "tutor-answer": { agent: "tutor", items: "answered" },
   "learner-nudges": { agent: "learner-success", items: "queued" },
+  "payment-answer": { agent: "finance-clerk", items: "done" },
+  "onboarding-answer": { agent: "learner-success", items: "done" },
+  "mail-answer": { agent: "admissions-advisor", items: "done" },
+  "facts-check": { agent: "quality-gate", items: "done" },
+  "admissions-check": { agent: "quality-gate", items: "done" },
   "lesson-resources": { agent: "tutor", items: "done" },
   // Version 2 runtime (docs/automation/v2-runtime.md).
   dispatch: { agent: "dispatcher", items: "done" },

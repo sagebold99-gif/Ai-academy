@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { withPersona, type AgentPersonaKey } from "@academy/shared/personas";
+import { withPersona, type PersonaKey } from "@academy/shared/personas";
 import { DATA_RULE } from "../model.js";
 
 /**
@@ -34,7 +34,7 @@ export const asksAnswer = z.object({ asks: z.array(z.enum(ASKS)).min(1).max(6) }
 export const ASKS_PROMPT = "office-asks@1";
 
 /** The same instructions for the three agents that answer; only the persona differs. */
-export function asksSystem(agent: AgentPersonaKey): string {
+export function asksSystem(agent: PersonaKey): string {
   return withPersona(agent, [
     "You read one message sent to an online AI academy and name what the person asks for. You don't answer it: fixed replies",
     "are filled from the records for each label you pick.",

@@ -128,6 +128,25 @@ function renderBody(template: string, data: Record<string, unknown>, siteUrl: st
         html: `<p>Hi ${esc(name)},</p><p>We've answered your help request &ldquo;${esc(subject)}&rdquo;.</p><p><a href="${esc(link)}">Read the answer</a></p>`,
       };
     }
+    // An answer to an email from someone with no account (docs/automation/operations.md). The text is a filled reply or
+    // the superadmin's own words. A reply to it reaches the support mailbox.
+    case "mail_answer": {
+      const body = typeof data.body === "string" ? data.body.trim() : "";
+      if (!body) throw new PermanentError("mail_answer needs a body");
+      const asked = String(data.subject ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 150) || "Your question";
+      const link = (s: string) => esc(s).replace(/https:\/\/[^\s<>"')]+/g, (u) => {
+        const end = /[.,;:]+$/.exec(u)?.[0] ?? "";
+        const at = u.slice(0, u.length - end.length);
+        return at === siteUrl || at.startsWith(`${siteUrl}/`) ? `<a href="${at}">${at}</a>${end}` : u;
+      });
+      const why = "You get this email because you wrote to AI Academy.";
+      return {
+        subject: /^re:/i.test(asked) ? asked : `Re: ${asked}`,
+        text: `${body}\n\n--\n${why}\n`,
+        html: `${body.split(/\n{2,}/).map((p) => `<p>${link(p).replace(/\n/g, "<br>")}</p>`).join("")}<hr><p style="font-size:12px;color:#64748b">${esc(why)}</p>`,
+        headers: { "Reply-To": "support@shipaiacademy.com" },
+      };
+    }
     case "help_holding": {
       // Bug B28: the approved reply only says the team is looking into it. The ticket stays open.
       const subject = String(data.subject ?? "your help request").slice(0, 120);

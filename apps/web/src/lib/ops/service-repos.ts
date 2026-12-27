@@ -1,5 +1,5 @@
 import "server-only";
-import type { HelpTestRepo, LearnRepo, OpsRepo, TaskRepo } from "@academy/content/learner-work";
+import type { HelpTestRepo, LearnRepo, MailRepo, OpsRepo, TaskRepo } from "@academy/content/learner-work";
 import type { serviceDb } from "@/lib/supabase/service";
 import type { Json } from "@/lib/database.types";
 
@@ -26,6 +26,12 @@ export function serviceTaskRepo(db: Db): TaskRepo {
         _task: task, _output: r.output as Json, _handoffs: (r.handoffs ?? []) as Json, _memory: (r.memory ?? []) as Json,
       }))) ?? [],
     fail: (task, error) => ok("task fail", db.rpc("ops_svc_task_fail", { _task: task, _error: error })),
+    // False until migration 20270110000000 is applied: the help desk then works as before.
+    office: async () => {
+      const { data, error } = await db.rpc("ops_svc_office_ready");
+      return !error && data === true;
+    },
+    facts: (task) => ok("answer facts", db.rpc("ops_svc_answer_facts", { _task: task })),
     pending: notHere("pending"),
     audit: notHere("the audit"),
   };
@@ -70,5 +76,20 @@ export function serviceHelpTestRepo(db: Db): HelpTestRepo {
         _test: r.test, _total: r.total, _prompts: r.prompts, _models: r.models, _key: r.key, _kind: r.kind, _request: r.request,
         _reply: r.reply, _sendable: r.sendable, _wrong: r.wrong,
       })),
+  };
+}
+
+/** The mailbox (docs/automation/operations.md). Before migration 20270110000000 there is never a turn, so nothing is read. */
+export function serviceMailRepo(db: Db): MailRepo {
+  return {
+    turn: async () => {
+      const { data, error } = await db.rpc("ops_svc_mail_turn");
+      return error ? null : (data as { since: string } | null);
+    },
+    unseen: async (ids) => (await ok<string[] | null>("mail new", db.rpc("ops_svc_mail_new", { _ids: ids }))) ?? [],
+    receive: (mail) => ok("mail receive", db.rpc("ops_svc_mail_receive", { _mail: mail as unknown as Json })),
+    result: async (good, error) => {
+      await ok("mail result", db.rpc("ops_svc_mail_result", { _ok: good, _error: error }));
+    },
   };
 }
