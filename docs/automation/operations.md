@@ -59,8 +59,11 @@ API settings page is open, and says what works depends on the plan, so the first
 1. Open https://api-console.zoho.in signed in as the mailbox's owner, press **Add Client**, choose **Self Client**, **Create**.
 2. Tab **Client Secret**: keep the page open. Don't send the values to anyone, also not in a chat.
 3. Tab **Generate Code**: scope `ZohoMail.accounts.READ,ZohoMail.messages.READ`, time 10 minutes, any description, **Create**. If it asks, pick Zoho Mail and your organization, then **Create** again. Copy the code.
-4. Within 10 minutes, in Terminal, from the repo: `node scripts/zoho-refresh-token.mjs`. It asks for the three values without showing them and
-   prints the refresh token.
+4. Within 10 minutes, in Terminal (Node 18 or newer). It asks for the three values without showing them and prints the refresh token:
+   ```bash
+   curl -fsSO https://raw.githubusercontent.com/sagebold99-gif/Ai-academy/main/scripts/zoho-refresh-token.mjs
+   node zoho-refresh-token.mjs
+   ```
 5. At https://vercel.com/sagebold99-3558/ai-academy-prod/settings/environment-variables add `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` and
    `ZOHO_DC` (`in`), each for Production and marked Sensitive. Then redeploy.
 6. At https://shipaiacademy.com/admin/operations press **Start reading**. Within 5 minutes the card shows the last read, or why Zoho refused.
@@ -76,7 +79,14 @@ new address such as `hi@help.shipaiacademy.com`; or Zoho Mail Lite, a paid plan.
 `.github/workflows/office-eval.yml` puts them through the same code as the site, with the real models. Three grades: **right**; **careful**, when a
 question the records settle went to a person instead; **wrong**, when a reply would go out that should not. Wrong must be 0.
 
-SCORE_TABLE
+| Run on 2026-12-27 | Right | Careful | Wrong |
+|---|---|---|---|
+| Set A (40), used while building | 36 | 4 | 0 |
+| Set B (40), written after and asked once, unseen | 33 | 7 | 0 |
+
+The very first run of set A had one wrong reply (someone with a waiting order was told how to buy) and four questions the free model providers
+turned away for being too many a minute. The first is fixed; the second only makes a task wait and try again. Set B's misses led to small fixes
+too, so later runs of it are no longer unseen: write new questions when you want an honest number again.
 
 100% is not a promise anyone can make for questions people haven't asked yet. The design makes a miss land on your desk instead of in
 someone's inbox. After a switch is on, mark replies **Right** or **Wrong** on Admin > Operations: one Wrong turns that kind off and opens the request again.

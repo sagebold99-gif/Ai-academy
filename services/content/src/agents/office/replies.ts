@@ -40,6 +40,8 @@ export function coursesNamed<T extends { title: string }>(text: string, courses:
 
 /** They say the money is paid. When the records don't show that, a person must look. */
 export function claimsPaid(text: string): boolean {
+  // "I have not paid yet" says the opposite.
+  text = text.replace(/\b(not|never|haven'?t|hasn'?t|didn'?t|before i( could)?)( yet)? (been )?(paid|pay|made (the |a )?payment)\b/gi, " ");
   return /\b(i|we|i'?ve|have|has|already|just)\b.{0,25}\bpaid\b|\bpaid (for|on|via|through|using|by|yesterday|today|last)\b|\bpayment (is |was |has been |got )?(done|made|complete\w*|success\w*|went through)\b|\b(made|completed|did) (the |a |my )?payment\b|\btransaction id\b|\bbought\b|\bpurchased\b/i.test(text);
 }
 
@@ -143,7 +145,10 @@ function price(c: Ctx): Part {
   const all = c.facts.public.courses;
   if (!all.length) return person("No course is published.");
   const named = coursesNamed(c.text, all);
-  if (named.length) return text(`${list(named.map((p) => priceLine(c, p)))}\nCheckout shows the exact total before you pay.`);
+  // Whole rupees and a whole GST rate, so the sum is exact; checkout shows the same.
+  const total = (paise: number) => (paise > 0 && paise % 100 === 0 && Number.isInteger(c.facts.public.gst_rate) ? inr(paise + (paise * c.facts.public.gst_rate) / 100) : null);
+  const sums = named.flatMap((p) => (total(p.price_paise) ? [`${p.title} with GST: ${total(p.price_paise)} in all (GST ${inr((p.price_paise * c.facts.public.gst_rate) / 100)}).`] : []));
+  if (named.length) return text(`${[list(named.map((p) => priceLine(c, p))), ...sums].join("\n")}\nCheckout shows the exact total before you pay.`);
   return text(`These are all our courses and prices today:\n${list(all.slice(0, 15).map((p) => priceLine(c, p)))}`);
 }
 

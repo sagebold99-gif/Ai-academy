@@ -109,6 +109,8 @@ describe("replies are filled from the records", () => {
     expect(ask(["order_status"], "Is my order fine?", facts(me({ orders: [order({ opened: false })] })))).toHaveProperty("person");
     expect(ask(["invoice"], "Send the invoice", facts(me({ orders: [order({ invoice: null })] })))).toHaveProperty("person");
     expect(claimsPaid("How do I pay for it?")).toBe(false);
+    expect(claimsPaid("It says waiting, I have not paid yet")).toBe(false);
+    expect(claimsPaid("I have paid, not opened")).toBe(true);
   });
   it("progress, certificates and classes come from their own courses", () => {
     expect(reply(ask(["progress"], "how far am I?"))).toContain("12 of 90 lessons done. Next: \"Trees\" (/learn/machine-learning/trees)");
@@ -120,6 +122,7 @@ describe("replies are filled from the records", () => {
   });
   it("prices are the database's, with GST named", () => {
     expect(reply(ask(["price"], "fee for data science?"))).toContain("Data Science: ₹24,999 plus 18% GST");
+    expect(reply(ask(["price"], "fee for data science?"))).toContain("Data Science with GST: ₹29,498.82 in all (GST ₹4,499.82).");
     expect(reply(ask(["price"], "how much?"))).toContain("Shipping RAG to Production: ₹1,50,000 plus 18% GST; live cohort ₹2,00,000 plus 18% GST");
     expect(reply(ask(["free_course"], "anything free?"))).toContain("AI Basics");
   });
