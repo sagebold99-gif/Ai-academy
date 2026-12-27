@@ -15,6 +15,12 @@ describe("isPrivateAddress", () => {
     "2001:db8::1", "not-an-ip",
   ])("refuses %s", (ip) => expect(isPrivateAddress(ip)).toBe(true));
 
+  it("stays fast on a very long made-up address", () => {
+    const start = Date.now();
+    expect(isPrivateAddress(`::${"0".repeat(50_000)}1.2.3.4`)).toBe(true);
+    expect(Date.now() - start).toBeLessThan(200);
+  });
+
   it.each(["93.184.216.34", "8.8.8.8", "172.32.0.1", "2606:4700::1111", "::ffff:8.8.8.8"])("allows %s", (ip) =>
     expect(isPrivateAddress(ip)).toBe(false));
 });

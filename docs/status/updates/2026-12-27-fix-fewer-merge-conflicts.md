@@ -1,0 +1,1 @@
+_2026-12-27: fewer merge conflicts between open PRs. Status news moves to one file per PR in this folder, a CI note warns when a PR edits docs/STATUS.md, and the PR routine for build threads is written down (no database change): [pr-workflow.md](../../pr-workflow.md)._
