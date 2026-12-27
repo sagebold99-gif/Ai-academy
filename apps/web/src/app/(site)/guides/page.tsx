@@ -31,7 +31,7 @@ export default function GuidesPage() {
       <ul className="flex flex-col gap-4">
         {guides.map((g) => (
           <li key={g.slug}>
-            <Link href={`/guides/${g.slug}`}
+            <Link href={`/guides/${encodeURIComponent(g.slug)}`}
               className="group flex flex-col gap-2 rounded-xl border border-border bg-card p-5 shadow-xs transition-all hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <h2 className="text-lg font-semibold leading-snug tracking-tight group-hover:text-primary">{g.title}</h2>
               <p className="text-sm text-muted-foreground">{g.description}</p>
