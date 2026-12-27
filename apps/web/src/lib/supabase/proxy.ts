@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
-import { isProtectedPath, safeNextPath } from "@academy/shared/rbac";
+import { canAccess, isProtectedPath, ROUTE_ACL, safeNextPath, type AppRole } from "@academy/shared/rbac";
 import { REF_COOKIE, REF_COOKIE_DAYS } from "@/lib/referral-cookie";
 
 const REF_RE = /^[A-Za-z2-9]{6,12}$/;
@@ -21,10 +21,15 @@ function rememberReferral(request: NextRequest, response: NextResponse): NextRes
   return response;
 }
 
+/** True for paths that need a particular role (ROUTE_ACL entries with roles), like /admin. */
+function needsRole(pathname: string): boolean {
+  return Object.entries(ROUTE_ACL).some(([prefix, roles]) => roles.length > 0 && (pathname === prefix || pathname.startsWith(prefix + "/")));
+}
+
 /**
- * Refreshes the Supabase session cookie on every matched request and bounces
- * anonymous users off protected paths. This is a UX gate only: authorisation
- * is enforced again in the DAL (server) and by RLS (database).
+ * Refreshes the Supabase session cookie on every matched request, bounces anonymous users off protected paths
+ * and turns away signed-in people without the role a path needs (the admin gateway). Authorisation is enforced
+ * again in the DAL (server) and by RLS (database).
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -51,6 +56,22 @@ export async function updateSession(request: NextRequest) {
     url.search = "";
     url.searchParams.set("next", pathname + search);
     return rememberReferral(request, NextResponse.redirect(url));
+  }
+  // Role gate, deny by default: /admin (and the other role-only areas) need the role before any page or server
+  // action runs. Roles come from the database, not the token, so a removed role stops working at once. If the
+  // roles can't be read, the answer is no. Denied /admin visits are written to the audit log.
+  if (signedIn && needsRole(pathname)) {
+    const { data: roles, error } = await supabase.rpc("current_user_roles");
+    if (error || !canAccess(pathname, (roles ?? []) as AppRole[])) {
+      if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+        await supabase.rpc("log_admin_denied", { _path: pathname.slice(0, 200) }).then(() => {}, () => {});
+      }
+      const url = request.nextUrl.clone();
+      url.pathname = "/forbidden";
+      url.search = "";
+      url.searchParams.set("next", pathname);
+      return rememberReferral(request, NextResponse.redirect(url));
+    }
   }
   if (signedIn && pathname === "/login") {
     // Honour ?next= (bug B16); safeNextPath keeps it on this site.
