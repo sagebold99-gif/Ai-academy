@@ -122,7 +122,7 @@ async function Player({ params }: { params: Params }) {
               <span className="text-xs tabular-nums text-muted-foreground">{coursePct}%</span>
             </div>
           )}
-          <Link href="/playground" target="_blank" className={buttonVariants({ variant: "ghost", size: "sm", className: "hidden md:inline-flex" })} title="Open the Python playground in a new tab">
+          <Link href="/playground" target="_blank" className={buttonVariants({ variant: "ghost", size: "sm", className: "hidden md:inline-flex" })} title="Open the coding playground in a new tab">
             <SquareTerminal /> Playground
           </Link>
           <ThemeToggle />

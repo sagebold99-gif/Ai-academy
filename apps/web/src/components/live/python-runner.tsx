@@ -3,7 +3,10 @@ import { useState, useSyncExternalStore } from "react";
 import { Loader2, Play, RotateCcw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/code/code-editor";
-import { pythonSession, type RunStatus } from "@/lib/python/runner";
+import { language, type LanguageId } from "@/lib/code/languages";
+import type { RunStatus } from "@/lib/code/session";
+import { sessionFor } from "@/lib/code/sessions";
+import { pythonSession } from "@/lib/python/runner";
 import { cn } from "@/lib/utils";
 
 /** Kept here too so existing imports from this file still work. */
@@ -11,18 +14,24 @@ export { CodeBox } from "@/components/code/code-box";
 
 export type OutputLine = { kind: "out" | "err" | "info" | "result"; text: string } | { kind: "image"; src: string };
 
-/** Live status of the page's Python session. */
-export function usePythonStatus(): RunStatus {
-  const s = pythonSession();
+/** Live status of the page's session for a language (Python unless told otherwise). */
+export function useRunStatus(lang: LanguageId = "python"): RunStatus {
+  const s = sessionFor(lang);
   return useSyncExternalStore(s.subscribe, s.getStatus, () => "off" as RunStatus);
 }
 
-export function statusLabel(s: RunStatus): string {
-  return s === "loading" ? "Starting Python…" : s === "running" ? "Running…" : s === "ready" ? "Python ready" : "Python starts on first run";
+/** Kept for existing callers: the Python session's status. */
+export function usePythonStatus(): RunStatus {
+  return useRunStatus("python");
 }
 
-/** Runs code in the page's session and collects what it prints. */
-export function useRun() {
+export function statusLabel(s: RunStatus, lang: LanguageId = "python"): string {
+  const name = language(lang).label;
+  return s === "loading" ? `Starting ${name}…` : s === "running" ? "Running…" : s === "ready" ? `${name} ready` : `${name} starts on first run`;
+}
+
+/** Runs code in the page's session for a language and collects what it prints. */
+export function useRun(lang: LanguageId = "python") {
   const [lines, setLines] = useState<OutputLine[]>([]);
   const [busy, setBusy] = useState(false);
   async function run(code: string) {
@@ -30,7 +39,7 @@ export function useRun() {
     setLines([]);
     const add = (l: OutputLine) => setLines((prev) => [...prev, l].slice(-500));
     let stdout = "";
-    const r = await pythonSession().run(code, (e) => {
+    const r = await sessionFor(lang).run(code, (e) => {
       if (e.type === "status") add({ kind: "info", text: e.text });
       else add({ kind: e.type === "stderr" ? "err" : "out", text: e.text });
       if (e.type === "stdout") stdout += e.text;

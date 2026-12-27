@@ -10,6 +10,8 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 _2026-12-27: course videos and refresh PR open (16 new module videos for Intro, RAG and Agentic, "Video + reading" labels on course pages, a renderer that names each course; the lesson refresh and graded module projects wait for Rishi's word, course by course): [courses.md](courses.md#videos-module-projects-and-lesson-refresh-2026-12-27)._
 
+_2026-12-27: playground languages PR open (JavaScript, TypeScript and SQL beside Python, on /playground and in lesson blocks; no database change): [coding-playground.md](coding-playground.md)._
+
 _2026-12-26: coding playground PR open (VS Code editor with Python in the browser: a public /playground page, a `playground` lesson block with starter code and an output check, the same editor in the live class scratch pad; no database change): [coding-playground.md](coding-playground.md)._
 
 _2026-12-25: agent team tested end to end as learner, instructor and admin; PR open (phone layout of course pages, a health check for daily agents, [TEST] courses out of the rota; migration 20261230000000, not on prod yet): [testing/agent-team-2026-12-25.md](testing/agent-team-2026-12-25.md)._
