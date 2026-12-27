@@ -5,12 +5,21 @@ import { Progress } from "@/components/ui/progress";
 import { CourseCover } from "@/components/lms/course-cover";
 import type { CourseCard as CourseCardData } from "@/lib/lms/catalog";
 import { LEVEL_LABEL, formatMinutes, pct } from "@/lib/lms/format";
+import { TermTip } from "@/components/ui/tooltip";
+import { PRICE_TERMS } from "@/lib/lms/price-terms";
 import { formatINR } from "@/lib/utils";
 
-export function PriceTag({ paise }: { paise: number }) {
-  return paise === 0
-    ? <span className="font-semibold text-success">Free</span>
-    : <span className="font-semibold">{formatINR(paise)} <span className="text-xs font-normal text-muted-foreground">+ GST</span></span>;
+/** A price with "+ GST". `explain` makes "GST" a tooltip; leave it off inside links (a button can't sit in a link). */
+export function PriceTag({ paise, explain }: { paise: number; explain?: boolean }) {
+  if (paise === 0) return <span className="font-semibold text-success">Free</span>;
+  return (
+    <span className="font-semibold">
+      {formatINR(paise)}{" "}
+      <span className="text-xs font-normal text-muted-foreground">
+        + {explain ? <TermTip content={PRICE_TERMS.gst}>GST</TermTip> : "GST"}
+      </span>
+    </span>
+  );
 }
 
 export function CourseCard({ course, completed, href }: { course: CourseCardData; completed?: number; href?: string }) {

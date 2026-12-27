@@ -5,13 +5,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ProgressRing } from "@/components/progress-ring";
+import { Tooltip } from "@/components/ui/tooltip";
 import { CourseCard } from "@/components/lms/course-card";
 import { CourseCover } from "@/components/lms/course-cover";
 import { PathCard } from "@/components/lms/path-card";
 import { requireUser } from "@/lib/auth/dal";
 import { getCatalog } from "@/lib/lms/catalog";
 import { getMyLearning } from "@/lib/lms/learner";
-import { formatMinutes, pct } from "@/lib/lms/format";
+import { formatMinutes, pct, progressTip } from "@/lib/lms/format";
 import { formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "My learning" };
@@ -61,7 +62,12 @@ export default async function Dashboard() {
               <p className="text-sm text-muted-foreground">{current.subtitle}</p>
             </div>
             <div className="flex items-center gap-4">
-              <ProgressRing value={pct(current.completed, current.lesson_count)} size={64} />
+              <Tooltip content={progressTip(current.completed, current.lesson_count)}>
+                <button type="button" aria-label={`Course progress: ${pct(current.completed, current.lesson_count)}%`}
+                  className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <ProgressRing value={pct(current.completed, current.lesson_count)} size={64} />
+                </button>
+              </Tooltip>
               <div className="flex-1 text-sm">
                 <p className="font-medium">{current.completed} of {current.lesson_count} lessons complete</p>
                 <p className="text-muted-foreground">

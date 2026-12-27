@@ -3,6 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowUp, UserRound } from "lucide-react";
 import { AgentAvatar } from "@/components/agent-avatar";
 import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/tooltip";
 import { idleState, type ActionState } from "@/lib/action-state";
 import type { MyQuestion } from "@/lib/database.types";
 import { thinkingLine, type TutorPersona } from "@/lib/tutor-persona";
@@ -110,6 +111,7 @@ export function TutorChat({ lessonId, persona, questions, note }: {
           <h2 id="tutor-heading" className="flex flex-wrap items-center gap-2 text-base font-semibold">
             Ask {persona.name}
             <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{persona.role}</span>
+            <InfoTip label={`how ${persona.name} answers`} content={<>{persona.smallPrint} {note}</>} side="bottom" />
           </h2>
           <p className="text-xs text-muted-foreground">{persona.tagline}</p>
         </div>

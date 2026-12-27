@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/theme";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Markdown } from "@/components/markdown";
 import { LessonIcon } from "@/components/lms/lesson-icon";
@@ -18,7 +19,7 @@ import { TutorBox } from "@/components/lms/tutor";
 import { requireUser } from "@/lib/auth/dal";
 import { getCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
 import { getCourseProgress, getLessonPayload } from "@/lib/lms/learner";
-import { KIND_LABEL, formatMinutes, pct } from "@/lib/lms/format";
+import { KIND_LABEL, formatMinutes, pct, progressTip } from "@/lib/lms/format";
 import { cn, formatINR } from "@/lib/utils";
 import { enrollCourse } from "@/app/learn/actions";
 
@@ -117,10 +118,13 @@ async function Player({ params }: { params: Params }) {
           <span className="hidden h-5 w-px bg-border lg:block" />
           <p className="min-w-0 flex-1 truncate text-sm font-medium">{course.title}</p>
           {enrolled && (
-            <div className="hidden w-48 items-center gap-2 sm:flex" title={`${prog.completed}/${course.lesson_count} lessons complete`}>
-              <Progress value={coursePct} />
-              <span className="text-xs tabular-nums text-muted-foreground">{coursePct}%</span>
-            </div>
+            <Tooltip side="bottom" className="hidden sm:inline-flex" content={progressTip(prog.completed, course.lesson_count)}>
+              <button type="button" aria-label={`Course progress: ${coursePct}%`}
+                className="flex w-48 items-center gap-2 rounded-md px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Progress value={coursePct} />
+                <span className="text-xs tabular-nums text-muted-foreground">{coursePct}%</span>
+              </button>
+            </Tooltip>
           )}
           <Link href="/playground" target="_blank" className={buttonVariants({ variant: "ghost", size: "sm", className: "hidden md:inline-flex" })} title="Open the coding playground in a new tab">
             <SquareTerminal /> Playground

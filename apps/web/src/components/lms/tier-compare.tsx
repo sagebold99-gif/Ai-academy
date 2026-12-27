@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, CalendarClock, Check, Minus, Plus, Timer, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PriceTag } from "@/components/lms/course-card";
+import { InfoTip } from "@/components/ui/tooltip";
+import { PRICE_TERMS } from "@/lib/lms/price-terms";
 import { cn } from "@/lib/utils";
 import { cohortOnlyFeatures, tierFeatures, type CourseOffer, type TierFeature } from "@/lib/lms/tiers";
 
@@ -13,7 +15,7 @@ export function TierSummary({ offer }: { offer: CourseOffer }) {
   if (!offer.cohort) {
     return (
       <div className="flex flex-col gap-1">
-        <div className="text-2xl"><PriceTag paise={offer.selfPaced.pricePaise} /></div>
+        <div className="text-2xl"><PriceTag paise={offer.selfPaced.pricePaise} explain /></div>
         <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Timer className="size-3.5" aria-hidden /> Self-paced: start any time, learn at your own speed
         </p>
@@ -25,15 +27,15 @@ export function TierSummary({ offer }: { offer: CourseOffer }) {
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Two ways to learn</p>
       <dl className="divide-y divide-border overflow-hidden rounded-lg border border-border text-sm">
         <div className="flex items-center justify-between gap-3 p-3">
-          <dt className="inline-flex items-center gap-2 font-medium"><Timer className="size-4 text-muted-foreground" aria-hidden />Self-paced</dt>
-          <dd><PriceTag paise={offer.selfPaced.pricePaise} /></dd>
+          <dt className="inline-flex items-center gap-2 font-medium"><Timer className="size-4 text-muted-foreground" aria-hidden />Self-paced<InfoTip label="the self-paced price" content={PRICE_TERMS.selfPaced} /></dt>
+          <dd><PriceTag paise={offer.selfPaced.pricePaise} explain /></dd>
         </div>
         <div className="flex items-center justify-between gap-3 bg-primary/5 p-3">
           <dt className="flex flex-col">
-            <span className="inline-flex items-center gap-2 font-medium"><Users className="size-4 text-primary" aria-hidden />Live cohort</span>
+            <span className="inline-flex items-center gap-2 font-medium"><Users className="size-4 text-primary" aria-hidden />Live cohort<InfoTip label="the cohort price" content={PRICE_TERMS.cohort} /></span>
             {offer.cohort.startLabel && <span className="ml-6 text-xs text-muted-foreground">{offer.cohort.startLabel}</span>}
           </dt>
-          <dd><PriceTag paise={offer.cohort.pricePaise} /></dd>
+          <dd><PriceTag paise={offer.cohort.pricePaise} explain /></dd>
         </div>
       </dl>
       <a href={`#${TIERS_ANCHOR}`} className="inline-flex w-fit items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -129,7 +131,7 @@ export function TierCompare({ offer, ctas, enrolledTier, cohortCourses = [] }: {
       <div className="grid gap-4 md:grid-cols-2">
         <TierCard current={enrolledTier === "self_paced"}>
           <TierHead icon={Timer} eyebrow={free ? "Free · self-paced" : "Self-paced"} title="Learn on your own schedule" />
-          <div className="text-2xl"><PriceTag paise={offer.selfPaced.pricePaise} /></div>
+          <div className="text-2xl"><PriceTag paise={offer.selfPaced.pricePaise} explain /></div>
           <ul className="flex flex-1 flex-col gap-2.5">
             {selfPacedFeatures.map((f) => <FeatureRow key={f.label} feature={f} tier="self_paced" />)}
           </ul>
@@ -140,7 +142,7 @@ export function TierCompare({ offer, ctas, enrolledTier, cohortCourses = [] }: {
           <TierCard featured current={enrolledTier === "cohort"}>
             <TierHead icon={Users} eyebrow="Live cohort" title="Learn live with the instructor" featured />
             <div className="flex flex-col gap-2">
-              <div className="text-2xl"><PriceTag paise={offer.cohort.pricePaise} /></div>
+              <div className="flex items-center gap-1 text-2xl"><PriceTag paise={offer.cohort.pricePaise} explain /><InfoTip label="the cohort price" content={PRICE_TERMS.cohort} /></div>
               {(offer.cohort.startLabel || offer.cohort.seatsLabel) && (
                 <div className="flex flex-wrap gap-2 text-xs">
                   {offer.cohort.startLabel && (

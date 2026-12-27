@@ -19,6 +19,8 @@ import type { CoursePublicExtras } from "@/lib/database.types";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { LEVEL_LABEL, formatMinutes, pct } from "@/lib/lms/format";
 import { courseOffer, type CourseOffer } from "@/lib/lms/tiers";
+import { TermTip } from "@/components/ui/tooltip";
+import { PRICE_TERMS } from "@/lib/lms/price-terms";
 import { formatINR, plural } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { enrollCourse } from "@/app/learn/actions";
@@ -141,7 +143,7 @@ async function EnrollPanel({ course, offer }: { course: CourseDetail; offer: Cou
           <>
             <dl className="grid grid-cols-2 gap-y-1 text-sm">
               <dt className="text-muted-foreground">{offer.cohort ? "Self-paced price" : "Price"}</dt><dd className="text-right tabular-nums">{formatINR(course.price_paise)}</dd>
-              <dt className="text-muted-foreground">GST (18%, est.)</dt><dd className="text-right tabular-nums">{formatINR(gst)}</dd>
+              <dt className="text-muted-foreground"><TermTip content={PRICE_TERMS.gstEstimate}>GST</TermTip> (18%, est.)</dt><dd className="text-right tabular-nums">{formatINR(gst)}</dd>
               <dt className="font-medium">Total</dt><dd className="text-right font-semibold tabular-nums">{formatINR(course.price_paise + gst)}</dd>
             </dl>
             {offer.cohort ? <>{cohortCta}{buySelf("secondary")}</> : buySelf()}
