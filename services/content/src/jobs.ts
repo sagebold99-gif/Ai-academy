@@ -3,6 +3,7 @@ import { parseFeed, parseHn, type FeedEntry } from "./feeds.js";
 import { canUseJobs, hubJobs, jobFinished, waitForJob, type HubJob, type HubJobsClient } from "./hub-jobs.js";
 import { buildUserMessage, extractJson, meterCalls, summarise, summarySchema, SYSTEM_PROMPT, type LlmOptions } from "./llm.js";
 import { canonicalUrl } from "./url.js";
+import { safeFetch } from "@academy/shared/safe-fetch";
 
 // Generic client name only: no personal or account details go to news sites.
 export const USER_AGENT = "AI-Academy-NewsBot/0.1 (+https://github.com/sagebold99-gif/Ai-academy)";
@@ -11,13 +12,18 @@ const MAX_BYTES = 3_000_000;
 export type Log = (msg: string) => void;
 export type FetchSource = (source: Source) => Promise<FeedEntry[]>;
 
-export function httpFetcher(opts: { timeoutMs: number; maxItems: number; fetchImpl?: typeof fetch }): FetchSource {
-  const doFetch = opts.fetchImpl ?? fetch;
+/**
+ * Feed addresses are typed by an admin, so they go through safeFetch (packages/shared/src/safe-fetch.ts): https only,
+ * no private or metadata addresses, every redirect re-checked, size and time capped.
+ */
+export function httpFetcher(opts: { timeoutMs: number; maxItems: number; fetchImpl?: typeof fetch; lookup?: (host: string) => Promise<string[]> }): FetchSource {
   return async (source) => {
-    const res = await doFetch(source.url, {
+    const res = await safeFetch(source.url, {
       headers: { "user-agent": USER_AGENT, accept: source.kind === "hn" ? "application/json" : "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(opts.timeoutMs),
+      timeoutMs: opts.timeoutMs,
+      maxBytes: MAX_BYTES,
+      fetchImpl: opts.fetchImpl,
+      lookup: opts.lookup,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();

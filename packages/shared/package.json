@@ -12,7 +12,8 @@
     "./video": { "types": "./dist/video.d.ts", "default": "./dist/video.js" },
     "./agents": { "types": "./dist/agents.d.ts", "default": "./dist/agents.js" },
     "./tutor": { "types": "./dist/tutor.d.ts", "default": "./dist/tutor.js" },
-    "./personas": { "types": "./dist/personas.d.ts", "default": "./dist/personas.js" }
+    "./personas": { "types": "./dist/personas.d.ts", "default": "./dist/personas.js" },
+    "./safe-fetch": { "types": "./dist/safe-fetch.d.ts", "default": "./dist/safe-fetch.js" }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
