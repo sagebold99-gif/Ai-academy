@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PlaygroundIde } from "@/components/code/playground-ide";
 
 export const metadata: Metadata = {
@@ -17,7 +18,8 @@ export default function PlaygroundPage() {
         <p className="max-w-3xl text-muted-foreground">
           Write Python, JavaScript, TypeScript or SQL and run it right here. It runs in your browser, so nothing is
           installed and your code stays on your computer. numpy, pandas and matplotlib load when you import them, SQL
-          runs on SQLite, and you can open a Jupyter notebook too.
+          runs on SQLite, and you can open a Jupyter notebook too. Want something to solve? See the{" "}
+          <Link href="/practice" className="text-primary hover:underline">coding practice list</Link>.
         </p>
       </header>
       <PlaygroundIde />

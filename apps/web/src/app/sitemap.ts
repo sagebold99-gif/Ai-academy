@@ -4,7 +4,7 @@ import { getGuides } from "@/lib/guides";
 import { getCatalog } from "@/lib/lms/catalog";
 
 /** Public pages that never change address. Signed-in areas stay out, as in robots.ts. */
-const STATIC_PATHS = ["/", "/courses", "/news", "/careers", "/playground", "/contact", "/newsletter", "/privacy", "/terms", "/refunds"];
+const STATIC_PATHS = ["/", "/courses", "/news", "/careers", "/playground", "/practice", "/contact", "/newsletter", "/privacy", "/terms", "/refunds"];
 
 /**
  * /sitemap.xml (docs/automation/live-ops.md, item A2). Lists the public pages, every published course, every
