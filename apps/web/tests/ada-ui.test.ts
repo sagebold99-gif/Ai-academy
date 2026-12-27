@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { blocks, isSitePath } from "@/components/ada/rich-text";
+import { renderToStaticMarkup } from "react-dom/server";
+import { blocks, isSitePath, RichText } from "@/components/ada/rich-text";
 import { applyEvent, type AdaMessage } from "@/components/ada/use-ada-chat";
 
 describe("links in Ada's answers", () => {
@@ -18,8 +19,15 @@ describe("Ada's text blocks", () => {
     expect(blocks("Hello\nthere\n\n- one\n- two\n\n1. first\n2. second")).toEqual([
       { kind: "p", lines: ["Hello", "there"] },
       { kind: "ul", items: ["one", "two"] },
-      { kind: "ol", items: ["first", "second"] },
+      { kind: "ol", items: ["first", "second"], start: 1 },
     ]);
+  });
+  it("keeps a step's number when bullets come before it", () => {
+    expect(blocks("1. pick\n2. choose\n   - a\n   - b\n3. note").at(-1)).toEqual({ kind: "ol", items: ["note"], start: 3 });
+  });
+  it("shows *italics* and leaves sums alone", () => {
+    const html = renderToStaticMarkup(RichText({ text: "*Detection* = boxes, **bold**, 2 * 3 * 4 and a*b*c" }));
+    expect(html).toContain("<em>Detection</em> = boxes, <strong>bold</strong>, 2 * 3 * 4 and a*b*c");
   });
 });
 

@@ -21,7 +21,18 @@ export const CATEGORY_RULES: { category: Category; pattern: RegExp }[] = [
 
 export const URGENT_PATTERN = /\b(urgent|asap|immediately|exam (is )?today|charged twice|double charged|locked out|can'?t access)\b/i;
 
+/** Someone asking to have a named lesson explained. */
+const LESSON_HELP = /\b(understand|explain|confus(ed|ing)|simpl[ey]|simpler|example)\b/i;
+const LESSON_PATH = /\/learn\/[a-z0-9-]+\/[a-z0-9-]+/;
+/** Words that are about the person's own money, account or a fault, even next to a lesson question. */
+const NOT_ABOUT_THE_LESSON =
+  /\b(refund|invoice|gst|payments?|paid|charged|upi|razorpay|receipt|password|sign[ -]?in|log[ -]?in|otp|magic link|email address|my account|not load(ing)?|doesn'?t load|does not load|crash|blank|broken|stuck|404|500)\b/i;
+
+/** "Explain this lesson" stays a lesson question when it only mentions a word like price or account. */
+export const isLessonHelp = (text: string): boolean => LESSON_PATH.test(text) && LESSON_HELP.test(text) && !NOT_ABOUT_THE_LESSON.test(text);
+
 export function ruleCategory(text: string): Category | null {
+  if (isLessonHelp(text)) return "course";
   return CATEGORY_RULES.find((r) => r.pattern.test(text))?.category ?? null;
 }
 

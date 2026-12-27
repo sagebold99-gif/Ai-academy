@@ -14,7 +14,7 @@ import type { Handler } from "./runtime.js";
  * a page says is data for the model, never an instruction. A search that fails gives no results, not an error, so a
  * website's outage never stops Ada.
  */
-export const RESOURCES_PROMPT = "lesson-resources@1";
+export const RESOURCES_PROMPT = "lesson-resources@2";
 
 export type Kind = DeskResource["kind"];
 type Fetch = typeof safeFetch;
@@ -52,9 +52,12 @@ const CHANNELS = new Set([
 export const QUERY_SYSTEM = [
   "You choose web search words that find more learning material on the topic of one lesson.",
   DATA_RULE,
-  "Write one or two searches of 3 to 8 plain words on the lesson's main idea, as a beginner would search for it. Use only",
-  "general topic words: no company, person, place or story names from the lesson, and no course names.",
-  'For kind "try", write 2 to 4 words that would match the name of a practice project or tutorial on GitHub.',
+  "Use only general topic words: no company, person, place or story names from the lesson, and no course names.",
+  'For kinds "read" and "watch", write one or two searches of 3 to 8 plain words on the lesson\'s main idea, as a beginner',
+  "would search for it.",
+  'For kind "try", the search looks for practice projects on GitHub, where long or unusual wording finds nothing. Write two:',
+  '1 to 3 common words for the lesson\'s main skill, then the broad field plus the word tutorial. For a lesson on finding',
+  'objects in photos: "object detection" and "computer vision tutorial".',
   'Reply with one JSON object and nothing else: {"queries": ["...", "..."]}.',
 ].join("\n");
 

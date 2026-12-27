@@ -94,6 +94,16 @@ describe("Dispatcher", () => {
     expect(ruleCategory("Hello there friends")).toBeNull();
   });
 
+  it("a request to explain a lesson stays a lesson question", () => {
+    const at = " (Sent from the AI assistant on /learn/computer-vision/vision-tasks-and-when-worth-it)";
+    expect(ruleCategory("I don't understand how the price is worked out, explain it simply" + at)).toBe("course");
+    expect(ruleCategory("Explain what a service account is" + at)).toBe("course");
+    expect(ruleCategory("I don't understand why I was charged twice" + at)).toBe("billing");
+    expect(ruleCategory("Explain how I get back into my account" + at)).toBe("account");
+    expect(ruleCategory("The lesson does not load, I don't understand" + at)).toBe("technical");
+    expect(ruleCategory("Explain the price of the course")).toBe("billing");
+  });
+
   it("routes by rules without a model, and marks urgent words", async () => {
     const r = await dispatchHandler(null)(task("intake.help", { ...TICKET, body: "URGENT: the video does not load and my exam is today" }), EMPTY);
     expect(r.output).toMatchObject({ category: "technical", urgent: true, method: "rule" });
