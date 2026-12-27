@@ -1,0 +1,1 @@
+_2026-12-27: more practice modules PR open (/practice goes from 7 modules and 59 problems to 24 and 217, with NumPy, pandas, probability, machine learning, neural networks, retrieval and more; the page shows module names only and each one opens; no database change): [coding-practice.md](../../coding-practice.md)._
