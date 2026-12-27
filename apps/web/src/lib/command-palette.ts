@@ -17,7 +17,7 @@ export const PAGES: readonly { href: string; title: string; keywords?: string }[
   { href: "/dashboard", title: "My learning", keywords: "dashboard home progress" },
   { href: "/courses", title: "Explore courses", keywords: "catalog browse" },
   { href: "/paths/applied-llm-engineering", title: "Learning path", keywords: "applied llm engineering" },
-  { href: "/playground", title: "Code playground", keywords: "python javascript sql run code" },
+  { href: "/playground", title: "Code playground", keywords: "python javascript sql postgres run code" },
   { href: "/practice", title: "Coding practice", keywords: "hackerrank leetcode codeforces codewars deep-ml kaggle numpy pandas interview problems" },
   { href: "/dashboard/coding", title: "Coding profile", keywords: "hackerrank codeforces codewars username certificate" },
   { href: "/news", title: "AI news", keywords: "updates stories" },

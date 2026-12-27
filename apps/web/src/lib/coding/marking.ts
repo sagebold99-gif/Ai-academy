@@ -5,9 +5,8 @@
  * Expected outputs never go into the sandbox: the learner's code can read every file next to it. The sandbox prints
  * what each program printed, and the comparison happens here.
  */
-import type { LanguageId } from "@/lib/code/languages";
 import { programFor } from "@/lib/coding/program";
-import type { CodingOutcome, CodingTestCase } from "@/lib/database.types";
+import type { CodingLanguage, CodingOutcome, CodingTestCase } from "@/lib/database.types";
 import { sameOutput } from "@/lib/lms/blocks";
 
 export type Marked = { passed: number; total: number; outcome: CodingOutcome };
@@ -16,7 +15,7 @@ export type Marked = { passed: number; total: number; outcome: CodingOutcome };
 export const TEST_SECONDS = 5;
 const MAX_OUTPUT = 20_000;
 
-const COMMAND: Record<LanguageId, { ext: string; run: string }> = {
+const COMMAND: Record<CodingLanguage, { ext: string; run: string }> = {
   python: { ext: "py", run: "python3 -I" },
   javascript: { ext: "mjs", run: "node" },
   // Node drops the types by itself; the flag adds enums and constructor shorthands, which the browser's run accepts.
@@ -69,7 +68,7 @@ done
 export type RunFile = { path: string; content: string };
 
 /** The files for one answer. Run `bash run.sh` in their folder. */
-export function runFiles(language: LanguageId, code: string, tests: CodingTestCase[]): RunFile[] {
+export function runFiles(language: CodingLanguage, code: string, tests: CodingTestCase[]): RunFile[] {
   const { ext, run } = COMMAND[language];
   return [
     { path: "run.sh", content: runScript(run, ext, tests.length) },

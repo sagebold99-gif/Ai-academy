@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * A `playground` lesson block: starter code the learner edits and runs in their own browser (Python, JavaScript,
- * TypeScript or SQL), with an optional output check. The code is saved in this browser only. Blocks of one language on
+ * TypeScript, SQL or PostgreSQL), with an optional output check. The code is saved in this browser only. Blocks of one language on
  * a page share one session (Python variables, SQL tables), like the cells of a notebook. Syntax: docs/interactive-lessons.md.
  */
 const PREFIX = "code:";

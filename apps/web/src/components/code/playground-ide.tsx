@@ -59,6 +59,7 @@ const FIRST_RUN: Record<LanguageId, string> = {
   javascript: "JavaScript runs straight away. Use console.log to print, and await works at the top level.",
   typescript: "The first run downloads the TypeScript compiler (about 2 MB). Types are removed, not checked.",
   sql: "SQLite runs in your browser (the first run downloads about 1 MB). Tables stay until you press Stop.",
+  postgres: "PostgreSQL 19 with pgvector runs in your browser (the first run downloads about 6 MB). Tables stay until you press Stop.",
 };
 
 type OpenNotebook = { text: string; name: string };
@@ -69,7 +70,13 @@ export function PlaygroundIde() {
   const [code, setCode] = useCode(lang);
   const status = useRunStatus(lang);
   // One output list per language, so switching back shows what that language printed.
-  const runners = { python: useRun("python"), javascript: useRun("javascript"), typescript: useRun("typescript"), sql: useRun("sql") };
+  const runners = {
+    python: useRun("python"),
+    javascript: useRun("javascript"),
+    typescript: useRun("typescript"),
+    sql: useRun("sql"),
+    postgres: useRun("postgres"),
+  };
   const { lines, setLines, busy, run } = runners[lang];
   const [tab, setTab] = useState<"code" | "notebook">("code");
   const [notebook, setNotebook] = useState<OpenNotebook | null>(null);
