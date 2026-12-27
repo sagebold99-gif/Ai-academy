@@ -311,7 +311,10 @@ function makeSteps({ day, slot, state, sessions, learners }) {
 
     "student.lessons": (n = 1) => forLearners(`complete ${n} lesson(s)`, async ({ page, account }) => {
       const course = await courseBySlug(FREE_COURSE);
-      if (!(await isEnrolled(account.id, course.id))) await enroll(page, account, FREE_COURSE);
+      if (!(await isEnrolled(account.id, course.id))) {
+        const r = await enroll(page, account, FREE_COURSE);
+        if (r.status === "fail") return fail(`not enrolled: ${r.note}`);
+      }
       const done = await doneLessonIds(account.id, course.id);
       const todo = (await lessonsOf(course.id)).filter((l) => !done.has(l.id) && l.kind !== "quiz").slice(0, n);
       if (todo.length === 0) return skip("no lessons left (quizzes run separately)");
@@ -384,7 +387,10 @@ function makeSteps({ day, slot, state, sessions, learners }) {
 
     "student.finishTest": () => forLearners("finish the [TEST] course", async ({ page, account }) => {
       const course = await courseBySlug(TEST_COURSE);
-      if (!(await isEnrolled(account.id, course.id))) await enroll(page, account, TEST_COURSE);
+      if (!(await isEnrolled(account.id, course.id))) {
+        const r = await enroll(page, account, TEST_COURSE);
+        if (r.status === "fail") return fail(`not enrolled: ${r.note}`);
+      }
       const notes = [];
       for (const l of await lessonsOf(course.id)) {
         if ((await doneLessonIds(account.id, course.id)).has(l.id)) { notes.push(`${l.slug} already done`); continue; }
@@ -426,12 +432,14 @@ function makeSteps({ day, slot, state, sessions, learners }) {
       const { course, cls } = await simClass();
       if (!cls) return skip("the sim class is not scheduled yet");
       if (!(await isEnrolled(account.id, course.id))) return skip("not enrolled in the [TEST] course yet");
-      const body = await open(page, `/dashboard/courses/${TEST_COURSE}/live/${cls.id}`);
+      // Wait for the streamed class box: one of its four states, not just the first bytes.
+      const body = await open(page, `/dashboard/courses/${TEST_COURSE}/live/${cls.id}`, { expect: /15 minutes before|Join now|Watch the recording|No recording yet|was cancelled/ });
       if (body.includes(SPEAKER_MARK)) return fail("SPEAKER NOTES SHOWN TO A LEARNER");
       if (body.includes(INSTRUCTOR_ONLY_TITLE)) return fail("INSTRUCTOR-ONLY MATERIAL SHOWN TO A LEARNER");
       const phase = classPhase(new Date(cls.starts_at), new Date(), cls.duration_minutes);
       const notes = [`phase ${phase}`, body.includes(LEARNER_MARK) ? "class notes shown" : "class notes missing"];
-      if (phase === "before" && !/15 minutes before/.test(body)) return fail("join-link timing message missing");
+      if (phase === "before" && /Join now/.test(body) && Date.now() < new Date(cls.starts_at).getTime() - 15 * 60_000) return fail("join link shown more than 15 minutes early");
+      if (phase === "before" && !/15 minutes before|Join now/.test(body)) return fail("join-link timing message missing");
       if (phase === "open") {
         if (!(await page.getByRole("link", { name: /Join now/ }).isVisible())) return fail("no Join now link during the class");
         notes.push("join link shown");
@@ -511,8 +519,16 @@ function makeSteps({ day, slot, state, sessions, learners }) {
     "instructor.classCheck": () => asInstructor("check the class plan page", async ({ page }) => {
       const { course, cls } = await simClass();
       if (!cls) return skip("no sim class yet");
-      const body = await open(page, `/instructor/courses/${course.id}/live/${cls.id}`);
-      return body.includes(LEARNER_MATERIAL_TITLE) ? pass() : fail("materials not listed");
+      const title = new RegExp(LEARNER_MATERIAL_TITLE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const body = await open(page, `/instructor/courses/${course.id}/live/${cls.id}`).then(async () => {
+        // The materials list streams in after the header, so give it the same 10 s as other pages.
+        for (let end = Date.now() + 10_000; Date.now() < end; await page.waitForTimeout(250)) {
+          const text = await page.locator("body").innerText();
+          if (title.test(text)) return text;
+        }
+        return page.locator("body").innerText();
+      });
+      return title.test(body) ? pass() : fail("materials not listed");
     }),
 
     "instructor.teach": () => asInstructor("teach the live class", async ({ page }) => {
@@ -560,8 +576,13 @@ function makeSteps({ day, slot, state, sessions, learners }) {
       await forLearners("learner kept out of /admin and /instructor", async ({ page }) => {
         for (const p of ["/admin", "/instructor"]) {
           await page.goto(`${SITE}${p}`);
-          const body = await page.locator("body").innerText();
-          if (!new URL(page.url()).pathname.startsWith("/forbidden") && !/forbidden|don.t have access|not allowed/i.test(body)) return fail(`${p} opened for a learner`);
+          // The guard can redirect after the first bytes arrive, so give it up to 10 s before calling it a leak.
+          const kept = () => page.waitForURL(/\/forbidden|\/login/, { timeout: 10000 }).then(() => true, () => false);
+          const blocked = /forbidden|don.t have access|not allowed/i;
+          if (!(await kept()) && !blocked.test(await page.locator("body").innerText())) {
+            const heading = (await page.locator("h1").first().innerText().catch(() => "")).slice(0, 60);
+            return fail(`${p} opened for a learner (still at ${new URL(page.url()).pathname}${heading ? `, heading "${heading}"` : ""})`);
+          }
         }
         return pass();
       });
@@ -646,9 +667,10 @@ function makeSteps({ day, slot, state, sessions, learners }) {
     const course = await courseBySlug(slug);
     if (await isEnrolled(account.id, course.id)) return pass("already enrolled");
     await open(page, `/courses/${slug}`);
-    const btn = page.getByRole("button", { name: /Enroll for free|Enroll free/ });
-    if (!(await btn.first().isVisible().catch(() => false))) return fail("no free enroll button");
-    await btn.first().click();
+    // The page streams in, and on wide screens the same button can sit in a hidden block: wait for a visible one.
+    const btn = page.getByRole("button", { name: /Enroll for free|Enroll free/ }).filter({ visible: true }).first();
+    if (!(await btn.waitFor({ timeout: 15000 }).then(() => true, () => false))) return fail("no free enroll button");
+    await btn.click();
     for (let i = 0; i < 15; i++) {
       await page.waitForTimeout(1000);
       if (await isEnrolled(account.id, course.id)) return pass();
