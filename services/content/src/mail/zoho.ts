@@ -34,7 +34,7 @@ export const unescape = (s: string) =>
 
 /** Which of our addresses a mail was sent to; null = none of the three, so it is never opened. */
 export function mailboxOf(to: string): Mailbox | null {
-  const all = unescape(to).toLowerCase().match(/[a-z0-9._%+-]+@[a-z0-9.-]+/g) ?? [];
+  const all: string[] = unescape(to).toLowerCase().match(/[a-z0-9._%+-]+@[a-z0-9.-]+/g) ?? [];
   return MAILBOXES.find((m) => all.includes(`${m}@${DOMAIN}`)) ?? null;
 }
 

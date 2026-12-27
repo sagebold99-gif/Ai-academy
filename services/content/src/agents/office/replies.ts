@@ -18,7 +18,7 @@ const clock = (iso: string) =>
 
 // Words that say nothing about which course is meant.
 const COMMON = new Set("a an and the to of for in on with your you course courses learning system systems design production engineer engineering introduction basics complete advanced beginner beginners free live using build building".split(" "));
-const tokens = (s: string) => s.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+const tokens = (s: string): string[] => s.toLowerCase().match(/[a-z0-9]+/g) ?? [];
 
 /** The courses a text names: the whole title, its initials (ML, FDE), or a word only that title has. Code, not a model. */
 export function coursesNamed<T extends { title: string }>(text: string, courses: readonly T[]): T[] {

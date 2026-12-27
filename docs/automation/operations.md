@@ -58,7 +58,7 @@ API settings page is open, and says what works depends on the plan, so the first
 
 1. Open https://api-console.zoho.in signed in as the mailbox's owner, press **Add Client**, choose **Self Client**, **Create**.
 2. Tab **Client Secret**: keep the page open. Don't send the values to anyone, also not in a chat.
-3. Tab **Generate Code**: scope `ZohoMail.accounts.READ,ZohoMail.messages.READ`, time 10 minutes, any description, **Create**. Copy the code.
+3. Tab **Generate Code**: scope `ZohoMail.accounts.READ,ZohoMail.messages.READ`, time 10 minutes, any description, **Create**. If it asks, pick Zoho Mail and your organization, then **Create** again. Copy the code.
 4. Within 10 minutes, in Terminal, from the repo: `node scripts/zoho-refresh-token.mjs`. It asks for the three values without showing them and
    prints the refresh token.
 5. At https://vercel.com/sagebold99-3558/ai-academy-prod/settings/environment-variables add `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` and
