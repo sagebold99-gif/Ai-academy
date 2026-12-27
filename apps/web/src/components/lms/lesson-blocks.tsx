@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Calculator, Check, CircleAlert, CircleCheck, CircleX, ListChecks, PenLine, RotateCcw, Split } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCalc, runCalc, type CalcBlock, type Rating } from "@/lib/lms/blocks";
-import { cn } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 
 export function Shell({ icon, label, title, children }: { icon: ReactNode; label: string; title: string; children: ReactNode }) {
   return (
@@ -163,7 +163,7 @@ export function Calc({ block, body }: { block: CalcBlock; body: ReactNode }) {
           <div key={i.name}>
             <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
               <label htmlFor={`${id}-${i.name}`}>{i.label}</label>
-              <span className="font-semibold tabular-nums">{values[i.name].toLocaleString("en-IN")}</span>
+              <span className="font-semibold tabular-nums">{formatNumber(values[i.name])}</span>
             </div>
             <input id={`${id}-${i.name}`} type="range" min={i.min} max={i.max} step={i.step} value={values[i.name]}
               onChange={(e) => setValues((v) => ({ ...v, [i.name]: Number(e.target.value) }))} className="w-full accent-primary" />

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
 import type { InboxItem } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Inbox" };
 
@@ -18,7 +18,6 @@ export default async function InboxPage() {
   const { data, error } = await supabase.rpc("ops_admin_inbox");
   if (error) throw new Error("Failed to load the inbox");
   const items = (data ?? []) as InboxItem[];
-  const n = new Intl.NumberFormat("en-IN");
 
   return (
     <>
@@ -50,7 +49,7 @@ export default async function InboxPage() {
                     {r.oldest_at && <span className="text-xs text-muted-foreground">Oldest from {formatDateTime(r.oldest_at)}</span>}
                   </span>
                   <span className={kind === "problem" ? "text-lg font-semibold tabular-nums text-destructive" : "text-lg font-semibold tabular-nums"}>
-                    {n.format(r.count)}
+                    {formatNumber(r.count)}
                   </span>
                 </Link>
               ))}

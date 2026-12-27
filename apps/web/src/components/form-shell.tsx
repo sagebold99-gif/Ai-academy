@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import type { ActionState } from "@/lib/action-state";
 import { useActionForm } from "@/lib/use-action-form";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 type Errors = Record<string, string[] | undefined> | undefined;
 const ErrorsCtx = createContext<Errors>(undefined);
@@ -65,7 +65,7 @@ export function TzField() {
  * after loading). A viewer whose browser is in another zone sees "IST" after it, so the time can't be misread.
  */
 export function LocalTime({ iso, className }: { iso: string; className?: string }) {
-  const text = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
+  const text = formatDateTime(iso);
   const [suffix, setSuffix] = useState("");
   useEffect(() => {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;

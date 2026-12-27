@@ -4,14 +4,16 @@ import { ArrowRight, BookCheck, Clock, Flame, GraduationCap, LibraryBig, ShieldC
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { OnboardingTour } from "@/components/onboarding-tour";
 import { ProgressRing } from "@/components/progress-ring";
+import { Tooltip } from "@/components/ui/tooltip";
 import { CourseCard } from "@/components/lms/course-card";
 import { CourseCover } from "@/components/lms/course-cover";
 import { PathCard } from "@/components/lms/path-card";
 import { requireUser } from "@/lib/auth/dal";
 import { getCatalog } from "@/lib/lms/catalog";
 import { getMyLearning } from "@/lib/lms/learner";
-import { formatMinutes, pct } from "@/lib/lms/format";
+import { formatMinutes, pct, progressTip } from "@/lib/lms/format";
 import { formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "My learning" };
@@ -44,6 +46,7 @@ export default async function Dashboard() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
+      {user.roles.includes("student") && <OnboardingTour userId={user.id} />}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{mine.courses.length ? (name ? `Welcome back, ${name}` : "Welcome back") : (name ? `Welcome, ${name}` : "Welcome")} 👋</h1>
         <p className="text-muted-foreground">
@@ -53,7 +56,7 @@ export default async function Dashboard() {
       </div>
 
       {current ? (
-        <section className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:grid-cols-[280px_minmax(0,1fr)]">
+        <section data-tour="course" className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:grid-cols-[280px_minmax(0,1fr)]">
           <CourseCover accentName={current.accent} title={current.title} className="h-40 md:h-full" size="lg" label="Continue learning" />
           <div className="flex flex-col gap-4 p-6">
             <div>
@@ -61,7 +64,12 @@ export default async function Dashboard() {
               <p className="text-sm text-muted-foreground">{current.subtitle}</p>
             </div>
             <div className="flex items-center gap-4">
-              <ProgressRing value={pct(current.completed, current.lesson_count)} size={64} />
+              <Tooltip content={progressTip(current.completed, current.lesson_count)}>
+                <button type="button" aria-label={`Course progress: ${pct(current.completed, current.lesson_count)}%`}
+                  className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <ProgressRing value={pct(current.completed, current.lesson_count)} size={64} />
+                </button>
+              </Tooltip>
               <div className="flex-1 text-sm">
                 <p className="font-medium">{current.completed} of {current.lesson_count} lessons complete</p>
                 <p className="text-muted-foreground">
@@ -86,10 +94,10 @@ export default async function Dashboard() {
           </div>
         </section>
       ) : (
-        catalog.paths[0] && <PathCard path={catalog.paths[0]} />
+        catalog.paths[0] && <div data-tour="course"><PathCard path={catalog.paths[0]} /></div>
       )}
 
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <section data-tour="progress" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat icon={GraduationCap} label="Courses enrolled" value={String(mine.stats.enrolled)} />
         <Stat icon={BookCheck} label="Lessons completed" value={String(mine.stats.lessonsCompleted)} />
         <Stat icon={Clock} label="Lesson time completed" value={formatMinutes(mine.stats.minutesLearned)} />

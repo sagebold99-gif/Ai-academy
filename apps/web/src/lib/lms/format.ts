@@ -20,6 +20,11 @@ export function pct(done: number, total: number): number {
   return total > 0 ? Math.round((done / total) * 100) : 0;
 }
 
+/** What a progress percentage means, for the tooltip beside a progress bar or ring. */
+export function progressTip(done: number, total: number): string {
+  return `${done} of ${total} lessons complete. A lesson counts once you press Complete, or pass it if it is a quiz.`;
+}
+
 /** Static class strings per accent so Tailwind can see them. */
 export const ACCENT: Record<string, { cover: string; soft: string; text: string; ring: string; bar: string }> = {
   indigo:  { cover: "from-indigo-600 via-indigo-500 to-sky-500",    soft: "bg-indigo-500/10", text: "text-indigo-600 dark:text-indigo-300",  ring: "ring-indigo-500/30",  bar: "bg-indigo-500" },

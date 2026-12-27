@@ -77,6 +77,12 @@ export function VideoPlayer({ provider, refId, title, lessonId, resumeAt, track 
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const last = useRef(0);
+  // Signed video links stop working after 10 minutes. When the browser's next range request fails, ask our route
+  // for a fresh link and carry on from the same second. A few tries only, so a real outage doesn't loop.
+  const retries = useRef(0);
+  const resumeFrom = useRef<number | null>(resumeAt);
+  const started = useRef(false);
+  const signed = refId.startsWith("/api/video/");
   if (provider === "youtube") {
     const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(refId)}?rel=0&modestbranding=1${resumeAt ? `&start=${resumeAt}` : ""}`;
     return (
@@ -89,7 +95,17 @@ export function VideoPlayer({ provider, refId, title, lessonId, resumeAt, track 
   }
   return (
     <video ref={ref} controls preload="metadata" className="aspect-video w-full rounded-xl border border-border bg-black shadow-lg" src={refId}
-      onLoadedMetadata={() => { if (resumeAt && ref.current) ref.current.currentTime = resumeAt; }}
+      onLoadedMetadata={() => { if (resumeFrom.current && ref.current) ref.current.currentTime = resumeFrom.current; }}
+      onPlaying={() => { retries.current = 0; started.current = true; }}
+      onError={() => {
+        const v = ref.current;
+        if (!v || !signed || retries.current >= 3) return;
+        retries.current += 1;
+        resumeFrom.current = Math.floor(v.currentTime) || resumeFrom.current;
+        v.src = `${refId}?r=${Date.now()}`;
+        v.load();
+        if (started.current) void v.play().catch(() => {});
+      }}
       onTimeUpdate={() => {
         const t = Math.floor(ref.current?.currentTime ?? 0);
         if (track && Math.abs(t - last.current) >= 15) {

@@ -5,7 +5,7 @@ import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/share
 import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions & ShareFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -576,7 +576,14 @@ type TrustFunctions = {
   review_submit: { Args: { _course_id: string; _rating: number; _body: string }; Returns: ReviewStatus };
   review_admin_list: { Args: { _status?: ReviewStatusFilter; _limit?: number }; Returns: AdminReview[] };
   review_admin_decide: { Args: { _review: string; _action: "approve" | "hide" }; Returns: ReviewStatus };
+  // Production hardening, migration 20270101100000_security_hardening.sql
+  verify_audit_chain: { Args: Record<string, never>; Returns: AuditChainCheck[] };
+  log_admin_denied: { Args: { _path: string }; Returns: undefined };
+  check_keyed_rate_limit: { Args: { _bucket: string; _subject: string; _max: number; _window_seconds: number }; Returns: boolean };
+  record_auth_event: { Args: { _action: AuthEventAction; _who: string; _metadata?: Json }; Returns: undefined };
 };
+export type AuditChainCheck = { ok: boolean; rows_checked: number; first_bad_seq: number | null; head_seq: number | null; head_hash: string | null };
+export type AuthEventAction = "auth.otp_requested" | "auth.otp_verified" | "auth.otp_failed" | "auth.otp_limited";
 export type InstructorProfile = { headline: string | null; bio: string | null; link_url: string | null };
 export type PublicReview = { rating: number; body: string; author: string; created_at: string };
 export type CoursePublicExtras = {
@@ -675,3 +682,15 @@ export type SkillResult = {
 };
 export type SkillCheckResult = { submitted_at: string; skills: SkillResult[] };
 export type SkillCheckTotals = { enough: boolean; skills: { title: string; people: number; average: number }[] };
+
+/** Share links for tutor answers, migration 20270101000000_shared_tutor_answers.sql. */
+type ShareFunctions = {
+  learn_share_answer: { Args: { _question: string }; Returns: string };
+  learn_revoke_shared_answer: { Args: { _token: string }; Returns: boolean };
+  shared_answer_by_token: { Args: { _token: string }; Returns: SharedAnswer[] };
+};
+/** What the public share page shows: the copied question and answer and where they came from. Nothing about who asked. */
+export type SharedAnswer = {
+  question: string; answer: string; answered_by: "tutor" | "staff"; course_title: string; course_slug: string;
+  lesson_title: string | null; lesson_slug: string | null; shared_at: string;
+};

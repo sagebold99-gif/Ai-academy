@@ -6,11 +6,10 @@ import { requireUser } from "@/lib/auth/dal";
 import type { BillingDocument, BillingParty } from "@/lib/lms/billing";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import { createClient } from "@/lib/supabase/server";
-import { formatINR } from "@/lib/utils";
+import { formatDate, formatINR } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Invoice", robots: { index: false } };
 
-const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 const stateName = (code: string | null) => (code ? `${INDIAN_STATES.find((s) => s.code === code)?.name ?? "State"} (${code})` : null);
 
 function Party({ title, p }: { title: string; p: BillingParty }) {
@@ -54,7 +53,7 @@ export default async function BillingDocumentPage({ params }: PageProps<"/dashbo
             {credit && d.original_number && <p className="text-xs text-muted-foreground">Against invoice {d.original_number}</p>}
           </div>
           <div className="text-right text-sm">
-            <p>Date: {DATE.format(new Date(d.issued_at))}</p>
+            <p>Date: {formatDate(d.issued_at, "long")}</p>
             {stateName(d.buyer.state_code) && <p className="text-muted-foreground">Place of supply: {stateName(d.buyer.state_code)}</p>}
           </div>
         </header>

@@ -170,11 +170,14 @@ export type Database = {
           actor_id: string | null;
           after: Json | null;
           before: Json | null;
+          chain_seq: number | null;
           created_at: string;
           entity_id: string | null;
           entity_type: string;
           id: number;
           metadata: NonNullable<Json>;
+          prev_hash: string | null;
+          row_hash: string | null;
         };
         ComputedFields: never;
         Insert: {

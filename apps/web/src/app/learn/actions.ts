@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { LIMITS, action, dbErrorMessage } from "@/lib/action";
+import { tutorHourLimit } from "@/lib/ada/limits";
 import { createClient } from "@/lib/supabase/server";
 import { CATALOG_TAG } from "@/lib/lms/catalog";
 import {
@@ -13,6 +14,7 @@ import {
 } from "@/lib/validation/lms";
 import { askTutorSchema } from "@/lib/validation/ops";
 import { answerNow } from "@/lib/tutor-instant";
+import { shareAnswerUrl } from "@/lib/share-links";
 
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 
@@ -77,7 +79,7 @@ export const setCourseStatus = action({ schema: courseStatusSchema, roles: ["adm
 });
 
 /** Agent team S4: a learner's question for the tutor. The RPC checks enrollment, the daily limit and that the tutor is on. */
-export const askTutor = action({ schema: askTutorSchema, rateLimit: LIMITS.submit }, async ({ lessonId, question }) => {
+export const askTutor = action({ schema: askTutorSchema, rateLimit: [LIMITS.submit, tutorHourLimit()] }, async ({ lessonId, question }) => {
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("learn_ask", { _lesson: lessonId, _question: question });
   if (error) {
@@ -91,3 +93,32 @@ export const askTutor = action({ schema: askTutorSchema, rateLimit: LIMITS.submi
   if (instant === "review") return { status: "ok", message: "A teacher will check the answer first. You'll get an email when it's ready." };
   return { status: "ok", message: "Sent. You'll get an email when the answer is ready." };
 });
+
+const shareTokenSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
+/**
+ * A link to one of the learner's own tutor answers (migration 20270101000000). The database copies the question and
+ * answer, so the shared text is always what the tutor wrote. Sharing the same answer again gives back the same link.
+ */
+export const shareTutorAnswer = action(
+  { schema: z.object({ questionId: z.uuid() }), rateLimit: LIMITS.share },
+  async ({ questionId }) => {
+    const supabase = await createClient();
+    const { data: token, error } = await supabase.rpc("learn_share_answer", { _question: questionId });
+    if (error || !shareTokenSchema.safeParse(token).success) {
+      return { status: "error", message: error?.code === "P0002" ? "Only your own answered questions can be shared." : dbErrorMessage(error) };
+    }
+    return { status: "ok", message: "Link copied", data: { url: shareAnswerUrl(token!), token: token! } };
+  },
+);
+
+/** Stops a shared link working. */
+export const stopSharingAnswer = action(
+  { schema: z.object({ token: shareTokenSchema }), rateLimit: LIMITS.share },
+  async ({ token }) => {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("learn_revoke_shared_answer", { _token: token });
+    if (error) return { status: "error", message: dbErrorMessage(error) };
+    return { status: "ok", message: "Link turned off" };
+  },
+);

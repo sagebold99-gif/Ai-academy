@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireRole } from "@/lib/auth/dal";
 import type { PlanItem, WeekPlan, WeekReport } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
-import { cn } from "@/lib/utils";
+import { cn, formatDate, formatDay, formatNumber, formatTime } from "@/lib/utils";
 import { istMondays, planWeekQuerySchema } from "@/lib/validation/ops";
 import { DecidePlanButton, MakePlanButton, PlanItemForm } from "./forms";
 
@@ -18,11 +18,8 @@ const LIVE: Record<string, string> = {
   rejected: "Rejected", failed: "Failed", queued: "Waiting to be made", rendering: "Being made",
 };
 
-const day = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-const time = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
-const weekLabel = (monday: string) =>
-  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${monday}T00:00:00Z`));
-const n = new Intl.NumberFormat("en-IN");
+/** A Monday (YYYY-MM-DD, no time) as "22 Dec". */
+const weekLabel = (monday: string) => formatDay(monday, "short");
 
 function Report({ r }: { r: WeekReport }) {
   if (!r || r.from === undefined) return null;
@@ -34,11 +31,11 @@ function Report({ r }: { r: WeekReport }) {
         <CardDescription>Week of {weekLabel(r.from)}. Video views come from the daily insights run and can lag a day or two.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
-        <p>LinkedIn posts out: <b>{n.format(r.linkedin_posts ?? 0)}</b></p>
-        <p>Instagram posts out: <b>{n.format(r.instagram_posts ?? 0)}</b></p>
-        <p>Videos out: <b>{n.format(r.videos ?? 0)}</b></p>
-        <p>Video views: <b>{n.format(r.video_views ?? 0)}</b></p>
-        {r.top_video && <p className="sm:col-span-2">Best video: {r.top_video.headline} ({n.format(r.top_video.views)} views)</p>}
+        <p>LinkedIn posts out: <b>{formatNumber(r.linkedin_posts ?? 0)}</b></p>
+        <p>Instagram posts out: <b>{formatNumber(r.instagram_posts ?? 0)}</b></p>
+        <p>Videos out: <b>{formatNumber(r.videos ?? 0)}</b></p>
+        <p>Video views: <b>{formatNumber(r.video_views ?? 0)}</b></p>
+        {r.top_video && <p className="sm:col-span-2">Best video: {r.top_video.headline} ({formatNumber(r.top_video.views)} views)</p>}
         {hour && <p className="sm:col-span-2">Videos posted around {hour} did best.</p>}
       </CardContent>
     </Card>
@@ -66,7 +63,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/admin/plan"
   const editable = current?.status === "review";
   const byDay = new Map<string, PlanItem[]>();
   for (const it of items) {
-    const key = day.format(new Date(it.slot_at));
+    const key = formatDate(it.slot_at, "weekday");
     byDay.set(key, [...(byDay.get(key) ?? []), it]);
   }
   const has = (m: string) => list.some((p) => p.week_start === m);
@@ -128,7 +125,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/admin/plan"
                   {rows.map((it) => (
                     <div key={it.id} className={cn("flex flex-col gap-1 rounded-md border p-3", it.dropped && "opacity-60")}>
                       <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <span className="tabular-nums text-muted-foreground">{time.format(new Date(it.slot_at))}</span>
+                        <span className="tabular-nums text-muted-foreground">{formatTime(it.slot_at)}</span>
                         <span className="font-medium">{CHANNEL[it.channel]}</span>
                         <span>{KIND[it.kind]}{it.fact_title ? `: ${it.fact_title}` : ""}</span>
                         {it.dropped && <Badge variant="secondary">Skipped</Badge>}

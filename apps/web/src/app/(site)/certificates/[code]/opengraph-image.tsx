@@ -2,13 +2,13 @@ import { ImageResponse } from "next/og";
 import { verifyCertificate } from "@/lib/lms/certificates";
 import { certificateDisplayUrl } from "@/lib/lms/certificate-share";
 import { publicEnv } from "@/lib/env";
+import { formatDate } from "@/lib/locale";
 
 // The picture LinkedIn and other sites show when someone shares a certificate link.
 export const alt = "AI Academy certificate of completion";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 const ACCENT = "#3730a3";
 
 function Mark({ px }: { px: number }) {
@@ -43,7 +43,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
             <div style={{ marginTop: 18, fontSize: course.length > 50 ? 28 : 36, fontWeight: 600, color: "#33324a" }}>{course}</div>
             <div style={{ marginTop: "auto", display: "flex", justifyContent: "space-between", fontSize: 22, color: "#4a4960" }}>
               <div style={{ display: "flex", color: valid ? "#166534" : "#4a4960" }}>
-                {valid ? `Verified · Issued ${DATE.format(new Date(cert.issued_at))}` : `${certificateDisplayUrl(publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, ""))}/certificates`}
+                {valid ? `Verified · Issued ${formatDate(cert.issued_at, "long")}` : `${certificateDisplayUrl(publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, ""))}/certificates`}
               </div>
               <div style={{ display: "flex" }}>{valid ? cert.code : ""}</div>
             </div>

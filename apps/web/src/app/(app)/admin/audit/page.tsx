@@ -23,8 +23,9 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (action) query = action.includes(".") ? query.eq("action", action) : query.like("action", `${action}.%`);
-  const { data: rows, count, error } = await query;
+  const [{ data: rows, count, error }, { data: chain }] = await Promise.all([query, supabase.rpc("verify_audit_chain")]);
   if (error) throw new Error("Failed to load audit log");
+  const check = chain?.[0] ?? null;
 
   // Resolve actor emails in one round trip (admins can read all profiles under RLS).
   const actorIds = [...new Set((rows ?? []).map((r) => r.actor_id).filter((x): x is string => !!x))];
@@ -41,6 +42,13 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Audit log</h1>
           <p className="text-sm text-muted-foreground">Append-only. Written by database triggers and admin RPCs, never by the client.</p>
+          <p role="status" className={check?.ok ? "text-sm text-success" : "text-sm text-destructive"}>
+            {!check
+              ? "The hash chain could not be checked (the database update for it may not be applied yet)."
+              : check.ok
+                ? `Hash chain intact: ${check.rows_checked} entries checked. Newest hash ${check.head_hash?.slice(0, 16) ?? "none"}…`
+                : `Hash chain broken at entry ${check.first_bad_seq}: an entry was changed or removed. See docs/security-hardening.md.`}
+          </p>
         </div>
         <form className="flex gap-2">
           <Input name="action" defaultValue={action ?? ""} placeholder="e.g. role or role.granted" className="w-56" />
@@ -48,11 +56,12 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
         </form>
       </div>
       <Table>
-        <THead><TR><TH>When (IST)</TH><TH>Actor</TH><TH>Action</TH><TH>Entity</TH><TH>Change</TH></TR></THead>
+        <THead><TR><TH>#</TH><TH>When (IST)</TH><TH>Actor</TH><TH>Action</TH><TH>Entity</TH><TH>Change</TH></TR></THead>
         <TBody>
-          {(rows ?? []).length === 0 && <TR><TD colSpan={5} className="text-center text-muted-foreground">No entries.</TD></TR>}
+          {(rows ?? []).length === 0 && <TR><TD colSpan={6} className="text-center text-muted-foreground">No entries.</TD></TR>}
           {(rows ?? []).map((r) => (
             <TR key={r.id}>
+              <TD className="font-mono text-xs text-muted-foreground" title={r.row_hash ? `hash ${r.row_hash}` : undefined}>{r.chain_seq ?? "–"}</TD>
               <TD className="whitespace-nowrap text-muted-foreground">{formatDateTime(r.created_at)}</TD>
               <TD className="text-xs">{r.actor_id ? (emailOf.get(r.actor_id) ?? r.actor_id) : "system"}</TD>
               <TD><Badge variant="outline" className="font-mono">{r.action}</Badge></TD>
