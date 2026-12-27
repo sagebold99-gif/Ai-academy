@@ -15,7 +15,7 @@ export function ConsentForm() {
     <FormShell action={startCheck} submitLabel="Start the check" pendingText="Starting…">
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" name="consent" value="yes" required className={box} />
-        <span>I agree that AI Academy stores my answers and result to choose my practice, as described above.</span>
+        <span>I agree that Ship AI Academy stores my answers and result to choose my practice, as described above.</span>
       </label>
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" name="adult" value="yes" required className={box} />

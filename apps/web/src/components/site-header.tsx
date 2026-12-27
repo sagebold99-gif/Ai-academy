@@ -57,11 +57,13 @@ async function FooterAuthLink() {
 
 export function SiteFooter() {
   return (
+    // pb-24 leaves room under the links for the floating "Ask Ada" button, so it never covers the last row.
     <footer className="mt-auto border-t print:hidden border-border/60">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 pt-8 pb-24 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <span>© Ship AI Academy · Built in India for working engineers</span>
         <span className="flex flex-wrap gap-x-4 gap-y-1">
           <Link href="/courses" className="hover:text-foreground">Courses</Link>
+          <Link href="/news" className="hover:text-foreground">AI news</Link>
           <Link href="/certificates" className="hover:text-foreground">Verify a certificate</Link>
           <Link href="/terms" className="hover:text-foreground">Terms</Link>
           <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
