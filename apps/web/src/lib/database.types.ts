@@ -565,6 +565,8 @@ export type ResearchAdminView = {
 type TrustFunctions = {
   course_public_extras: { Args: { _course_id: string }; Returns: CoursePublicExtras | null };
   site_live_summary: { Args: Record<string, never>; Returns: SiteLiveSummary };
+  /** Lessons of a published course that carry a video (ids only), migration 20261231300000. */
+  course_video_lessons: { Args: { _course_id: string }; Returns: string[] };
   staff_instructor_profile: { Args: { _course_id: string }; Returns: InstructorProfile & { updated_at: string | null } };
   staff_save_instructor_profile: {
     Args: { _course_id: string; _headline: string | null; _bio: string | null; _link_url: string | null };

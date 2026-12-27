@@ -66,7 +66,7 @@ def tts_beats(beats, voice, voices_dir, tmp):
         start = t
         caps = []
         for s in sentences(b["narration"]):
-            samples, sr = k.create(s, voice=voice, speed=1.0, lang="en-us")
+            samples, sr = k.create(s, voice=voice, speed=1.0, lang="en-gb" if voice.startswith("b") else "en-us")
             dur = len(samples) / sr
             caps.append((t, t + dur, s))
             out.append(samples.astype(np.float32)); t += dur
@@ -83,13 +83,17 @@ def tts_beats(beats, voice, voices_dir, tmp):
 
 
 # ---------------------------------------------------------------- drawing helpers
+# Footer text; render() fills it from the script ("course", "unit"). Defaults keep old FDE scripts working.
+FOOTER = {"course": "Forward Deployed AI Engineer", "unit": "Week"}
+
+
 def background(d, t, week, total, now):
     # faint dot grid drifting slowly
     off = (now * 6) % 40
     for x in range(-40, W + 40, 40):
         for y in range(-40, H + 40, 40):
             d.point((x + off, y + off / 2), fill=(30, 44, 70))
-    d.text((48, H - 46), f"Ship AI Academy  ·  Forward Deployed AI Engineer  ·  Week {week}", font=F["small"], fill=MUTED)
+    d.text((48, H - 46), f"Ship AI Academy  ·  {FOOTER['course']}  ·  {FOOTER['unit']} {week}", font=F["small"], fill=MUTED)
     d.rectangle((0, H - 6, W, H), fill=PANEL)
     d.rectangle((0, H - 6, int(W * now / total), H), fill=ACCENT)
 
@@ -272,6 +276,8 @@ R = {"title": r_title, "bullets": r_bullets, "checklist": lambda d, b, lt, dur: 
 def render(script_path, out_path, voices_dir):
     s = json.load(open(script_path, encoding="utf-8"))
     beats = s["beats"]
+    FOOTER["course"] = s.get("course", FOOTER["course"])
+    FOOTER["unit"] = s.get("unit", FOOTER["unit"])
     with tempfile.TemporaryDirectory() as tmp:
         wav, tl, total = tts_beats(beats, s.get("voice", "af_heart"), voices_dir, tmp)
         caps = [c for t in tl for c in t["caps"]]
