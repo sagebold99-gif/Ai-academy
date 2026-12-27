@@ -25,6 +25,7 @@ const PAPER = "#fbf9f4";
 const INK = "#1c1b2e";
 const MUTED = "#5b5a6e";
 const ACCENT = "#3730a3";
+const SAFFRON = "#F4A51C"; // the logo's prompt colour (docs/brand.md)
 const RULE = "#c9c4b5";
 
 
@@ -120,10 +121,11 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
   };
   const line = (x: number, y: number, w: number, color: string) => doc.rect(x, y, w, 1).fill(color);
   // The Prompt Sail mark (docs/brand.md): ">_" drawn as a sailboat, on a 64-unit grid scaled to `size`.
-  const mark = (x: number, y: number, size: number, color: string, opacity = 1) => {
-    doc.save().translate(x, y).scale(size / 64).lineCap("round").lineJoin("round").strokeColor(color, opacity).fillColor(color, opacity);
-    doc.lineWidth(7.5).path("M19 10 L41 25.5 L19 41").stroke();
-    doc.lineWidth(2).path("M9 47 H55 L49.5 55 H14.5 Z").fillAndStroke();
+  // `sail` colours the prompt alone (saffron gold on the brand tile).
+  const mark = (x: number, y: number, size: number, color: string, opacity = 1, sail = color) => {
+    doc.save().translate(x, y).scale(size / 64).lineCap("round").lineJoin("round");
+    doc.lineWidth(7.5).strokeColor(sail, opacity).path("M19 10 L41 25.5 L19 41").stroke();
+    doc.lineWidth(2).strokeColor(color, opacity).fillColor(color, opacity).path("M9 47 H55 L49.5 55 H14.5 Z").fillAndStroke();
     doc.restore();
   };
 
@@ -137,7 +139,7 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
 
   // Header: logo, name, certificate ID.
   doc.roundedRect(LEFT, 64, 34, 34, 9).fill(ACCENT);
-  mark(LEFT + 4, 68, 26, "#ffffff");
+  mark(LEFT + 4, 68, 26, "#ffffff", 1, SAFFRON);
   put("Ship AI Academy", LEFT + 44, 64, 34, "semibold", 19, INK);
   put(cert.code, RIGHT, 64, 34, "mono", 12, INK, { align: "right", spacing: 0.24 });
   put("CERTIFICATE ID", RIGHT - width(cert.code, "mono", 12, 0.24) - 10, 64, 34, "sans", 12, MUTED, { align: "right", spacing: 0.96 });
@@ -220,7 +222,7 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
       doc.font("semibold").fontSize(10.5).fillColor(ACCENT).text(ch, 70 - widths[i] / 2, 20, { lineBreak: false, baseline: "alphabetic" });
       doc.restore();
     });
-    mark(52, 52, 36, "#ffffff");
+    mark(52, 52, 36, "#ffffff", 1, SAFFRON);
     doc.restore();
   }
 

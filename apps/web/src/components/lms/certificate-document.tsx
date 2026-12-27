@@ -17,15 +17,16 @@ const INK = "#1c1b2e";
 const MUTED = "#5b5a6e";
 const ACCENT = "#3730a3";
 const RULE = "#c9c4b5";
+const SAFFRON = "#F4A51C"; // the logo's prompt colour (docs/brand.md)
 
 const MONO: CSSProperties = { fontFamily: "var(--font-geist-mono), ui-monospace, monospace" };
 const CAPS: CSSProperties = { fontSize: u(12), letterSpacing: "0.08em", textTransform: "uppercase", color: MUTED };
 
-/** The Prompt Sail mark (docs/brand.md): ">_" drawn as a sailboat, on a 64-unit grid. */
-function Mark({ size, color }: { size: string; color: string }) {
+/** The Prompt Sail mark (docs/brand.md): ">_" drawn as a sailboat, on a 64-unit grid. `sail` colours the prompt alone. */
+function Mark({ size, color, sail = color }: { size: string; color: string; sail?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 64 64" style={{ width: size, height: size }} fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M19 10 L41 25.5 L19 41" strokeWidth="7.5" />
+      <path d="M19 10 L41 25.5 L19 41" stroke={sail} strokeWidth="7.5" />
       <path d="M9 47 H55 L49.5 55 H14.5 Z" fill={color} strokeWidth="2" />
     </svg>
   );
@@ -44,7 +45,7 @@ function Seal() {
         <textPath href="#cert-seal-ring">SHIP AI ACADEMY · VERIFIED CERTIFICATE ·</textPath>
       </text>
       <g transform="translate(52 52) scale(0.5625)" fill="none" stroke="#ffffff" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M19 10 L41 25.5 L19 41" strokeWidth="7.5" />
+        <path d="M19 10 L41 25.5 L19 41" stroke={SAFFRON} strokeWidth="7.5" />
         <path d="M9 47 H55 L49.5 55 H14.5 Z" fill="#ffffff" strokeWidth="2" />
       </g>
     </svg>
@@ -99,7 +100,7 @@ export function CertificateDocument({ cert, verifyUrl, verifyDisplay, legalName 
         <div className="flex items-center justify-between">
           <div className="flex items-center" style={{ gap: u(10) }}>
             <span className="grid place-items-center" style={{ width: u(34), height: u(34), borderRadius: u(9), background: ACCENT }}>
-              <Mark size={u(26)} color="#ffffff" />
+              <Mark size={u(26)} color="#ffffff" sail={SAFFRON} />
             </span>
             <span style={{ fontSize: u(19), fontWeight: 600, letterSpacing: "-0.01em" }}>Ship AI Academy</span>
           </div>

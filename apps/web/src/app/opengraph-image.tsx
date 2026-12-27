@@ -25,9 +25,9 @@ export default function Image() {
           {/* The Prompt Sail mark (see docs/brand.md), drawn inline because ImageResponse can't load public files here. */}
           <svg width="88" height="88" viewBox="0 0 64 64">
             <rect width="64" height="64" rx="14" fill="#4F46E5" />
-            <g transform="translate(8.32 8.32) scale(0.74)" fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 10 L41 25.5 L19 41" strokeWidth="7.5" />
-              <path d="M9 47 H55 L49.5 55 H14.5 Z" fill="#fff" strokeWidth="2" />
+            <g transform="translate(8.32 8.32) scale(0.74)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 10 L41 25.5 L19 41" stroke="#F4A51C" strokeWidth="7.5" />
+              <path d="M9 47 H55 L49.5 55 H14.5 Z" fill="#fff" stroke="#fff" strokeWidth="2" />
             </g>
           </svg>
           <div style={{ fontSize: 36, opacity: 0.85 }}>shipaiacademy.com</div>
