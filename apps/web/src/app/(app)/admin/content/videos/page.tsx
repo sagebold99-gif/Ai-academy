@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/auth/dal";
 import type { ContentVideo, VideoInsights, VideoMetric, VideoSettingsView, VideoStatus, YoutubeInfo, YoutubeStatus } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { signedVideoLink } from "@/lib/supabase/video-links";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime, formatNumber } from "@/lib/utils";
 import { VIDEO_VIEWS, videoViewSchema, type VideoView } from "@/lib/validation/video";
 import {
   DecideVideoButtons,
@@ -40,8 +40,7 @@ const YT_LABEL: Record<YoutubeStatus, string> = {
 /** Only YouTube's own id format becomes a link. */
 const youtubeHref = (id: string | null) => (id && /^[A-Za-z0-9_-]{6,20}$/.test(id) ? `https://www.youtube.com/shorts/${id}` : undefined);
 
-const num = new Intl.NumberFormat("en-IN");
-const fmt = (n: number | null | undefined) => (n == null ? "–" : num.format(n));
+const fmt = (n: number | null | undefined) => (n == null ? "–" : formatNumber(n));
 const NETWORK: Record<VideoMetric["platform"], string> = { instagram: "Instagram", youtube: "YouTube" };
 
 /** One line of numbers per network under a posted video. */

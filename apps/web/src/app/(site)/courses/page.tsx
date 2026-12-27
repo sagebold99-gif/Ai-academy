@@ -5,11 +5,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCard } from "@/components/lms/course-card";
 import { PathCard } from "@/components/lms/path-card";
 import { getCatalog } from "@/lib/lms/catalog";
+import { JsonLd, OG_BASE, SITE_OG_IMAGE, breadcrumbLd } from "@/lib/seo";
+
+const TITLE = "AI Engineering Courses: LLMs, RAG, Agents, ML and Data Science";
+// Says only what holds for every course listed: each one has a self-paced plan (src/lib/lms/tiers.ts).
+const DESCRIPTION =
+  "AI engineering courses and learning paths for working engineers: LLMs, RAG, agentic systems, machine learning and data science. Learn at your own pace.";
 
 export const metadata: Metadata = {
-  title: "Courses",
-  description: "Applied AI engineering courses and learning paths.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: "/courses" },
+  // Setting openGraph here replaces the root layout's, so the type, locale and preview image are stated again.
+  openGraph: { ...OG_BASE, title: TITLE, description: DESCRIPTION, url: "/courses", images: [SITE_OG_IMAGE] },
 };
 
 async function List() {
@@ -34,9 +42,10 @@ async function List() {
 export default function CoursesPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
+      <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Courses", path: "/courses" }])} />
       <div className="mb-10">
-        <h1 className="text-3xl font-semibold tracking-tight">Explore</h1>
-        <p className="mt-1 text-muted-foreground">Guided paths and standalone courses for engineers building with LLMs.</p>
+        <h1 className="text-3xl font-semibold tracking-tight">AI engineering courses for working engineers</h1>
+        <p className="mt-1 text-muted-foreground">Guided learning paths and standalone courses that you take at your own pace.</p>
       </div>
       <Suspense fallback={<div className="grid gap-6"><Skeleton className="h-64" /><Skeleton className="h-72" /></div>}>
         <List />

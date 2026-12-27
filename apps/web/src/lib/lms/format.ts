@@ -3,6 +3,12 @@ import type { Course, CourseLevel, LessonKind } from "@/lib/database.types";
 export const LEVEL_LABEL: Record<CourseLevel, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
 export const KIND_LABEL: Record<LessonKind, string> = { video: "Video", article: "Reading", quiz: "Quiz", lab: "Hands-on lab" };
 
+/** Course-page label: a reading or lab that opens with a video says so ("Video + reading"). */
+export function lessonLabel(l: { kind: LessonKind; has_video?: boolean }): string {
+  if (!l.has_video || l.kind === "video") return KIND_LABEL[l.kind];
+  return l.kind === "lab" ? "Video + lab" : l.kind === "quiz" ? KIND_LABEL.quiz : "Video + reading";
+}
+
 export function formatMinutes(min: number): string {
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);
@@ -12,6 +18,11 @@ export function formatMinutes(min: number): string {
 
 export function pct(done: number, total: number): number {
   return total > 0 ? Math.round((done / total) * 100) : 0;
+}
+
+/** What a progress percentage means, for the tooltip beside a progress bar or ring. */
+export function progressTip(done: number, total: number): string {
+  return `${done} of ${total} lessons complete. A lesson counts once you press Complete, or pass it if it is a quiz.`;
 }
 
 /** Static class strings per accent so Tailwind can see them. */

@@ -158,3 +158,6 @@ body {
 .block-prose blockquote { border-left: 3px solid var(--border); padding-left: 0.75rem; }
 .block-prose table { display: block; overflow-x: auto; }
 .block-prose :is(th, td) { border-bottom: 1px solid var(--border); padding: 0.375rem 0.75rem 0.375rem 0; text-align: left; vertical-align: top; }
+
+/* The onboarding tour's current step (src/components/onboarding-tour.tsx). An outline, so the layout doesn't move. */
+[data-tour-active] { outline: 3px solid var(--primary); outline-offset: 4px; scroll-margin: 6rem; }

@@ -3,8 +3,10 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Input, Textarea } from "@/components/ui/input";
 import { idleState, type ActionState } from "@/lib/action-state";
-import type { FirstWeekEmail, LearnSettings } from "@/lib/database.types";
-import { answerQuestion, closeQuestion, decideDraft, requestDraft, saveFirstWeek, saveLearnSettings, saveLiveReminders } from "./actions";
+import type { FirstWeekEmail, LearnSettings, SuggestSettings } from "@/lib/database.types";
+import {
+  answerQuestion, closeQuestion, decideDraft, requestDraft, saveFirstWeek, saveLearnSettings, saveLiveReminders, saveSuggestCard, saveSuggestEmail,
+} from "./actions";
 
 function Status({ state }: { state: ActionState }) {
   if (state.status === "ok") return <p className="text-xs text-muted-foreground">{state.message}</p>;
@@ -86,6 +88,48 @@ export function FirstWeekForm({ email }: { email: FirstWeekEmail }) {
         {email.key === "first_week" ? ", {done} and {total} (lessons)" : ""}.
       </p>
       <Toggle name="enabled" on={email.enabled} label="Send this email" hint="Saving it switched on approves exactly these words. Only the superadmin can." />
+      <div className="flex items-center gap-3">
+        <SubmitButton size="sm" pendingText="Saving…">Save</SubmitButton>
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function SuggestCardForm({ on }: { on: boolean }) {
+  const [state, formAction] = useActionState(saveSuggestCard, idleState);
+  return (
+    <form action={formAction} className="flex flex-col gap-3">
+      <Toggle name="inApp" on={on} label="Show warm learners a next course on their dashboard"
+        hint="One card with one paid course, the one they looked at most. They can press Not now to hide it for good, and tick a box to get suggestions by email." />
+      <div className="flex items-center gap-3">
+        <SubmitButton size="sm" pendingText="Saving…">Save</SubmitButton>
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function SuggestEmailForm({ settings }: { settings: SuggestSettings }) {
+  const [state, formAction] = useActionState(saveSuggestEmail, idleState);
+  return (
+    <form action={formAction} className="flex flex-col gap-3 rounded-md border p-4">
+      <div>
+        <h3 className="text-sm font-medium">Course suggestion email</h3>
+        <p className="text-xs text-muted-foreground">
+          One email per learner and course, at most one every 14 days, only to warm learners who ticked “Email me course suggestions”
+          ({settings.opted_in} so far). {settings.email_on ? `On. Sent ${settings.sent_30d} in 30 days.` : "Off."}
+        </p>
+      </div>
+      <label htmlFor="suggest-subject" className="text-xs font-medium">Subject</label>
+      <Input id="suggest-subject" name="subject" defaultValue={settings.subject} maxLength={120} required />
+      <label htmlFor="suggest-body" className="text-xs font-medium">Text</label>
+      <Textarea id="suggest-body" name="body" defaultValue={settings.body} rows={6} required />
+      <p className="text-xs text-muted-foreground">
+        “Hi” with their first name, a button to the course page and the stop link are added. You can use {"{course}"} for the course&apos;s name.
+        Leave out prices and discounts here: they change, and this text is sent as saved.
+      </p>
+      <Toggle name="enabled" on={settings.email_on} label="Send this email" hint="Saving it switched on approves exactly these words. Only the superadmin can." />
       <div className="flex items-center gap-3">
         <SubmitButton size="sm" pendingText="Saving…">Save</SubmitButton>
         <Status state={state} />

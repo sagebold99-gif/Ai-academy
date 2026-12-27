@@ -1,7 +1,9 @@
 import "server-only";
+import { after } from "next/server";
 import { z } from "zod";
 import { probePrivateRoute, runLearnerWork, type LlmOptions } from "@academy/content/learner-work";
 import { verifyRequest, SIGNATURE_HEADER } from "@academy/shared/service-auth";
+import { markAnswers } from "@/lib/coding/mark";
 import { publicEnv } from "@/lib/env";
 import { serviceDb } from "@/lib/supabase/service";
 import { instantConfig } from "@/lib/tutor-instant";
@@ -61,6 +63,8 @@ export async function handleClock(req: Request): Promise<Response> {
     // Career skill checks are deleted 12 months after they are finished, as the privacy policy promises.
     const { error: purgeError } = await db.rpc("skill_check_purge");
     if (purgeError) log(`skill check purge failed (${purgeError.code || "no answer"})`);
+    // Coding answers whose marking was paused or lost (docs/coding-tests.md), once the clock has its reply.
+    after(() => markAnswers({ limit: 5 }));
     return Response.json(data);
   }
   if (cmd.data.job === "undo") {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand";
+import { SearchButton } from "@/components/search-button";
 import { ThemeToggle } from "@/components/theme";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,8 +10,10 @@ import { requireUser } from "@/lib/auth/dal";
 import { ROLE_LABEL } from "@academy/shared/rbac";
 import { cookies } from "next/headers";
 import { REF_COOKIE } from "@/lib/referral-cookie";
+import { SRC_COOKIE } from "@/lib/source-cookie";
 import { MobileNavToggle, Nav } from "./nav";
 import { ReferralClaimOnMount } from "./referral-claim";
+import { SourceClaimOnMount } from "./source-claim";
 
 function initials(s: string) {
   // Letters only, so a name like "[TEST] Student" shows "TS" and not "[S" (bug B15).
@@ -53,6 +56,12 @@ async function ReferralClaim() {
   return jar.has(REF_COOKIE) ? <ReferralClaimOnMount /> : null;
 }
 
+/** If the visitor arrived through a campaign link (utm_source) before signing in, record it once. */
+async function SourceClaim() {
+  const jar = await cookies();
+  return jar.has(SRC_COOKIE) ? <SourceClaimOnMount /> : null;
+}
+
 const NavFallback = () => <div className="flex flex-col gap-2"><Skeleton className="h-8" /><Skeleton className="h-8" /><Skeleton className="h-8" /></div>;
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -62,6 +71,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <header className="sticky top-0 z-40 flex h-14 print:hidden items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md md:hidden">
         <Logo href="/dashboard" />
         <div className="flex items-center gap-1">
+          <SearchButton compact />
           <ThemeToggle />
           {/* MobileNavToggle reads the URL (usePathname), so it needs its own Suspense
               boundary on dynamic routes like /dashboard/courses/[course]. */}
@@ -82,6 +92,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Logo href="/dashboard" />
           <ThemeToggle />
         </div>
+        <SearchButton className="w-full justify-start sm:w-full" />
         <div className="flex-1 overflow-y-auto">
           <Suspense fallback={<NavFallback />}><NavForUser /></Suspense>
         </div>
@@ -89,6 +100,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </aside>
 
       <Suspense fallback={null}><ReferralClaim /></Suspense>
+      <Suspense fallback={null}><SourceClaim /></Suspense>
       <main className="min-w-0 flex-1 p-4 sm:p-6 md:p-10 print:p-0">
         <Suspense fallback={<Skeleton className="h-40 w-full max-w-3xl" />}>{children}</Suspense>
       </main>

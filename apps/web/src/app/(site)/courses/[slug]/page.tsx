@@ -10,6 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CourseViewNote } from "@/components/suggest/course-view-note";
+import { TrackOnMount } from "@/components/track-on-mount";
+import { CourseCard } from "@/components/lms/course-card";
 import { CourseCover } from "@/components/lms/course-cover";
 import { Curriculum } from "@/components/lms/curriculum";
 import { TierCompare, TierSummary, TIERS_ANCHOR, type TierKey } from "@/components/lms/tier-compare";
@@ -18,21 +21,29 @@ import { getCatalog, getCourse, getCourseExtras, isTestCourse, lessonOrder, type
 import type { CoursePublicExtras } from "@/lib/database.types";
 import { getCourseProgress } from "@/lib/lms/learner";
 import { LEVEL_LABEL, formatMinutes, pct } from "@/lib/lms/format";
+import { relatedCourses } from "@/lib/lms/related";
 import { courseOffer, type CourseOffer } from "@/lib/lms/tiers";
+import { TermTip } from "@/components/ui/tooltip";
+import { PRICE_TERMS } from "@/lib/lms/price-terms";
 import { formatINR, plural } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { enrollCourse } from "@/app/learn/actions";
-import { JsonLd, SITE_NAME, organizationLd, siteUrl } from "@/lib/seo";
+import { JsonLd, OG_BASE, breadcrumbLd, courseMetaDescription, courseSeoTitle, organizationLd, personLd, siteUrl } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/courses/[slug]">): Promise<Metadata> {
   const course = await getCourse((await params).slug);
   if (!course) return { title: "Course not found" };
-  // Test courses open by link for testing, but search engines shouldn't list them.
+  // The <title> uses words people search for (lib/seo.tsx). Link previews keep the course's own name, which is also
+  // what the preview picture (opengraph-image.tsx beside this file) shows.
+  const description = courseMetaDescription(course);
   return {
-    title: course.title,
-    description: course.subtitle ?? undefined,
+    title: courseSeoTitle(course),
+    description,
     alternates: { canonical: `/courses/${course.slug}` },
-    openGraph: { siteName: SITE_NAME, title: course.title, description: course.subtitle ?? undefined, url: `/courses/${course.slug}` },
+    // No `images` here on purpose: the picture comes from opengraph-image.tsx and twitter-image.tsx in this folder.
+    openGraph: { ...OG_BASE, title: course.title, description, url: `/courses/${course.slug}` },
+    twitter: { card: "summary_large_image", title: course.title, description },
+    // Test courses open by link for testing, but search engines shouldn't list them.
     ...(isTestCourse(course) ? { robots: { index: false, follow: false } } : {}),
   };
 }
@@ -141,7 +152,7 @@ async function EnrollPanel({ course, offer }: { course: CourseDetail; offer: Cou
           <>
             <dl className="grid grid-cols-2 gap-y-1 text-sm">
               <dt className="text-muted-foreground">{offer.cohort ? "Self-paced price" : "Price"}</dt><dd className="text-right tabular-nums">{formatINR(course.price_paise)}</dd>
-              <dt className="text-muted-foreground">GST (18%, est.)</dt><dd className="text-right tabular-nums">{formatINR(gst)}</dd>
+              <dt className="text-muted-foreground"><TermTip content={PRICE_TERMS.gstEstimate}>GST</TermTip> (18%, est.)</dt><dd className="text-right tabular-nums">{formatINR(gst)}</dd>
               <dt className="font-medium">Total</dt><dd className="text-right font-semibold tabular-nums">{formatINR(course.price_paise + gst)}</dd>
             </dl>
             {offer.cohort ? <>{cohortCta}{buySelf("secondary")}</> : buySelf()}
@@ -222,14 +233,18 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
   // The cohort's "Starts"/"Started" label reads today's date, so this part renders per request.
   await connection();
   const offer = courseOffer(course);
-  const [panel, extras, cohortCourses] = await Promise.all([
+  const [panel, extras, catalog] = await Promise.all([
     EnrollPanel({ course, offer }),
     getCourseExtras(course.id),
-    // A free course points to the courses that sell a live cohort, so "free" is never read as live teaching.
-    offer.selfPaced.free && !offer.cohort
-      ? getCatalog().then(({ courses }) => courses.filter((c) => c.id !== course.id && c.cohort_price_paise != null).map((c) => ({ slug: c.slug, title: c.title })))
-      : Promise.resolve([]),
+    // The shared, cached catalogue (no extra query per visitor). If it can't be read the page still renders,
+    // without the links that depend on it.
+    getCatalog().catch(() => null),
   ]);
+  // A free course points to the courses that sell a live cohort, so "free" is never read as live teaching.
+  const cohortCourses = catalog && offer.selfPaced.free && !offer.cohort
+    ? catalog.courses.filter((c) => c.id !== course.id && c.cohort_price_paise != null).map((c) => ({ slug: c.slug, title: c.title }))
+    : [];
+  const related = catalog ? relatedCourses(catalog, course.id) : [];
   const enrolledOrFree = (l: { is_preview: boolean }) => panel.signedIn && (l.is_preview || course.price_paise === 0);
 
   // Course details for Google's course results. No price: prices change (and test prices may be live).
@@ -242,10 +257,26 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
         description: course.subtitle ?? course.title,
         url: `${siteUrl()}/courses/${course.slug}`,
         provider: organizationLd(),
+        // The instructor as shown under "About the instructor": the saved name, plus the headline and profile link if any.
+        ...(course.instructor_name
+          ? { instructor: personLd({ name: course.instructor_name, headline: extras.instructor?.headline, link: extras.instructor?.link_url }) }
+          : {}),
       };
+  const trailLd = isTestCourse(course)
+    ? null
+    : breadcrumbLd([{ name: "Home", path: "/" }, { name: "Courses", path: "/courses" }, { name: course.title, path: `/courses/${course.slug}` }]);
   return (
     <>
-      {courseLd && <JsonLd data={courseLd} />}
+      {courseLd && trailLd && <JsonLd data={[courseLd, trailLd]} />}
+      {/* Test courses are left out of both: they are for testing, not for ads or suggestions. */}
+      {!isTestCourse(course) && (
+        <>
+          {/* Passed to Google and Meta only for visitors who allowed advertising cookies (docs/marketing-tracking.md). */}
+          <TrackOnMount event="view_course" course={course.slug} />
+          {/* Signed-in learners only: remembers which course pages they open (docs/automation/warm-learners.md). */}
+          {panel.signedIn && <CourseViewNote slug={course.slug} />}
+        </>
+      )}
       <section className="relative isolate overflow-hidden border-b border-border/60">
         <div className="bg-grid absolute inset-0 -z-10" />
         <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -321,6 +352,21 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
           <Reviews extras={extras} />
         </div>
       </div>
+      {related.length > 0 && (
+        <section className="border-t border-border/60">
+          <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 className="text-lg font-semibold tracking-tight">Related courses</h2>
+              <Link href="/courses" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+                All courses <ArrowRight className="size-4" />
+              </Link>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((c) => <CourseCard key={c.id} course={c} />)}
+            </div>
+          </div>
+        </section>
+      )}
     </>
   );
 }

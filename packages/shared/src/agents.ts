@@ -73,6 +73,11 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   "community.post": "Post an approved comment reply",
   "email.draft": "Write the weekly newsletter",
   "email.campaign": "Weekly newsletter to subscribers",
+  // Occasion campaigns (docs/automation/campaigns.md).
+  "campaign.plan": "Write the banner line and announcement for an occasion campaign",
+  "campaign.launch": "Discount campaign to start",
+  "campaign.announce": "Offer email to subscribers who asked for offers",
+  "campaign.review": "Review a finished campaign's numbers",
   // Standing daily work (docs/automation/agents-24x7.md, "Standing work").
   "support.notes": "Draft new help notes from the course list",
   "help.notes": "New help notes for the Help desk",
@@ -92,11 +97,14 @@ export const OUTWARD_TASK_AUTHOR: Record<string, string> = {
   "admissions.send": "admissions-advisor",
   "community.reply": "community",
   "email.campaign": "email-marketer",
+  "campaign.launch": "campaign-manager",
+  "campaign.announce": "campaign-manager",
 };
 
 /** Outward types the superadmin can send back with a note (ops.task_types.revise_type is set). */
 export const SEND_BACK_TYPES: ReadonlySet<string> = new Set([
   "support.send", "safety.hold", "grading.share", "instructor.send", "admissions.send", "community.reply", "email.campaign",
+  "campaign.launch",
 ]);
 
 /**
@@ -141,6 +149,7 @@ export const AGENT_JOBS = {
   "design-card": { agent: "designer", items: "done" },
   community: { agent: "community", items: "done" },
   "email-draft": { agent: "email-marketer", items: "done" },
+  "campaign-plan": { agent: "campaign-manager", items: "done" },
 } as const satisfies Record<string, { agent: string; items: string | null }>;
 export type AgentJob = keyof typeof AGENT_JOBS;
 

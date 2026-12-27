@@ -79,6 +79,8 @@ const PROPS = {
     + ci(-20, -15, 3.8, "#fff") + ci(-8, -15, 3.8, "#fff") + ci(4, -15, 3.8, "#fff")
     + pt("M-6 -4H26A9 9 0 0 1 35 5V18A9 9 0 0 1 28 27V37L16 27H-6A9 9 0 0 1 -15 18V5A9 9 0 0 1 -6 -4Z", "#fff") + pt(heart(10, 11, 0.72), "#ef4444"),
   chart: (a: string) => re(-33, -31, 66, 62, 9, "#fff") + re(-22, 4, 11, 18, 3, SHADE) + re(-5.5, -7, 11, 29, 3, "#93a5d8") + re(11, -20, 11, 42, 3, a) + ln("M-22 -6L-4 -17L8 -23", "#22c55e", 4),
+  tag: (a: string) => pt("M-34 2L-2 -30H24A8 8 0 0 1 32 -22V4L0 36A6 6 0 0 1 -8 36L-34 10A6 6 0 0 1 -34 2Z", a) + ci(18, -16, 6, "#fff")
+    + ln("M-15 15L3 -3", "#fff", 5) + ci(-14, 0, 4.5, "#fff") + ci(2, 15, 4.5, "#fff"),
   envelope: (a: string) => re(-35, -24, 70, 50, 8, "#fff") + ln("M-29 -18L0 5L29 -18", a, 5.5) + ci(24, 20, 11, "#ef4444") + pt(heart(24, 20, 0.45), "#fff"),
   rupee: (a: string) => ci(0, 0, 33, "#d97706") + ci(0, 0, 27, "#fde047") + ln("M-11 -15H12M-11 -5H12M-11 -15H-3C9 -15 9 5 -3 5H-10L7 19", "#92400e", 5) + ci(0, 0, 0, a),
   scales: (a: string) => ln("M0 -28V26M-15 29H15M-25 -20H25", "#fff", 6) + ci(0, -29, 5.5, a) + ln("M-25 -20L-35 4M-25 -20L-15 4M25 -20L15 4M25 -20L35 4", "#fff", 2.5)
@@ -138,6 +140,7 @@ export const LOOKS: Record<AvatarKey, Look> = {
   community: { bg: ["#db2777", "#fda4af"], accent: "#a21caf", prop: "bubbles", skin: "deep", hair: "curls", back: "curls", colour: BLACK, clothes: "blazer", wear: "#86195a", mouth: "grin", extras: ["earrings"] },
   analyst: { bg: ["#6b21a8", "#d8b4fe"], accent: "#9333ea", prop: "chart", skin: "fair", hair: "quiff", back: "none", colour: BLACK, clothes: "suit", wear: "#2f2a4a", mouth: "smile", extras: ["glasses"] },
   "email-marketer": { bg: ["#9333ea", "#f9a8d4"], accent: "#9333ea", prop: "envelope", skin: "wheat", hair: "centre", back: "long", colour: BROWN, clothes: "shirt", wear: "#ece6fb", mouth: "grin" },
+  "campaign-manager": { bg: ["#c026d3", "#fdba74"], accent: "#ea580c", prop: "tag", skin: "brown", hair: "fringe", back: "pony", colour: BLACK, clothes: "blazer", wear: "#7c2d5e", mouth: "grin", extras: ["earrings"] },
   // Finance and compliance: green
   "finance-clerk": { bg: ["#166534", "#86efac"], accent: "#16a34a", prop: "rupee", skin: "tan", hair: "centre", back: "bun", colour: BLACK, clothes: "kurta", wear: "#14613a", mouth: "smile", extras: ["earrings"] },
   compliance: { bg: ["#3f6212", "#bef264"], accent: "#65a30d", prop: "scales", skin: "brown", hair: "sweep", back: "long", colour: DARK, clothes: "blazer", wear: "#2a2d2b", mouth: "smile", extras: ["roundglasses"] },

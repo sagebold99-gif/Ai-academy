@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { ActionButton } from "@/components/action-form";
+import { AutosaveTextarea } from "@/components/autosave";
 import { Field, FormShell } from "@/components/form-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { requireUser } from "@/lib/auth/dal";
 import { getEditableCourse } from "@/lib/lms/builder";
 import type { InstructorProfile } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +16,7 @@ export const metadata: Metadata = { title: "Course details · Instructor" };
 
 export default async function CourseDetails({ params }: PageProps<"/instructor/courses/[id]/details">) {
   const { id } = await params;
-  const c = await getEditableCourse(id);
+  const [c, user] = await Promise.all([getEditableCourse(id), requireUser()]);
   const canDelete = c.status !== "published" && !c.hasEnrollments;
   // Null when the database doesn't have the instructor profile update yet: the form still shows, empty.
   const { data: profileRaw } = await (await createClient()).rpc("staff_instructor_profile", { _course_id: c.id });
@@ -32,7 +34,8 @@ export default async function CourseDetails({ params }: PageProps<"/instructor/c
             </Field>
             <Field name="subtitle" label="Subtitle" className="sm:col-span-2"><Input id="subtitle" name="subtitle" defaultValue={c.subtitle ?? ""} maxLength={200} /></Field>
             <Field name="description" label="Description" hint="Markdown is supported" className="sm:col-span-2">
-              <Textarea id="description" name="description" defaultValue={c.description ?? ""} maxLength={8000} className="min-h-40" />
+              <AutosaveTextarea id="description" name="description" defaultValue={c.description ?? ""} maxLength={8000} className="min-h-40"
+                draft={{ userId: user.id, page: `/instructor/courses/${c.id}`, field: "description" }} />
             </Field>
             <Field name="outcomes" label="What learners will be able to do" hint="One per line, up to 12" className="sm:col-span-2">
               <Textarea id="outcomes" name="outcomes" defaultValue={c.outcomes.join("\n")} />

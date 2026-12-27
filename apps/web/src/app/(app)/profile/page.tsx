@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireUser } from "@/lib/auth/dal";
 import { phoneSignInEnabled } from "@/lib/auth/providers";
 import { createClient } from "@/lib/supabase/server";
+import { CourseEmailsForm } from "@/components/suggest/course-emails-form";
 import { ProfileForm } from "./profile-form";
 import { SignInPhone } from "./sign-in-phone";
 
@@ -13,6 +14,8 @@ export default async function ProfilePage() {
   const phoneOn = await phoneSignInEnabled();
   // The confirmed sign-in mobile lives on the auth account (auth.users.phone), not on the profile row.
   const authPhone = phoneOn ? (await (await createClient()).auth.getUser()).data.user?.phone || null : null;
+  // Missing until migration 20270105000000 is applied: the card is then left out.
+  const offers = await (await createClient()).rpc("learn_my_offers");
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <Card>
@@ -24,6 +27,17 @@ export default async function ProfilePage() {
           <ProfileForm profile={user.profile} />
         </CardContent>
       </Card>
+      {!offers.error && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Emails about courses</CardTitle>
+            <CardDescription>Reminders about a course you joined have their own stop link in each email. This is separate.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CourseEmailsForm on={offers.data === true} />
+          </CardContent>
+        </Card>
+      )}
       {phoneOn && (
         <Card>
           <CardHeader>

@@ -37,6 +37,8 @@ To change the default words in code, write a migration that also sets `enabled =
   It POSTs to `/api/email/unsubscribe`.
 - The token (`learn.email_prefs`) is random, one per person. All it can do is switch that person's reminders off or on.
   Stopping also deletes reminders still waiting in the outbox.
+- Since migration `20270105000000` the same stop link also switches off course suggestion emails
+  ([warm-learners.md](warm-learners.md)).
 - One switch covers all three kinds. Trade-off: someone tired of tips also loses live class reminders; the page says so,
   and the same link turns them back on. Split it if learners ask.
 - Not reminders, always sent: answers, help replies, receipts, certificates, account emails. The newsletter has its own link.

@@ -14,7 +14,7 @@ export default function RemindersPage(props: LinkPageProps) {
         <MailX className="size-8 text-primary" />
         <h1 className="text-2xl font-semibold tracking-tight">Stop reminder emails</h1>
         <p className="text-sm text-muted-foreground">
-          This stops first-week tips, course reminders and live class reminders. You&rsquo;ll still get answers to your questions,
+          This stops first-week tips, course reminders, live class reminders and course suggestions. You&rsquo;ll still get answers to your questions,
           receipts, certificates and account emails.
         </p>
       </div>

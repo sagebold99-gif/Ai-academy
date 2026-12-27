@@ -6,7 +6,7 @@ import { lookupCertificate } from "./actions";
 
 export const metadata: Metadata = {
   title: "Verify a certificate",
-  description: "Check that an AI Academy certificate is genuine.",
+  description: "Check that a Ship AI Academy certificate is genuine.",
 };
 
 export default function VerifyLookup() {

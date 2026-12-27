@@ -8,10 +8,11 @@ import type { ActionState } from "@/lib/action-state";
 export type { ActionState } from "@/lib/action-state";
 
 import { createClient } from "@/lib/supabase/server";
+import { limitConfig, retryAfterSeconds, tryAgainIn } from "@/lib/limits";
 
 /** At most `max` calls per signed-in user every `windowSeconds`, counted in the database (check_rate_limit). */
 export type RateLimit = { bucket: string; max: number; windowSeconds: number };
-type Opts<S extends z.ZodType> = { schema: S; roles?: readonly AppRole[] | "public"; rateLimit?: RateLimit };
+type Opts<S extends z.ZodType> = { schema: S; roles?: readonly AppRole[] | "public"; rateLimit?: RateLimit | readonly RateLimit[] };
 
 export const TOO_MANY = "Too many tries in a short time. Please wait a few minutes and try again.";
 
@@ -20,17 +21,26 @@ export const LIMITS = {
   money: { bucket: "money", max: 20, windowSeconds: 600 },
   submit: { bucket: "submit", max: 30, windowSeconds: 600 },
   settings: { bucket: "settings", max: 30, windowSeconds: 600 },
+  share: { bucket: "share", max: 20, windowSeconds: 600 },
 } as const satisfies Record<string, RateLimit>;
 
-/** True when the user is over the limit. Fails open if the counter can't be reached, so a database hiccup never locks people out. */
-async function overLimit(limit: RateLimit): Promise<boolean> {
+/**
+ * Seconds to wait when the user is over any of the limits, else 0. Every signed-in action also counts against the
+ * general per-minute allowance (LIMIT_API_PER_USER_PER_MINUTE, default 120). Fails open if the counter can't be
+ * reached, so a database hiccup never locks people out.
+ */
+async function overLimit(limits: readonly RateLimit[]): Promise<number> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("check_rate_limit", {
-    _bucket: limit.bucket,
-    _max: limit.max,
-    _window_seconds: limit.windowSeconds,
-  });
-  return !error && data === false;
+  const all = [{ bucket: "api.minute", ...limitConfig().apiPerMinute }, ...limits];
+  const results = await Promise.all(all.map(async (limit) => {
+    const { data, error } = await supabase.rpc("check_rate_limit", {
+      _bucket: limit.bucket,
+      _max: limit.max,
+      _window_seconds: limit.windowSeconds,
+    });
+    return !error && data === false ? retryAfterSeconds(limit.windowSeconds) : 0;
+  }));
+  return Math.max(0, ...results);
 }
 
 /**
@@ -48,7 +58,9 @@ export function action<S extends z.ZodType, R>(
       user = await getSessionUser();
       if (!user || user.profile.is_suspended) return { status: "error", message: "Not signed in" };
       if (!hasAnyRole(user.roles, opts.roles ?? [])) return { status: "error", message: "Forbidden" };
-      if (opts.rateLimit && (await overLimit(opts.rateLimit))) return { status: "error", message: TOO_MANY };
+      const limits: readonly RateLimit[] = opts.rateLimit ? (Array.isArray(opts.rateLimit) ? opts.rateLimit : [opts.rateLimit as RateLimit]) : [];
+      const wait = await overLimit(limits);
+      if (wait) return { status: "error", message: wait > 600 ? `You've reached the limit for this for now. ${tryAgainIn(wait)}` : TOO_MANY };
     }
     const parsed = opts.schema.safeParse(Object.fromEntries(formData));
     if (!parsed.success) {

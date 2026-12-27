@@ -1,6 +1,6 @@
 # Course catalog
 
-_Last updated 2026-12-26._
+_Last updated 2026-12-27._
 
 All course content (courses, modules, lessons, lesson text, quizzes) lives in [`supabase/seed.sql`](../supabase/seed.sql)
 with fixed IDs and upserts, so the file can be re-run without touching learner progress. Instructors can also edit
@@ -13,6 +13,10 @@ Playground exercises (Rishi, 2026-12-26, "add to all courses"): 44 tested Python
 (two per module in Intro to LLM Engineering), each in the module's lab or most technical lesson. The 14 that sit in
 lessons this seed holds are in the seed; the rest (6 Intro lessons that exist only on production, and the 24 for the
 private Forward Deployed AI Engineer course) were applied on production from a private file.
+
+JavaScript, TypeScript and SQL exercises (Rishi, 2026-12-27, "Yes" to adding some): 12 more, 2 in Intro, 2 in RAG,
+3 in Agentic and 5 in the Forward Deployed AI Engineer course (6 SQL, 3 TypeScript, 3 JavaScript), each tested with the
+site's own runners. The 5 that sit in lessons this seed holds are in the seed; the rest were applied on production.
 
 | Course | Slug | Price | Status | Modules / lessons | Path |
 |---|---|---|---|---|---|
@@ -167,3 +171,28 @@ The seed is not run by `db-migrate-dev`; migrations are. To load new content int
 `supabase/seed.sql` into the Supabase SQL editor for that project, or run
 `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql`. Locally, `npx supabase db reset` does it.
 Do this only with the owner's go-ahead for that database.
+
+## Videos, module projects and lesson refresh (2026-12-27)
+
+Rishi asked for videos in every module of every live course, a refinement pass (2026-12-26: "refine all courses i want
+videos in all") and a graded project at the end of each module (2026-12-27). What is ready, course by course:
+
+| Course | Our own videos | Outside videos | Lessons | Graded projects |
+|---|---|---|---|---|
+| Intro to LLM Engineering | 4, one per module | 10 | 11 lessons get small fact fixes | 4 new project lessons |
+| Shipping RAG to Production | 6, one per module | 13 | every lesson expanded; 2 new labs and a module 1 checkpoint; quizzes 8 each, final 12 | 6 new project lessons |
+| Agentic System Design | 6, one per module | 16 | every lesson expanded; 2 new labs; quizzes 8 each, final 12 | 6 new project lessons |
+| Forward Deployed AI Engineer | 24 (already live) | 61 (already live) | 20 lessons get fact fixes | each week's lab becomes a graded project |
+
+- **Our own videos** are made with [`scripts/course-videos`](../scripts/course-videos/README.md), one voice per module
+  (the voices rotate, on Rishi's "Keep alteration in voice personalities"), and served from Cloudflare R2 at
+  `videos.shipaiacademy.com` through the video slot of each module's first lesson that has no video yet. A copy of every
+  file sits in the AI Academy Drive folder.
+- **Outside videos** are lesson resources (YouTube links checked through YouTube's oEmbed on 2026-12-26/27).
+- **Graded projects** use assignments: a new lab lesson at the end of each module holds the brief and its marking table
+  (100 points, 70 passes), and a published assignment with the same text takes the hand-in under Live & assignments. The
+  instructor grades it in Instructor > course > Grading.
+- **Course page labels**: a reading or lab that opens with a video now says "Video + reading" or "Video + lab"
+  (migration `20261231300000_course_video_lessons.sql`, which returns lesson ids only, never a video address).
+- The refreshed lesson text, quizzes, projects and the SQL that applies them are kept in private files, like the FDE
+  course, and are applied on production only on Rishi's word, course by course. This seed still holds the earlier text.

@@ -11,7 +11,7 @@ in a later phase.
 Each phase ships migration → server actions / API → UI → verification checklist, and the next phase starts only
 after the owner approves the current one.
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-27_
 
 Production test and the plan from here (2026-12-22): [NEXT-STEPS.md](NEXT-STEPS.md). It lists what was tested, the
 bugs fixed, the gaps, and every feature still off (AI Shorts and Reels included) with what Rishi and Claude each do.
@@ -33,6 +33,12 @@ Two tiers per course (Rishi, 2026-12-24, "Two tiers per course"; merged and live
 optional live cohort price per course, with seats, cohort-only live classes and 1:1 sessions for the cohort.
 [course-tiers.md](course-tiers.md).
 
+Production-readiness NOW items (Rishi, 2026-12-27, "Can we implement this?" about his production-ready plan): 13 items
+in two pull requests. Security (SSRF guard, signed video links, same sign-in answers, admin gateway, audit hash chain,
+limits; Cloudflare and R2 steps are Rishi's): [security-hardening.md](security-hardening.md). Experience (command
+palette, onboarding tour, autosave, deep links and share links, tooltips, INR and IST helpers):
+[ux-polish.md](ux-polish.md). The plan's NEXT, LATER and SKIP items wait for Rishi's word.
+
 Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
 
 Agent team that runs content, marketing, learner support and admin work, with one approval inbox (plan, 2026-12-20):
@@ -40,6 +46,8 @@ Agent team that runs content, marketing, learner support and admin work, with on
 S1 (orchestrator: Admin > Inbox, Admin > Agent team, daily digest) was merged on 2026-12-20 (PR #36): [automation/s1-orchestrator.md](automation/s1-orchestrator.md).
 S2 (Planner: weekly plan you approve once, which the writer and video maker follow) was merged on 2026-12-20 (PR #40): [automation/s2-planner.md](automation/s2-planner.md).
 S4 (learning team: lesson and quiz drafts you accept, a tutor that answers learners from the course, reminder emails; all off until switched on) was merged on 2026-12-20 (PR #41): [automation/s4-learning.md](automation/s4-learning.md).
+
+Search fixes, visit counting and warm learners (Rishi, 2026-12-27: "Add it to the site fixes"; PR open, everything new is off until switched on): link preview images, search titles and breadcrumbs on course pages, a guides section that waits for its first guide, a cookie notice with optional Cloudflare, Google and Meta tags, the sign-up source, and a score for learners most likely to want a paid course, with a dashboard card and an opt-in email. [marketing-tracking.md](marketing-tracking.md), [automation/warm-learners.md](automation/warm-learners.md), [guides.md](guides.md), [search-console.md](search-console.md).
 
 First-week emails and a stop link in every reminder (Rishi, 2026-12-25, phase 2 of the agent operations design; all off until he approves each text): [automation/first-week-emails.md](automation/first-week-emails.md).
 Version 2 (Rishi, 2026-12-22): 7 departments, a deterministic task runtime with typed hand-offs, scoped memory and one approval desk for the superadmin, on the LLM hub. Design: [automation/departments.md](automation/departments.md). Step R2 (runtime, help-ticket chain, Approvals, Agent memory, Help page; new agents paused): [automation/v2-runtime.md](automation/v2-runtime.md). R3 (earlier agents onto the task table) and R4 (later agents by department) on Rishi's word.
@@ -61,7 +69,13 @@ The day's model budget (Rishi, 2026-12-25: use the hub's 500 calls every day, mo
 
 The agent team around the clock (Rishi, 2026-12-24: run the academy fully agentic on the LLM hub, 24/7, with Rishi as the only person in the loop): plan in [automation/agents-24x7.md](automation/agents-24x7.md). Phase A (now, free hub models): each agent's model route from the database, a 06:00 IST day plan per team, a 03:30 IST night top-up that spends what's left of the day's shares on backlog work, and a morning report on the approval desk. Phase A live on production (PR #107, migration 20261226700000_ops_agents_24x7.sql applied 2026-12-25 00:20 IST on Rishi's "Apply after merge"; first night top-up 03:30 IST, first day plan and morning report 06:00 IST).
 
+Occasion campaigns (Rishi, 2026-12-27: periodic sales campaigns, 5 to 10% off by occasion, owned by the agents, with analytics to improve the next one): a campaign calendar on Admin > Campaigns, a 27th agent (the Campaign manager, Esha) that proposes each occasion 14 days ahead, writes the banner line and the offer email, closes the campaign and reports its numbers, and the limits (5 to 10%, at most 7 days, one offer at a time) held by the database. Every discount and offer email waits on the approval desk. PR open; then the migration on production, the calendar and switching the agent on are Rishi's. [automation/campaigns.md](automation/campaigns.md).
+
 Live class toolkit (Rishi, 2026-12-25: instructors get each live class's topic, speaker notes, deck and notebooks, with live code): a class plan page per live session (topic, instructor-only speaker notes, class notes, starter code, decks and notebooks by link or upload), a teaching console (deck and notebook tabs, live Python in the browser, speaker notes, class clock) and a learner class page. Python runs in the browser with Pyodide, so it costs nothing on Vercel. [live-class-toolkit.md](live-class-toolkit.md). Migration 20261226900000 is applied to production only on Rishi's word.
+
+Coding practice (Rishi, 2026-12-27: connect HackerRank and other interview coding sites, for free): part 1 is a public `/practice` page that links to 217 problems in 24 modules on eight outside sites, and a private coding profile with totals from the two sites that have an open API. Part 2 is timed coding tests at `/dashboard/coding/tests`, marked by hidden tests in a throwaway Vercel Sandbox on the free plan; they are practice and count toward nothing. Next, only if Rishi asks: count them toward certificates after weeks of clean results. [coding-practice.md](coding-practice.md), [coding-tests.md](coding-tests.md).
+
+Playground languages (Rishi, 2026-12-27: "add few more languages"): JavaScript, TypeScript and SQL (SQLite) next to Python, in the /playground language picker and in lesson `playground` blocks (`language:` line). All run in the learner's browser. [coding-playground.md](coding-playground.md).
 
 Coding playground (Rishi, 2026-12-26: "Integrate IDE and coding playground", in one PR): the VS Code editor (Monaco) with Python running in the learner's browser through the live class toolkit's Pyodide runner, so it costs nothing to serve. A public `/playground` page (examples, open a `.py` or `.ipynb` from the computer, download), a `playground` lesson block with starter code and an optional output check, and the same editor in the live class scratch pad. No database change. [coding-playground.md](coding-playground.md).
 
@@ -95,7 +109,7 @@ phase builds: [content-engine/instagram-reels-plan.md](content-engine/instagram-
 | CB | Branding agents: LinkedIn and Instagram posts about the academy (facts, picked news, tips) on a weekly schedule, approval queue at `/admin/content/brand`, publisher every 15 minutes | Merged: PR #6 with C1 (2026-12-19); off until owner setup in `docs/content-engine/branding-agents.md` |
 | C2 | Video + Instagram: native render, quality gate, review and approval, Instagram publish, token reminder | Merged in PR #27 (2026-12-20); off until owner setup in `docs/content-engine/c2-video.md` |
 | C3 | YouTube: upload the same video, scheduled publishing; old Shorts tool can retire | Merged with C2 in PR #27 (2026-12-20); off until owner setup in `docs/content-engine/c3-youtube.md` |
-| C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | Merged in PR #33 (2026-12-20): insights, posting-time view, trial Reels and the AI news page; off until owner setup in `docs/content-engine/c4-insights.md` |
+| C4 | Insights, trial Reels, posting-time tuning, "AI news" page on the academy site | Merged in PR #33 (2026-12-20): insights, posting-time view, trial Reels and the AI news page; off until owner setup in `docs/content-engine/c4-insights.md`. News page redesigned 2026-12-27 (cards with a drawn picture and their own header, swipe row, newsletter sign-up in the top section): [news-page.md](news-page.md) |
 | C5 | Worker moves to the production server with the other services | Not started (needs P7 hosting) |
 | CR | Research Shorts: recent AI papers by topic, animated 60-second videos, Instagram (armadillo.14245158) first, YouTube later, per-learner topic feed on the site. Plan and phases R0 to R5: `docs/content-engine/research-shorts-plan.md` | R0 merged (PR #65); Instagram account decided (news and research on armadillo.14245158); R1 setup is Rishi's; R2 (daily research videos into the review queue, Admin > Content > Research) in review, off until switched on; nothing posts without approval |
 

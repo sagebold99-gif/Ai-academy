@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Eye, EyeOff, GraduationCap, MonitorPlay } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
+import { AutosaveTextarea } from "@/components/autosave";
 import { Field, FormShell, LocalTime } from "@/components/form-shell";
 import { MaterialUpload } from "@/components/live/material-upload";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { requireUser } from "@/lib/auth/dal";
 import { getEditableCourse } from "@/lib/lms/builder";
 import { getLiveLinks, PROVIDER_LABEL } from "@/lib/lms/live";
 import { formatBytes, KIND_LABEL, MATERIAL_KINDS } from "@/lib/lms/live-materials";
@@ -26,7 +28,7 @@ export const metadata: Metadata = { title: "Prepare class · Instructor" };
 
 export default async function PrepareClass({ params }: PageProps<"/instructor/courses/[id]/live/[sessionId]">) {
   const { id, sessionId } = await params;
-  const course = await getEditableCourse(id);
+  const [course, user] = await Promise.all([getEditableCourse(id), requireUser()]);
   const cls = await getClass(sessionId, course.id);
   if (!cls) notFound();
   const [room, links] = await Promise.all([getLiveRoom(cls.id), getLiveLinks(cls.id)]);
@@ -73,11 +75,13 @@ export default async function PrepareClass({ params }: PageProps<"/instructor/co
               <Input id="topic" name="topic" maxLength={200} defaultValue={cls.topic ?? ""} placeholder="Retrieval evaluation: recall@k and faithfulness" />
             </Field>
             <Field name="speaker_notes_md" label="Speaker notes (only instructors)" hint="Your talking points, timings and reminders. Shown beside the slides when you teach.">
-              <Textarea id="speaker_notes_md" name="speaker_notes_md" maxLength={50000} className="min-h-48 font-mono text-[13px]" defaultValue={room.speaker_notes_md ?? ""}
+              <AutosaveTextarea id="speaker_notes_md" name="speaker_notes_md" maxLength={50000} className="min-h-48 font-mono text-[13px]" defaultValue={room.speaker_notes_md ?? ""}
+                draft={{ userId: user.id, page: `/instructor/live/${cls.id}`, field: "speaker_notes_md" }}
                 placeholder={"## 0:00 Welcome (5 min)\n- Recap last week\n\n## 0:05 Demo\n- Run cell 3 live, pause for questions"} />
             </Field>
             <Field name="learner_notes_md" label="Class notes for learners" hint="Pre-reading, key ideas, links. Learners see this on their class page.">
-              <Textarea id="learner_notes_md" name="learner_notes_md" maxLength={50000} className="min-h-32 font-mono text-[13px]" defaultValue={room.learner_notes_md ?? ""} />
+              <AutosaveTextarea id="learner_notes_md" name="learner_notes_md" maxLength={50000} className="min-h-32 font-mono text-[13px]" defaultValue={room.learner_notes_md ?? ""}
+                draft={{ userId: user.id, page: `/instructor/live/${cls.id}`, field: "learner_notes_md" }} />
             </Field>
             <Field name="starter_code" label="Starter code (Python)" hint="Loads in the in-browser code runner for you and your learners. Runs in the browser, nothing is installed.">
               <Textarea id="starter_code" name="starter_code" maxLength={20000} spellCheck={false} className="min-h-32 font-mono text-[13px]" defaultValue={room.starter_code ?? ""}

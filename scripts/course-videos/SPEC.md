@@ -3,7 +3,9 @@
 {
   "week": 1,
   "title": "What a forward deployed engineer does",      // shown on the title card, <= 48 chars
-  "voice": "af_heart",
+  "voice": "af_heart",                                 // any Kokoro voice; bf_/bm_ voices are read with a British accent
+  "course": "Forward Deployed AI Engineer",            // footer text (optional, this is the default)
+  "unit": "Week",                                      // footer unit word, e.g. "Module" (optional, default "Week")
   "beats": [ ... 7 to 10 beats ... ]
 }
 

@@ -324,6 +324,7 @@ describe("marketing agents", () => {
   it("are listed in hand-off order with their fixed job names", () => {
     expect(marketingAgents.map((a) => [a.agent, a.job])).toEqual([
       ["designer", "design-card"], ["community", "community"], ["email-marketer", "email-draft"],
+      ["campaign-manager", "campaign-plan"],
     ]);
   });
 

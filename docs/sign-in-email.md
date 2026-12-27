@@ -49,16 +49,18 @@ Other free senders (Brevo, Resend) also work but need a verified sender or your 
 Authentication > Emails > Templates. Put the same body in **Magic Link** and in **Confirm signup** (new students
 get Confirm signup the first time):
 
-Subject: `Your AI Academy sign-in code`
+Subject: `Your Ship AI Academy sign-in code`
 
 ```html
-<h2>Your AI Academy sign-in code</h2>
+<p style="margin:0 0 20px"><img src="{{ .SiteURL }}/brand/prompt-sail-tile-96.png" width="32" height="32" alt="" style="vertical-align:middle;border:0;border-radius:7px;margin-right:8px"><span style="vertical-align:middle;font-weight:700;color:#14142B">Ship AI</span> <span style="vertical-align:middle;font-weight:500;color:#5B5B76">Academy</span></p>
+<h2>Your Ship AI Academy sign-in code</h2>
 <p style="font-size:28px;font-weight:600;letter-spacing:4px">{{ .Token }}</p>
 <p>Type this code on the sign-in page, or <a href="{{ .SiteURL }}/auth/email?token_hash={{ .TokenHash }}&type=email&redirect_to={{ .RedirectTo }}">open the sign-in page</a> and press the button there.</p>
 <p>The code and link work once and expire in an hour. If you asked more than once, use the newest email.</p>
 ```
 
-The file copies are `supabase/templates/magic_link.html` and `supabase/templates/confirm_signup.html`.
+The file copies are `supabase/templates/magic_link.html` and `supabase/templates/confirm_signup.html`. The first line is the
+Prompt Sail logo ([brand.md](brand.md)), loaded from the site, so it shows once the site serves `/brand/prompt-sail-tile-96.png`.
 
 Why the link goes to `/auth/email` and not `{{ .ConfirmationURL }}` (changed 2026-12-25): mail scanners open every
 link in a new email. Zoho did it about 8 seconds after each sign-in email landed, and Outlook Safe Links and Mimecast

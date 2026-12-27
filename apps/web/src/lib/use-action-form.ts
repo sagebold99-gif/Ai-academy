@@ -9,6 +9,9 @@ type Snapshot = { el: Control; value: string; checked: boolean; selected: boolea
 /** Shown when the site was deployed after this page was opened. */
 export const STALE_PAGE = "Not saved: the site was updated after you opened this page. Copy any long text, reload the page and save again.";
 
+/** Sent on the <form> after its action succeeds, so parts of the form can react (autosave clears its draft). */
+export const ACTION_OK_EVENT = "action-ok";
+
 const SKIP = new Set(["hidden", "file", "submit", "button", "reset", "image"]);
 
 function take(form: HTMLFormElement | null): Snapshot | null {
@@ -71,6 +74,7 @@ export function useActionForm<T = unknown>(
     if (!s || state.status === "idle") return;
     snap.current = null;
     if (state.status === "error" || !resetOnOk) restore(s);
+    if (state.status === "ok") ref.current?.dispatchEvent(new Event(ACTION_OK_EVENT));
   }, [state, resetOnOk]);
   return [state, formAction, ref, pending] as const;
 }

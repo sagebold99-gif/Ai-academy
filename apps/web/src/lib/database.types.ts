@@ -5,7 +5,7 @@ import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/share
 import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions & ShareFunctions & PracticeFunctions & CodingTestFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -412,6 +412,18 @@ type LearnFunctions = {
   learn_admin_first_week: { Args: Record<string, never>; Returns: FirstWeekEmail[] };
   learn_owner_save_first_week: { Args: { _key: string; _subject: string; _body: string; _on: boolean }; Returns: undefined };
   learn_set_reminders: { Args: { _token: string; _on: boolean }; Returns: boolean };
+  // Warm learners and course suggestions (migration 20270105000000_warm_learners.sql).
+  learn_note_source: { Args: { _source: string; _medium?: string | null; _campaign?: string | null; _landing?: string | null }; Returns: undefined };
+  learn_note_course_view: { Args: { _slug: string; _checkout?: boolean }; Returns: undefined };
+  learn_my_offers: { Args: Record<string, never>; Returns: boolean };
+  learn_set_my_offers: { Args: { _on: boolean }; Returns: undefined };
+  learn_my_suggestion: { Args: Record<string, never>; Returns: CourseSuggestion[] };
+  learn_hide_suggestion: { Args: { _slug: string }; Returns: undefined };
+  learn_admin_suggest: { Args: Record<string, never>; Returns: SuggestSettings[] };
+  learn_admin_warm_learners: { Args: { _limit?: number }; Returns: WarmLearner[] };
+  learn_admin_signup_sources: { Args: { _days?: number }; Returns: SignupSourceRow[] };
+  learn_admin_save_suggest_card: { Args: { _on: boolean }; Returns: undefined };
+  learn_owner_save_suggest_email: { Args: { _subject: string; _body: string; _on: boolean }; Returns: undefined };
   learn_admin_lessons: { Args: Record<string, never>; Returns: LearnLesson[] };
   learn_admin_request_draft: { Args: { _lesson: string; _kind: "notes" | "quiz"; _brief: string | null }; Returns: string };
   learn_admin_drafts: { Args: { _status?: string; _limit?: number }; Returns: LessonDraft[] };
@@ -428,6 +440,16 @@ export type LearnSettings = { tutor_enabled: boolean; tutor_auto_answer: boolean
 export type FirstWeekEmail = {
   key: "first_start" | "first_ask" | "first_week"; subject: string; body: string; enabled: boolean; approved_at: string | null; sent_30d: number;
 };
+/** The one paid course shown on a warm learner's dashboard, and whether they asked for suggestions by email. */
+export type CourseSuggestion = { course_slug: string; course_title: string; course_subtitle: string | null; offers_on: boolean };
+export type SuggestSettings = {
+  in_app: boolean; subject: string; body: string; email_on: boolean; approved_at: string | null; sent_30d: number; warm: number; opted_in: number;
+};
+export type WarmLearner = {
+  user_id: string; full_name: string | null; email: string; score: number; reasons: string[]; course_title: string | null;
+  course_slug: string | null; offers_on: boolean; suggested_at: string | null; source: string | null;
+};
+export type SignupSourceRow = { source: string; medium: string | null; campaign: string | null; signups: number };
 export type LearnLesson = {
   course_id: string; course_title: string; course_status: string; module_title: string; lesson_id: string; lesson_title: string;
   lesson_kind: string; has_text: boolean; quiz_questions: number; open_draft: string | null;
@@ -565,6 +587,8 @@ export type ResearchAdminView = {
 type TrustFunctions = {
   course_public_extras: { Args: { _course_id: string }; Returns: CoursePublicExtras | null };
   site_live_summary: { Args: Record<string, never>; Returns: SiteLiveSummary };
+  /** Lessons of a published course that carry a video (ids only), migration 20261231300000. */
+  course_video_lessons: { Args: { _course_id: string }; Returns: string[] };
   staff_instructor_profile: { Args: { _course_id: string }; Returns: InstructorProfile & { updated_at: string | null } };
   staff_save_instructor_profile: {
     Args: { _course_id: string; _headline: string | null; _bio: string | null; _link_url: string | null };
@@ -574,7 +598,14 @@ type TrustFunctions = {
   review_submit: { Args: { _course_id: string; _rating: number; _body: string }; Returns: ReviewStatus };
   review_admin_list: { Args: { _status?: ReviewStatusFilter; _limit?: number }; Returns: AdminReview[] };
   review_admin_decide: { Args: { _review: string; _action: "approve" | "hide" }; Returns: ReviewStatus };
+  // Production hardening, migration 20270101100000_security_hardening.sql
+  verify_audit_chain: { Args: Record<string, never>; Returns: AuditChainCheck[] };
+  log_admin_denied: { Args: { _path: string }; Returns: undefined };
+  check_keyed_rate_limit: { Args: { _bucket: string; _subject: string; _max: number; _window_seconds: number }; Returns: boolean };
+  record_auth_event: { Args: { _action: AuthEventAction; _who: string; _metadata?: Json }; Returns: undefined };
 };
+export type AuditChainCheck = { ok: boolean; rows_checked: number; first_bad_seq: number | null; head_seq: number | null; head_hash: string | null };
+export type AuthEventAction = "auth.otp_requested" | "auth.otp_verified" | "auth.otp_failed" | "auth.otp_limited";
 export type InstructorProfile = { headline: string | null; bio: string | null; link_url: string | null };
 export type PublicReview = { rating: number; body: string; author: string; created_at: string };
 export type CoursePublicExtras = {
@@ -673,3 +704,93 @@ export type SkillResult = {
 };
 export type SkillCheckResult = { submitted_at: string; skills: SkillResult[] };
 export type SkillCheckTotals = { enough: boolean; skills: { title: string; people: number; average: number }[] };
+
+/** Share links for tutor answers, migration 20270101000000_shared_tutor_answers.sql. */
+type ShareFunctions = {
+  learn_share_answer: { Args: { _question: string }; Returns: string };
+  learn_revoke_shared_answer: { Args: { _token: string }; Returns: boolean };
+  shared_answer_by_token: { Args: { _token: string }; Returns: SharedAnswer[] };
+};
+/** What the public share page shows: the copied question and answer and where they came from. Nothing about who asked. */
+export type SharedAnswer = {
+  question: string; answer: string; answered_by: "tutor" | "staff"; course_title: string; course_slug: string;
+  lesson_title: string | null; lesson_slug: string | null; shared_at: string;
+};
+
+/** Coding practice, migration 20270102000000_coding_practice.sql. */
+type PracticeFunctions = {
+  coding_profile_mine: { Args: Record<string, never>; Returns: CodingProfile };
+  coding_profile_save: {
+    Args: { _codeforces: string; _codewars: string; _hackerrank: string; _leetcode: string; _certificates: string[] };
+    Returns: undefined;
+  };
+  practice_set_done: { Args: { _problem: string; _done: boolean }; Returns: undefined };
+  coding_profile_delete: { Args: Record<string, never>; Returns: undefined };
+  coding_profile_set_stats: {
+    Args: { _user_id: string; _site: "codeforces" | "codewars"; _username: string; _stats: SiteStats; _solved: string[] };
+    Returns: boolean;
+  };
+};
+/** What we read from an outside coding site. */
+export type SiteStats = {
+  /** ok: read now. not_found: the site has no such user. unavailable: no answer; older totals are kept. */
+  state: "ok" | "not_found" | "unavailable";
+  tried_at: string;
+  checked_at?: string;
+  solved?: number;
+  /** Codeforces rating or Codewars honor. */
+  points?: number;
+  rank?: string;
+};
+export type CodingProfile = {
+  codeforces: string | null; codewars: string | null; hackerrank: string | null; leetcode: string | null;
+  certificates: string[]; stats: { codeforces?: SiteStats; codewars?: SiteStats }; done: string[];
+};
+
+/** Coding tests, migration 20270103000000_coding_tests.sql. */
+type CodingTestFunctions = {
+  coding_tests_mine: { Args: Record<string, never>; Returns: CodingTestSummary[] };
+  coding_test_start: { Args: { _test: string }; Returns: string };
+  coding_attempt_view: { Args: { _attempt: string }; Returns: CodingAttemptView };
+  coding_submit: { Args: { _attempt: string; _question: string; _code: string }; Returns: string };
+  coding_attempt_finish: { Args: { _attempt: string }; Returns: undefined };
+  coding_admin_overview: { Args: Record<string, never>; Returns: CodingAdminOverview };
+  coding_admin_set_status: { Args: { _test: string; _status: CodingTestStatus }; Returns: undefined };
+  coding_admin_set_marking: { Args: { _enabled: boolean }; Returns: undefined };
+  // Service role only: the one call that returns hidden tests.
+  coding_svc_claim: { Args: { _submission?: string }; Returns: CodingJob | null };
+  coding_svc_result: { Args: { _submission: string; _try: number; _passed: number; _total: number; _outcome: CodingOutcome }; Returns: boolean };
+  coding_svc_release: { Args: { _submission: string; _try: number; _why: string; _pause_minutes?: number }; Returns: boolean };
+};
+export type CodingTestStatus = "draft" | "trial" | "open";
+export type CodingLanguage = "python" | "javascript" | "typescript" | "sql";
+export type CodingOutcome = "ok" | "wrong" | "error" | "slow";
+export type CodingTestCase = { name: string; before?: string; after?: string; expect: string };
+export type CodingJob = { id: string; try: number; language: CodingLanguage; code: string; tests: CodingTestCase[] };
+/** `pct` counts the best marked answer to each question; `waiting` answers are not in it yet. */
+type CodingScore = { pct: number; waiting: number; failed: number };
+export type CodingTestSummary = {
+  id: string; title: string; description: string; minutes: number; max_attempts: number; pass_pct: number;
+  status: CodingTestStatus; questions: number; languages: CodingLanguage[];
+  attempts: ({ id: string; attempt_no: number; started_at: string; live: boolean } & CodingScore)[];
+};
+export type CodingAnswer = {
+  id: string; code: string; status: "waiting" | "running" | "done" | "failed";
+  passed: number | null; total: number | null; outcome: CodingOutcome | null; created_at: string;
+};
+export type CodingAttemptQuestion = {
+  id: string; title: string; language: CodingLanguage; level: number; points: number; prompt_md: string; starter: string;
+  samples: CodingTestCase[];
+  /** Newest first. */
+  answers: CodingAnswer[];
+};
+export type CodingAttemptView = {
+  id: string; title: string; attempt_no: number; max_attempts: number; pass_pct: number; server_now: string; deadline_at: string;
+  live: boolean; marking_paused: boolean; questions: CodingAttemptQuestion[];
+} & CodingScore;
+export type CodingAdminOverview = {
+  marking: { enabled: boolean; monthly_cap: number; runs: number; paused: boolean; paused_until: string | null; paused_why: string | null };
+  waiting: number; failed: number;
+  tests: { id: string; title: string; status: CodingTestStatus; minutes: number; pass_pct: number; max_attempts: number; questions: number; learners: number; attempts: number }[];
+  questions: { title: string; language: CodingLanguage; level: number; answers: number; full_marks: number; slow: number }[];
+};

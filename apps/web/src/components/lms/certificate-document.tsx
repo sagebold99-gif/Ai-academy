@@ -3,10 +3,10 @@ import { Cormorant_Garamond } from "next/font/google";
 import { courseTitleSize, nameSize } from "@/lib/lms/certificate-share";
 import { encodeQr, qrSvgPath } from "@/lib/qr";
 import type { VerifiedCertificate } from "@/lib/lms/scoring";
+import { formatDate } from "@/lib/locale";
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], style: ["normal", "italic"], display: "swap" });
 
-const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
 // The certificate is laid out on an A4 landscape sheet, 1123 x 794 CSS px. Every size below is written in those px
 // and turned into container units, so the same layout scales from a phone screen to the printed page.
@@ -17,34 +17,36 @@ const INK = "#1c1b2e";
 const MUTED = "#5b5a6e";
 const ACCENT = "#3730a3";
 const RULE = "#c9c4b5";
+const SAFFRON = "#F4A51C"; // the logo's prompt colour (docs/brand.md)
 
 const MONO: CSSProperties = { fontFamily: "var(--font-geist-mono), ui-monospace, monospace" };
 const CAPS: CSSProperties = { fontSize: u(12), letterSpacing: "0.08em", textTransform: "uppercase", color: MUTED };
 
-function Mark({ size, color, strokeWidth = 2.2 }: { size: string; color: string; strokeWidth?: number }) {
+/** The Prompt Sail mark (docs/brand.md): ">_" drawn as a sailboat, on a 64-unit grid. `sail` colours the prompt alone. */
+function Mark({ size, color, sail = color }: { size: string; color: string; sail?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 24 24" style={{ width: size, height: size }} fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3 3 8l9 5 9-5-9-5Z" />
-      <path d="M7 10.5V15c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5" />
+    <svg aria-hidden viewBox="0 0 64 64" style={{ width: size, height: size }} fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M19 10 L41 25.5 L19 41" stroke={sail} strokeWidth="7.5" />
+      <path d="M9 47 H55 L49.5 55 H14.5 Z" fill={color} strokeWidth="2" />
     </svg>
   );
 }
 
 function Seal() {
   return (
-    <svg role="img" aria-label="AI Academy seal" viewBox="0 0 140 140" style={{ width: u(124), height: u(124) }}>
+    <svg role="img" aria-label="Ship AI Academy seal" viewBox="0 0 140 140" style={{ width: u(124), height: u(124) }}>
       <defs>
         <path id="cert-seal-ring" d="M70 70 m-50 0 a50 50 0 1 1 100 0 a50 50 0 1 1 -100 0" />
       </defs>
       <circle cx="70" cy="70" r="66" fill="none" stroke={ACCENT} strokeWidth="2" />
       <circle cx="70" cy="70" r="61" fill="none" stroke={ACCENT} strokeWidth="1" strokeDasharray="2 3" />
       <circle cx="70" cy="70" r="40" fill={ACCENT} />
-      <text fill={ACCENT} style={{ fontFamily: "var(--font-geist-sans), system-ui, sans-serif", fontSize: 10.5, fontWeight: 600, letterSpacing: 3.1 }}>
-        <textPath href="#cert-seal-ring">AI ACADEMY · VERIFIED CERTIFICATE ·</textPath>
+      <text fill={ACCENT} style={{ fontFamily: "var(--font-geist-sans), system-ui, sans-serif", fontSize: 10.5, fontWeight: 600, letterSpacing: 1.6 }}>
+        <textPath href="#cert-seal-ring">SHIP AI ACADEMY · VERIFIED CERTIFICATE ·</textPath>
       </text>
-      <g transform="translate(52 52) scale(1.5)" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 3 3 8l9 5 9-5-9-5Z" />
-        <path d="M7 10.5V15c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5" />
+      <g transform="translate(52 52) scale(0.5625)" fill="none" stroke="#ffffff" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 10 L41 25.5 L19 41" stroke={SAFFRON} strokeWidth="7.5" />
+        <path d="M9 47 H55 L49.5 55 H14.5 Z" fill="#ffffff" strokeWidth="2" />
       </g>
     </svg>
   );
@@ -67,7 +69,7 @@ export type CertificateDocumentProps = {
   verifyUrl: string;
   /** The same address as printed (no scheme). */
   verifyDisplay: string;
-  /** Registered business name from LEGAL_NAME; printed under "Issued by AI Academy" when it differs. */
+  /** Registered business name from LEGAL_NAME; printed under "Issued by Ship AI Academy" when it differs. */
   legalName: string;
 };
 
@@ -91,16 +93,16 @@ export function CertificateDocument({ cert, verifyUrl, verifyDisplay, legalName 
       <div aria-hidden className="absolute" style={{ inset: u(26), border: `max(1px, ${u(2)}) solid ${ACCENT}` }} />
       <div aria-hidden className="absolute" style={{ inset: u(34), border: `1px solid ${RULE}` }} />
       <div aria-hidden className="absolute" style={{ left: u(381), top: u(210), opacity: 0.045 }}>
-        <Mark size={u(360)} color={ACCENT} strokeWidth={1.4} />
+        <Mark size={u(360)} color={ACCENT} />
       </div>
 
       <div className="absolute flex flex-col" style={{ inset: u(34), padding: `${u(30)} ${u(56)} ${u(26)}` }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center" style={{ gap: u(10) }}>
             <span className="grid place-items-center" style={{ width: u(34), height: u(34), borderRadius: u(9), background: ACCENT }}>
-              <Mark size={u(20)} color="#ffffff" />
+              <Mark size={u(26)} color="#ffffff" sail={SAFFRON} />
             </span>
-            <span style={{ fontSize: u(19), fontWeight: 600, letterSpacing: "-0.01em" }}>AI Academy</span>
+            <span style={{ fontSize: u(19), fontWeight: 600, letterSpacing: "-0.01em" }}>Ship AI Academy</span>
           </div>
           <p style={{ ...CAPS, margin: 0 }}>
             Certificate ID <span style={{ ...MONO, color: INK, letterSpacing: "0.02em", marginLeft: u(6) }}>{cert.code}</span>
@@ -133,7 +135,7 @@ export function CertificateDocument({ cert, verifyUrl, verifyDisplay, legalName 
 
         <div className="mt-auto grid grid-cols-3 items-end" style={{ gap: u(24) }}>
           <div className="flex flex-col" style={{ gap: u(6) }}>
-            <span style={{ fontSize: u(17), fontWeight: 500 }}>{DATE.format(new Date(cert.issued_at))}</span>
+            <span style={{ fontSize: u(17), fontWeight: 500 }}>{formatDate(cert.issued_at, "long")}</span>
             <span style={{ height: 1, width: u(220), background: INK }} />
             <span style={CAPS}>Date of issue</span>
           </div>
@@ -141,7 +143,7 @@ export function CertificateDocument({ cert, verifyUrl, verifyDisplay, legalName 
             <Seal />
           </div>
           <div className="flex flex-col items-end text-right" style={{ gap: u(6) }}>
-            <span style={{ fontSize: u(17), fontWeight: 500 }}>For AI Academy</span>
+            <span style={{ fontSize: u(17), fontWeight: 500 }}>For Ship AI Academy</span>
             <span style={{ height: 1, width: u(220), background: INK }} />
             <span style={CAPS}>Authorised signatory</span>
           </div>
@@ -156,8 +158,8 @@ export function CertificateDocument({ cert, verifyUrl, verifyDisplay, legalName 
             </div>
           </div>
           <p className="text-right" style={{ fontSize: u(12.5), color: MUTED, lineHeight: 1.45 }}>
-            Issued by AI Academy
-            {legalName && legalName !== "AI Academy" ? (
+            Issued by Ship AI Academy
+            {legalName && legalName !== "AI Academy" && legalName !== "Ship AI Academy" ? (
               <>
                 <br />
                 {legalName}

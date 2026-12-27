@@ -258,7 +258,7 @@ select pg_temp.reset_user();
 -- Admin lists -------------------------------------------------------------------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
 select pg_temp.expect((select count(*) = 7 from public.ops_admin_departments()), 'admins see the departments');
-select pg_temp.expect((select count(*) = 26 from public.ops_admin_agents()), 'admins see all 26 agents');
+select pg_temp.expect((select count(*) = 27 from public.ops_admin_agents()), 'admins see all 27 agents');
 select pg_temp.expect((select count(*) > 0 from public.ops_admin_task_events(:root_id)),
   'admins can read a chain''s history');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f3');

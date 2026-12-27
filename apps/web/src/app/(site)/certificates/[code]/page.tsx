@@ -17,15 +17,15 @@ import {
 import { legalDetails } from "@/lib/legal";
 import { publicEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/locale";
 
-const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export async function generateMetadata({ params }: PageProps<"/certificates/[code]">): Promise<Metadata> {
   const cert = await verifyCertificate(decodeURIComponent((await params).code));
   const robots = { index: false, follow: false };
   if (!cert || cert.revoked) return { title: "Certificate", robots };
   const title = `${cert.recipient_name} · ${cert.course_title}`;
-  const description = `Certificate of completion issued by AI Academy on ${DATE.format(new Date(cert.issued_at))}. Certificate ID ${cert.code}.`;
+  const description = `Certificate of completion issued by Ship AI Academy on ${formatDate(cert.issued_at, "long")}. Certificate ID ${cert.code}.`;
   return {
     title,
     description,
@@ -73,12 +73,12 @@ async function Certificate({ params }: { params: Promise<{ code: string }> }) {
       {cert.revoked ? (
         <p className="flex items-start gap-2 rounded-lg bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive print:hidden">
           <XCircle className="mt-0.5 size-4 shrink-0" />
-          This certificate was revoked{cert.revoked_at ? ` on ${DATE.format(new Date(cert.revoked_at))}` : ""} and is no longer valid.
+          This certificate was revoked{cert.revoked_at ? ` on ${formatDate(cert.revoked_at, "long")}` : ""} and is no longer valid.
         </p>
       ) : (
         <p className="flex items-start gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200 print:hidden">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-          Verified. AI Academy issued this certificate to {cert.recipient_name}, and it is valid.
+          Verified. Ship AI Academy issued this certificate to {cert.recipient_name}, and it is valid.
         </p>
       )}
 
@@ -115,7 +115,7 @@ async function Certificate({ params }: { params: Promise<{ code: string }> }) {
                 )}
               </Detail>
               {cert.instructor_name && <Detail label="Instructor">{cert.instructor_name}</Detail>}
-              <Detail label="Issued">{DATE.format(new Date(cert.issued_at))}</Detail>
+              <Detail label="Issued">{formatDate(cert.issued_at, "long")}</Detail>
               <Detail label="Final score">{cert.score_pct}%</Detail>
               <Detail label="Certificate ID">
                 <span className="font-mono text-xs">{cert.code}</span>

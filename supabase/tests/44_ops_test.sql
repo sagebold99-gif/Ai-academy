@@ -49,7 +49,7 @@ update ops.agents set enabled = true, stopped_at = null, consecutive_failures = 
 -- The unbuilt-agent checks below use the Community manager; R4 builds it, so mark it unbuilt for this test only.
 update ops.agents set built = false where key = 'community';
 
-select pg_temp.expect((select count(*) = 26 from ops.agents), 'the whole team is listed (26 agents in 7 departments)');
+select pg_temp.expect((select count(*) = 27 from ops.agents), 'the whole team is listed (27 agents in 7 departments)');
 select pg_temp.expect((select not digest_enabled and digest_replaces_review_mail from ops.settings),
   'digest starts switched off, set to replace the review emails once on');
 
@@ -128,7 +128,7 @@ select public.ops_admin_set_agent('publisher', true);
 select pg_temp.expect_error($q$select public.ops_admin_set_agent('community', true)$q$, 'an agent that is not built cannot be switched');
 select pg_temp.expect_error($q$select public.ops_admin_set_agent('nobody', true)$q$, 'unknown agent is refused');
 select public.ops_admin_set_agent('scout', false);
-select pg_temp.expect((select count(*) = 26 from public.ops_admin_team()), 'admin sees the whole team');
+select pg_temp.expect((select count(*) = 27 from public.ops_admin_team()), 'admin sees the whole team');
 select pg_temp.expect((select runs_7d = 3 and failed_7d = 3 from public.ops_admin_team() where key = 'publisher'),
   'team page counts runs and failures of the last 7 days');
 select pg_temp.expect((select count(*) = 3 from public.ops_admin_runs('publisher', 10)), 'admin sees recent runs');

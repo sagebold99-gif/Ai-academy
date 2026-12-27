@@ -1,0 +1,1 @@
+_2026-12-27: logo colour B (saffron gold prompt on the brand blue) on the site, tab and phone icons, link previews, certificates and email logo, plus a top-level `brand/` folder with every logo file, the profile pictures and the original concepts; no database change: [brand.md](../../brand.md)._

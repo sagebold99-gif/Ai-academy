@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LogoMark } from "@/components/brand";
 import { PrintButton } from "@/components/print-button";
 import { requireUser } from "@/lib/auth/dal";
 import type { BillingDocument, BillingParty } from "@/lib/lms/billing";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import { createClient } from "@/lib/supabase/server";
-import { formatINR } from "@/lib/utils";
+import { formatDate, formatINR } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Invoice", robots: { index: false } };
 
-const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 const stateName = (code: string | null) => (code ? `${INDIAN_STATES.find((s) => s.code === code)?.name ?? "State"} (${code})` : null);
 
 function Party({ title, p }: { title: string; p: BillingParty }) {
@@ -46,7 +46,11 @@ export default async function BillingDocumentPage({ params }: PageProps<"/dashbo
         <Link href={`/dashboard/orders/${d.order_id}`} className="text-sm text-muted-foreground hover:underline">← Order</Link>
         <PrintButton />
       </div>
-      <article className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 sm:p-10 print:border-0 print:p-0">
+      <article className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 sm:p-10 print:border-0 print:p-0 [-webkit-print-color-adjust:exact] [print-color-adjust:exact]">
+        <div className="flex items-center gap-2.5">
+          <LogoMark className="size-9 shrink-0" />
+          <span className="text-lg tracking-tight"><span className="font-bold">Ship AI</span> <span className="font-medium text-muted-foreground">Academy</span></span>
+        </div>
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-xl font-semibold">{credit ? "Credit note" : d.seller.gstin ? "Tax invoice" : "Invoice"}</h1>
@@ -54,7 +58,7 @@ export default async function BillingDocumentPage({ params }: PageProps<"/dashbo
             {credit && d.original_number && <p className="text-xs text-muted-foreground">Against invoice {d.original_number}</p>}
           </div>
           <div className="text-right text-sm">
-            <p>Date: {DATE.format(new Date(d.issued_at))}</p>
+            <p>Date: {formatDate(d.issued_at, "long")}</p>
             {stateName(d.buyer.state_code) && <p className="text-muted-foreground">Place of supply: {stateName(d.buyer.state_code)}</p>}
           </div>
         </header>

@@ -1,0 +1,1 @@
+_2026-12-27: logo everywhere PR open (Prompt Sail logo on invoices and credit notes, the Razorpay checkout, certificates and their PDF, seal and preview, every email, the sign-in emails, search data and the phone home-screen icon; no database change; production's sign-in email template is pasted in the Supabase dashboard by Rishi): [brand.md](../../brand.md)._

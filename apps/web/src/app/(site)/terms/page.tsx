@@ -7,7 +7,7 @@ import { legalDetails } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Terms of use",
-  description: "The terms for using AI Academy and buying its courses.",
+  description: "The terms for using Ship AI Academy and buying its courses.",
   alternates: { canonical: "/terms" },
 };
 
@@ -18,7 +18,7 @@ async function TermsContent() {
   return (
     <LegalPage
       title="Terms of use"
-      intro={<p>These terms apply when you use AI Academy or buy a course from it. AI Academy is run by {d.name}{d.address ? `, ${d.address}` : ""}. By creating an account or paying for a course, you agree to them.</p>}
+      intro={<p>These terms apply when you use Ship AI Academy or buy a course from it. Ship AI Academy is run by {d.name}{d.address ? `, ${d.address}` : ""}. By creating an account or paying for a course, you agree to them.</p>}
     >
       <section>
         <h2>Your account</h2>
@@ -29,7 +29,7 @@ async function TermsContent() {
       <section>
         <h2>Courses and access</h2>
         <p>Each course page lists what it includes: lessons, live sessions where offered, assignments, exams and a certificate. Free courses are open to every signed-in learner. A paid course opens for you as soon as your payment is confirmed.</p>
-        <p>Your access to a paid course lasts for as long as AI Academy offers that course. If we ever retire a course you paid for, we&apos;ll give you at least 60 days&apos; notice so you can finish it.</p>
+        <p>Your access to a paid course lasts for as long as Ship AI Academy offers that course. If we ever retire a course you paid for, we&apos;ll give you at least 60 days&apos; notice so you can finish it.</p>
       </section>
 
       <section>
@@ -65,7 +65,7 @@ async function TermsContent() {
 
       <section>
         <h2>Course content and ownership</h2>
-        <p>Course videos, text, code samples and exams belong to AI Academy or its instructors. You can use code samples in your own projects. Your assignment submissions stay yours.</p>
+        <p>Course videos, text, code samples and exams belong to Ship AI Academy or its instructors. You can use code samples in your own projects. Your assignment submissions stay yours.</p>
       </section>
 
       <section>

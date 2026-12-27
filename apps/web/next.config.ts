@@ -19,8 +19,16 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),
   // The certificate PDF reads its fonts from disk at run time (src/lib/lms/certificate-pdf.ts).
-  serverExternalPackages: ["pdfkit", "fontkit"],
-  outputFileTracingIncludes: { "/certificates/*": ["./src/assets/fonts/*.ttf"], "/certificates/*/pdf": ["./src/assets/fonts/*.ttf"] },
+  // The sandbox client is only loaded when a coding answer is marked (src/lib/coding/sandbox.ts).
+  serverExternalPackages: ["pdfkit", "fontkit", "@vercel/sandbox"],
+  // Guides are markdown files read from disk (src/lib/guides.ts, docs/guides.md): by the two guide routes and the sitemap.
+  outputFileTracingIncludes: {
+    "/certificates/*": ["./src/assets/fonts/*.ttf"],
+    "/certificates/*/pdf": ["./src/assets/fonts/*.ttf"],
+    "/guides": ["./content/guides/*.md"],
+    "/guides/*": ["./content/guides/*.md"],
+    "/sitemap.xml": ["./content/guides/*.md"],
+  },
   cacheComponents: true,
   poweredByHeader: false,
   ...(actionOrigins.length ? { experimental: { serverActions: { allowedOrigins: actionOrigins } } } : {}),

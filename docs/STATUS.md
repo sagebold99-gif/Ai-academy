@@ -2,11 +2,20 @@
 
 _Last updated 2026-12-21, 6:40 PM IST. Snapshot image: [status/2026-12-19.png](status/2026-12-19.png)._
 
-Keep this page current: each build or docs thread updates it when a PR is opened, merged or blocked.
+Don't add news to this page in a feature PR. Each PR adds its own short file in [status/updates/](status/updates/)
+instead (how: [pr-workflow.md](pr-workflow.md)), so two open PRs never edit the same lines. Entries below 2026-12-27 are history.
 
 ![Status snapshot](status/2026-12-19.png)
 
 ## Summary
+
+_2026-12-27: new logo PR open (Prompt Sail mark: site header and sidebar, favicon, phone icon, link previews; no database change): [brand.md](brand.md)._
+
+_2026-12-27: production-readiness NOW items, two PRs open. Security: SSRF guard, 10-minute signed R2 video links, same sign-in answers and timing, admin gateway in the proxy, audit log hash chain, per-person and per-number limits (migration 20270101100000, not on prod yet; Cloudflare, R2 and Vercel steps are Rishi's): [security-hardening.md](security-hardening.md). Experience: Ctrl+K palette, onboarding tour, autosave drafts, lesson deep links and answer share links, tooltips, one place for INR and IST formats (migration 20270101000000, not on prod yet): [ux-polish.md](ux-polish.md)._
+
+_2026-12-27: course videos and refresh PR open (16 new module videos for Intro, RAG and Agentic, "Video + reading" labels on course pages, a renderer that names each course; the lesson refresh and graded module projects wait for Rishi's word, course by course): [courses.md](courses.md#videos-module-projects-and-lesson-refresh-2026-12-27)._
+
+_2026-12-27: playground languages PR open (JavaScript, TypeScript and SQL beside Python, on /playground and in lesson blocks; no database change): [coding-playground.md](coding-playground.md)._
 
 _2026-12-26: coding playground PR open (VS Code editor with Python in the browser: a public /playground page, a `playground` lesson block with starter code and an output check, the same editor in the live class scratch pad; no database change): [coding-playground.md](coding-playground.md)._
 

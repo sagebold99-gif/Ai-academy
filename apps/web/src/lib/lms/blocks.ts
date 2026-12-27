@@ -3,6 +3,9 @@
  * `scenario`, `scene`, `practice`, `calc`, `checklist` or `playground`. Syntax and examples: docs/interactive-lessons.md.
  * A block that doesn't parse returns null and is shown as plain text, so a typo never hides content.
  */
+import { findLanguage, language, type LanguageId } from "@/lib/code/languages";
+import { formatNumber } from "@/lib/locale";
+
 export const BLOCK_KINDS = ["scenario", "scene", "practice", "calc", "checklist", "playground"] as const;
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
@@ -16,8 +19,8 @@ export type CalcInput = { name: string; label: string; min: number; max: number;
 export type CalcUnit = "inr" | "usd" | "number" | "pct" | "hours";
 export type CalcOutput = { name: string; expr: string; label: string; unit: CalcUnit };
 export type CalcBlock = { kind: "calc"; title: string; body: string; inputs: CalcInput[]; outputs: CalcOutput[] };
-/** Python the learner edits and runs in their own browser; `expect` is the output a correct answer prints. */
-export type PlaygroundBlock = { kind: "playground"; title: string; body: string; code: string; expect: string | null };
+/** Code the learner edits and runs in their own browser; `expect` is the output a correct answer prints. */
+export type PlaygroundBlock = { kind: "playground"; title: string; language: LanguageId; body: string; code: string; expect: string | null };
 export type LessonBlock = ScenarioBlock | SceneBlock | PracticeBlock | ChecklistBlock | CalcBlock | PlaygroundBlock;
 
 const UNITS: readonly string[] = ["inr", "usd", "number", "pct", "hours"];
@@ -85,8 +88,15 @@ function parsePractice(title: string, lines: string[]): PracticeBlock | null {
   return body && answer ? { kind: "practice", title, body, answer } : null;
 }
 
-/** Task text, then `---`, then the starter code, then optionally `---` and the expected output. */
-function parsePlayground(title: string, lines: string[]): PlaygroundBlock | null {
+/**
+ * An optional `language: js` line (Python when left out), task text, then `---`, then the starter code, then
+ * optionally `---` and the expected output. An unknown language makes the block plain text, like any typo.
+ */
+function parsePlayground(title: string, all: string[]): PlaygroundBlock | null {
+  const named = /^language:\s*(\S+)\s*$/.exec(all[0] ?? "");
+  const lang = named ? findLanguage(named[1]) : language("python");
+  if (!lang) return null;
+  const lines = named ? all.slice(1) : all;
   const at = lines.indexOf("---");
   if (at < 0) return null;
   const after = lines.slice(at + 1);
@@ -96,7 +106,7 @@ function parsePlayground(title: string, lines: string[]): PlaygroundBlock | null
   const code = codeLines.join("\n").replace(/^(?:[ \t]*\n)+/, "").trimEnd();
   const expect = second < 0 ? null : after.slice(second + 1).join("\n").trim() || null;
   if (code.length > 20_000) return null;
-  return { kind: "playground", title, body: lines.slice(0, at).join("\n").trim(), code: code ? `${code}\n` : "", expect };
+  return { kind: "playground", title, language: lang.id, body: lines.slice(0, at).join("\n").trim(), code: code ? `${code}\n` : "", expect };
 }
 
 /**
@@ -194,7 +204,7 @@ export function evaluate(expr: string, scope: ReadonlyMap<string, number>): numb
 export function formatCalc(v: number, unit: CalcUnit): string {
   if (!Number.isFinite(v)) return "–";
   const digits = Math.abs(v) >= 100 ? 0 : 2;
-  const n = (d: number) => v.toLocaleString("en-IN", { maximumFractionDigits: d });
+  const n = (d: number) => formatNumber(v, d);
   if (unit === "inr") return `₹${n(digits)}`;
   if (unit === "usd") return `$${n(digits)}`;
   if (unit === "pct") return `${n(1)}%`;
