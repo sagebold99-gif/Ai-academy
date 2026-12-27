@@ -5,10 +5,12 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ExternalLink, Lock, Menu, SquareTerminal } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Logo } from "@/components/brand";
+import { SearchButton } from "@/components/search-button";
 import { ThemeToggle } from "@/components/theme";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Markdown } from "@/components/markdown";
 import { LessonIcon } from "@/components/lms/lesson-icon";
@@ -18,8 +20,11 @@ import { TutorBox } from "@/components/lms/tutor";
 import { requireUser } from "@/lib/auth/dal";
 import { getCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
 import { getCourseProgress, getLessonPayload } from "@/lib/lms/learner";
-import { KIND_LABEL, formatMinutes, pct } from "@/lib/lms/format";
+import { KIND_LABEL, formatMinutes, pct, progressTip } from "@/lib/lms/format";
 import { cn, formatINR } from "@/lib/utils";
+import { SITE_NAME } from "@/lib/seo";
+import { lessonUrl } from "@/lib/share-links";
+import { CopyLinkButton } from "@/components/copy-link-button";
 import { enrollCourse } from "@/app/learn/actions";
 import { r2KeyFor } from "@/lib/video/r2";
 
@@ -49,8 +54,23 @@ type Params = PageProps<"/learn/[course]/[lesson]">["params"];
 export async function generateMetadata({ params }: PageProps<"/learn/[course]/[lesson]">): Promise<Metadata> {
   const { course: cs, lesson: ls } = await params;
   const course = await getCourse(cs);
-  const lesson = course && lessonOrder(course).find((l) => l.slug === ls);
-  return { title: lesson ? `${lesson.title} · ${course.title}` : "Lesson", robots: { index: false } };
+  const order = course ? lessonOrder(course) : [];
+  const idx = order.findIndex((l) => l.slug === ls);
+  const lesson = order[idx];
+  if (!course || !lesson) return { title: "Lesson", robots: { index: false } };
+  // Lessons stay out of search results (they sit behind sign-in), but a shared link gets a proper preview and one
+  // canonical address on the site's own domain.
+  const title = `${lesson.title} · ${course.title}`;
+  const url = lessonUrl(course.slug, lesson.slug);
+  const description = `Lesson ${idx + 1} of ${order.length} in ${course.title}, module "${lesson.moduleTitle}".${course.subtitle ? ` ${course.subtitle}` : ""}`;
+  return {
+    title,
+    description,
+    robots: { index: false },
+    alternates: { canonical: url },
+    openGraph: { type: "article", title, description, url, siteName: SITE_NAME, locale: "en_IN" },
+    twitter: { card: "summary_large_image", title, description },
+  };
 }
 
 function Sidebar({ course, currentId, completed, enrolled }: { course: CourseDetail; currentId: string; completed: Set<string>; enrolled: boolean }) {
@@ -118,14 +138,18 @@ async function Player({ params }: { params: Params }) {
           <span className="hidden h-5 w-px bg-border lg:block" />
           <p className="min-w-0 flex-1 truncate text-sm font-medium">{course.title}</p>
           {enrolled && (
-            <div className="hidden w-48 items-center gap-2 sm:flex" title={`${prog.completed}/${course.lesson_count} lessons complete`}>
-              <Progress value={coursePct} />
-              <span className="text-xs tabular-nums text-muted-foreground">{coursePct}%</span>
-            </div>
+            <Tooltip side="bottom" className="hidden sm:inline-flex" content={progressTip(prog.completed, course.lesson_count)}>
+              <button type="button" aria-label={`Course progress: ${coursePct}%`}
+                className="flex w-48 items-center gap-2 rounded-md px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Progress value={coursePct} />
+                <span className="text-xs tabular-nums text-muted-foreground">{coursePct}%</span>
+              </button>
+            </Tooltip>
           )}
           <Link href="/playground" target="_blank" className={buttonVariants({ variant: "ghost", size: "sm", className: "hidden md:inline-flex" })} title="Open the coding playground in a new tab">
             <SquareTerminal /> Playground
           </Link>
+          <SearchButton compact />
           <ThemeToggle />
           {enrolled && (
             <Link href={`/dashboard/courses/${course.slug}`} className={buttonVariants({ variant: "ghost", size: "sm", className: "hidden md:inline-flex" })}>Live & assignments</Link>
@@ -162,6 +186,7 @@ async function Player({ params }: { params: Params }) {
                 <Badge variant="outline">{formatMinutes(lesson.duration_minutes)}</Badge>
                 {lesson.is_preview && !enrolled && <Badge>Free preview</Badge>}
                 {isDone && <Badge className="bg-success/15 text-success">Completed</Badge>}
+                <CopyLinkButton url={lessonUrl(course.slug, lesson.slug)} label="Copy lesson link" className="ml-auto" />
               </div>
             </div>
 

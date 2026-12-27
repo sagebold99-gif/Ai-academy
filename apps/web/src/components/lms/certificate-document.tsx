@@ -3,10 +3,10 @@ import { Cormorant_Garamond } from "next/font/google";
 import { courseTitleSize, nameSize } from "@/lib/lms/certificate-share";
 import { encodeQr, qrSvgPath } from "@/lib/qr";
 import type { VerifiedCertificate } from "@/lib/lms/scoring";
+import { formatDate } from "@/lib/locale";
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], style: ["normal", "italic"], display: "swap" });
 
-const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
 // The certificate is laid out on an A4 landscape sheet, 1123 x 794 CSS px. Every size below is written in those px
 // and turned into container units, so the same layout scales from a phone screen to the printed page.
@@ -133,7 +133,7 @@ export function CertificateDocument({ cert, verifyUrl, verifyDisplay, legalName 
 
         <div className="mt-auto grid grid-cols-3 items-end" style={{ gap: u(24) }}>
           <div className="flex flex-col" style={{ gap: u(6) }}>
-            <span style={{ fontSize: u(17), fontWeight: 500 }}>{DATE.format(new Date(cert.issued_at))}</span>
+            <span style={{ fontSize: u(17), fontWeight: 500 }}>{formatDate(cert.issued_at, "long")}</span>
             <span style={{ height: 1, width: u(220), background: INK }} />
             <span style={CAPS}>Date of issue</span>
           </div>

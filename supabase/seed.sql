@@ -848,6 +848,42 @@ Use the conversation for missing context. Output only the query.
 <message>{message}</message>"""
 ```
 
+```playground
+title: Fuse multi-query results with RRF
+language: ts
+Multi-query gives you one result list per paraphrase. Finish the marked line so reciprocal rank fusion adds `1 / (k + rank)`, and a document near the top of several lists wins over one that only shows up often.
+---
+// Results for three paraphrases of "how do I get my money back?", best first.
+const resultLists: string[][] = [
+  ["refund-policy", "cancel-course", "gst-invoice"],
+  ["cancel-course", "refund-policy", "certificate"],
+  ["refund-timeline", "refund-policy", "cancel-course"],
+];
+
+// Reciprocal rank fusion: a document scores more when it is near the top of a list.
+function rrf(lists: string[][], k = 60): [string, number][] {
+  const scores = new Map<string, number>();
+  for (const list of lists) {
+    list.forEach((docId, index) => {
+      const rank = index + 1; // 1 for the top result
+      // TODO: add 1 / (k + rank) instead of 1, so higher places count for more
+      scores.set(docId, (scores.get(docId) ?? 0) + 1);
+    });
+  }
+  // Highest score first; equal scores in name order, so the output is stable.
+  return [...scores.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+for (const [docId, score] of rrf(resultLists).slice(0, 4)) {
+  console.log(docId.padEnd(16), score.toFixed(4));
+}
+---
+refund-policy    0.0487
+cancel-course    0.0484
+refund-timeline  0.0164
+certificate      0.0159
+```
+
 ### Guardrails
 - Log the original and rewritten query together; evaluate both.
 - Cap the number of generated queries and set a timeout; fall back to the raw query.
@@ -1045,6 +1081,38 @@ OpenTelemetry has semantic conventions for generative AI spans, and open-source 
 - **Zero-result and low-score queries**: your content gap list.
 - **p95 latency per stage**: retrieval, rerank, generation.
 - **Cost per answered question** in rupees.
+
+```playground
+title: Refusal rate and cost per answer from traces
+language: sql
+Build two dashboard numbers from a day of traces. The refusal rate is done; fix **cost per answered question** in rupees, which should divide by answered questions only, so a bad day shows up as more expensive.
+---
+-- One row per request: the day, whether the bot refused to answer, and what the call cost.
+DROP TABLE IF EXISTS rag_trace_log;
+CREATE TABLE rag_trace_log (request_id TEXT, day TEXT, refused INTEGER, cost_paise INTEGER);
+INSERT INTO rag_trace_log VALUES
+  ('r1', '2026-12-01', 0, 40), ('r2', '2026-12-01', 0, 36), ('r3', '2026-12-01', 1, 20),
+  ('r4', '2026-12-01', 0, 44), ('r5', '2026-12-01', 0, 40),
+  ('r6', '2026-12-02', 1, 22), ('r7', '2026-12-02', 0, 38), ('r8', '2026-12-02', 1, 18),
+  ('r9', '2026-12-02', 1, 20), ('r10', '2026-12-02', 0, 42);
+
+-- A dashboard row per day. Refusals still cost money (search + model call),
+-- but only answered questions are worth anything to the customer.
+SELECT day,
+       COUNT(*) AS calls,
+       ROUND(100.0 * SUM(refused) / COUNT(*), 1) AS refusal_pct,
+       -- TODO: divide by the number of answered questions (refused = 0), not by all calls
+       ROUND(SUM(cost_paise) / 100.0 / COUNT(*), 2) AS rupees_per_answer
+FROM rag_trace_log
+GROUP BY day
+ORDER BY day;
+---
+day        | calls | refusal_pct | rupees_per_answer
+-----------+-------+-------------+------------------
+2026-12-01 | 5     | 20          | 0.45
+2026-12-02 | 5     | 60          | 0.7
+(2 rows)
+```
 
 ### Close the loop
 Every week, sample 20 low-feedback traces, label them, and add the failures to the regression set from the lab. That set is the most valuable asset your RAG team owns.
@@ -1428,6 +1496,49 @@ Tools are the agent's interface to the world. A model uses a tool only as well a
 }
 ```
 
+```playground
+title: Check a tool call against its schema
+language: ts
+A model can ask for `level: "expert"` even when the schema only allows three levels. Finish the enum check in `checkArgs` so a bad value comes back as a clear error the model can fix, instead of reaching the tool.
+---
+// A tool's input schema, written the way the lesson shows it.
+type Prop = { type: "string" | "number"; enum?: string[] };
+type Schema = { properties: Record<string, Prop>; required: string[] };
+
+const coursesSearch: Schema = {
+  properties: {
+    query: { type: "string" },
+    level: { type: "string", enum: ["beginner", "intermediate", "advanced"] },
+  },
+  required: ["query"],
+};
+
+// Check the model's arguments before the tool runs. Return helpful errors.
+function checkArgs(schema: Schema, args: Record<string, unknown>): string[] {
+  const errors: string[] = [];
+  for (const name of schema.required) {
+    if (!(name in args)) errors.push(`missing required field: ${name}`);
+  }
+  for (const [name, value] of Object.entries(args)) {
+    const prop = schema.properties[name];
+    if (!prop) { errors.push(`unknown field: ${name}`); continue; }
+    if (typeof value !== prop.type) { errors.push(`${name} should be a ${prop.type}`); continue; }
+    // TODO: if prop.enum is set and does not include the value,
+    // push `${name} must be one of ${prop.enum.join(", ")}` so the model can correct itself.
+  }
+  return errors;
+}
+
+// Three calls a model might make.
+console.log(checkArgs(coursesSearch, { query: "RAG evals", level: "advanced" }));
+console.log(checkArgs(coursesSearch, { query: "agents", level: "expert" }));
+console.log(checkArgs(coursesSearch, { level: "beginner", price: 999 }));
+---
+[]
+[ 'level must be one of beginner, intermediate, advanced' ]
+[ 'missing required field: query', 'unknown field: price' ]
+```
+
 ### The Model Context Protocol (MCP)
 MCP is an open protocol for exposing tools, resources (readable data) and prompts to any compatible AI application through an **MCP server**. Write a tool once as an MCP server and Claude, IDE assistants and many agent frameworks can use it.
 - Transports: local (stdio) for developer tools, HTTP for remote servers.
@@ -1730,6 +1841,42 @@ Any text the agent reads (web pages, emails, PDFs, tool results) can contain ins
 6. **Output checks in code**: schema validation, PII scans and policy checks before any action runs.
 7. **Audit log**: who (which agent, on whose behalf) did what, with the inputs that led to it.
 
+```playground
+title: Step and rupee budgets in the agent loop
+language: js
+This loop runs until the fake model answers, however long that takes. Add the budget check so the agent stops cleanly when it runs out of steps or rupees: control 5 in the list above, enforced in code.
+---
+// A fake model: it keeps searching and only answers on its 6th turn.
+// Costs are in paise (100 paise = ₹1) so the sums stay exact.
+function fakeModel(step) {
+  if (step < 6) return { tool: "courses_search", costPaise: 80 };
+  return { answer: "Try Agentic System Design.", costPaise: 120 };
+}
+
+const MAX_CALL_PAISE = 120; // the most one model call can cost
+
+// Run the loop, but stop before a call that would break either budget.
+function runAgent(maxSteps, maxPaise) {
+  let spent = 0;
+  for (let step = 1; ; step++) {
+    // TODO: before calling the model, return { status: "stopped: step budget", ... } when step > maxSteps,
+    // and { status: "stopped: cost budget", ... } when spent + MAX_CALL_PAISE > maxPaise.
+    // Report the steps already finished (step - 1) and rupees spent so far (spent / 100).
+    const reply = fakeModel(step);
+    spent += reply.costPaise;
+    if (reply.answer) return { status: "done", steps: step, rupees: spent / 100 };
+  }
+}
+
+console.log(runAgent(10, 1000)); // enough budget: the agent finishes
+console.log(runAgent(3, 1000));  // only 3 steps allowed
+console.log(runAgent(10, 250));  // only ₹2.50 allowed
+---
+{ status: 'done', steps: 6, rupees: 5.2 }
+{ status: 'stopped: step budget', steps: 3, rupees: 2.4 }
+{ status: 'stopped: cost budget', steps: 2, rupees: 1.6 }
+```
+
 ### Approval design
 Show the approver *exactly* what will happen (recipient, amount, text), not a summary. Approval covers that action only; a changed amount or recipient needs a new approval. This academy's own agent team follows this rule: every post and email waits for a human yes.
 $md$, '[{"label":"OWASP Top 10 for LLM Applications","url":"https://genai.owasp.org/"}]'),
@@ -1803,6 +1950,42 @@ An agent in production is a distributed system with a non-deterministic componen
 - **One trace per run**, with a span per model call and per tool call: inputs, outputs (redacted), tokens, latency, errors.
 - For multi-agent runs, link worker traces to the orchestrator's trace so you can follow the tree.
 - OpenTelemetry's generative AI conventions and open-source tools such as Langfuse or Arize Phoenix store and display these traces.
+
+```playground
+title: Find slow or failing steps in agent traces
+language: sql
+Each row is one span from an agent's traces. Finish the query so it lists only the steps worth looking at today: any step that failed at least once, or that averages over 2 seconds.
+---
+-- One row per span in an agent's traces: which run, which step, how long, and whether it failed.
+DROP TABLE IF EXISTS asd_trace_spans;
+CREATE TABLE asd_trace_spans (run_id TEXT, span TEXT, ms INTEGER, status TEXT);
+INSERT INTO asd_trace_spans VALUES
+  ('run-ananya', 'model_call',     900, 'ok'),
+  ('run-ananya', 'courses_search', 300, 'ok'),
+  ('run-ananya', 'refund_lookup', 2600, 'ok'),
+  ('run-vikram', 'model_call',    1100, 'ok'),
+  ('run-vikram', 'courses_search', 280, 'ok'),
+  ('run-vikram', 'send_email',     400, 'error'),
+  ('run-meera',  'model_call',    1000, 'ok'),
+  ('run-meera',  'refund_lookup', 3400, 'error'),
+  ('run-meera',  'send_email',     350, 'ok');
+
+-- Per step: how often it ran, how often it failed, and its average time.
+SELECT span,
+       COUNT(*) AS calls,
+       SUM(status = 'error') AS errors,
+       ROUND(AVG(ms)) AS avg_ms
+FROM asd_trace_spans
+GROUP BY span
+-- TODO: keep only steps that failed at least once OR average over 2000 ms (add a HAVING line)
+ORDER BY errors DESC, avg_ms DESC;
+---
+span          | calls | errors | avg_ms
+--------------+-------+--------+-------
+refund_lookup | 2     | 1      | 3000
+send_email    | 2     | 1      | 375
+(2 rows)
+```
 
 ### Cost control
 - **Per-run budgets** in rupees, enforced in the loop, not discovered on the invoice.

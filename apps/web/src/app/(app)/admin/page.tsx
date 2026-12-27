@@ -4,6 +4,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { requireRole } from "@/lib/auth/dal";
 import { ROLES, ROLE_LABEL } from "@academy/shared/rbac";
 import { createClient } from "@/lib/supabase/server";
+import { formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -28,7 +29,6 @@ export default async function AdminOverview() {
     ...ROLES.map((r, i) => ({ label: ROLE_LABEL[r], value: byRole[i], href: `/admin/users?role=${r}` })),
     { label: "Suspended", value: suspended, href: "/admin/users?suspended=1" },
   ];
-  const n = new Intl.NumberFormat("en-IN");
 
   return (
     <>
@@ -39,7 +39,7 @@ export default async function AdminOverview() {
             <Card className="transition-colors hover:bg-accent/40">
               <CardHeader>
                 <CardDescription>{t.label}</CardDescription>
-                <CardTitle className="text-3xl tabular-nums">{n.format(t.value)}</CardTitle>
+                <CardTitle className="text-3xl tabular-nums">{formatNumber(t.value)}</CardTitle>
               </CardHeader>
             </Card>
           </Link>

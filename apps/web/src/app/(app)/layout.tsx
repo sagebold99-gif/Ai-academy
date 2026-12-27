@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand";
+import { SearchButton } from "@/components/search-button";
 import { ThemeToggle } from "@/components/theme";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -62,6 +63,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <header className="sticky top-0 z-40 flex h-14 print:hidden items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md md:hidden">
         <Logo href="/dashboard" />
         <div className="flex items-center gap-1">
+          <SearchButton compact />
           <ThemeToggle />
           {/* MobileNavToggle reads the URL (usePathname), so it needs its own Suspense
               boundary on dynamic routes like /dashboard/courses/[course]. */}
@@ -82,6 +84,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Logo href="/dashboard" />
           <ThemeToggle />
         </div>
+        <SearchButton className="w-full justify-start sm:w-full" />
         <div className="flex-1 overflow-y-auto">
           <Suspense fallback={<NavFallback />}><NavForUser /></Suspense>
         </div>

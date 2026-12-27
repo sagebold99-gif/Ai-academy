@@ -39,7 +39,7 @@ export function AdaLauncher() {
   return (
     <>
       {!open && (
-        <button ref={buttonRef} type="button" aria-label="Ask Ada, the AI support assistant" aria-haspopup="dialog"
+        <button ref={buttonRef} type="button" aria-label="Ask Ada, the AI support assistant" aria-haspopup="dialog" data-tour="ada"
           onPointerEnter={loadPanel} onFocus={loadPanel}
           onClick={() => { setMounted(true); setOpen(true); }}
           className={cn(raisedOn(path) ? "bottom-28 sm:bottom-28" : "bottom-4 sm:bottom-5", "fixed right-4 z-50 flex items-center gap-2 rounded-full bg-primary p-1.5 sm:pr-4 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none sm:right-5 print:hidden")}>

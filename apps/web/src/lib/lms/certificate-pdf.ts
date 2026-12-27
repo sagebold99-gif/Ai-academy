@@ -6,6 +6,7 @@ import PDFDocument from "pdfkit";
 import { courseTitleSize, nameSize } from "@/lib/lms/certificate-share";
 import { encodeQr, qrSvgPath } from "@/lib/qr";
 import type { VerifiedCertificate } from "@/lib/lms/scoring";
+import { formatDate } from "@/lib/locale";
 
 /**
  * The certificate as a PDF file: one A4 landscape page, vector artwork, selectable text.
@@ -26,7 +27,6 @@ const MUTED = "#5b5a6e";
 const ACCENT = "#3730a3";
 const RULE = "#c9c4b5";
 
-const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
 const FONT_FILES = {
   serif: "CormorantGaramond-SemiBoldItalic.ttf",
@@ -180,7 +180,7 @@ export async function renderCertificatePdf({ cert, verifyUrl, verifyDisplay, leg
   }
 
   // Date, seal, signature line.
-  put(DATE.format(issued), LEFT, 573, 25.5, "medium", 17, INK);
+  put(formatDate(issued, "long"), LEFT, 573, 25.5, "medium", 17, INK);
   line(LEFT, 605, 220, INK);
   put("DATE OF ISSUE", LEFT, 612, 18, "sans", 12, MUTED, { spacing: 0.96 });
   put("For AI Academy", RIGHT, 573, 25.5, "medium", 17, INK, { align: "right" });

@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { formatINR } from "@/lib/utils";
+import { formatINR, formatNumber } from "@/lib/utils";
 import { setCourseStatus } from "@/app/learn/actions";
 
 export const metadata: Metadata = { title: "Courses · Admin" };
@@ -19,7 +19,6 @@ export default async function AdminCourses() {
     supabase.from("enrollments").select("course_id, completed_at"),
   ]);
   const st = new Map((stats ?? []).map((s) => [s.course_id, s]));
-  const n = new Intl.NumberFormat("en-IN");
 
   return (
     <>
@@ -44,8 +43,8 @@ export default async function AdminCourses() {
                 <TD><Badge variant={published ? "default" : "secondary"}>{c.status}</Badge></TD>
                 <TD className="text-right tabular-nums">{c.price_paise ? formatINR(c.price_paise) : "Free"}</TD>
                 <TD className="text-right tabular-nums">{st.get(c.id)?.lesson_count ?? 0}</TD>
-                <TD className="text-right tabular-nums">{n.format(e.length)}</TD>
-                <TD className="text-right tabular-nums">{n.format(e.filter((x) => x.completed_at).length)}</TD>
+                <TD className="text-right tabular-nums">{formatNumber(e.length)}</TD>
+                <TD className="text-right tabular-nums">{formatNumber(e.filter((x) => x.completed_at).length)}</TD>
                 <TD className="text-right">
                   <ActionButton action={setCourseStatus} fields={{ courseId: c.id, status: published ? "draft" : "published" }}
                     variant={published ? "outline" : "default"} size="sm" className="items-end"
