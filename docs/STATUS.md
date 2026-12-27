@@ -8,6 +8,8 @@ Keep this page current: each build or docs thread updates it when a PR is opened
 
 ## Summary
 
+_2026-12-27: new logo PR open (Prompt Sail mark: site header and sidebar, favicon, phone icon, link previews; no database change): [brand.md](brand.md)._
+
 _2026-12-27: course videos and refresh PR open (16 new module videos for Intro, RAG and Agentic, "Video + reading" labels on course pages, a renderer that names each course; the lesson refresh and graded module projects wait for Rishi's word, course by course): [courses.md](courses.md#videos-module-projects-and-lesson-refresh-2026-12-27)._
 
 _2026-12-27: playground languages PR open (JavaScript, TypeScript and SQL beside Python, on /playground and in lesson blocks; no database change): [coding-playground.md](coding-playground.md)._

@@ -1,15 +1,35 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
+/**
+ * The Prompt Sail mark: the terminal prompt ">_" drawn as a sailboat (code you ship).
+ * Same shapes as public/brand/prompt-sail-tile.svg and app/icon.svg; see docs/brand.md.
+ */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden>
+      <rect width="64" height="64" rx="14" fill="#4F46E5" />
+      <g transform="translate(8.32 8.32) scale(0.74)" fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 10 L41 25.5 L19 41" strokeWidth="7.5" />
+        <path d="M9 47 H55 L49.5 55 H14.5 Z" fill="#fff" strokeWidth="2" />
+      </g>
+    </svg>
+  );
+}
+
 export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
   return (
-    <Link href={href} className={cn("group inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
-      <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-sm shadow-violet-500/30 transition-transform group-hover:rotate-6">
-        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M12 3 3 8l9 5 9-5-9-5Z" /><path d="M7 10.5V15c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5" />
-        </svg>
+    <Link
+      href={href}
+      aria-label="Ship AI Academy"
+      className={cn("group inline-flex items-center gap-2 tracking-tight", className)}
+    >
+      <LogoMark className="size-7 shrink-0 transition-transform group-hover:-translate-y-0.5" />
+      <span className="whitespace-nowrap">
+        <span className="font-bold">Ship AI</span>
+        {/* On the narrowest phones the header has no room for the full name, so "Academy" shows from 400px up. */}
+        <span className="hidden font-medium text-muted-foreground min-[400px]:inline"> Academy</span>
       </span>
-      <span>AI Academy</span>
     </Link>
   );
 }
