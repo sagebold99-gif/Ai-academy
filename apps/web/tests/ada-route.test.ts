@@ -127,3 +127,18 @@ describe("GET /api/ada", () => {
     expect(await (await GET()).json()).toEqual({ audience: "visitor", firstName: null, llm: false });
   });
 });
+
+describe("Ada hourly tutor limit", () => {
+  it("stops at the hourly limit with a plain message and a help-request draft", async () => {
+    user.mockResolvedValue(learner);
+    rpc.mockImplementation(async (name: string, args?: { _bucket?: string }) => {
+      if (name === "learn_tutor_enabled") return { data: true, error: null };
+      if (name === "check_rate_limit") return { data: args?._bucket !== "tutor.hour", error: null };
+      return { data: null, error: null };
+    });
+    const ev = await events(await post({ message: "How do I get my certificate?" }));
+    const err = ev.find((e) => e.type === "error") as Extract<AdaEvent, { type: "error" }> | undefined;
+    expect(err?.message).toMatch(/most questions for this hour/);
+    expect(stream).not.toHaveBeenCalled();
+  });
+});

@@ -16,6 +16,16 @@ export const ADA_DAILY: Record<Exclude<AdaAudience, "visitor">, number> = {
 export const ADA_BURST = { max: 8, windowSeconds: 60 } as const;
 
 export const ADA_DAY_BUCKET = "ada.day";
+
+/**
+ * Tutor questions per person per hour, shared by Ada and the lesson tutor (bucket tutor.hour). Default 30;
+ * LIMIT_TUTOR_PER_HOUR in Vercel changes it. Read at call time so tests and deploys pick up the value.
+ */
+export const TUTOR_HOUR_BUCKET = "tutor.hour";
+export function tutorHourLimit(): { bucket: string; max: number; windowSeconds: number } {
+  const n = Number((process.env.LIMIT_TUTOR_PER_HOUR ?? "").trim());
+  return { bucket: TUTOR_HOUR_BUCKET, max: Number.isInteger(n) && n >= 1 && n <= 10_000 ? n : 30, windowSeconds: 3600 };
+}
 export const ADA_BURST_BUCKET = "ada.burst";
 
 /** The highest audience a person's roles give them. Suspended people have no roles and count as learners. */

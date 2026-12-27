@@ -33,6 +33,12 @@ Two tiers per course (Rishi, 2026-12-24, "Two tiers per course"; merged and live
 optional live cohort price per course, with seats, cohort-only live classes and 1:1 sessions for the cohort.
 [course-tiers.md](course-tiers.md).
 
+Production-readiness NOW items (Rishi, 2026-12-27, "Can we implement this?" about his production-ready plan): 13 items
+in two pull requests. Security (SSRF guard, signed video links, same sign-in answers, admin gateway, audit hash chain,
+limits; Cloudflare and R2 steps are Rishi's): [security-hardening.md](security-hardening.md). Experience (command
+palette, onboarding tour, autosave, deep links and share links, tooltips, INR and IST helpers):
+[ux-polish.md](ux-polish.md). The plan's NEXT, LATER and SKIP items wait for Rishi's word.
+
 Release plan for the first production launch (milestones, owners, merge order): [RELEASE-PLAN.md](RELEASE-PLAN.md).
 
 Agent team that runs content, marketing, learner support and admin work, with one approval inbox (plan, 2026-12-20):

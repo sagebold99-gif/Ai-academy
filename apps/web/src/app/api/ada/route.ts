@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { fallbackAnswer, type FallbackReason } from "@/lib/ada/fallback";
 import { adaHubConfig, HubError, streamAda } from "@/lib/ada/hub";
 import { needsPerson, toolsFor } from "@/lib/ada/intents";
-import { ADA_BURST, ADA_BURST_BUCKET, ADA_DAY_BUCKET, audienceFor, dailyLimit } from "@/lib/ada/limits";
+import { ADA_BURST, ADA_BURST_BUCKET, ADA_DAY_BUCKET, audienceFor, dailyLimit, tutorHourLimit } from "@/lib/ada/limits";
+import { retryAfterSeconds, tryAgainIn } from "@/lib/limit-text";
 import { buildAdaMessages, handoffDraft } from "@/lib/ada/prompt";
 import { searchHelp, tokens } from "@/lib/ada/search";
 import { markerFilter } from "@/lib/ada/stream";
@@ -23,9 +24,12 @@ async function ownerSwitchOn(db: AdaDb): Promise<boolean> {
 }
 
 /** False when the person is over a limit. Fails open, like every other limit on the site. */
-async function withinLimits(db: AdaDb, audience: AdaAudience): Promise<"ok" | "burst" | "day"> {
+async function withinLimits(db: AdaDb, audience: AdaAudience): Promise<"ok" | "burst" | "hour" | "day"> {
   const burst = await db.rpc("check_rate_limit", { _bucket: ADA_BURST_BUCKET, _max: ADA_BURST.max, _window_seconds: ADA_BURST.windowSeconds });
   if (!burst.error && burst.data === false) return "burst";
+  const h = tutorHourLimit();
+  const hour = await db.rpc("check_rate_limit", { _bucket: h.bucket, _max: h.max, _window_seconds: h.windowSeconds });
+  if (!hour.error && hour.data === false) return "hour";
   const day = await db.rpc("check_rate_limit", { _bucket: ADA_DAY_BUCKET, _max: dailyLimit(audience), _window_seconds: 86_400 });
   if (!day.error && day.data === false) return "day";
   return "ok";
@@ -89,6 +93,8 @@ export async function POST(req: Request) {
             type: "error",
             message: limit === "burst"
               ? "That's a lot of messages in a minute. Please wait a moment and ask again."
+              : limit === "hour"
+              ? `That's the most questions for this hour. ${tryAgainIn(retryAfterSeconds(3600))} A person can still help through a help request.`
               : "You've reached today's limit for chatting with Ada. It resets at 5:30 AM IST. A person can still help through a help request.",
             handoff: handoffDraft(message, history, page),
           });
