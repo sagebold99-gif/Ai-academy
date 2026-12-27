@@ -38,8 +38,10 @@ on:
 permissions:
   contents: read
 
+# Pull request smoke runs only read pages, so they get their own group per branch. Sharing one group let a smoke run
+# replace a waiting scheduled run (GitHub keeps one pending run per group), which lost the Dec 27 19:10 class run.
 concurrency:
-  group: live-sim
+  group: ${{ github.event_name == 'pull_request' && format('live-sim-pr-{0}', github.head_ref) || 'live-sim' }}
   cancel-in-progress: false
 
 jobs:
