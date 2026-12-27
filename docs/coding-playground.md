@@ -57,6 +57,8 @@ Rishi asked for playground exercises in every course (2026-12-26). There were 44
 LLM Engineering, 6 in Shipping RAG to Production (8 once the 2026-12-27 refresh in [courses.md](courses.md) is applied), 6 in Agentic System Design and 24 in the Forward Deployed AI Engineer
 course. Each was run against a reference answer before it went in. See [courses.md](courses.md).
 
+For problems to solve on outside sites, see [coding-practice.md](coding-practice.md).
+
 ## Possible next steps (not built)
 
 - R (webR) or Postgres in the browser (PGlite), an LLM call with a student key, saving code to the learner's account.

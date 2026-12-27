@@ -33,6 +33,8 @@ export function SiteHeader() {
             <Link href="/paths/applied-llm-engineering" className="hover:text-foreground">Learning paths</Link>
             <Link href="/careers" className="hover:text-foreground">Career help</Link>
             <Link href="/playground" className="hover:text-foreground">Playground</Link>
+            {/* Only where there is room; smaller screens reach it from the playground page, the footer and the menu. */}
+            <Link href="/practice" className="hidden hover:text-foreground lg:inline">Practice</Link>
           </nav>
         </div>
         <div className="flex items-center gap-1.5">
@@ -63,6 +65,7 @@ export function SiteFooter() {
         <span>© Ship AI Academy · Built in India for working engineers</span>
         <span className="flex flex-wrap gap-x-4 gap-y-1">
           <Link href="/courses" className="hover:text-foreground">Courses</Link>
+          <Link href="/practice" className="hover:text-foreground">Coding practice</Link>
           <Link href="/news" className="hover:text-foreground">AI news</Link>
           <Link href="/certificates" className="hover:text-foreground">Verify a certificate</Link>
           <Link href="/terms" className="hover:text-foreground">Terms</Link>

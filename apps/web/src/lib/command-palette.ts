@@ -18,6 +18,8 @@ export const PAGES: readonly { href: string; title: string; keywords?: string }[
   { href: "/courses", title: "Explore courses", keywords: "catalog browse" },
   { href: "/paths/applied-llm-engineering", title: "Learning path", keywords: "applied llm engineering" },
   { href: "/playground", title: "Code playground", keywords: "python javascript sql run code" },
+  { href: "/practice", title: "Coding practice", keywords: "hackerrank leetcode codeforces codewars interview problems" },
+  { href: "/dashboard/coding", title: "Coding profile", keywords: "hackerrank codeforces codewars username certificate" },
   { href: "/news", title: "AI news", keywords: "updates stories" },
   { href: "/careers", title: "Career help", keywords: "jobs resume soft skills" },
   { href: "/certificates", title: "Verify a certificate", keywords: "check id" },
