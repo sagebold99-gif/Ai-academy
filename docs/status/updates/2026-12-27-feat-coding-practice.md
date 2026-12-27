@@ -1,0 +1,1 @@
+_2026-12-27: coding practice PR open (a public /practice page with 59 problems on six outside sites, and a private coding profile with Codeforces and Codewars totals; one migration, 20270102000000): [coding-practice.md](../../coding-practice.md)._

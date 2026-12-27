@@ -5,7 +5,7 @@ import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/share
 import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions & ShareFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions & ShareFunctions & PracticeFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -693,4 +693,34 @@ type ShareFunctions = {
 export type SharedAnswer = {
   question: string; answer: string; answered_by: "tutor" | "staff"; course_title: string; course_slug: string;
   lesson_title: string | null; lesson_slug: string | null; shared_at: string;
+};
+
+/** Coding practice, migration 20270102000000_coding_practice.sql. */
+type PracticeFunctions = {
+  coding_profile_mine: { Args: Record<string, never>; Returns: CodingProfile };
+  coding_profile_save: {
+    Args: { _codeforces: string; _codewars: string; _hackerrank: string; _leetcode: string; _certificates: string[] };
+    Returns: undefined;
+  };
+  practice_set_done: { Args: { _problem: string; _done: boolean }; Returns: undefined };
+  coding_profile_delete: { Args: Record<string, never>; Returns: undefined };
+  coding_profile_set_stats: {
+    Args: { _user_id: string; _site: "codeforces" | "codewars"; _username: string; _stats: SiteStats; _solved: string[] };
+    Returns: boolean;
+  };
+};
+/** What we read from an outside coding site. */
+export type SiteStats = {
+  /** ok: read now. not_found: the site has no such user. unavailable: no answer; older totals are kept. */
+  state: "ok" | "not_found" | "unavailable";
+  tried_at: string;
+  checked_at?: string;
+  solved?: number;
+  /** Codeforces rating or Codewars honor. */
+  points?: number;
+  rank?: string;
+};
+export type CodingProfile = {
+  codeforces: string | null; codewars: string | null; hackerrank: string | null; leetcode: string | null;
+  certificates: string[]; stats: { codeforces?: SiteStats; codewars?: SiteStats }; done: string[];
 };
