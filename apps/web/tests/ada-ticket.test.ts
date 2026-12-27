@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { composeTicket, HANDED_OVER, handedOver, hideSecrets, KIND_DETAILS, missingDetails, TICKET_KINDS } from "@academy/shared/ticket";
 import { needsPerson, stillStuck } from "@/lib/ada/intents";
+import { aboutTheSite } from "@/lib/ada/lesson";
 import { groundedDetails, modelTicket, numbersFrom, ruleTicket, ticketMessages } from "@/lib/ada/ticket";
 import { kindOf } from "@/lib/ada/ticket-kind";
 import type { AdaTurn } from "@/lib/ada/types";
@@ -20,6 +21,8 @@ describe("when Ada offers a ticket", () => {
   it("hears a request for a ticket", () => {
     expect(needsPerson("Please raise a ticket")).toBe(true);
     expect(needsPerson("I want to open a support ticket")).toBe(true);
+    expect(aboutTheSite("raise a ticket please")).toBe(true);
+    expect(aboutTheSite("What is a ticket in the agent example?")).toBe(false);
   });
 });
 
