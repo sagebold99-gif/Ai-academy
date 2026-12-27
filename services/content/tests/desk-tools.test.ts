@@ -185,6 +185,14 @@ describe("web resources", () => {
     expect(await openLink(video, "watch", by("someone"))).toBeNull();
     expect(await openLink(video, "watch", by("statquest"))).toMatchObject({ url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", source: "StatQuest on YouTube" });
   });
+  it("leaves out practice projects that aren't in English", async () => {
+    const gh = (async () => Response.json({ items: [
+      { full_name: "a/chinese", html_url: "https://github.com/a/chinese", description: "Computer vision \u8ba1\u7b97\u673a\u89c6\u89c9" },
+      { full_name: "b/english", html_url: "https://github.com/b/english", description: "Computer vision tutorial" },
+    ] })) as unknown as typeof fetch;
+    const r = await findResources(hub({ queries: ["computer vision"] }, { picks: [{ id: 1, why: "It lets you practise the basics." }] }), { fetchImpl: gh, open: async (u) => page("<p>Hi</p>", String(u)) }, DESK.lesson!, "try");
+    expect(r).toMatchObject({ searched: 1, resources: [{ url: "https://github.com/b/english" }] });
+  });
   it("an outage gives no results, not an error, and videos need the key", async () => {
     const down = (async () => { throw new Error("down"); }) as unknown as typeof fetch;
     const handler = resourcesHandler(hub({ queries: ["object detection"] }), { fetchImpl: down, open });
