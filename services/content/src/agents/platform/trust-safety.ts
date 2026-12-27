@@ -1,6 +1,7 @@
 import type { OwnerBrief } from "../contracts.js";
 import { askModel, DATA_RULE } from "../model.js";
 import type { Handler } from "../runtime.js";
+import { helpStep } from "../office/route.js";
 import type { LlmOptions } from "../../llm.js";
 import { safetyAnswer, safetyScreenInput, type SafetyLabel, type SafetyScreenInput, type Section } from "./contracts.js";
 import { withPersona } from "@academy/shared/personas";
@@ -161,7 +162,7 @@ export function holdInput(t: SafetyScreenInput, label: Exclude<SafetyLabel, "ok"
 }
 
 export function safetyHandler(llm: LlmOptions): Handler {
-  return async (task) => {
+  return async (task, ctx) => {
     const t = safetyScreenInput.parse(task.input);
     const s = redact(t.subject);
     const b = redact(t.body);
@@ -188,7 +189,7 @@ export function safetyHandler(llm: LlmOptions): Handler {
       _meta: { prompt: SAFETY_PROMPT, route: modelLabel ? llm.model : null, model },
     };
     if (label === "ok") {
-      return { output, handoffs: [{ type: "support.reply", input: { ...routed, safety_flags: flags } }] };
+      return { output, handoffs: [{ type: helpStep(routed, ctx), input: { ...routed, safety_flags: flags } }] };
     }
     return { output, handoffs: [{ type: "safety.hold", input: holdInput(routed, label, flags, redacted, modelLabel) }] };
   };

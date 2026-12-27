@@ -103,6 +103,11 @@ export const decideTaskSchema = z
   });
 /** Admin > Approvals: whether the agents may send routine help replies by themselves. */
 export const routineAnswersSchema = z.object({ on: z.enum(["yes", "no"]) });
+/** Admin > Operations: which kind of reply may go out by itself, the mailbox, and a mark on a reply that did. */
+const onOff = z.enum(["yes", "no"]);
+export const officeAutoSchema = z.object({ action: z.enum(["help.reply_facts", "mail.send", "admissions.send"]), on: onOff });
+export const mailSwitchSchema = z.object({ on: onOff });
+export const autoMarkSchema = z.object({ id: z.coerce.number().int().positive(), verdict: z.enum(["right", "wrong"]) });
 /** One yes or no on the approval desk. `stamp` is the draft as it was shown. */
 export const deskDecideSchema = z.object({
   kind: z.enum(["plan", "post", "tutor", "draft", "review"]),

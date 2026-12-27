@@ -1,6 +1,7 @@
 import { CATEGORIES, dispatchAnswer, intakeHelpInput, type Category } from "./contracts.js";
 import { askModel, DATA_RULE } from "./model.js";
 import type { Handler } from "./runtime.js";
+import { helpStep } from "./office/route.js";
 import type { LlmOptions } from "../llm.js";
 import { withPersona } from "@academy/shared/personas";
 
@@ -57,7 +58,7 @@ export function dispatchHandler(llm: LlmOptions | null): Handler {
     const final: Category = category ?? "other";
     return {
       output: { category: final, urgent, method, _meta: { prompt: DISPATCH_PROMPT, route: method === "model" ? llm?.model ?? null : null, model } },
-      handoffs: [{ type: ctx.on?.includes("trust-safety") ? "safety.screen" : "support.reply", input: { ...t, category: final, urgent } }],
+      handoffs: [{ type: ctx.on?.includes("trust-safety") ? "safety.screen" : helpStep({ ...t, category: final }, ctx), input: { ...t, category: final, urgent } }],
     };
   };
 }

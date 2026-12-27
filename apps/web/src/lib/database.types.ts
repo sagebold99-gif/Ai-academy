@@ -345,6 +345,17 @@ type LearnFunctions = {
   learn_hide_resource: { Args: { _id: string }; Returns: undefined };
   ops_admin_routine_answers: { Args: Record<string, never>; Returns: RoutineAnswers[] };
   ops_owner_routine_answers: { Args: { _on: boolean }; Returns: undefined };
+  // The front office, migration 20270110000000 (docs/automation/operations.md).
+  ops_admin_operations: { Args: Record<string, never>; Returns: Operations };
+  ops_owner_auto_mark: { Args: { _id: number; _verdict: "right" | "wrong" }; Returns: undefined };
+  ops_owner_desk_auto: { Args: { _action: OfficeAction; _on: boolean }; Returns: undefined };
+  ops_owner_mail_switch: { Args: { _on: boolean }; Returns: undefined };
+  ops_svc_answer_facts: { Args: { _task: number }; Returns: Json };
+  ops_svc_mail_new: { Args: { _ids: string[] }; Returns: string[] };
+  ops_svc_mail_receive: { Args: { _mail: Json }; Returns: string };
+  ops_svc_mail_result: { Args: { _ok: boolean; _error: string | null }; Returns: undefined };
+  ops_svc_mail_turn: { Args: Record<string, never>; Returns: Json };
+  ops_svc_office_ready: { Args: Record<string, never>; Returns: boolean };
   // Instant tutor (service role only).
   learn_instant_claim: {
     Args: { _id: string; _daily?: number };
@@ -556,6 +567,24 @@ export type LlmRoute = { route: string; label: string; private: boolean };
 export type AgentModel = { key: string; route: string | null; private_words: boolean; waiting_on: string | null; waiting_since: string | null };
 export type HealthCheck = { key: string; label: string; ok: boolean; detail: string | null; failing_since: string | null };
 export type LessonResource = { id: string; kind: "read" | "watch" | "try"; url: string; title: string; source: string; why: string };
+/** What Admin > Operations can switch on (ops.action_policy). */
+export type OfficeAction = "help.reply_facts" | "mail.send" | "admissions.send";
+export type AutoReply = {
+  id: number; action: OfficeAction; reply: string; sent_at: string; verdict: "right" | "wrong" | null; subject: string | null;
+};
+/** Admin > Operations: the last 30 days, the switches and the latest replies sent without the superadmin. */
+export type Operations = {
+  levels: Record<OfficeAction, string>;
+  stopped: boolean;
+  mailbox: { enabled: boolean; last_ok_at: string | null; last_error: string | null };
+  onboarding: { signed_up: number; welcomed: number; suggested: number; joined_course: number; did_lesson: number };
+  help: { received: number; by_email: number; open: number; answered: number; answered_alone: number };
+  mail: { read: number; ticket: number; question: number; ignored: number; unverified: number; over_limit: number; answered_alone: number };
+  payments: { questions: number; open_orders: number; paid: number; paid_not_opened: number };
+  emails: { sent: number; waiting: number; failed: number };
+  waiting_for_you: Record<string, number>;
+  recent: AutoReply[];
+};
 /** The switch for routine help replies on Admin > Approvals. */
 export type RoutineAnswers = { is_on: boolean; sent_7d: number; open_now: number };
 export type HelpTicket = {

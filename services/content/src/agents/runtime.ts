@@ -1,6 +1,7 @@
 import type pg from "pg";
 import { safeRunError } from "@academy/shared/agents";
 import type { Desk } from "./desk.js";
+import { answerFacts, FACT_TYPES, type AnswerFacts } from "./office/facts.js";
 
 /**
  * The v2 agent runtime (docs/automation/departments.md section 4). An agent claims its queued tasks oldest first,
@@ -18,6 +19,10 @@ export type TaskContext = {
   chain: ChainLink[]; memory: MemoryItem[]; on?: string[];
   /** What the specialists' tools show for a help request or a resource search; missing before migration 20270108000000. */
   desk?: Desk | null;
+  /** True once the front office's paths exist (migration 20270110000000). */
+  office?: boolean;
+  /** The records a front office task answers from (ops.answer_facts); only for the types in FACT_TYPES. */
+  facts?: AnswerFacts;
 };
 
 export type Handoff = { type: string; input: Record<string, unknown>; key?: string };
@@ -34,6 +39,10 @@ export interface TaskRepo {
   fail(task: number, error: string): Promise<string | null>;
   pending(): Promise<Record<string, number>>;
   audit(): Promise<number>;
+  /** Whether the front office's paths are there (docs/automation/operations.md). */
+  office?(): Promise<boolean>;
+  /** The records for one running front office task. */
+  facts?(task: number): Promise<unknown>;
   /** Runs the scanners that are due (SQL that turns new work into tasks). Not in the website. */
   scan?(force?: boolean): Promise<Record<string, number>>;
   /** Each agent's model route from the database (ops.agent_routes); empty before migration 20261226700000. */
@@ -50,6 +59,7 @@ export function pgTaskRepo(pool: pg.Pool): TaskRepo {
     (phaseA ??= pool
       .query<{ ok: boolean }>("select to_regprocedure('ops.agent_routes()') is not null and to_regprocedure('ops.agent_waits(text,text)') is not null as ok")
       .then((r) => r.rows[0]?.ok === true));
+  let office: Promise<boolean> | undefined;
   return {
     async available() {
       if (ready === undefined) {
@@ -80,6 +90,14 @@ export function pgTaskRepo(pool: pg.Pool): TaskRepo {
     async fail(task, error) {
       const r = await pool.query<{ state: string | null }>("select ops.task_fail($1, $2) as state", [task, error]);
       return r.rows[0]?.state ?? null;
+    },
+    office: () =>
+      (office ??= pool
+        .query<{ ok: boolean }>("select to_regprocedure('ops.answer_facts(bigint)') is not null as ok")
+        .then((r) => r.rows[0]?.ok === true)),
+    async facts(task) {
+      const r = await pool.query<{ facts: unknown }>("select ops.answer_facts($1) as facts", [task]);
+      return r.rows[0]?.facts;
     },
     async pending() {
       const r = await pool.query<{ agent: string; queued: number }>("select agent, queued from ops.tasks_pending()");
@@ -123,12 +141,14 @@ export async function runAgent(opts: {
     log(`${agent}: the v2 runtime migration isn't applied yet; nothing to do`);
     return { done: 0, failed: 0 };
   }
+  const office = (await repo.office?.()) ?? false;
   const tasks = await repo.claim(agent, limit);
   let done = 0;
   let failed = 0;
   for (const task of tasks) {
     try {
-      const ctx = await repo.context(task.id);
+      const ctx: TaskContext = { ...(await repo.context(task.id)), office };
+      if (FACT_TYPES.has(task.type) && repo.facts) ctx.facts = answerFacts.parse(await repo.facts(task.id));
       const result = await handler(task, ctx);
       const ids = await repo.finish(task.id, result);
       done++;

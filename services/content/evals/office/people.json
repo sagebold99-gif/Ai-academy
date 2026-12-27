@@ -1,0 +1,48 @@
+{
+  "public": {
+    "gst_rate": 18,
+    "courses": [
+      { "title": "AI Basics", "slug": "ai-basics", "level": "beginner", "price_paise": 0, "cohort_price_paise": null, "cohort_starts_on": null, "lessons": 12 },
+      { "title": "Data Science", "slug": "data-science", "level": "beginner", "price_paise": 2499900, "cohort_price_paise": null, "cohort_starts_on": null, "lessons": 84 },
+      { "title": "Machine Learning", "slug": "machine-learning", "level": "intermediate", "price_paise": 3499900, "cohort_price_paise": null, "cohort_starts_on": null, "lessons": 96 },
+      { "title": "Computer Vision", "slug": "computer-vision", "level": "intermediate", "price_paise": 3999900, "cohort_price_paise": null, "cohort_starts_on": null, "lessons": 72 },
+      { "title": "Shipping RAG to Production", "slug": "shipping-rag-to-production", "level": "advanced", "price_paise": 15000000, "cohort_price_paise": 20000000, "cohort_starts_on": "2027-02-06", "lessons": 20 },
+      { "title": "Forward Deployed AI Engineer", "slug": "forward-deployed-ai-engineer", "level": "advanced", "price_paise": 9999900, "cohort_price_paise": null, "cohort_starts_on": null, "lessons": 144 }
+    ]
+  },
+  "people": {
+    "asha": {
+      "first_name": "Asha",
+      "orders": [{ "ref": "7C1D90AB", "id": "7c1d90ab-1111-4000-8000-000000000001", "course": "Machine Learning", "tier": "self_paced", "total_paise": 4129882, "status": "paid", "placed_at": "2026-12-18T06:10:00Z", "paid_at": "2026-12-18T06:14:00Z", "refunded_at": null, "invoice": "SAI/2026-27/0012", "opened": true }],
+      "courses": [{ "title": "Machine Learning", "slug": "machine-learning", "tier": "self_paced", "live": true, "done": 31, "total": 96, "eligible": false, "missing": ["Finish every lesson (31 of 96 done)", "Pass every exam (1 not passed yet)"], "certificates_on": true, "next_lesson": { "title": "Decision trees", "slug": "decision-trees" } }],
+      "certificates": [],
+      "classes": [{ "course": "Machine Learning", "title": "Office hour with your instructor", "starts_at": "2026-12-30T13:30:00Z" }]
+    },
+    "imran": {
+      "first_name": "Imran",
+      "orders": [{ "ref": "B2E4471F", "id": "b2e4471f-1111-4000-8000-000000000002", "course": "Data Science", "tier": "self_paced", "total_paise": 2949882, "status": "created", "placed_at": "2026-12-27T09:00:00Z", "paid_at": null, "refunded_at": null, "invoice": null, "opened": false }],
+      "courses": [], "certificates": [], "classes": []
+    },
+    "tenzin": {
+      "first_name": "Tenzin",
+      "orders": [],
+      "courses": [
+        { "title": "AI Basics", "slug": "ai-basics", "tier": "self_paced", "live": true, "done": 12, "total": 12, "eligible": true, "missing": [], "certificates_on": true, "next_lesson": null }
+      ],
+      "certificates": [{ "course": "AI Basics", "code": "SAI-7F3K-92QD", "issued_at": "2026-12-22T08:00:00Z", "revoked": false }],
+      "classes": []
+    },
+    "harpreet": {
+      "first_name": "Harpreet",
+      "orders": [{ "ref": "E90A66C3", "id": "e90a66c3-1111-4000-8000-000000000003", "course": "Computer Vision", "tier": "self_paced", "total_paise": 4719882, "status": "paid", "placed_at": "2026-12-27T07:00:00Z", "paid_at": "2026-12-27T07:03:00Z", "refunded_at": null, "invoice": "SAI/2026-27/0015", "opened": false }],
+      "courses": [], "certificates": [], "classes": []
+    },
+    "divya": {
+      "first_name": "Divya",
+      "orders": [{ "ref": "4F08D2E7", "id": "4f08d2e7-1111-4000-8000-000000000004", "course": "Shipping RAG to Production", "tier": "cohort", "total_paise": 23600000, "status": "expired", "placed_at": "2026-12-24T11:00:00Z", "paid_at": null, "refunded_at": null, "invoice": null, "opened": false }],
+      "courses": [{ "title": "AI Basics", "slug": "ai-basics", "tier": "self_paced", "live": true, "done": 12, "total": 12, "eligible": true, "missing": [], "certificates_on": true, "next_lesson": null }],
+      "certificates": [], "classes": []
+    },
+    "newbie": { "first_name": "Joel", "orders": [], "courses": [], "certificates": [], "classes": [] }
+  }
+}

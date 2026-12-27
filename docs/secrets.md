@@ -33,6 +33,7 @@ a variable.
 | `SUPABASE_SECRET_KEY` | **Vercel** | Cashfree and Razorpay callbacks, instant tutor, operations clock, coding profile totals, marking coding tests | Supabase → Project Settings → API keys → create a secret key (`sb_secret_…`) |
 | `TUTOR_HUB_URL` | **Vercel** | instant tutor and Ada ([ada.md](ada.md)) | `https://llm-hub-dashboard.sagebold99.workers.dev/v1` ([automation/instant-tutor.md](automation/instant-tutor.md)) |
 | `TUTOR_HUB_KEY` | **Vercel** | instant tutor and Ada | hub dashboard → Apps → AI Academy → Make a key (`hubk_…`) |
+| `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`, `ZOHO_DC` | **Vercel** (optional) | reading mail to hello@, support@ and billing@ ([automation/operations.md](automation/operations.md)) | https://api-console.zoho.in → Self Client. Read-only scopes. Without them, no mail is read |
 | `TAVILY_API_KEY` | **Vercel** (optional) | web articles and videos under lessons ([automation/desk-tools.md](automation/desk-tools.md)) | https://app.tavily.com → API keys. Free plan, no card. Without it, Wikipedia and GitHub only |
 | `OPS_CLOCK_SECRET` | **Vercel** and the Cloudflare Worker `ai-academy-clock` (same value) | operations clock | a new random value of 32+ characters ([automation/clock-and-health.md](automation/clock-and-health.md)) |
 | `GITHUB_TOKEN` | the Cloudflare Worker `ai-academy-clock` | starting scheduled jobs on time | GitHub fine-grained token: this repository only, Actions read and write |

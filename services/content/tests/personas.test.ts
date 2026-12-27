@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { ADMISSIONS_CHECK_SYSTEM } from "../src/agents/office/admissions-check.js";
+import { asksSystem, SECOND_LOOK_SYSTEM } from "../src/agents/office/intents.js";
 import { personaPrompt, type PersonaKey } from "@academy/shared/personas";
 import { TUTOR_SYSTEM } from "@academy/shared/tutor";
 import { DISPATCH_SYSTEM } from "../src/agents/dispatcher.js";
@@ -22,6 +24,8 @@ const brand = { academy_name: "AI Academy", voice: "", banned_words: [], site_ur
 
 // Every model prompt starts with its agent's persona (docs/automation/personas.md), so a run always knows who it is.
 const prompts: [PersonaKey, string][] = [
+  ["finance-clerk", asksSystem("finance-clerk")], ["learner-success", asksSystem("learner-success")], ["admissions-advisor", asksSystem("admissions-advisor")],
+  ["quality-gate", SECOND_LOOK_SYSTEM], ["quality-gate", ADMISSIONS_CHECK_SYSTEM],
   ["dispatcher", DISPATCH_SYSTEM], ["quality-gate", QUALITY_SYSTEM], ["support-desk", SUPPORT_SYSTEM],
   ["trust-safety", SAFETY_SYSTEM], ["admissions-advisor", ADMISSIONS_SYSTEM], ["assessment-designer", assessmentSystem(10, "final exam")],
   ["curriculum-reviewer", CURRICULUM_SYSTEM], ["grading-assistant", GRADING_SYSTEM], ["instructor-success", INSTRUCTOR_SYSTEM],

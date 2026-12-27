@@ -31,6 +31,7 @@ describe("palette index", () => {
     const admin = pagesFor(["admin"]).map((p) => p.href);
     expect(admin).toContain("/admin/billing");
     expect(admin).toContain("/admin/campaigns");
+    expect(admin).toContain("/admin/operations");
     expect(admin).toContain("/admin/search");
     expect(admin).toContain("/instructor");
   });

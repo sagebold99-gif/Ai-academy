@@ -34,6 +34,7 @@ export const PAGES: readonly { href: string; title: string; keywords?: string }[
   { href: "/admin", title: "Admin overview" },
   { href: "/admin/inbox", title: "Admin inbox" },
   { href: "/admin/approvals", title: "Approvals" },
+  { href: "/admin/operations", title: "Operations", keywords: "onboarding payments mailbox email automatic replies" },
   { href: "/admin/week", title: "Week review" },
   { href: "/admin/help", title: "Help requests" },
   { href: "/admin/coding", title: "Coding tests", keywords: "assessment marking sandbox hidden tests" },

@@ -1,7 +1,7 @@
 import { safeRunError } from "@academy/shared/agents";
 import { dispatchHandler } from "./agents/dispatcher.js";
 import { runHelpTests, type HelpTestRepo } from "./agents/help-tests.js";
-import { qualityHandler } from "./agents/quality.js";
+import { admissionsAll, financeClerk, learnerSuccess, qualityGate } from "./agents/office/index.js";
 import { runAgent, type Handler, type TaskRepo } from "./agents/runtime.js";
 import { canSearch, resourcesHandler, type WebOptions } from "./agents/resources.js";
 import { supportHandler } from "./agents/support.js";
@@ -13,11 +13,13 @@ import { asAgent, type OpsRepo } from "./ops.js";
 
 export type { HelpTestRepo, LearnRepo, LlmOptions, OpsRepo, TaskRepo, WebOptions };
 export { canSearch };
+export { runMailIntake, type MailRepo } from "./mail/intake.js";
+export type { ZohoConfig } from "./mail/zoho.js";
 
 type Log = (m: string) => void;
 
 /**
- * The help-ticket chain in hand-off order (Dispatcher, Trust and safety, Help desk, Quality gate). The GitHub worker (index.ts) and the website (POST /api/ops/run) both run
+ * The help-ticket chain in hand-off order (Dispatcher, Trust and safety, the front office, Help desk, Quality gate). The GitHub worker (index.ts) and the website (POST /api/ops/run) both run
  * exactly this. Help tickets hold people's own words, so every model call uses hub-private or none at all.
  * `keepGoing` is asked before each agent, so a run with a time limit stops between agents, never inside a task.
  */
@@ -35,10 +37,17 @@ export async function runHelpDesk(opts: {
   const safetyLlm = llmForRoute(llm, "hub-private", "safety-screen");
   if (safetyLlm) await step("safety-screen", "trust-safety", safetyHandler(safetyLlm));
   else log("safety-screen: no private LLM hub gateway is set (CONTENT_LLM_PRIVATE_GATEWAY); its tasks wait");
+  // The front office (docs/automation/operations.md): payment and onboarding questions, and emails from strangers.
+  const office = llmForRoute(llm, "hub-private", "payment-answer") !== null && ((await tasks.office?.()) ?? false);
+  if (office) {
+    await step("payment-answer", "finance-clerk", financeClerk(llm));
+    await step("onboarding-answer", "learner-success", learnerSuccess(llm));
+    await step("mail-answer", "admissions-advisor", admissionsAll(llm, siteHost));
+  }
   const supportLlm = llmForRoute(llm, "hub-private", "support-reply");
   if (supportLlm) await step("support-reply", "support-desk", supportHandler(supportLlm, llmForRoute(llm, "hub-private", "help-notes")));
   else log("support-reply: no private LLM hub gateway is set (CONTENT_LLM_PRIVATE_GATEWAY); drafts wait");
-  await step("quality-check", "quality-gate", qualityHandler(llmForRoute(llm, "hub-private", "quality-check"), siteHost));
+  await step("quality-check", "quality-gate", qualityGate(llm, siteHost));
 }
 
 /**

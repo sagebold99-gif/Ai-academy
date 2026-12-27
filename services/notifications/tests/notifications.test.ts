@@ -144,6 +144,18 @@ describe("worker", () => {
     expect(r.html).not.toContain("<b>");
   });
 
+  it("renders an answer to an outside email: links only to our own site, replies go to support", () => {
+    const body = "Hi Meera,\n\nPrices: https://x.in/courses/ml. Not this: https://evil.in/a\n<script>";
+    const r = render("mail_answer", { subject: "Course fee?\r\nBcc: a@b.in", body }, "https://x.in");
+    expect(r.subject).toBe("Re: Course fee? Bcc: a@b.in");
+    expect(r.headers).toEqual({ "Reply-To": "support@shipaiacademy.com" });
+    expect(r.html).toContain('<a href="https://x.in/courses/ml">https://x.in/courses/ml</a>.');
+    expect(r.html).not.toContain('href="https://evil.in');
+    expect(r.html).not.toContain("<script>");
+    expect(render("mail_answer", { subject: "RE: fee", body }, "https://x.in").subject).toBe("RE: fee");
+    expect(() => render("mail_answer", { subject: "x", body: " " }, "https://x.in")).toThrow(PermanentError);
+  });
+
   it("renders the holding reply email as 'looking into it', not 'answered' (B28)", () => {
     const r = render("help_holding", { fullName: "Asha Rao", subject: "Refund <b>please</b>" }, "https://x.in");
     expect(r.subject).toBe("We're looking into your help request");
