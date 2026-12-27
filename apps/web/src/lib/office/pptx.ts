@@ -63,7 +63,9 @@ function colorOf(holder: XmlNode | null, theme: Theme): string | null {
     else if (c.name === "a:sysClr") hex = attr(c, "lastClr") ?? (val === "window" ? "ffffff" : "000000");
     else if (c.name === "a:prstClr") hex = NAMED[val] ?? null;
     if (!hex || !HEX.test(hex)) continue;
-    let [h, s, l] = toHsl(hex);
+    const [h, saturation, lightness] = toHsl(hex);
+    let s = saturation;
+    let l = lightness;
     let alpha = 1;
     for (const m of kids(c)) {
       const v = (num(m, "val") ?? 100_000) / 100_000;
