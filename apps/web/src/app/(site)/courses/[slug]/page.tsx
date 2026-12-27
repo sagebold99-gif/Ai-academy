@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CourseViewNote } from "@/components/suggest/course-view-note";
+import { TrackOnMount } from "@/components/track-on-mount";
 import { CourseCard } from "@/components/lms/course-card";
 import { CourseCover } from "@/components/lms/course-cover";
 import { Curriculum } from "@/components/lms/curriculum";
@@ -266,6 +268,15 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
   return (
     <>
       {courseLd && trailLd && <JsonLd data={[courseLd, trailLd]} />}
+      {/* Test courses are left out of both: they are for testing, not for ads or suggestions. */}
+      {!isTestCourse(course) && (
+        <>
+          {/* Passed to Google and Meta only for visitors who allowed advertising cookies (docs/marketing-tracking.md). */}
+          <TrackOnMount event="view_course" course={course.slug} />
+          {/* Signed-in learners only: remembers which course pages they open (docs/automation/warm-learners.md). */}
+          {panel.signedIn && <CourseViewNote slug={course.slug} />}
+        </>
+      )}
       <section className="relative isolate overflow-hidden border-b border-border/60">
         <div className="bg-grid absolute inset-0 -z-10" />
         <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">

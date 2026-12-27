@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/dal";
 import { getCatalog, type CourseCard } from "@/lib/lms/catalog";
-import type { Enrollment, LessonContent, LessonProgress, QuizQuestion } from "@/lib/database.types";
+import type { CourseSuggestion, Enrollment, LessonContent, LessonProgress, QuizQuestion } from "@/lib/database.types";
 
 /**
  * Per-user reads, always with the request-scoped client and always filtered to the caller's own rows.
@@ -48,6 +48,21 @@ export type MyLearning = {
   stats: { enrolled: number; lessonsCompleted: number; minutesLearned: number; quizzesPassed: number; avgQuizPct: number | null };
   recentAttempts: { lesson_id: string; score: number; max_score: number; passed: boolean; created_at: string }[];
 };
+
+/**
+ * The one paid course to show on the signed-in learner's dashboard, or null: the card is off, they are not a warm
+ * learner, they hid it, or the database update isn't applied yet (docs/automation/warm-learners.md).
+ */
+export async function getMySuggestion(): Promise<CourseSuggestion | null> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("learn_my_suggestion");
+    if (error) return null;
+    return ((data ?? []) as CourseSuggestion[])[0] ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export async function getMyLearning(): Promise<MyLearning> {
   const [supabase, user] = await Promise.all([createClient(), getSessionUser()]);

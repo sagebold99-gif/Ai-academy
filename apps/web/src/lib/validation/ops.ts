@@ -51,6 +51,13 @@ export const saveFirstWeekSchema = z.object({
   body: z.string().transform((s) => s.replace(/\r\n/g, "\n").trim()).pipe(z.string().min(20, "Write at least a sentence").max(1500, "Keep the text to 1,500 characters")),
   enabled: checkbox,
 });
+// Course suggestions (migration 20270105000000). The database checks the lengths and the placeholder again.
+export const saveSuggestCardSchema = z.object({ inApp: checkbox });
+export const saveSuggestEmailSchema = z.object({
+  subject: z.string().trim().min(3, "Write a subject").max(120, "Keep the subject to 120 characters"),
+  body: z.string().transform((s) => s.replace(/\r\n/g, "\n").trim()).pipe(z.string().min(20, "Write at least a sentence").max(1500, "Keep the text to 1,500 characters")),
+  enabled: checkbox,
+});
 export const requestDraftSchema = z.object({
   lessonId: z.uuid(),
   kind: z.enum(["notes", "quiz"]),

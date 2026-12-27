@@ -10,10 +10,12 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { CourseCard } from "@/components/lms/course-card";
 import { CourseCover } from "@/components/lms/course-cover";
 import { PathCard } from "@/components/lms/path-card";
+import { NextCourseCard } from "@/components/suggest/next-course-card";
+import { TrackMilestones } from "@/components/track-milestones";
 import { requireUser } from "@/lib/auth/dal";
 import { getCatalog } from "@/lib/lms/catalog";
-import { getMyLearning } from "@/lib/lms/learner";
-import { formatMinutes, pct, progressTip } from "@/lib/lms/format";
+import { getMyLearning, getMySuggestion } from "@/lib/lms/learner";
+import { formatMinutes, isTestCourse, pct, progressTip } from "@/lib/lms/format";
 import { formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "My learning" };
@@ -32,11 +34,12 @@ function Stat({ icon: Icon, label, value, hint }: { icon: React.ElementType; lab
 
 export default async function Dashboard() {
   const user = await requireUser("/dashboard");
-  const [mine, catalog] = await Promise.all([getMyLearning(), getCatalog()]);
+  const [mine, catalog, suggestion] = await Promise.all([getMyLearning(), getCatalog(), getMySuggestion()]);
   const name = user.profile.full_name?.split(" ")[0];
   const current = mine.courses.find((c) => !c.enrollment.completed_at) ?? mine.courses[0];
   const lessonTitles = new Map(catalog.courses.map((c) => [c.id, c.title]));
   const enrolledIds = new Set(mine.courses.map((c) => c.id));
+  const finishedFree = mine.courses.filter((c) => c.enrollment.completed_at && c.price_paise === 0 && !isTestCourse(c)).map((c) => c.slug);
   const suggestions = catalog.courses.filter((c) => !enrolledIds.has(c.id));
   const staffLinks = [
     user.roles.includes("admin") && { href: "/admin", icon: ShieldCheck, title: "Administration", body: "Users, roles and the audit trail." },
@@ -104,6 +107,9 @@ export default async function Dashboard() {
         <Stat icon={Target} label="Avg. best quiz score" value={mine.stats.avgQuizPct === null ? "–" : `${mine.stats.avgQuizPct}%`}
           hint={`${mine.stats.quizzesPassed} passed`} />
       </section>
+
+      <TrackMilestones createdAt={user.profile.created_at ?? null} finishedFree={finishedFree} />
+      {suggestion && <NextCourseCard suggestion={suggestion} />}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section className="flex flex-col gap-4">

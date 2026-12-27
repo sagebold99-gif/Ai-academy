@@ -54,8 +54,8 @@ Sent, only after Allow:
 | --- | --- | --- | --- |
 | `view_course` | `view_item` | `ViewContent` | a course page is opened |
 | `begin_checkout` | `begin_checkout` | `InitiateCheckout` | checkout is opened |
-| `sign_up` | `sign_up` | `CompleteRegistration` | a new account is created |
-| `finish_free_course` | `finish_free_course` | `FinishFreeCourse` (custom) | a free course is completed |
+| `sign_up` | `sign_up` | `CompleteRegistration` | the dashboard is opened by an account under 30 minutes old, once per browser |
+| `finish_free_course` | `finish_free_course` | `FinishFreeCourse` (custom) | the dashboard is opened after a free course is finished, once per browser and course |
 
 Never sent:
 
@@ -94,6 +94,8 @@ Two settings in Google's and Meta's own dashboards complete this. The code can't
   `learn_note_source(_source, _medium, _campaign, _landing)`, which keeps the first value for an account, and then
   removes the cookie. If the function is not in the database yet, nothing breaks and the cookie stays for the
   next visit.
+- The function ships in migration `20270105000000_warm_learners.sql`. Admin > Learning team lists sign-ups by
+  source for the last 30 days ([automation/warm-learners.md](automation/warm-learners.md)).
 - Use it by adding tags to links you share, for example
   `https://shipaiacademy.com/courses/data-science?utm_source=linkedin&utm_medium=post&utm_campaign=ds_launch`.
 
@@ -191,6 +193,7 @@ choices" disappear too.
 | `apps/web/src/lib/analytics.ts` | `trackEvent`, the only way a page raises an event |
 | `apps/web/src/components/consent/` | the notice, "Cookie choices", the tag loader, the calls to the two scripts |
 | `apps/web/src/components/track-on-mount.tsx` | `<TrackOnMount event=... course=... />` for pages |
+| `apps/web/src/components/track-milestones.tsx` | `sign_up` and `finish_free_course`, fired once per browser from the dashboard |
 | `apps/web/src/app/layout.tsx` | mounts the Cloudflare script, the notice and the loader |
 | `apps/web/src/lib/source-cookie.ts`, `lib/signup-source.ts`, `app/(app)/source-actions.ts` | sign-up source |
 | `apps/web/tests/tracking.test.ts`, `tests/signup-source.test.ts` | the rules above, as tests |
@@ -202,6 +205,10 @@ scripts report to.
 
 ## Limits to know about
 
+- `sign_up` and `finish_free_course` fire when the dashboard is opened, and are remembered in the browser
+  (`aia_seen_events`). A learner who finishes a free course and never opens the dashboard in that browser is not
+  counted by the ad tags. The database score in [automation/warm-learners.md](automation/warm-learners.md) does
+  not depend on this.
 - Cloudflare's script follows page changes inside the app by itself, so it counts every page, including signed-in
   ones. It records the path without the query string, and nothing about who is signed in.
 - If Enhanced measurement is left on (step B3), Google's script may report page changes by itself. The code also

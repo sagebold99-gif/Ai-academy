@@ -4,6 +4,7 @@ import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
 import {
   answerQuestionSchema, closeQuestionSchema, decideDraftSchema, requestDraftSchema, saveFirstWeekSchema, saveLearnSettingsSchema, saveLiveRemindersSchema,
+  saveSuggestCardSchema, saveSuggestEmailSchema,
 } from "@/lib/validation/ops";
 
 // learn_admin_* re-check has_role('admin') in SQL and write the audit row in the same transaction.
@@ -45,6 +46,31 @@ export const saveFirstWeek = action(
   async ({ key, subject, body, enabled }) => {
     const supabase = await createClient();
     const { error } = await supabase.rpc("learn_owner_save_first_week", { _key: key, _subject: subject, _body: body, _on: enabled });
+    if (error) return { status: "error", message: message(error) };
+    done();
+    return { status: "ok", message: enabled ? "Saved. This email now goes out in these words." : "Saved. This email is off." };
+  },
+);
+
+// Course suggestions for warm learners (docs/automation/warm-learners.md). The card on a learner's dashboard.
+export const saveSuggestCard = action(
+  { schema: saveSuggestCardSchema, roles: ["admin"], rateLimit: LIMITS.settings },
+  async ({ inApp }) => {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("learn_admin_save_suggest_card", { _on: inApp });
+    if (error) return { status: "error", message: message(error) };
+    done();
+    revalidatePath("/dashboard");
+    return { status: "ok", message: inApp ? "Saved. Warm learners now see the card." : "Saved. The card is off." };
+  },
+);
+
+// Superadmin only, checked in SQL: saving the email switched on is the approval of exactly that text.
+export const saveSuggestEmail = action(
+  { schema: saveSuggestEmailSchema, roles: ["admin"], rateLimit: LIMITS.settings },
+  async ({ subject, body, enabled }) => {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("learn_owner_save_suggest_email", { _subject: subject, _body: body, _on: enabled });
     if (error) return { status: "error", message: message(error) };
     done();
     return { status: "ok", message: enabled ? "Saved. This email now goes out in these words." : "Saved. This email is off." };

@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowRight, Info } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
+import { CourseViewNote } from "@/components/suggest/course-view-note";
+import { TrackOnMount } from "@/components/track-on-mount";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { requireUser } from "@/lib/auth/dal";
-import { getCourse } from "@/lib/lms/catalog";
+import { getCourse, isTestCourse } from "@/lib/lms/catalog";
 import { getCourseProgress } from "@/lib/lms/learner";
 import type { Quote } from "@/lib/lms/billing";
 import { dbErrorMessage } from "@/lib/action";
@@ -99,6 +101,13 @@ export default async function Checkout({ params, searchParams }: PageProps<"/che
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
+      {/* Opening the checkout is the strongest sign of interest (docs/automation/warm-learners.md, docs/marketing-tracking.md). */}
+      {!isTestCourse(course) && (
+        <>
+          <TrackOnMount event="begin_checkout" course={slug} />
+          <CourseViewNote slug={slug} checkout />
+        </>
+      )}
       <div>
         <p className="text-sm text-muted-foreground"><Link href={`/courses/${slug}`} className="hover:underline">← {course.title}</Link></p>
         <h1 className="text-2xl font-semibold tracking-tight">Checkout</h1>

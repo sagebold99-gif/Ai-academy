@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand";
+import { CookieChoicesButton } from "@/components/consent/cookie-notice";
 import { SearchButton } from "@/components/search-button";
 import { SiteMobileMenu } from "@/components/site-mobile-menu";
 import { ThemeToggle } from "@/components/theme";
@@ -70,6 +71,8 @@ export function SiteFooter() {
           <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
           <Link href="/refunds" className="hover:text-foreground">Refunds</Link>
           <Link href="/contact" className="hover:text-foreground">Contact</Link>
+          {/* Shows only when an ad tag id is set: lets a visitor change their answer to the cookie notice. */}
+          <CookieChoicesButton />
           <Suspense fallback={null}>
             <FooterAuthLink />
           </Suspense>

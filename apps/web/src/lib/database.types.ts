@@ -412,6 +412,18 @@ type LearnFunctions = {
   learn_admin_first_week: { Args: Record<string, never>; Returns: FirstWeekEmail[] };
   learn_owner_save_first_week: { Args: { _key: string; _subject: string; _body: string; _on: boolean }; Returns: undefined };
   learn_set_reminders: { Args: { _token: string; _on: boolean }; Returns: boolean };
+  // Warm learners and course suggestions (migration 20270105000000_warm_learners.sql).
+  learn_note_source: { Args: { _source: string; _medium?: string | null; _campaign?: string | null; _landing?: string | null }; Returns: undefined };
+  learn_note_course_view: { Args: { _slug: string; _checkout?: boolean }; Returns: undefined };
+  learn_my_offers: { Args: Record<string, never>; Returns: boolean };
+  learn_set_my_offers: { Args: { _on: boolean }; Returns: undefined };
+  learn_my_suggestion: { Args: Record<string, never>; Returns: CourseSuggestion[] };
+  learn_hide_suggestion: { Args: { _slug: string }; Returns: undefined };
+  learn_admin_suggest: { Args: Record<string, never>; Returns: SuggestSettings[] };
+  learn_admin_warm_learners: { Args: { _limit?: number }; Returns: WarmLearner[] };
+  learn_admin_signup_sources: { Args: { _days?: number }; Returns: SignupSourceRow[] };
+  learn_admin_save_suggest_card: { Args: { _on: boolean }; Returns: undefined };
+  learn_owner_save_suggest_email: { Args: { _subject: string; _body: string; _on: boolean }; Returns: undefined };
   learn_admin_lessons: { Args: Record<string, never>; Returns: LearnLesson[] };
   learn_admin_request_draft: { Args: { _lesson: string; _kind: "notes" | "quiz"; _brief: string | null }; Returns: string };
   learn_admin_drafts: { Args: { _status?: string; _limit?: number }; Returns: LessonDraft[] };
@@ -428,6 +440,16 @@ export type LearnSettings = { tutor_enabled: boolean; tutor_auto_answer: boolean
 export type FirstWeekEmail = {
   key: "first_start" | "first_ask" | "first_week"; subject: string; body: string; enabled: boolean; approved_at: string | null; sent_30d: number;
 };
+/** The one paid course shown on a warm learner's dashboard, and whether they asked for suggestions by email. */
+export type CourseSuggestion = { course_slug: string; course_title: string; course_subtitle: string | null; offers_on: boolean };
+export type SuggestSettings = {
+  in_app: boolean; subject: string; body: string; email_on: boolean; approved_at: string | null; sent_30d: number; warm: number; opted_in: number;
+};
+export type WarmLearner = {
+  user_id: string; full_name: string | null; email: string; score: number; reasons: string[]; course_title: string | null;
+  course_slug: string | null; offers_on: boolean; suggested_at: string | null; source: string | null;
+};
+export type SignupSourceRow = { source: string; medium: string | null; campaign: string | null; signups: number };
 export type LearnLesson = {
   course_id: string; course_title: string; course_status: string; module_title: string; lesson_id: string; lesson_title: string;
   lesson_kind: string; has_text: boolean; quiz_questions: number; open_draft: string | null;
