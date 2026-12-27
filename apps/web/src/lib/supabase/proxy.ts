@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
 import { canAccess, isProtectedPath, ROUTE_ACL, safeNextPath, type AppRole } from "@academy/shared/rbac";
 import { REF_COOKIE, REF_COOKIE_DAYS } from "@/lib/referral-cookie";
+import { formatSource, sourceFromVisit, SRC_COOKIE, SRC_COOKIE_DAYS } from "@/lib/source-cookie";
 
 const REF_RE = /^[A-Za-z2-9]{6,12}$/;
 
@@ -19,6 +20,30 @@ function rememberReferral(request: NextRequest, response: NextResponse): NextRes
     });
   }
   return response;
+}
+
+/**
+ * First touch wins: remember the campaign link (utm_source, utm_medium, utm_campaign) and the landing path only if
+ * none is remembered yet. First-party and httpOnly; recorded against the account after sign-in, never sent elsewhere.
+ */
+function rememberSource(request: NextRequest, response: NextResponse): NextResponse {
+  if (request.cookies.has(SRC_COOKIE) || !request.nextUrl.searchParams.has("utm_source")) return response;
+  const source = sourceFromVisit((name) => request.nextUrl.searchParams.get(name), request.nextUrl.pathname);
+  if (source) {
+    response.cookies.set(SRC_COOKIE, formatSource(source), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+      path: "/",
+      maxAge: SRC_COOKIE_DAYS * 24 * 60 * 60,
+    });
+  }
+  return response;
+}
+
+/** Everything remembered about how a visitor arrived: the referral code and the campaign link. */
+function rememberArrival(request: NextRequest, response: NextResponse): NextResponse {
+  return rememberSource(request, rememberReferral(request, response));
 }
 
 /** True for paths that need a particular role (ROUTE_ACL entries with roles), like /admin. */
@@ -55,7 +80,7 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/login";
     url.search = "";
     url.searchParams.set("next", pathname + search);
-    return rememberReferral(request, NextResponse.redirect(url));
+    return rememberArrival(request, NextResponse.redirect(url));
   }
   // Role gate, deny by default: /admin (and the other role-only areas) need the role before any page or server
   // action runs. Roles come from the database, not the token, so a removed role stops working at once. If the
@@ -70,14 +95,14 @@ export async function updateSession(request: NextRequest) {
       url.pathname = "/forbidden";
       url.search = "";
       url.searchParams.set("next", pathname);
-      return rememberReferral(request, NextResponse.redirect(url));
+      return rememberArrival(request, NextResponse.redirect(url));
     }
   }
   if (signedIn && pathname === "/login") {
     // Honour ?next= (bug B16); safeNextPath keeps it on this site.
     const asked = safeNextPath(request.nextUrl.searchParams.get("next") ?? undefined);
     const url = new URL(asked.startsWith("/login") ? "/dashboard" : asked, request.nextUrl.origin);
-    return rememberReferral(request, NextResponse.redirect(url));
+    return rememberArrival(request, NextResponse.redirect(url));
   }
-  return rememberReferral(request, response);
+  return rememberArrival(request, response);
 }
