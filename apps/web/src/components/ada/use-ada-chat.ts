@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { ADA_MAX_INPUT, ADA_MAX_TURNS, type AdaEvent, type AdaHandoff, type AdaLearn, type AdaSource, type AdaStatus } from "@/lib/ada/types";
+import { ADA_MAX_INPUT, ADA_MAX_TURNS, type AdaEvent, type AdaHandoff, type AdaLearn, type AdaSource, type AdaStatus, type AdaTurn } from "@/lib/ada/types";
 
 export type AdaMessage = {
   id: string;
@@ -41,6 +41,14 @@ export function applyEvent(m: AdaMessage, e: AdaEvent): AdaMessage {
     case "error": return { ...m, streaming: false, error: e.message, handoff: e.handoff ?? m.handoff };
   }
 }
+
+/** The conversation up to the answer that offers a ticket, for its summary. An answer that failed says nothing. */
+export function ticketTurns(messages: AdaMessage[]): AdaTurn[] {
+  return messages.filter((m) => m.content.trim()).slice(-ADA_MAX_TURNS).map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+}
+
+/** What Ada looked at on the way, each once. */
+export const ticketLookups = (messages: AdaMessage[]): string[] => [...new Set(messages.flatMap((m) => m.tools ?? []))];
 
 function reducer(s: State, a: Action): State {
   switch (a.t) {

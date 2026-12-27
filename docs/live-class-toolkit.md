@@ -55,7 +55,7 @@ A class can also be for one batch of students, taught by that batch's instructor
   The page shows them through signed links that last 3 hours.
 - **PowerPoint and Word in the page** (`apps/web/src/lib/office`, `components/live/office-view.tsx`): the browser reads
   the file itself, so it goes to no other company's viewer and no package was added. It is a simple view: text, colours,
-  pictures, plain shapes, tables and lists, where the deck put them. Charts, SmartArt and old Windows drawings show as a
+  pictures, plain shapes, tables (in PowerPoint's default table look) and lists, where the deck put them. Charts, SmartArt and old Windows drawings show as a
   marked box; animations, headers and footnotes are left out. A deck's own speaker notes and hidden slides are never
   shown. **Download the original** is under every file.
 - **Lesson files** (`supabase/migrations/20270111000000_instructor_files.sql`): private bucket `lesson-files` with files

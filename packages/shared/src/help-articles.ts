@@ -176,7 +176,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     href: "/dashboard/help",
     audience: "all",
     keywords: "help support contact human person agent ticket complaint problem bug issue email",
-    body: "Send a help request from this chat or from Help (/dashboard/help). You can send 5 a day. Our AI help desk answers here and by email. A person on the team handles payments, results, certificates, accounts, complaints and anything the help desk can't answer. Write which course and lesson, what you tried and what happened. Never share passwords, sign-in codes or card details. Signed out, you can also use the Contact page (/contact).",
+    body: "When Ada can't settle something she asks whether to raise a ticket, writes it for you and asks for missing details; you check it and send it. You can also send a request from Help (/dashboard/help). You can send 5 a day. Our AI help desk answers here and by email. A person on the team handles payments, results, certificates, accounts, complaints and anything the help desk can't answer. Write which course and lesson, what you tried and what happened. Never share passwords, sign-in codes or card details. Signed out, you can also use the Contact page (/contact).",
   },
   {
     id: "privacy",

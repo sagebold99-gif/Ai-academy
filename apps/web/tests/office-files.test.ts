@@ -120,7 +120,7 @@ describe("PowerPoint files", () => {
   const box = (x: number, y: number, w: number, h: number) => `<a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`;
   const slide = (tree: string, attrs = "") => `<p:sld ${attrs}><p:cSld><p:spTree>${tree}</p:spTree></p:cSld></p:sld>`;
   const title = (text: string) => `<p:sp><p:nvSpPr><p:cNvPr id="2"/><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:p><a:r><a:t>${text}</a:t></a:r></a:p></p:txBody></p:sp>`;
-  const deck = zip({
+  const parts = {
     "_rels/.rels": rels(["r1", "officeDocument", "ppt/presentation.xml"]),
     "ppt/presentation.xml": '<p:presentation xmlns:p="x"><p:sldIdLst><p:sldId r:id="a"/><p:sldId r:id="hidden"/><p:sldId r:id="b"/></p:sldIdLst><p:sldSz cx="1000" cy="500"/></p:presentation>',
     "ppt/_rels/presentation.xml.rels": rels(["a", "slide", "slides/slide1.xml"], ["hidden", "slide", "slides/slide2.xml"], ["b", "slide", "slides/slide3.xml"]),
@@ -138,7 +138,8 @@ describe("PowerPoint files", () => {
       <p:clrMap bg1="dk1" tx1="lt1"/><p:txStyles><p:titleStyle><a:lvl1pPr algn="ctr"><a:defRPr sz="4400" b="1"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill></a:defRPr></a:lvl1pPr></p:titleStyle></p:txStyles></p:sldMaster>`,
     "ppt/slideMasters/_rels/m.xml.rels": rels(["t", "theme", "../theme/t.xml"]),
     "ppt/theme/t.xml": '<a:theme><a:themeElements><a:clrScheme><a:dk1><a:srgbClr val="112233"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:accent1><a:srgbClr val="FF0000"/></a:accent1></a:clrScheme></a:themeElements></a:theme>',
-  });
+  };
+  const deck = zip(parts);
 
   it("puts a title where the layout has it, in the deck's own colours", async () => {
     const { ratio, slides } = await readPptx(ZipFile.open(deck));
@@ -159,5 +160,21 @@ describe("PowerPoint files", () => {
       { kind: "shape", box: { x: 0.2, y: 0.4, w: 0.1, h: 0.2, turn: 0 }, fill: "#800000", line: null, round: "full", anchor: "top", inset: expect.any(Array), paragraphs: [] },
       { kind: "missing", box: { x: 0, y: 0, w: 0.5, h: 0.5, turn: 0 }, what: "Chart" },
     ]);
+  });
+  it("keeps table text readable on a dark slide, the way the table's style does", async () => {
+    const cell = (t: string, props = "") => `<a:tc><a:txBody><a:p><a:r><a:t>${t}</a:t></a:r></a:p></a:txBody><a:tcPr>${props}</a:tcPr></a:tc>`;
+    const tableSlide = (style: string) => slide(`<p:graphicFrame><p:xfrm><a:off x="0" y="0"/><a:ext cx="500" cy="250"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">
+      <a:tbl><a:tblPr firstRow="1" bandRow="1">${style}</a:tblPr><a:tblGrid><a:gridCol w="1"/></a:tblGrid>
+      <a:tr>${cell("Head")}</a:tr><a:tr>${cell("One")}</a:tr><a:tr>${cell("Two")}</a:tr><a:tr>${cell("Own", '<a:solidFill><a:srgbClr val="00FF00"/></a:solidFill>')}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>`);
+    const looks = async (style: string) => {
+      const { slides } = await readPptx(ZipFile.open(zip({ ...parts, "ppt/slides/slide1.xml": tableSlide(style) })));
+      const item = slides[0]!.items[0]!;
+      return item.kind === "table" ? item.rows.map((r) => [r.cells[0]!.fill, r.cells[0]!.paragraphs[0]!.runs[0]!.color]) : [];
+    };
+    expect(await looks("<a:tableStyleId>{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}</a:tableStyleId>")).toEqual([
+      ["#FF0000", "#ffffff"], ["#ffbfbf", "#112233"], ["#ffe0e0", "#112233"], ["#00ff00", "#112233"],
+    ]);
+    // Any other style isn't guessed at: see-through rows, with the text in the slide's own colour.
+    for (const other of ["", "<a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId>"]) expect((await looks(other))[1]).toEqual([null, "#FFFFFF"]);
   });
 });

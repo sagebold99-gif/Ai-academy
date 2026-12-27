@@ -42,8 +42,14 @@ export function toolsFor(message: string, audience: AdaAudience): AdaToolName[] 
 // Subjects only a person can settle. Ada still answers what she can, then offers a help request the person checks
 // and sends. Ada never sends one by herself.
 const PERSON_RE =
-  /\b(refund|money back|charged twice|double (charge|payment)|paid twice|deducted|debited|not (received|opened|working|enrolled)|no access|can'?t (access|open|log ?in|sign ?in)|delete (my )?account|my data|wrong name|change (the )?name on|switch to (the )?cohort|upgrade to (the )?cohort|bug|broken|error|crash(ed|es)?|complain(t)?|speak to (a )?(human|person)|talk to (a )?(human|person|someone)|real person|human)\b/i;
+  /\b(refund|money back|charged twice|double (charge|payment)|paid twice|deducted|debited|not (received|opened|working|enrolled)|no access|can'?t (access|open|log ?in|sign ?in)|delete (my )?account|my data|wrong name|change (the )?name on|switch to (the )?cohort|upgrade to (the )?cohort|bug|broken|error|crash(ed|es)?|complain(t)?|(raise|open|create|log|file) (a |my )?(support )?(ticket|complaint|case)|speak to (a )?(human|person)|talk to (a )?(human|person|someone)|real person|human)\b/i;
 
 export function needsPerson(message: string): boolean {
   return PERSON_RE.test(message);
 }
+
+// Said after an answer: it didn't settle it, so Ada offers a ticket instead of only trying again.
+const STUCK_RE =
+  /\b((did|does|do)(n['’]?t| not) (help|work|solve|fix|answer)|not (helpful|helping|solved|resolved|fixed)|un(solved|resolved)|still (not|the same|stuck|waiting|can'?t|cannot|doesn'?t|isn'?t|no|nothing|showing|having)|same (problem|issue|error)|no use|already (tried|did|done) (that|this|it))\b/i;
+
+export const stillStuck = (message: string): boolean => STUCK_RE.test(message);

@@ -21,7 +21,7 @@ desk only had the help notes, and there were none. So nobody who got the questio
 | Every reply | Quality gate | The same sources. "The team will look into it" is now a fail |
 | Passed and routine | `support.answer` | Goes to the learner if the switch is on, otherwise to Approvals |
 | Critical, or your note was used | `support.send` | Approvals, with what the specialists found |
-| No full answer, or failed twice | `support.open` | Approvals as **Needs your answer**, with an empty box. Write the answer, or send it back with the missing fact |
+| No full answer, failed twice, or a ticket raised after Ada tried ([ticket-handover.md](../ticket-handover.md)) | `support.open` | Approvals as **Needs your answer**, with an empty box. Write the answer, or send it back with the missing fact |
 
 Fixed rules in code pick the look-ups (`services/content/src/agents/desk.ts`): the same words always use the same tools, a model
 never picks one, and orders go along only when the request is about money. All of them read, none changes anything, and each is

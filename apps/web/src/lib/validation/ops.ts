@@ -1,3 +1,4 @@
+import { DETAIL_KEYS, DETAIL_MAX, missingDetails, TICKET_KINDS, type DetailKey, type TicketDetails } from "@academy/shared/ticket";
 import { z } from "zod";
 
 const checkbox = z.preprocess((v) => v === "on" || v === "true", z.boolean());
@@ -85,12 +86,42 @@ export const helpTicketSchema = z.object({
   subject: z.string().trim().min(3, "Write a subject of at least 3 characters").max(120, "Keep the subject to 120 characters"),
   body: z.string().trim().min(10, "Write at least 10 characters").max(2000, "Keep the message to 2,000 characters"),
 });
+/**
+ * A ticket from Ada's card or the Help page (docs/ticket-handover.md). `d_<detail>` holds a detail, `u_<detail>` is ticked for
+ * "I don't have this". Ada's card must have every needed detail or its tick; the Help page's form only offers them.
+ */
+const detail = z.string().trim().max(DETAIL_MAX, `Keep this to ${DETAIL_MAX} characters`).default("");
+export const raiseTicketSchema = helpTicketSchema
+  .extend({
+    // Forms send line ends as CRLF, which would count twice.
+    body: z.string().transform((s) => s.replace(/\r\n?/g, "\n")).pipe(helpTicketSchema.shape.body),
+    kind: z.enum(TICKET_KINDS).or(z.literal("").transform(() => "other" as const)).default("other"),
+    ...(Object.fromEntries(DETAIL_KEYS.map((k) => [`d_${k}`, detail])) as Record<`d_${DetailKey}`, typeof detail>),
+    ...(Object.fromEntries(DETAIL_KEYS.map((k) => [`u_${k}`, checkbox.default(false)])) as Record<`u_${DetailKey}`, z.ZodDefault<typeof checkbox>>),
+    from: z.enum(["ada", "help"]).default("help"),
+    tried: checkbox.default(false),
+    said: z.string().trim().max(500).default(""),
+    checked: z.string().max(200).default(""),
+    page: z.string().max(200).regex(/^(\/[^\s]*)?$/).default(""),
+  })
+  .transform((v) => {
+    const details: TicketDetails = {};
+    for (const k of DETAIL_KEYS) if (v[`d_${k}`]) details[k] = v[`d_${k}`];
+    return { ...v, details, unknown: DETAIL_KEYS.filter((k) => v[`u_${k}`] && !v[`d_${k}`]) };
+  })
+  .superRefine((v, ctx) => {
+    if (v.from !== "ada") return;
+    for (const k of missingDetails(v.kind, v.details, v.unknown)) {
+      ctx.addIssue({ code: "custom", path: [`d_${k}`], message: "Add this, or tick \"I don't have this\"" });
+    }
+  });
 export const decideTaskSchema = z
   .object({
     taskId: z.coerce.number().int().positive(),
     decision: z.enum(["approve", "reject", "send_back", "retry"]),
     note: z.string().trim().max(1000, "Keep the note to 1,000 characters").default(""),
-    reply: z.string().trim().max(4000, "Keep the reply to 4,000 characters").default(""),
+    // A form sends line ends as CRLF. The database compares this with the draft to say whether it was edited.
+    reply: z.string().transform((s) => s.replace(/\r\n?/g, "\n").trim()).pipe(z.string().max(4000, "Keep the reply to 4,000 characters")).default(""),
     // Which field of the task the edited text replaces: help replies use "reply", step R4 types use "draft".
     field: z.enum(["reply", "draft"]).default("reply"),
     saveNote: checkbox.default(false),

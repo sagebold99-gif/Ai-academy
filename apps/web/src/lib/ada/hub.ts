@@ -58,3 +58,24 @@ export async function* streamAda(cfg: InstantConfig, messages: ChatMessage[], si
   }
   yield* sseText(res.body);
 }
+
+/** One JSON answer from the same private route, not streamed (the ticket draft). Throws HubError. */
+export async function askAdaJson(cfg: InstantConfig, job: string, messages: ChatMessage[], signal?: AbortSignal, doFetch: typeof fetch = fetch): Promise<unknown> {
+  const timeout = AbortSignal.timeout(20_000);
+  const res = await doFetch(`${cfg.baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${cfg.key}`, "user-agent": "ai-academy-web/1.0", "x-hub-job": job },
+    body: JSON.stringify({ model: TUTOR_ROUTE, temperature: 0, max_tokens: 900, response_format: { type: "json_object" }, messages }),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  }).catch(() => {
+    throw new HubError("failed", "the hub could not be reached in time");
+  });
+  if (!res.ok) throw new HubError(res.status === 429 || res.status === 402 ? "busy" : "failed", `hub answered HTTP ${res.status}`);
+  const body = (await res.json().catch(() => null)) as { choices?: { message?: { content?: string | null } }[] } | null;
+  const text = body?.choices?.[0]?.message?.content ?? "";
+  try {
+    return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+  } catch {
+    throw new HubError("failed", "the hub's answer had no JSON object");
+  }
+}

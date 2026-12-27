@@ -255,20 +255,44 @@ function shape(ctx: Context, sp: XmlNode, rels: Rels, m: Matrix): SlideItem | nu
   };
 }
 
+/**
+ * PowerPoint's default table look ("Medium Style 2"), one id per theme color. A file names the style without spelling it
+ * out, so only these are drawn: a guess at another style could put white text on a light row.
+ */
+const TABLE_STYLES = new Map([
+  ["{073A0DAA-6AF3-43AB-8588-CEC1D06C72B9}", "dk1"], ["{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}", "accent1"],
+  ["{21E4AEA4-8DFA-4A89-87EB-49C32662AFE0}", "accent2"], ["{F5AB1C69-6EDB-4FF4-983F-18BD219EF322}", "accent3"],
+  ["{00A15C55-8517-42AA-B614-E9B94910E393}", "accent4"], ["{7DF18680-E054-41AD-8BC1-D1AEF772440D}", "accent5"],
+  ["{93296810-A885-4BE3-A3E7-6D5BEEA58F35}", "accent6"],
+]);
+
+/** `share` of a color, the rest white. */
+function tint(hex: string, share: number): string {
+  return `#${[1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * share).toString(16).padStart(2, "0")).join("")}`;
+}
+
 function table(ctx: Context, frame: XmlNode, tbl: XmlNode, rels: Rels, box: Box): SlideItem {
   const widths = kids(child(tbl, "a:tblGrid"), "a:gridCol").map((c) => num(c, "w") ?? 1);
   const total = widths.reduce((a, b) => a + b, 0) || 1;
   const headed = attr(child(tbl, "a:tblPr"), "firstRow") === "1";
-  const accent = `#${ctx.theme.get("accent1") ?? "4472c4"}`;
+  const banded = attr(child(tbl, "a:tblPr"), "bandRow") === "1";
+  const style = TABLE_STYLES.get(textOf(child(tbl, "a:tblPr", "a:tableStyleId")).trim().toUpperCase());
+  const accent = `#${ctx.theme.get(style ?? "accent1") ?? "4472c4"}`;
+  const lookOfRow = (r: number): { fill: string | null; color?: string } => {
+    if (headed && r === 0) return { fill: accent, color: "#ffffff" };
+    if (!style) return { fill: null };
+    return { fill: tint(accent, banded && (r - (headed ? 1 : 0)) % 2 === 0 ? 0.25 : 0.12), color: `#${ctx.theme.get("dk1") ?? "000000"}` };
+  };
   return {
     kind: "table", box, columns: widths.map((w) => w / total),
     rows: kids(tbl, "a:tr").map((tr, r) => ({
       cells: kids(tr, "a:tc").filter((tc) => attr(tc, "hMerge") !== "1" && attr(tc, "vMerge") !== "1").map((tc) => {
         const fill = fillOf(child(tc, "a:tcPr"), ctx.theme);
-        const head = headed && r === 0;
+        const look = lookOfRow(r);
+        const color = style || fill === undefined ? look.color : undefined;
         return {
-          fill: fill === undefined ? (head ? accent : null) : fill, span: num(tc, "gridSpan") ?? 1,
-          paragraphs: paragraphs(ctx, child(tc, "a:txBody"), rels, { styles: [ctx.defaults], ...(head && fill === undefined ? { color: "#ffffff" } : {}) }, 1),
+          fill: fill === undefined ? look.fill : fill, span: num(tc, "gridSpan") ?? 1,
+          paragraphs: paragraphs(ctx, child(tc, "a:txBody"), rels, { styles: [ctx.defaults], ...(color ? { color } : {}) }, 1),
         };
       }),
     })),

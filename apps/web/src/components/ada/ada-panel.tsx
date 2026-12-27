@@ -10,7 +10,7 @@ import { AgentAvatar } from "@/components/agent-avatar";
 import { raisedOn as onLesson } from "./ada-launcher";
 import { HandoffCard } from "./handoff-card";
 import { RichText } from "./rich-text";
-import { useAdaChat, type AdaMessage } from "./use-ada-chat";
+import { ticketLookups, ticketTurns, useAdaChat, type AdaMessage } from "./use-ada-chat";
 
 const TOOL_LABEL: Record<string, string> = {
   my_learning: "your courses",
@@ -61,7 +61,7 @@ function Thinking() {
   );
 }
 
-function Bubble({ m, onLink }: { m: AdaMessage; onLink: () => void }) {
+function Bubble({ m, before, onLink }: { m: AdaMessage; before: AdaMessage[]; onLink: () => void }) {
   if (m.role === "user") {
     return (
       <li className="flex justify-end">
@@ -92,7 +92,7 @@ function Bubble({ m, onLink }: { m: AdaMessage; onLink: () => void }) {
           </div>
         )}
         {!m.streaming && m.learn && <LearnMore lessonId={m.learn.lessonId} kinds={m.learn.kinds} compact />}
-        {!m.streaming && m.handoff && <HandoffCard draft={m.handoff} onLink={onLink} />}
+        {!m.streaming && m.handoff && <HandoffCard handoff={m.handoff} turns={ticketTurns([...before, m])} checked={ticketLookups([...before, m])} onLink={onLink} />}
       </div>
     </li>
   );
@@ -157,7 +157,7 @@ export default function AdaPanel({ open, onClose }: { open: boolean; onClose: ()
             {greeting(audience, status?.firstName ?? null)}
           </p>
         </li>
-        {messages.map((m) => <Bubble key={m.id} m={m} onLink={onClose} />)}
+        {messages.map((m, i) => <Bubble key={m.id} m={m} before={messages.slice(0, i)} onLink={onClose} />)}
       </ol>
 
       <div className="flex flex-col gap-2 border-t border-border p-2.5">

@@ -1,7 +1,7 @@
 import type { OwnerBrief } from "../contracts.js";
 import { askModel, DATA_RULE } from "../model.js";
 import type { Handler } from "../runtime.js";
-import { helpStep } from "../office/route.js";
+import { nextStep } from "../handover.js";
 import type { LlmOptions } from "../../llm.js";
 import { safetyAnswer, safetyScreenInput, type SafetyLabel, type SafetyScreenInput, type Section } from "./contracts.js";
 import { withPersona } from "@academy/shared/personas";
@@ -50,8 +50,9 @@ const SECRET_WORD = /\b(otp|one[- ]time (?:pass(?:word|code)|code)|password|pass
 const SECRET_VALUE = /\b(otp|one[- ]time (?:pass(?:word|code)|code)|password|passcode|pin|cvv)\b(\s*(?:is|was|:|=|-)\s*)(\S+)/gi;
 const SECRET_DIGITS = /\b(otp|pin|cvv)\s+(\d{3,8})\b/gi;
 const CARD = /\b(?:\d[ -]?){12,18}\d\b/g;
-// Not part of a longer run of digit groups (a card number that failed Luhn, an order number).
-const AADHAAR = /(?<!\d[ -]?)\b[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}\b(?![ -]?\d)/g;
+// Not part of a longer run of digit groups (a card number that failed Luhn, an order number), and not a UPI reference,
+// which also has 12 digits and is what a person needs to find a payment.
+const AADHAAR = /(?<!\d[ -]?)(?<!\b(?:utr|rrn|reference|ref)(?: ?(?:no|number|id))?\.?(?: is)?[ :#-]{0,3})\b[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}\b(?![ -]?\d)/gi;
 const PAN = /\b[A-Z]{5}\d{4}[A-Z]\b/gi;
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const PHONE_IN = /(?:\+91[\s-]?|\b0)?(?<!\d[ -]?)\b[6-9]\d{4}[\s-]?\d{5}\b(?![ -]?\d)/g;
@@ -189,7 +190,7 @@ export function safetyHandler(llm: LlmOptions): Handler {
       _meta: { prompt: SAFETY_PROMPT, route: modelLabel ? llm.model : null, model },
     };
     if (label === "ok") {
-      return { output, handoffs: [{ type: helpStep(routed, ctx), input: { ...routed, safety_flags: flags } }] };
+      return { output, handoffs: [{ type: nextStep(routed, ctx), input: { ...routed, safety_flags: flags } }] };
     }
     return { output, handoffs: [{ type: "safety.hold", input: holdInput(routed, label, flags, redacted, modelLabel) }] };
   };

@@ -1,0 +1,41 @@
+# Ada's ticket hand-over checked with the real models (docs/ticket-handover.md, "The check"): made-up chats through her own
+# code. It reads no database and sends nothing. Runs on a pull request that changes the chats or the ticket prompt, and by
+# hand. About 56 model calls, on the learners' key.
+name: ticket-eval
+on:
+  pull_request:
+    paths:
+      - "apps/web/evals/**"
+      - "apps/web/src/lib/ada/ticket.ts"
+  workflow_dispatch:
+
+concurrency:
+  group: ticket-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    # A fork's pull request has no key.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - run: |
+          pnpm install --frozen-lockfile --filter "@academy/web..."
+          pnpm --filter "@academy/shared" build
+      - name: Try every chat
+        working-directory: apps/web
+        env:
+          TUTOR_HUB_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
+          TUTOR_HUB_KEY: ${{ secrets.LEARNER_LLM_API_KEY || secrets.CONTENT_LLM_API_KEY }}
+        run: pnpm exec vitest run --config vitest.evals.config.ts
