@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { LIMITS, action, dbErrorMessage } from "@/lib/action";
+import { tutorHourLimit } from "@/lib/ada/limits";
 import { createClient } from "@/lib/supabase/server";
 import { CATALOG_TAG } from "@/lib/lms/catalog";
 import {
@@ -13,7 +14,6 @@ import {
 } from "@/lib/validation/lms";
 import { askTutorSchema } from "@/lib/validation/ops";
 import { answerNow } from "@/lib/tutor-instant";
-import { tutorHourLimit } from "@/lib/ada/limits";
 
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 
