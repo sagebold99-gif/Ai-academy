@@ -670,7 +670,7 @@ end$$;
 -- 6. Who may call what
 -- ---------------------------------------------------------------------------
 -- A task's facts, with their fingerprint. Only while an agent works on it, and only for the request the task is about.
-create or replace function ops.desk_facts(_task bigint)
+create or replace function ops.answer_facts(_task bigint)
 returns jsonb
 language plpgsql stable security definer
 set search_path = ''
@@ -688,9 +688,9 @@ begin
   return jsonb_build_object('facts', _f, 'md5', md5(_f::text));
 end$$;
 
-create or replace function public.ops_svc_desk_facts(_task bigint)
+create or replace function public.ops_svc_answer_facts(_task bigint)
 returns jsonb language sql stable security definer set search_path = ''
-as $$ select ops.desk_facts(_task) $$;
+as $$ select ops.answer_facts(_task) $$;
 create or replace function public.ops_svc_mail_turn()
 returns jsonb language sql security definer set search_path = ''
 as $$ select ops.mail_turn() $$;
@@ -705,19 +705,19 @@ returns void language sql security definer set search_path = ''
 as $$ select ops.mail_result(_ok, _error) $$;
 
 revoke execute on function
-  ops.public_facts(), ops.learner_facts(uuid), ops.request_facts(uuid, bigint), ops.desk_facts(bigint), ops.mail_turn(),
+  ops.public_facts(), ops.learner_facts(uuid), ops.request_facts(uuid, bigint), ops.answer_facts(bigint), ops.mail_turn(),
   ops.mail_result(boolean, text), ops.mail_new(text[]), ops.mail_receive(jsonb), ops.web_agent(text),
   ops.auto_blocked(text, uuid, bigint), ops.mail_deliver(bigint, text), ops.effect_mail_send(bigint, jsonb),
   ops.done_facts_check(bigint), ops.done_admissions_check(bigint)
   from public, anon, authenticated;
-grant execute on function ops.desk_facts(bigint) to content_service;
+grant execute on function ops.answer_facts(bigint) to content_service;
 
 revoke execute on function
-  public.ops_svc_desk_facts(bigint), public.ops_svc_mail_turn(), public.ops_svc_mail_new(text[]),
+  public.ops_svc_answer_facts(bigint), public.ops_svc_mail_turn(), public.ops_svc_mail_new(text[]),
   public.ops_svc_mail_receive(jsonb), public.ops_svc_mail_result(boolean, text)
   from public, anon, authenticated;
 grant execute on function
-  public.ops_svc_desk_facts(bigint), public.ops_svc_mail_turn(), public.ops_svc_mail_new(text[]),
+  public.ops_svc_answer_facts(bigint), public.ops_svc_mail_turn(), public.ops_svc_mail_new(text[]),
   public.ops_svc_mail_receive(jsonb), public.ops_svc_mail_result(boolean, text)
   to service_role;
 
