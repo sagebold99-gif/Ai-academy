@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AdaLauncher } from "@/components/ada/ada-launcher";
+import { CommandPalette } from "@/components/command-palette";
 import { ThemeProvider } from "@/components/theme";
 import "./globals.css";
 import { SITE_NAME } from "@/lib/seo";
@@ -29,6 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           {/* The launcher reads the URL, so it gets its own Suspense boundary on dynamic routes. */}
           <Suspense fallback={null}><AdaLauncher /></Suspense>
+          {/* Ctrl+K search; reads the URL too. */}
+          <Suspense fallback={null}><CommandPalette /></Suspense>
         </ThemeProvider>
       </body>
     </html>

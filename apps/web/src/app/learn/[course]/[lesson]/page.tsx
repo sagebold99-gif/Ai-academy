@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ExternalLink, Lock, Menu, SquareTerminal } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Logo } from "@/components/brand";
+import { SearchButton } from "@/components/search-button";
 import { ThemeToggle } from "@/components/theme";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -129,6 +130,7 @@ async function Player({ params }: { params: Params }) {
           <Link href="/playground" target="_blank" className={buttonVariants({ variant: "ghost", size: "sm", className: "hidden md:inline-flex" })} title="Open the coding playground in a new tab">
             <SquareTerminal /> Playground
           </Link>
+          <SearchButton compact />
           <ThemeToggle />
           {enrolled && (
             <Link href={`/dashboard/courses/${course.slug}`} className={buttonVariants({ variant: "ghost", size: "sm", className: "hidden md:inline-flex" })}>Live & assignments</Link>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand";
+import { SearchButton } from "@/components/search-button";
 import { SiteMobileMenu } from "@/components/site-mobile-menu";
 import { ThemeToggle } from "@/components/theme";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export function SiteHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-1.5">
+          <SearchButton />
           <ThemeToggle />
           <SiteMobileMenu />
           <Suspense fallback={<div className="h-8 w-28" />}>
