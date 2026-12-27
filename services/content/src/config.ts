@@ -59,6 +59,16 @@ const schema = z.object({
   YT_CLIENT_ID: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/).optional()),
   YT_CLIENT_SECRET: optionalText,
   YT_REFRESH_TOKEN: optionalText,
+
+  // Google Search Console, read once a week (docs/search-numbers.md): an OAuth client and a refresh token with the
+  // read-only scope webmasters.readonly, from signing in once as the account that can open the site in Search Console.
+  // Unset = the weekly read does nothing.
+  GSC_CLIENT_ID: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/).optional()),
+  GSC_CLIENT_SECRET: optionalText,
+  GSC_REFRESH_TOKEN: optionalText,
+  // The property as Search Console names it: sc-domain:<domain> for a domain property, or the full address with a slash.
+  GSC_SITE: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^(sc-domain:[a-z0-9.-]{3,100}|https:\/\/[a-z0-9.-]{3,100}\/)$/).default("sc-domain:shipaiacademy.com")),
+  GSC_WEEKS: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().min(1).max(12).default(4)),
 });
 export type Config = z.infer<typeof schema>;
 
