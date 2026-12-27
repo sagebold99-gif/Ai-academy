@@ -47,9 +47,11 @@ insert into t select 'anon_fns', coalesce(jsonb_agg(p.proname order by p.proname
    -- never say whether an address is on the list.
    -- learn_set_reminders: the unsubscribe link in reminder emails; needs the person's own 64-character token.
    -- site_feed: the news page's write-ups (20261231200000); only ones the superadmin approved for the site.
+   -- shared_answer_by_token: a shared tutor answer (20270101000000); needs the 64-character link token, returns only
+   -- the copied question and answer and the course and lesson names, never who asked.
    and p.proname not in ('is_staff', 'verify_certificate', 'news_feed', 'site_feed', 'course_public_extras', 'site_live_summary',
                          'newsletter_subscribe', 'newsletter_confirm', 'newsletter_unsubscribe', 'learn_set_reminders',
-                         'career_skills_public');
+                         'career_skills_public', 'shared_answer_by_token');
 select pg_temp.expect((select v = '[]'::jsonb from t where k = 'anon_fns'),
   'anonymous visitors can run only is_staff, verify_certificate, news_feed, the course and career page reads and the email links: ' || (select v::text from t where k = 'anon_fns'));
 
