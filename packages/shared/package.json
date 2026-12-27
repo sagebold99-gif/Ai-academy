@@ -13,6 +13,9 @@
     "./agents": { "types": "./dist/agents.d.ts", "default": "./dist/agents.js" },
     "./tutor": { "types": "./dist/tutor.d.ts", "default": "./dist/tutor.js" },
     "./personas": { "types": "./dist/personas.d.ts", "default": "./dist/personas.js" },
+    "./help-articles": { "types": "./dist/help-articles.d.ts", "default": "./dist/help-articles.js" },
+    "./help-search": { "types": "./dist/help-search.d.ts", "default": "./dist/help-search.js" },
+    "./lesson-text": { "types": "./dist/lesson-text.d.ts", "default": "./dist/lesson-text.js" },
     "./safe-fetch": { "types": "./dist/safe-fetch.d.ts", "default": "./dist/safe-fetch.js" }
   },
   "scripts": {

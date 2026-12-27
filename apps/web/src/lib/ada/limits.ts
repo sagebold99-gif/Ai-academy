@@ -39,3 +39,6 @@ export function audienceFor(roles: readonly AppRole[] | null): AdaAudience {
 export function dailyLimit(audience: AdaAudience): number {
   return audience === "visitor" ? 0 : ADA_DAILY[audience];
 }
+
+/** The longest answer, in model tokens: room for a full explanation of a lesson; everything else is short. */
+export const MAX_TOKENS = { support: 700, lesson: 1400 } as const;

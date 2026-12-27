@@ -46,7 +46,7 @@ describe("the test set", () => {
     expect({ [SUPPORT_PROMPT]: hash(SUPPORT_SYSTEM), [QUALITY_PROMPT]: hash(QUALITY_SYSTEM) }).toMatchInlineSnapshot(`
       {
         "quality-check@3": "3f0f4e54a8bd",
-        "support-reply@3": "0033e72785be",
+        "support-reply@4": "b836611decd1",
       }
     `);
   });

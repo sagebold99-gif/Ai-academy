@@ -8,11 +8,15 @@ import { createClient } from "@/lib/supabase/server";
 import { CATALOG_TAG } from "@/lib/lms/catalog";
 import {
   courseStatusSchema,
+  hideResourceSchema,
   lessonCompleteSchema,
+  lessonResourcesSchema,
   lessonViewSchema,
   quizSubmitSchema,
 } from "@/lib/validation/lms";
 import { askTutorSchema } from "@/lib/validation/ops";
+import type { LessonResource } from "@/lib/database.types";
+import { lessonResources, searchNow } from "@/lib/learn-more";
 import { answerNow } from "@/lib/tutor-instant";
 import { shareAnswerUrl } from "@/lib/share-links";
 
@@ -92,6 +96,38 @@ export const askTutor = action({ schema: askTutorSchema, rateLimit: [LIMITS.subm
   if (instant === "answered") return { status: "ok", message: "Answered below." };
   if (instant === "review") return { status: "ok", message: "A teacher will check the answer first. You'll get an email when it's ready." };
   return { status: "ok", message: "Sent. You'll get an email when the answer is ready." };
+});
+
+export type LearnMoreResult = { items: LessonResource[]; state: string };
+
+/**
+ * "More ways to learn this": saves how they like to learn, and finds web resources of that kind for the lesson. The
+ * RPC checks they may open the lesson and the daily limit; the first ask runs the search now, later ones read the list.
+ */
+export const findLessonResources = action<typeof lessonResourcesSchema, LearnMoreResult>(
+  { schema: lessonResourcesSchema, rateLimit: LIMITS.submit },
+  async ({ lessonId, kind }) => {
+    const supabase = await createClient();
+    const args = { _lesson: lessonId, _kind: kind };
+    let { data: state, error } = await supabase.rpc("learn_find_resources", args);
+    if (error) return { status: "error", message: ["42501", "55000", "22023"].includes(error.code) ? error.message : dbErrorMessage(error) };
+    await supabase.rpc("learn_set_style", { _style: kind });
+    if (state === "looking") {
+      await searchNow();
+      ({ data: state, error } = await supabase.rpc("learn_find_resources", args));
+    }
+    const items = ((await lessonResources(supabase, lessonId)) ?? []).filter((r) => r.kind === kind);
+    return { status: "ok", data: { items, state: items.length ? "ready" : error || !state ? "none" : state } };
+  },
+);
+
+/** Takes one web resource off a lesson for everyone. It is never added again. */
+export const hideLessonResource = action({ schema: hideResourceSchema, roles: ["admin"] }, async ({ resourceId }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("learn_hide_resource", { _id: resourceId });
+  if (error) return { status: "error", message: dbErrorMessage(error) };
+  refresh();
+  return { status: "ok", message: "Removed" };
 });
 
 const shareTokenSchema = z.string().regex(/^[0-9a-f]{64}$/);

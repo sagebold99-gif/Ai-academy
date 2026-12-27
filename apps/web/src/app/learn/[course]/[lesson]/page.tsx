@@ -16,6 +16,7 @@ import { Markdown } from "@/components/markdown";
 import { LessonIcon } from "@/components/lms/lesson-icon";
 import { CompleteButton, KeyNav, VideoPlayer, ViewTracker } from "@/components/lms/player-client";
 import { QuizRunner } from "@/components/lms/quiz-runner";
+import { LearnMoreSection } from "@/components/lms/learn-more-section";
 import { TutorBox } from "@/components/lms/tutor";
 import { requireUser } from "@/lib/auth/dal";
 import { getCourse, lessonOrder, type CourseDetail } from "@/lib/lms/catalog";
@@ -239,6 +240,11 @@ async function Player({ params }: { params: Params }) {
                       ))}
                     </ul>
                   </div>
+                )}
+                {lesson.kind !== "quiz" && (
+                  <Suspense fallback={null}>
+                    <LearnMoreSection lessonId={lesson.id} />
+                  </Suspense>
                 )}
                 {lesson.kind === "quiz" && (
                   <QuizRunner key={lesson.id} lessonId={lesson.id} questions={payload.questions} passPct={lesson.pass_pct}

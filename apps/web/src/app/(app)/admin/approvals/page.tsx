@@ -6,10 +6,10 @@ import { AgentAvatar } from "@/components/agent-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { AgentTask, HelpCheck, Superadmin, WaitingItem } from "@/lib/database.types";
+import type { AgentTask, HelpCheck, RoutineAnswers, Superadmin, WaitingItem } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
-import { AgentDecideForm, DecideForm, RetryForm, WaitingForm } from "./forms";
+import { AgentDecideForm, DecideForm, RetryForm, RoutineAnswersForm, WaitingForm } from "./forms";
 
 export const metadata: Metadata = { title: "Approvals" };
 
@@ -27,13 +27,14 @@ const RISK: Record<string, "default" | "secondary" | "destructive"> = { low: "se
 export default async function ApprovalsPage() {
   await requireRole(["admin"], "/admin/approvals");
   const supabase = await createClient();
-  const [waiting, failed, open, owner, desk, helpChecks] = await Promise.all([
+  const [waiting, failed, open, owner, desk, helpChecks, routineRow] = await Promise.all([
     supabase.rpc("ops_admin_tasks", { _view: "waiting", _limit: 50 }),
     supabase.rpc("ops_admin_tasks", { _view: "failed", _limit: 20 }),
     supabase.rpc("ops_admin_tasks", { _view: "open", _limit: 20 }),
     supabase.rpc("ops_superadmin"),
     supabase.rpc("ops_admin_waiting"),
     supabase.rpc("ops_admin_help_checks"),
+    supabase.rpc("ops_admin_routine_answers"),
   ]);
   if (waiting.error || failed.error || open.error || owner.error) throw new Error("Failed to load approvals");
   const sa = ((owner.data ?? []) as Superadmin[])[0] ?? null;
@@ -43,6 +44,8 @@ export default async function ApprovalsPage() {
   const others = ((desk.data ?? []) as WaitingItem[]).filter((w) => w.kind !== "task");
   // Empty until migration 20261228000000 is applied.
   const checks = new Map(((helpChecks.data ?? []) as HelpCheck[]).map((c) => [c.task_id, c]));
+  // Empty until migration 20270108000000 is applied.
+  const routine = ((routineRow.data ?? []) as RoutineAnswers[])[0] ?? null;
   const failures = (failed.data ?? []) as AgentTask[];
   const working = (open.data ?? []) as AgentTask[];
 
@@ -61,6 +64,30 @@ export default async function ApprovalsPage() {
           </p>
         )}
       </div>
+
+      {routine && (
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-base">Routine help replies</CardTitle>
+              <Badge variant={routine.is_on ? "default" : "secondary"}>{routine.is_on ? "sent by the agents" : "wait for you"}</Badge>
+            </div>
+            <CardDescription>
+              {routine.is_on
+                ? `Lesson and how-to questions are answered by the agent team once they pass every quality check. ${routine.sent_7d} sent in the last 7 days.`
+                : "Every reply waits here for your yes. Turn this on to let the agent team answer lesson and how-to questions by themselves."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 text-sm">
+            <p>
+              Always yours, on or off: money and refunds, changing marks or certificates, accounts and personal data, complaints and legal
+              matters, safety, urgent requests, and anything the agents can&apos;t answer or that fails a check. Web resources found for a lesson
+              follow the same switch.
+            </p>
+            {canDecide && <RoutineAnswersForm key={String(routine.is_on)} on={routine.is_on} />}
+          </CardContent>
+        </Card>
+      )}
 
       {desk.error && (
         <p className="text-sm text-destructive">Posts, plans, drafts and reviews can&apos;t be listed here right now. They are still on their own pages, linked from the Inbox.</p>
@@ -116,6 +143,7 @@ export default async function ApprovalsPage() {
                   draftLabel={text(t.input.draft_label, 60) || "Draft"}
                   canSendBack={SEND_BACK_TYPES.has(t.type)}
                   isReport={t.type === "owner.report"}
+                  approveLabel={t.type === "support.open" ? "Send my answer" : undefined}
                 />
               ) : (
                 typeof t.input.draft === "string" && (
@@ -140,6 +168,12 @@ export default async function ApprovalsPage() {
                 <p className="text-xs font-medium text-muted-foreground">They wrote: {text(t.input.subject, 120)}</p>
                 <p className="mt-1 whitespace-pre-wrap">{text(t.input.body, 2000)}</p>
               </div>
+              {sections(t.input.sections).map((sec, i) => (
+                <div key={i} className="rounded-md border p-3">
+                  <p className="text-xs font-medium text-muted-foreground">{sec.label}</p>
+                  <p className="mt-1 whitespace-pre-wrap">{sec.text}</p>
+                </div>
+              ))}
               {findings.length > 0 && (
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Quality gate findings</p>

@@ -1,4 +1,5 @@
 import type { HelpArticle } from "./knowledge";
+import type { AdaLesson } from "./lesson";
 import type { ToolResult } from "./tools";
 import type { AdaAudience, AdaTurn } from "./types";
 
@@ -7,7 +8,7 @@ import type { AdaAudience, AdaTurn } from "./types";
 /** Ada writes this on its own last line when a person on the team has to act. The server removes it. */
 export const HANDOFF_MARK = "[[help-desk]]";
 
-export const ADA_PROMPT_VERSION = "ada-support@1";
+export const ADA_PROMPT_VERSION = "ada-support@2";
 
 export const ADA_SYSTEM = [
   "You are Ada, the AI support assistant of Ship AI Academy, an online school for applied AI engineering (shipaiacademy.com).",
@@ -28,13 +29,29 @@ export const ADA_SYSTEM = [
   "  you did or will do any of these. A person on the team decides, through a help request the person sends.",
   "- Never ask for passwords, sign-in codes, card numbers, UPI PINs or bank details.",
   "- You may explain AI engineering ideas briefly in general terms, but never solve a graded quiz, exam or",
-  "  assignment question. For questions about a lesson, suggest the AI tutor box under that lesson too.",
+  "  assignment question. If they ask about a lesson and no lesson is given, tell them to open that lesson and ask you there.",
   "- Talk only about the person's own data. If they ask about someone else's account, say you can't help with that.",
   "- No medical, legal or financial advice.",
   `- When a person on the team has to act (a refund, a payment that didn't open a course, an account or certificate`,
   `  change, something broken, a complaint, or anything you can't answer from the data), end your reply with one`,
   `  last line that is exactly ${HANDOFF_MARK} and nothing else. The site then offers the person a help request to`,
   "  check and send. Don't mention that line.",
+].join("\n");
+
+/** Added when the person has a lesson open that they may read. */
+export const ADA_LESSON = [
+  "The person has a lesson open, given as lesson. When their question is about it, you are their teacher:",
+  "- Answer it yourself from the lesson text, now. Never say the team will explain it, and never send them to a help",
+  "  request for it. You may add general knowledge of the topic when it helps, as long as it agrees with the lesson.",
+  "- If they don't understand, start with the main idea in one plain sentence. Then the parts in simple words, one at a",
+  "  time, with one everyday example. No jargon without saying what it means. Up to about 200 words, short lines or a list.",
+  "- If you already explained it in this chat, explain it a different way: another example, smaller steps, or a comparison.",
+  "- End with one short question that lets them check they got it.",
+  "- learning_style, if given, is how they like to learn: read = a clear explanation, watch = describe it as a picture or",
+  "  scene step by step, try = give them a small thing to do in five minutes.",
+  "- If they want videos, articles or practice from the web, say that the buttons under your reply find checked ones for",
+  "  this lesson. Don't name or link any yourself.",
+  "- Never give the answer to this lesson's quiz, exam or assignment. Explain the idea behind it instead.",
 ].join("\n");
 
 const AUDIENCE_LABEL: Record<AdaAudience, string> = {
@@ -56,6 +73,8 @@ export type PromptInput = {
   articles: HelpArticle[];
   tools: ToolResult[];
   personHint: boolean;
+  lesson?: AdaLesson | null;
+  style?: string | null;
 };
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
@@ -71,11 +90,13 @@ export function buildAdaMessages(p: PromptInput): ChatMessage[] {
     question: p.question.slice(0, MAX_TURN_CHARS),
     page: p.page,
     person: { who: AUDIENCE_LABEL[p.audience], first_name: p.firstName },
+    lesson: p.lesson ? { title: p.lesson.title, course: p.lesson.course, text: p.lesson.text } : undefined,
+    learning_style: p.lesson && p.style ? p.style : undefined,
     help_articles: p.articles.map((a) => ({ title: a.title, page: a.href, text: a.body })),
     my_data: p.tools.map((t) => ("data" in t ? { tool: t.tool, result: t.data } : { tool: t.tool, result: `(${t.error})` })),
     hint: p.personHint ? "This sounds like something a person on the team must handle." : undefined,
   };
-  return [{ role: "system", content: ADA_SYSTEM }, ...history, { role: "user", content: JSON.stringify(payload) }];
+  return [{ role: "system", content: p.lesson ? `${ADA_SYSTEM}\n\n${ADA_LESSON}` : ADA_SYSTEM }, ...history, { role: "user", content: JSON.stringify(payload) }];
 }
 
 /** A help request built in code from the person's own words, for them to check and send. Never from model text. */

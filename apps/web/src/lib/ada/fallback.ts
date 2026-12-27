@@ -28,3 +28,8 @@ export function fallbackAnswer(articles: readonly HelpArticle[], audience: AdaAu
   const more = rest.length ? `\n\nRelated: ${rest.map((a) => `[${a.title}](${a.href})`).join(", ")}.` : "";
   return `${LEAD[reason]}**${top.title}.** ${top.body}\n\n[Go to the page](${top.href})${more}${tail}`;
 }
+
+/** When the hub can't answer a question about the open lesson. Help articles would not help here. */
+export const lessonBusy = (title: string): string =>
+  `I can't write an explanation of "${title}" right now. Please ask me again in a few minutes. ` +
+  "If you'd rather not wait, send your question to the help desk below: they answer from the lesson too.";

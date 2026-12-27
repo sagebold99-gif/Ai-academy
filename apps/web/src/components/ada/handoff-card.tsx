@@ -11,8 +11,8 @@ const field = "w-full rounded-lg border border-input bg-background px-2.5 py-1.5
 
 /**
  * A help request Ada drafted from the person's own words. Nothing is sent until they press Send: Ada never sends it.
- * It goes through the same help_submit as the Help page, so the agent team's help desk picks it up (Dispatcher,
- * help desk, quality gate) and a person approves the reply before it reaches them.
+ * It goes through the same help_submit as the Help page, so the agent team's help desk picks it up. Routine replies go
+ * out by themselves only while the superadmin has that on (Admin > Approvals); the rest wait for a person.
  */
 export function HandoffCard({ draft, onLink }: { draft: AdaHandoff; onLink?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -24,8 +24,9 @@ export function HandoffCard({ draft, onLink }: { draft: AdaHandoff; onLink?: () 
   if (state.status === "ok") {
     return (
       <div role="status" className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs">
-        Sent to the help desk. A person on the team checks every reply before it reaches you, on{" "}
-        <Link href="/dashboard/help" onClick={onLink} className="font-medium underline">Help</Link> and by email.
+        Sent to the help desk. The answer comes on{" "}
+        <Link href="/dashboard/help" onClick={onLink} className="font-medium underline">Help</Link> and by email. A person
+        handles payments, results, accounts and anything our AI help desk can&apos;t settle.
       </div>
     );
   }

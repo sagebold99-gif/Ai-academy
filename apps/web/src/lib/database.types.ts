@@ -335,6 +335,14 @@ type LearnFunctions = {
   learn_tutor_enabled: { Args: Record<string, never>; Returns: boolean };
   learn_ask: { Args: { _lesson: string; _question: string }; Returns: string };
   learn_my_questions: { Args: { _lesson: string }; Returns: MyQuestion[] };
+  // Web resources for a lesson and how someone likes to learn (migration 20270108000000_desk_tools.sql).
+  learn_my_style: { Args: Record<string, never>; Returns: string | null };
+  learn_set_style: { Args: { _style: string }; Returns: undefined };
+  learn_lesson_resources: { Args: { _lesson: string }; Returns: LessonResource[] };
+  learn_find_resources: { Args: { _lesson: string; _kind: string }; Returns: string };
+  learn_hide_resource: { Args: { _id: string }; Returns: undefined };
+  ops_admin_routine_answers: { Args: Record<string, never>; Returns: RoutineAnswers[] };
+  ops_owner_routine_answers: { Args: { _on: boolean }; Returns: undefined };
   // Instant tutor (service role only).
   learn_instant_claim: {
     Args: { _id: string; _daily?: number };
@@ -545,6 +553,9 @@ export type LlmRoute = { route: string; label: string; private: boolean };
 /** An agent's route, whether it reads people's own words, and what the worker last found missing for it. */
 export type AgentModel = { key: string; route: string | null; private_words: boolean; waiting_on: string | null; waiting_since: string | null };
 export type HealthCheck = { key: string; label: string; ok: boolean; detail: string | null; failing_since: string | null };
+export type LessonResource = { id: string; kind: "read" | "watch" | "try"; url: string; title: string; source: string; why: string };
+/** The switch for routine help replies on Admin > Approvals. */
+export type RoutineAnswers = { is_on: boolean; sent_7d: number; open_now: number };
 export type HelpTicket = {
   id: string; subject: string; body: string; status: "open" | "answered" | "closed"; answer: string | null; answered_at: string | null;
   created_at: string;
