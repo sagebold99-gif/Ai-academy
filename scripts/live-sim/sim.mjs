@@ -537,9 +537,16 @@ function makeSteps({ day, slot, state, sessions, learners }) {
       const { course, cls } = await simClass();
       if (!cls) return fail("no sim class to teach");
       const phase = classPhase(new Date(cls.starts_at), new Date(), cls.duration_minutes);
-      const body = await open(page, `/instructor/courses/${course.id}/live/${cls.id}/teach`);
+      let body = await open(page, `/instructor/courses/${course.id}/live/${cls.id}/teach`);
+      // The console streams in after the header, so give it the same 10 s as other pages before calling it missing.
+      for (let end = Date.now() + 10_000; !body.includes(SPEAKER_MARK) && Date.now() < end; await page.waitForTimeout(250)) {
+        body = await page.locator("body").innerText();
+      }
       const notes = [`phase ${phase}`];
-      if (!body.includes(SPEAKER_MARK)) return fail("speaker notes missing on the teaching console");
+      if (!body.includes(SPEAKER_MARK)) {
+        const seen = /No speaker notes/.test(body) ? "page says no speaker notes" : /not found|404/i.test(body) ? "page not found" : "notes not on the page";
+        return fail(`speaker notes missing on the teaching console (${seen})`);
+      }
       notes.push("speaker notes shown");
       await page.getByRole("tab", { name: /Live code/ }).click();
       const t0 = Date.now();
