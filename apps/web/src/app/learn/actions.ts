@@ -13,6 +13,7 @@ import {
 } from "@/lib/validation/lms";
 import { askTutorSchema } from "@/lib/validation/ops";
 import { answerNow } from "@/lib/tutor-instant";
+import { tutorHourLimit } from "@/lib/ada/limits";
 
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 
@@ -77,7 +78,7 @@ export const setCourseStatus = action({ schema: courseStatusSchema, roles: ["adm
 });
 
 /** Agent team S4: a learner's question for the tutor. The RPC checks enrollment, the daily limit and that the tutor is on. */
-export const askTutor = action({ schema: askTutorSchema, rateLimit: LIMITS.submit }, async ({ lessonId, question }) => {
+export const askTutor = action({ schema: askTutorSchema, rateLimit: [LIMITS.submit, tutorHourLimit()] }, async ({ lessonId, question }) => {
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("learn_ask", { _lesson: lessonId, _question: question });
   if (error) {

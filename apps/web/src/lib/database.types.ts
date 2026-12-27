@@ -574,7 +574,14 @@ type TrustFunctions = {
   review_submit: { Args: { _course_id: string; _rating: number; _body: string }; Returns: ReviewStatus };
   review_admin_list: { Args: { _status?: ReviewStatusFilter; _limit?: number }; Returns: AdminReview[] };
   review_admin_decide: { Args: { _review: string; _action: "approve" | "hide" }; Returns: ReviewStatus };
+  // Production hardening, migration 20270101100000_security_hardening.sql
+  verify_audit_chain: { Args: Record<string, never>; Returns: AuditChainCheck[] };
+  log_admin_denied: { Args: { _path: string }; Returns: undefined };
+  check_keyed_rate_limit: { Args: { _bucket: string; _subject: string; _max: number; _window_seconds: number }; Returns: boolean };
+  record_auth_event: { Args: { _action: AuthEventAction; _who: string; _metadata?: Json }; Returns: undefined };
 };
+export type AuditChainCheck = { ok: boolean; rows_checked: number; first_bad_seq: number | null; head_seq: number | null; head_hash: string | null };
+export type AuthEventAction = "auth.otp_requested" | "auth.otp_verified" | "auth.otp_failed" | "auth.otp_limited";
 export type InstructorProfile = { headline: string | null; bio: string | null; link_url: string | null };
 export type PublicReview = { rating: number; body: string; author: string; created_at: string };
 export type CoursePublicExtras = {
