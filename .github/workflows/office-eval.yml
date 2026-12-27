@@ -1,13 +1,9 @@
 # The front office's score (docs/automation/operations.md, "The score"): made-up people and questions through the same code
-# as the site, with the real models. It reads no database and sends nothing. Runs on a pull request that changes the
-# questions, the prompts or the rules, and by hand. About 2 model calls a question, on the learners' key.
+# as the site, with the real models. It reads no database and sends nothing. Start it by hand on a branch that
+# changes the questions, the prompts or the rules (Actions > office-eval > Run workflow), when few learners are on.
 name: office-eval
 on:
-  pull_request:
-    paths:
-      - "services/content/evals/office/**"
-      - "services/content/src/agents/office/**"
-      - "services/content/src/evals/office.ts"
+  # By hand only: it takes about 160 of the 500 model calls a day that Ada and the help desk also use.
   workflow_dispatch:
 
 concurrency:
@@ -19,8 +15,6 @@ permissions:
 
 jobs:
   score:
-    # A fork's pull request has no key.
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:

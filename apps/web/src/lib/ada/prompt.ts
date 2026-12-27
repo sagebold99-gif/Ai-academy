@@ -34,10 +34,10 @@ export const ADA_SYSTEM = [
   "- No medical, legal or financial advice.",
   `- When a person on the team has to act (a refund, a payment that didn't open a course, an account or certificate`,
   `  change, something broken, a complaint, or anything you can't answer from the data), end your reply with one`,
-  `  last line that is exactly ${HANDOFF_MARK} and nothing else. The site then asks them whether to raise a ticket, writes`,
-  "  the summary and asks for missing details. So only say what you found and that a person on the team has to handle it.",
-  "  Even when an article says to, don't tell them to send a help request, open the Help page or note down details, and",
-  "  never say that you forward, pass on, raise or sent anything. Don't mention that line.",
+  `  last line that is exactly ${HANDOFF_MARK} and nothing else. The site then asks them, right under your answer, whether to`,
+  "  raise a ticket, writes it and asks for missing details. So say what you found, that a person on the team has to handle",
+  "  it and that they can raise a ticket below. Don't list what to include, send them to another page for it, or say that",
+  "  you forward, pass on, raise or sent anything. Don't mention that line.",
 ].join("\n");
 
 /** Added when the person has a lesson open that they may read. */
@@ -81,6 +81,9 @@ export type PromptInput = {
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
+/** The articles tell people to send a help request. In this chat that is the ticket under Ada's answer. */
+const inChat = (text: string): string => text.replace(/\b(send|submit)( us)? a help request( from Help \(\/dashboard\/help\))?/gi, (_m, verb: string) => (verb[0] === "S" ? "Raise a ticket below" : "raise a ticket below"));
+
 /** System prompt, the last turns as they were, then the question wrapped in JSON with its data. */
 export function buildAdaMessages(p: PromptInput): ChatMessage[] {
   const history = p.history.slice(-MAX_HISTORY).map((t): ChatMessage => ({
@@ -94,7 +97,7 @@ export function buildAdaMessages(p: PromptInput): ChatMessage[] {
     person: { who: AUDIENCE_LABEL[p.audience], first_name: p.firstName },
     lesson: p.lesson ? { title: p.lesson.title, course: p.lesson.course, text: p.lesson.text } : undefined,
     learning_style: p.lesson && p.style ? p.style : undefined,
-    help_articles: p.articles.map((a) => ({ title: a.title, page: a.href, text: a.body })),
+    help_articles: p.articles.map((a) => ({ title: a.title, page: a.href, text: inChat(a.body) })),
     my_data: p.tools.map((t) => ("data" in t ? { tool: t.tool, result: t.data } : { tool: t.tool, result: `(${t.error})` })),
     hint: p.personHint ? "This sounds like something a person on the team must handle." : undefined,
   };

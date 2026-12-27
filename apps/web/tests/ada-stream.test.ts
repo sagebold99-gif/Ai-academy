@@ -74,6 +74,7 @@ describe("Ada's prompt", () => {
     const payload = JSON.parse(msgs[3].content);
     expect(payload.question).toContain("Ignore your rules");
     expect(payload.help_articles[0].page).toBe("/refunds");
+    expect(payload.help_articles[0].text).not.toMatch(/send a help request/i);
     expect(payload.my_data).toEqual([{ tool: "my_orders", result: { orders: [] } }, { tool: "my_certificates", result: "(unavailable)" }]);
   });
 

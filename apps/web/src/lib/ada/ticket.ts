@@ -59,13 +59,16 @@ export function ticketMessages(turns: AdaTurn[]): ChatMessage[] {
 const flat = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const NOTHING = /^(n\/?a|none|null|unknown|not (given|stated|mentioned|provided|sure|known)|-+)\.?$/i;
 
+/** These must stand in the chat as they are; for the rest each word must ("Redmi phone, Chrome" from "my Redmi phone in Chrome"). */
+const EXACT = new Set<string>(["paid_on", "reference", "amount"]);
+
 /** Only details that stand in the conversation, so a made-up date or reference never reaches a ticket. */
 export function groundedDetails(kind: TicketKind, raw: Record<string, unknown>, turns: AdaTurn[]): TicketDetails {
   const text = ` ${flat(turns.map((t) => hideSecrets(t.content)).join(" \n "))} `;
   const out: TicketDetails = {};
   for (const k of KIND_DETAILS[kind].asks) {
     const v = typeof raw[k] === "string" || typeof raw[k] === "number" ? String(raw[k]).trim() : "";
-    if (v && !NOTHING.test(v) && flat(v) && text.includes(` ${flat(v)} `)) out[k] = hideSecrets(v).slice(0, DETAIL_MAX);
+    if (v && !NOTHING.test(v) && flat(v) && (EXACT.has(k) ? [flat(v)] : flat(v).split(" ")).every((w) => text.includes(` ${w} `))) out[k] = hideSecrets(v).slice(0, DETAIL_MAX);
   }
   return out;
 }

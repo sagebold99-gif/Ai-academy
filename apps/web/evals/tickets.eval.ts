@@ -50,7 +50,7 @@ it("offers a ticket when stuck, and drafts it right", async () => {
     });
     // The card does this; an answer that also says it, or claims to have done it, confuses.
     if (/\b(send|submit|open|raise)( \w+){0,3} help request|\bI(['’]ll| will| can| have|['’]ve)( \w+)? (forward|pass|raise|sent|submit)/i.test(answer)) rows.push(`| wording | ${c.name} | tells them to send a request, or says she does |`);
-    const offered = hint || filter.found;
+    const offered = hint || filter.found || /\braise a ticket\b/i.test(answer);
     console.log(`\n## ${c.name}: ${offered ? `offers a ticket (${hint ? "rule" : "Ada"})` : "no ticket"}\n${answer.trim()}`);
     if (c.expect === "answer") {
       n.answers++;

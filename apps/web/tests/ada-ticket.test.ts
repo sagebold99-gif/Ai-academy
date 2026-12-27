@@ -82,6 +82,8 @@ describe("the draft from a model", () => {
   it("drops made-up details and ones the kind doesn't ask for", () => {
     expect(groundedDetails("payment", { course: "RAG Systems", paid_on: "15 Dec", reference: "not given", device: "Chrome" }, CHAT)).toEqual({ course: "RAG Systems" });
     expect(groundedDetails("payment", { reference: "4123" }, CHAT)).toEqual({});
+    const phone: AdaTurn[] = [{ role: "user", content: "It is black on my Redmi phone in Chrome" }];
+    expect(groundedDetails("site", { device: "Redmi phone, Chrome", seen: "blank" }, phone)).toEqual({ device: "Redmi phone, Chrome" });
   });
   it("uses the person's own words when the summary has an invented number, or the answer is no ticket", () => {
     expect(numbersFrom("I paid ₹4999 on 14 Dec", CHAT)).toBe(true);
