@@ -3,6 +3,12 @@ import type { Course, CourseLevel, LessonKind } from "@/lib/database.types";
 export const LEVEL_LABEL: Record<CourseLevel, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
 export const KIND_LABEL: Record<LessonKind, string> = { video: "Video", article: "Reading", quiz: "Quiz", lab: "Hands-on lab" };
 
+/** Course-page label: a reading or lab that opens with a video says so ("Video + reading"). */
+export function lessonLabel(l: { kind: LessonKind; has_video?: boolean }): string {
+  if (!l.has_video || l.kind === "video") return KIND_LABEL[l.kind];
+  return l.kind === "lab" ? "Video + lab" : l.kind === "quiz" ? KIND_LABEL.quiz : "Video + reading";
+}
+
 export function formatMinutes(min: number): string {
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);

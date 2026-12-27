@@ -49,7 +49,10 @@ insert into t select 'anon_fns', coalesce(jsonb_agg(p.proname order by p.proname
    -- site_feed: the news page's write-ups (20261231200000); only ones the superadmin approved for the site.
    -- shared_answer_by_token: a shared tutor answer (20270101000000); needs the 64-character link token, returns only
    -- the copied question and answer and the course and lesson names, never who asked.
+   -- course_video_lessons: course page labels (20261231300000); ids of a published course's lessons that have a video,
+   -- never the video address.
    and p.proname not in ('is_staff', 'verify_certificate', 'news_feed', 'site_feed', 'course_public_extras', 'site_live_summary',
+                         'course_video_lessons',
                          'newsletter_subscribe', 'newsletter_confirm', 'newsletter_unsubscribe', 'learn_set_reminders',
                          'career_skills_public', 'shared_answer_by_token');
 select pg_temp.expect((select v = '[]'::jsonb from t where k = 'anon_fns'),
