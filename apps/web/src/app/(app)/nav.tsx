@@ -46,6 +46,7 @@ const SECTIONS = [
       { href: "/admin/plan", label: "Weekly plan", icon: CalendarDays },
       { href: "/admin/learning", label: "Learning team", icon: School },
       { href: "/admin/courses", label: "Courses", icon: LibraryBig },
+      { href: "/admin/coding", label: "Coding tests", icon: Code2 },
       { href: "/admin/users", label: "Users & roles", icon: Users },
       { href: "/admin/billing", label: "Billing", icon: IndianRupee },
       { href: "/admin/referrals", label: "Referrals & payouts", icon: Wallet },

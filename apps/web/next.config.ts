@@ -19,7 +19,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),
   // The certificate PDF reads its fonts from disk at run time (src/lib/lms/certificate-pdf.ts).
-  serverExternalPackages: ["pdfkit", "fontkit"],
+  // The sandbox client is only loaded when a coding answer is marked (src/lib/coding/sandbox.ts).
+  serverExternalPackages: ["pdfkit", "fontkit", "@vercel/sandbox"],
   outputFileTracingIncludes: { "/certificates/*": ["./src/assets/fonts/*.ttf"], "/certificates/*/pdf": ["./src/assets/fonts/*.ttf"] },
   cacheComponents: true,
   poweredByHeader: false,

@@ -35,6 +35,7 @@ export const PAGES: readonly { href: string; title: string; keywords?: string }[
   { href: "/admin/approvals", title: "Approvals" },
   { href: "/admin/week", title: "Week review" },
   { href: "/admin/help", title: "Help requests" },
+  { href: "/admin/coding", title: "Coding tests", keywords: "assessment marking sandbox hidden tests" },
   { href: "/admin/reviews", title: "Course reviews" },
   { href: "/admin/discussions", title: "Course questions" },
   { href: "/admin/sessions", title: "1:1 session requests" },
