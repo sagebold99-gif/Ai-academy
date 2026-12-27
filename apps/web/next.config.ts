@@ -18,9 +18,14 @@ const nextConfig: NextConfig = {
   // Self-hostable: `node .next/standalone/apps/web/server.js` inside Docker (see apps/web/Dockerfile).
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../../"),
-  // The certificate PDF reads its fonts from disk at run time (src/lib/lms/certificate-pdf.ts).
-  // The sandbox client is only loaded when a coding answer is marked (src/lib/coding/sandbox.ts).
-  serverExternalPackages: ["pdfkit", "fontkit", "@vercel/sandbox"],
+  // One package per line, so two PRs that each add one don't edit the same line.
+  serverExternalPackages: [
+    // The certificate PDF reads its fonts from disk at run time (src/lib/lms/certificate-pdf.ts).
+    "pdfkit",
+    "fontkit",
+    // The sandbox client is only loaded when a coding answer is marked (src/lib/coding/sandbox.ts).
+    "@vercel/sandbox",
+  ],
   // Guides are markdown files read from disk (src/lib/guides.ts, docs/guides.md): by the two guide routes and the sitemap.
   outputFileTracingIncludes: {
     "/certificates/*": ["./src/assets/fonts/*.ttf"],

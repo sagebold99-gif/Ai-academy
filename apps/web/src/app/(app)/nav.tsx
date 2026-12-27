@@ -2,7 +2,44 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Award, BadgePercent, BookOpen, Bot, Brain, CalendarDays, CircleHelp, ClipboardCheck, Code2, Compass, GraduationCap, Handshake, IndianRupee, Inbox, LayoutDashboard, LifeBuoy, LibraryBig, ListChecks, Menu, MessagesSquare, Newspaper, Receipt, School, ScrollText, Search, Share2, ShieldCheck, SquareTerminal, Star, UserRound, Users, UsersRound, Wallet, X } from "lucide-react";
+// One icon per line, in A to Z order, so two PRs that each add a menu item don't edit the same line
+// (docs/pr-workflow.md, "Adding a menu item").
+import {
+  Award,
+  BadgePercent,
+  BookOpen,
+  Bot,
+  Brain,
+  CalendarDays,
+  CircleHelp,
+  ClipboardCheck,
+  Code2,
+  Compass,
+  GraduationCap,
+  Handshake,
+  Inbox,
+  IndianRupee,
+  LayoutDashboard,
+  LibraryBig,
+  LifeBuoy,
+  ListChecks,
+  Menu,
+  MessagesSquare,
+  Newspaper,
+  Receipt,
+  School,
+  ScrollText,
+  Search,
+  Share2,
+  ShieldCheck,
+  SquareTerminal,
+  Star,
+  UserRound,
+  Users,
+  UsersRound,
+  Wallet,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@academy/shared/rbac";
 import type { AppRole } from "@/lib/database.types";
@@ -28,7 +65,12 @@ const SECTIONS = [
       { href: "/instructor/batches", label: "My batches", icon: UsersRound },
     ],
   },
-  { label: "Earn", items: [{ href: "/affiliate", label: "Affiliate", icon: Share2 }] },
+  {
+    label: "Earn",
+    items: [
+      { href: "/affiliate", label: "Affiliate", icon: Share2 },
+    ],
+  },
   {
     label: "Account",
     items: [
