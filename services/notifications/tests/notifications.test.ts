@@ -197,6 +197,21 @@ describe("worker", () => {
     expect(() => render("first_week", { ...data, unsubscribeToken: undefined }, "https://x.in")).toThrow(PermanentError);
   });
 
+  it("renders a course suggestion in the approved words, with the public course link and a way out", () => {
+    const token = "c3".repeat(32);
+    const data = { fullName: "Meera Nair", subject: "Next: Shipping RAG", body: "Have a look at <i>Shipping RAG</i>.\n\nNo rush.", courseSlug: "shipping-rag-to-production", unsubscribeToken: token };
+    const r = render("course_suggestion", data, "https://x.in");
+    expect(r.subject).toBe("Next: Shipping RAG");
+    expect(r.text).toContain("Hi Meera,\n\nHave a look at <i>Shipping RAG</i>.\n\nNo rush.\n\nSee the course: https://x.in/courses/shipping-rag-to-production?utm_source=email&utm_medium=email&utm_campaign=course-suggestion\n");
+    expect(r.html).not.toContain("<i>");
+    expect(r.text).toContain("you asked for course suggestions");
+    expect(r.text).toContain(`https://x.in/email/reminders?token=${token}`);
+    expect(r.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    // Never without a way to stop, and never to a link that isn't a course.
+    expect(() => render("course_suggestion", { ...data, unsubscribeToken: undefined }, "https://x.in")).toThrow(PermanentError);
+    expect(() => render("course_suggestion", { ...data, courseSlug: "../admin" }, "https://x.in")).toThrow(PermanentError);
+  });
+
   it("puts the unsubscribe link on every reminder, and ignores a bad token", () => {
     const token = "0f".repeat(32);
     for (const t of ["learner_inactive", "live_session_reminder"]) {

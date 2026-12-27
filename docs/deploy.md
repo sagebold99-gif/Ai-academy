@@ -60,6 +60,7 @@ Create `test` and `production`. On `production`: Required reviewers = you; Deplo
 | `SSH_PORT` (optional) | 22 | 22 |
 | `DEPLOY_SERVER` | `true` once the server + DNS exist; unset = migrations only | same |
 | `SEED_SAMPLE_DATA` | `true` = also load `supabase/seed.sql` (sample courses) | never set (workflow refuses) |
+| `NEXT_PUBLIC_CF_ANALYTICS_TOKEN`, `NEXT_PUBLIC_GOOGLE_TAG_ID`, `NEXT_PUBLIC_META_PIXEL_ID` (optional) | unset = no visit counting or ad tags | same; on Vercel set them in the project's environment variables. Steps: [marketing-tracking.md](marketing-tracking.md) |
 
 **Secrets** (per environment):
 | Name | What |

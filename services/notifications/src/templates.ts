@@ -16,10 +16,9 @@ function slugPath(course: unknown, lesson?: unknown): string {
  * unsubscribe button (RFC 8058 one-click: the app POSTs to /api/email/unsubscribe). Reminders queued before migration
  * 20261229000000 carry no token and go out without it.
  */
-function withUnsubscribe(mail: Rendered, token: unknown, siteUrl: string): Rendered {
+function withUnsubscribe(mail: Rendered, token: unknown, siteUrl: string, why = "You get this reminder because you joined a course at AI Academy."): Rendered {
   if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) return mail;
   const page = `${siteUrl}/email/reminders?token=${token}`;
-  const why = "You get this reminder because you joined a course at AI Academy.";
   return {
     ...mail,
     text: `${mail.text}\n--\n${why}\nStop reminders: ${page}\n`,
@@ -181,6 +180,22 @@ function renderBody(template: string, data: Record<string, unknown>, siteUrl: st
         text: `Hi ${name},\n\n${body}\n\nOpen the course: ${link}\n`,
         html: `<p>Hi ${esc(name)},</p>${body.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}<p><a href="${esc(link)}">Open the course</a></p>`,
       }, token, siteUrl);
+    }
+    // Course suggestions (migration 20270105000000): only to learners who ticked "Email me course suggestions", in the
+    // words the superadmin saved in learn.suggest_settings. The link opens the public course page, tagged so a visit
+    // from this email can be told apart.
+    case "course_suggestion": {
+      const token = typeof data.unsubscribeToken === "string" && /^[0-9a-f]{64}$/.test(data.unsubscribeToken) ? data.unsubscribeToken : null;
+      const body = typeof data.body === "string" ? data.body.trim().slice(0, 3000) : "";
+      const subject = typeof data.subject === "string" ? data.subject.replace(/[\r\n]+/g, " ").trim().slice(0, 300) : "";
+      const slug = typeof data.courseSlug === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(data.courseSlug) && data.courseSlug.length <= 120 ? data.courseSlug : null;
+      if (!token || !body || !subject || !slug) throw new PermanentError("course_suggestion needs a subject, a body, a course and an unsubscribe token");
+      const link = `${siteUrl}/courses/${slug}?utm_source=email&utm_medium=email&utm_campaign=course-suggestion`;
+      return withUnsubscribe({
+        subject,
+        text: `Hi ${name},\n\n${body}\n\nSee the course: ${link}\n`,
+        html: `<p>Hi ${esc(name)},</p>${body.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}<p><a href="${esc(link)}">See the course</a></p>`,
+      }, token, siteUrl, "You get this email because you asked for course suggestions from Ship AI Academy.");
     }
     case "learner_inactive": {
       const course = String(data.courseTitle ?? "your course").slice(0, 160);

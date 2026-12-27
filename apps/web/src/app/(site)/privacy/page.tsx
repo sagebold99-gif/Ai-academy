@@ -32,7 +32,18 @@ async function PrivacyContent() {
           <li><strong>Referrals:</strong> referral codes used and commissions, if you join the programme.</li>
           <li><strong>Basic technical data:</strong> sign-in cookies that keep you signed in, and server logs (such as IP address and time of a request) used for security.</li>
         </ul>
-        <p>We don&apos;t use advertising or tracking cookies, and we don&apos;t sell your data.</p>
+      </section>
+
+      <section>
+        <h2>Cookies and measurement</h2>
+        <ul>
+          <li><strong>Cookies the site needs:</strong> sign-in cookies that keep you signed in, a cookie that remembers a referral or campaign link you arrived by, so that a sign-up can be credited to it, and a cookie that remembers your answer to the cookie notice.</li>
+          <li><strong>Counting visits:</strong> we may count page visits with Cloudflare Web Analytics. It sets no cookies and stores nothing in your browser.</li>
+          <li><strong>Advertising cookies:</strong> cookies from Google and Meta are set only if you press Allow on our cookie notice. If you press No thanks, or you haven&apos;t been shown a notice, none are set. We use them to measure visits and to show our ads to people who have visited the site. With them, Google and Meta learn which of our public pages your browser opened, such as a course page, and steps such as starting a checkout or finishing a free course.</li>
+        </ul>
+        <p>Where the notice is in use, a &quot;Cookie choices&quot; link in the footer of the site lets you change your answer at any time. We remember your answer for 180 days. If your browser sends a Global Privacy Control signal, we treat that as No thanks.</p>
+        <p>We don&apos;t sell your data, and we don&apos;t send your name, email address or phone number to ad networks.</p>
+        <p>When you&apos;re signed in, we note which course pages you open and your progress, so that we can suggest a next course. Course suggestions by email go only to people who asked for them, and every such email has a link to stop them.</p>
       </section>
 
       <section>
@@ -59,6 +70,8 @@ async function PrivacyContent() {
           <li><strong>Cashfree Payments</strong> (and Razorpay, if we use it) process payments. They receive your name, email, mobile number and the amount.</li>
           <li><strong>Google (Gmail)</strong> sends our emails.</li>
           <li><strong>Cloudflare</strong> and the AI model providers it routes to answer AI tutor questions. Your question and the lesson it&apos;s about are sent; your name and email are not.</li>
+          <li><strong>Cloudflare</strong> also counts page visits for us, where we use its Web Analytics. It does this without cookies.</li>
+          <li><strong>Google and Meta</strong>, only if you allowed advertising cookies. They receive the public pages your browser opened and the steps listed under &quot;Cookies and measurement&quot;, not your name, email address or phone number.</li>
           <li><strong>Codeforces</strong> and <strong>Codewars</strong> receive the username you saved for them, when we read your public totals there. Nothing else about you is sent.</li>
         </ul>
         <p>Some of these services store data outside India. We also share data when the law requires it, for example with tax authorities.</p>

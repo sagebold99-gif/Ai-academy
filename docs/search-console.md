@@ -54,3 +54,38 @@ A new site usually takes a few days to two weeks to appear. Search `site:shipaia
   test prices never reach Google. Test courses get none.
 - `app/opengraph-image.tsx` (and `twitter-image.tsx`) give every page a 1200×630 preview image.
 - Check with Google's Rich Results Test (https://search.google.com/test/rich-results) on a course page after deploy.
+
+## SEO fixes (2026-12-27)
+
+A check of the live site on 2026-12-27 found several gaps. These are fixed in code; they take effect with the
+next production deploy.
+
+- **Preview images.** The home page and every course page had no `og:image`, because a page that sets its own
+  Open Graph tags replaces the site-wide ones. The home page, `/courses` and the guide pages now name the
+  site-wide image themselves, and each course has its own picture with the course title and "Ship AI Academy"
+  (`apps/web/src/app/(site)/courses/[slug]/opengraph-image.tsx`, same look as the site-wide one, no price).
+  A test course or an unknown address gets the site-wide picture. `og:type` and `og:locale` (`en_IN`) are stated
+  again on those pages for the same reason. The shared values are `OG_BASE` and `SITE_OG_IMAGE` in
+  `apps/web/src/lib/seo.tsx`; the drawing is in `apps/web/src/lib/og.tsx`.
+- **Titles.** Course pages now use a search title in `<title>`, for example "Machine Learning Course for
+  Engineers · Ship AI Academy". The list is `COURSE_SEO_TITLES` in `apps/web/src/lib/seo.tsx`; a course that is
+  not in the list keeps its own title, and the intro course says "Free" only while its price is 0. The heading on
+  the page and the title in link previews stay the course's own name. `/courses` is now titled "AI Engineering
+  Courses: LLMs, RAG, Agents, ML and Data Science" with the heading "AI engineering courses for working engineers".
+- **Descriptions.** A course's description is its subtitle plus one sentence of facts from the course's own data
+  (self-paced, level, lessons, modules, length), kept within 160 characters and never cut mid-word
+  (`courseMetaDescription`). `/courses` has a fuller description. The home page says the courses are for working
+  engineers.
+- **Breadcrumbs.** Course pages and `/courses` carry `BreadcrumbList` structured data (Home > Courses > course).
+  The `Course` data now names the instructor as a `Person`, using the name on the page and, when the instructor
+  saved them, the headline and profile link. Still no price.
+- **Related courses.** Each course page links to up to three other published courses: first those in the same
+  learning path, then the rest in catalogue order (`apps/web/src/lib/lms/related.ts`).
+- **AI news link.** The desktop header menu now links to `/news` (the phone menu and footer already did).
+- **Guides section.** `/guides` and `/guides/<slug>` are built for long-form articles kept as markdown files in
+  the repo. There are no guides yet, so `/guides` answers 404 and the sitemap lists none. See [guides.md](guides.md).
+
+After the deploy, check a course page and the home page with the Rich Results Test
+(https://search.google.com/test/rich-results) and a link preview checker such as
+https://www.opengraph.xyz, then ask Google to re-crawl the changed pages in URL inspection
+(https://search.google.com/search-console).

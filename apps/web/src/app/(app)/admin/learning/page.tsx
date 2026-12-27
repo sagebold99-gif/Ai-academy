@@ -4,9 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
 import { getSkillTotals } from "@/lib/career";
-import type { FirstWeekEmail, LearnLesson, LearnSettings, LessonDraft, TutorQuestion } from "@/lib/database.types";
+import type { FirstWeekEmail, LearnLesson, LearnSettings, LessonDraft, SignupSourceRow, SuggestSettings, TutorQuestion, WarmLearner } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
-import { AnswerQuestionForm, DecideDraftForm, FirstWeekForm, LearnSettingsForm, LiveRemindersForm, RequestDraftForm } from "./forms";
+import { AnswerQuestionForm, DecideDraftForm, FirstWeekForm, LearnSettingsForm, LiveRemindersForm, RequestDraftForm, SuggestCardForm, SuggestEmailForm } from "./forms";
 import { formatShortDateTime } from "@/lib/locale";
 
 export const metadata: Metadata = { title: "Learning team" };
@@ -77,10 +77,60 @@ function QuestionCard({ q }: { q: TutorQuestion }) {
   );
 }
 
+function WarmLearners({ settings, people, sources }: { settings: SuggestSettings | undefined; people: WarmLearner[]; sources: SignupSourceRow[] }) {
+  if (!settings) return <p className="text-xs text-muted-foreground">The settings could not be read.</p>;
+  return (
+    <>
+      <SuggestCardForm on={settings.in_app} />
+      <SuggestEmailForm settings={settings} />
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-medium">Warm learners now ({settings.warm})</h3>
+        {people.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nobody is warm yet. This fills as learners study and look at paid courses.</p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {people.map((p) => (
+              <li key={p.user_id} className="flex flex-col gap-1 py-3">
+                <p className="text-sm font-medium">
+                  {p.full_name ?? p.email} <span className="font-normal text-muted-foreground">· {p.email} · {p.score} points</span>
+                </p>
+                <p className="text-xs text-muted-foreground">{p.reasons.join(". ")}.</p>
+                <p className="text-xs text-muted-foreground">
+                  {p.course_title ? `Course to suggest: ${p.course_title}.` : "No course to suggest."}{" "}
+                  {p.offers_on ? "Asked for suggestions by email." : "Has not asked for emails."}{" "}
+                  {p.suggested_at ? `Last emailed ${formatShortDateTime(p.suggested_at)}.` : ""}{" "}
+                  {p.source ? `Arrived from ${p.source}.` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {settings.warm > people.length && <p className="text-xs text-muted-foreground">Showing the top {people.length}.</p>}
+      </div>
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-medium">New accounts by campaign link, last 30 days</h3>
+        {sources.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            None yet. A sign-up is counted here when the person first arrived through a link that carries utm_source.
+          </p>
+        ) : (
+          <ul className="text-sm">
+            {sources.map((r) => (
+              <li key={`${r.source}|${r.medium ?? ""}|${r.campaign ?? ""}`}>
+                {r.source}{r.medium ? ` / ${r.medium}` : ""}{r.campaign ? ` / ${r.campaign}` : ""}: {r.signups}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  );
+}
+
 export default async function LearningPage() {
   await requireRole(["admin"], "/admin/learning");
   const supabase = await createClient();
-  const [settings, drafts, failed, questions, lessons, live, firstWeek, skills] = await Promise.all([
+  const [settings, drafts, failed, questions, lessons, live, firstWeek, skills, suggest, warm, sources] = await Promise.all([
     supabase.rpc("learn_admin_settings"),
     supabase.rpc("learn_admin_drafts", { _status: "review", _limit: 20 }),
     supabase.rpc("learn_admin_drafts", { _status: "failed", _limit: 10 }),
@@ -91,6 +141,10 @@ export default async function LearningPage() {
     // Missing until migration 20261229000000 is applied: the card then says so.
     supabase.rpc("learn_admin_first_week"),
     getSkillTotals(),
+    // Missing until migration 20270105000000 is applied: the card then says so.
+    supabase.rpc("learn_admin_suggest"),
+    supabase.rpc("learn_admin_warm_learners", { _limit: 25 }),
+    supabase.rpc("learn_admin_signup_sources", { _days: 30 }),
   ]);
   if (settings.error || drafts.error || failed.error || questions.error || lessons.error) {
     throw new Error("Failed to load the learning team");
@@ -141,6 +195,23 @@ export default async function LearningPage() {
             <p className="text-xs text-muted-foreground">These appear here once their database update is applied.</p>
           ) : (
             ((firstWeek.data ?? []) as FirstWeekEmail[]).map((e) => <FirstWeekForm key={e.key} email={e} />)
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Warm learners and course suggestions</CardTitle>
+          <CardDescription>
+            Learners who finished the free course, study often, or keep opening a paid course or its checkout score points; five or
+            more is warm. Both nudges start off. The email goes only to learners who asked for suggestions.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {suggest.error || warm.error || sources.error ? (
+            <p className="text-xs text-muted-foreground">This appears here once its database update is applied.</p>
+          ) : (
+            <WarmLearners settings={((suggest.data ?? []) as SuggestSettings[])[0]} people={(warm.data ?? []) as WarmLearner[]} sources={(sources.data ?? []) as SignupSourceRow[]} />
           )}
         </CardContent>
       </Card>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand";
+import { CookieChoicesButton } from "@/components/consent/cookie-notice";
 import { SearchButton } from "@/components/search-button";
 import { SiteMobileMenu } from "@/components/site-mobile-menu";
 import { ThemeToggle } from "@/components/theme";
@@ -33,6 +34,7 @@ export function SiteHeader() {
             <Link href="/paths/applied-llm-engineering" className="hover:text-foreground">Learning paths</Link>
             <Link href="/careers" className="hover:text-foreground">Career help</Link>
             <Link href="/playground" className="hover:text-foreground">Playground</Link>
+            <Link href="/news" className="hover:text-foreground">AI news</Link>
             {/* Only where there is room; smaller screens reach it from the playground page, the footer and the menu. */}
             <Link href="/practice" className="hidden hover:text-foreground lg:inline">Practice</Link>
           </nav>
@@ -72,6 +74,8 @@ export function SiteFooter() {
           <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
           <Link href="/refunds" className="hover:text-foreground">Refunds</Link>
           <Link href="/contact" className="hover:text-foreground">Contact</Link>
+          {/* Shows only when an ad tag id is set: lets a visitor change their answer to the cookie notice. */}
+          <CookieChoicesButton />
           <Suspense fallback={null}>
             <FooterAuthLink />
           </Suspense>

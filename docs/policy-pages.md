@@ -54,7 +54,9 @@ These are proposals, not decisions. Change them in the page files before merging
 Supabase (database), Vercel (website), Cashfree and Razorpay (payments; they get name, email, phone and amount),
 Gmail SMTP (emails), Cloudflare AI Gateway and the model providers behind the LLM hub (AI tutor: the question,
 course and lesson text are sent; the tutor prompt carries no name or email, see `packages/shared/src/tutor.ts`).
-No analytics or advertising cookies are used. Public data: certificate pages (name, course, score) and course
+Cookies and measurement (2026-12-27, [marketing-tracking.md](marketing-tracking.md)): visits may be counted with
+Cloudflare Web Analytics, which uses no cookies; Google and Meta advertising cookies are set only after a visitor
+presses Allow on the cookie notice, and both are off until their ids are set in Vercel. Public data: certificate pages (name, course, score) and course
 leaderboards. Update this list and the page if a service is added.
 
 This is a plain-language draft, not legal advice. Having a lawyer or CA read it before real sales is worth it.
