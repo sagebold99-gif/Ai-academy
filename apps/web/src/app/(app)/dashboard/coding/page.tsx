@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Award, ExternalLink } from "lucide-react";
+import { ArrowRight, Award, ExternalLink, Timer } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { LocalTime } from "@/components/form-shell";
 import { buttonVariants } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/auth/dal";
 import type { CodingProfile, SiteStats } from "@/lib/database.types";
 import { PROBLEMS, PROFILE_URL, SITES, isProblem } from "@/lib/practice/problems";
 import { getCodingProfile, profileIsStale } from "@/lib/practice/profile";
+import { createClient } from "@/lib/supabase/server";
 import { deleteCodingProfile } from "./actions";
 import { CodingProfileForm, UpdateTotals } from "./profile-form";
 
@@ -78,6 +79,8 @@ function Accounts({ profile }: { profile: CodingProfile }) {
 export default async function CodingProfilePage() {
   await requireUser("/dashboard/coding");
   const profile = await getCodingProfile();
+  // Shown once a test is open. Before the database update for coding tests this is an error, so nothing shows.
+  const { data: tests } = await (await createClient()).rpc("coding_tests_mine");
   const done = profile?.done.filter(isProblem).length ?? 0;
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -85,6 +88,13 @@ export default async function CodingProfilePage() {
         <h1 className="text-2xl font-semibold tracking-tight">Coding profile</h1>
         <p className="text-sm text-muted-foreground">Your practice on outside coding sites, in one place. Only you can see it.</p>
       </div>
+      {!!tests?.length && (
+        <Link href="/dashboard/coding/tests" className="flex items-center gap-3 rounded-2xl border border-border p-5 hover:bg-accent/40">
+          <Timer className="size-5 shrink-0 text-primary" />
+          <span className="flex-1"><span className="block font-semibold">Coding tests</span><span className="text-sm text-muted-foreground">Timed, like an interview, and marked by hidden tests.</span></span>
+          <ArrowRight className="size-4 shrink-0" />
+        </Link>
+      )}
       {!profile ? (
         <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">The coding profile isn&apos;t open yet. The <Link href="/practice" className="text-primary hover:underline">practice list</Link> is.</CardContent></Card>
       ) : (

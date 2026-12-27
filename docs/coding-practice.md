@@ -49,4 +49,4 @@ learner's ticks are stored by site and key, so changing a key loses its ticks.
 
 ## Next
 
-Part 2 of the plan: timed coding assessments marked by hidden tests.
+Part 2 of the plan, timed coding tests marked by hidden tests, is in [coding-tests.md](coding-tests.md).

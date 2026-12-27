@@ -4,6 +4,8 @@ import { SIGNATURE_HEADER, signRequest } from "@academy/shared/service-auth";
 const rpc = vi.fn();
 vi.mock("@/lib/supabase/service", () => ({ serviceDb: () => ({ rpc }) }));
 vi.mock("@/lib/env", () => ({ publicEnv: { NEXT_PUBLIC_SITE_URL: "https://academy.test" } }));
+// Marking coding answers runs after the clock's reply; it has its own tests (coding-tests.test.ts).
+vi.mock("next/server", () => ({ after: vi.fn() }));
 const { CLOCK_PATH, handleClock } = await import("@/lib/ops/clock");
 
 const SECRET = "c".repeat(32);
