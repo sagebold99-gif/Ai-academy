@@ -35,11 +35,19 @@ jobs:
             echo "::error::PROD_DATABASE_URL is not set in the production-database environment, so nothing was applied."
             exit 1
           fi
+          # psql reads anything else (quotes, a leading space, a bare password) as a local database name.
+          case "$DATABASE_URL" in
+            postgres://*|postgresql://*) ;;
+            *) echo "::error::PROD_DATABASE_URL must start with postgresql:// (Supabase > Connect > Session pooler), with no quotes or spaces. Nothing was applied."; exit 1 ;;
+          esac
       - name: List pending migrations (dry run)
         env:
           DRY_RUN: "1"
           PGOPTIONS: -c client_min_messages=warning
-        run: bash supabase/scripts/apply-migrations.sh | tee "$RUNNER_TEMP/plan.txt"
+        # pipefail: without it the step passes when psql can't connect, because tee succeeds.
+        run: |
+          set -o pipefail
+          bash supabase/scripts/apply-migrations.sh | tee "$RUNNER_TEMP/plan.txt"
       - name: Apply migrations not yet recorded
         if: inputs.apply
         env:

@@ -311,7 +311,10 @@ function makeSteps({ day, slot, state, sessions, learners }) {
 
     "student.lessons": (n = 1) => forLearners(`complete ${n} lesson(s)`, async ({ page, account }) => {
       const course = await courseBySlug(FREE_COURSE);
-      if (!(await isEnrolled(account.id, course.id))) await enroll(page, account, FREE_COURSE);
+      if (!(await isEnrolled(account.id, course.id))) {
+        const r = await enroll(page, account, FREE_COURSE);
+        if (r.status === "fail") return fail(`not enrolled: ${r.note}`);
+      }
       const done = await doneLessonIds(account.id, course.id);
       const todo = (await lessonsOf(course.id)).filter((l) => !done.has(l.id) && l.kind !== "quiz").slice(0, n);
       if (todo.length === 0) return skip("no lessons left (quizzes run separately)");
@@ -384,7 +387,10 @@ function makeSteps({ day, slot, state, sessions, learners }) {
 
     "student.finishTest": () => forLearners("finish the [TEST] course", async ({ page, account }) => {
       const course = await courseBySlug(TEST_COURSE);
-      if (!(await isEnrolled(account.id, course.id))) await enroll(page, account, TEST_COURSE);
+      if (!(await isEnrolled(account.id, course.id))) {
+        const r = await enroll(page, account, TEST_COURSE);
+        if (r.status === "fail") return fail(`not enrolled: ${r.note}`);
+      }
       const notes = [];
       for (const l of await lessonsOf(course.id)) {
         if ((await doneLessonIds(account.id, course.id)).has(l.id)) { notes.push(`${l.slug} already done`); continue; }
@@ -560,8 +566,13 @@ function makeSteps({ day, slot, state, sessions, learners }) {
       await forLearners("learner kept out of /admin and /instructor", async ({ page }) => {
         for (const p of ["/admin", "/instructor"]) {
           await page.goto(`${SITE}${p}`);
-          const body = await page.locator("body").innerText();
-          if (!new URL(page.url()).pathname.startsWith("/forbidden") && !/forbidden|don.t have access|not allowed/i.test(body)) return fail(`${p} opened for a learner`);
+          // The guard can redirect after the first bytes arrive, so give it up to 10 s before calling it a leak.
+          const kept = () => page.waitForURL(/\/forbidden|\/login/, { timeout: 10000 }).then(() => true, () => false);
+          const blocked = /forbidden|don.t have access|not allowed/i;
+          if (!(await kept()) && !blocked.test(await page.locator("body").innerText())) {
+            const heading = (await page.locator("h1").first().innerText().catch(() => "")).slice(0, 60);
+            return fail(`${p} opened for a learner (still at ${new URL(page.url()).pathname}${heading ? `, heading "${heading}"` : ""})`);
+          }
         }
         return pass();
       });
@@ -646,9 +657,10 @@ function makeSteps({ day, slot, state, sessions, learners }) {
     const course = await courseBySlug(slug);
     if (await isEnrolled(account.id, course.id)) return pass("already enrolled");
     await open(page, `/courses/${slug}`);
-    const btn = page.getByRole("button", { name: /Enroll for free|Enroll free/ });
-    if (!(await btn.first().isVisible().catch(() => false))) return fail("no free enroll button");
-    await btn.first().click();
+    // The page streams in, and on wide screens the same button can sit in a hidden block: wait for a visible one.
+    const btn = page.getByRole("button", { name: /Enroll for free|Enroll free/ }).filter({ visible: true }).first();
+    if (!(await btn.waitFor({ timeout: 15000 }).then(() => true, () => false))) return fail("no free enroll button");
+    await btn.click();
     for (let i = 0; i < 15; i++) {
       await page.waitForTimeout(1000);
       if (await isEnrolled(account.id, course.id)) return pass();
