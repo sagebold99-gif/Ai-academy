@@ -293,7 +293,9 @@ function makeSteps({ day, slot, state, sessions, learners }) {
       await page.locator("#body").fill("[TEST] Automated question from the live simulation. Can I run the class starter code outside the class page?");
       await page.getByRole("button", { name: /Post question/ }).click();
       await page.waitForTimeout(3000);
-      const after = await open(page, `/dashboard/courses/${TEST_COURSE}/discussion`);
+      // The question list streams in after the form, so wait for the new title like other page checks do.
+      const expect = new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const after = await open(page, `/dashboard/courses/${TEST_COURSE}/discussion`, { expect }).catch((e) => e.message);
       return after.includes(title) ? pass() : fail("question not listed after posting");
     }),
 
