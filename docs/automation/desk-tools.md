@@ -59,7 +59,7 @@ lesson searches the web at once; the result is kept for everyone on that lesson.
 | Source | Kind | Needs |
 |---|---|---|
 | Wikipedia | Read | nothing |
-| GitHub (one short search, one broad one) | Try it | nothing |
+| GitHub (one short search, one broad one; English projects only) | Try it | nothing |
 | Tavily (articles, courses, YouTube) | Read, Watch, Try it | `TAVILY_API_KEY` in Vercel. Free plan: 1,000 searches a month, no card. Without it, Watch is hidden |
 
 ## 5. Setting up
@@ -80,4 +80,4 @@ lesson searches the web at once; the result is kept for everyone on that lesson.
 | Read, Watch, Try it | `apps/web/src/lib/learn-more.ts`, `components/lms/learn-more.tsx` |
 | Switch and cards | `apps/web/src/app/(app)/admin/approvals/` |
 
-Prompts: `support-desk@2`, `quality-desk@1`, `lesson-resources@2`, `ada-support@2`.
+Prompts: `support-desk@2`, `quality-desk@1`, `lesson-resources@3`, `ada-support@2`.
