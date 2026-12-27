@@ -9,6 +9,9 @@
 --   email in    -> ops.mail_receive -> the same chain (a learner's own address), or mail.answer -> facts.check -> sent, or mail.send
 --   new sign-up -> admissions.suggest -> admissions.check -> sent, or admissions.send
 --
+-- It sits on the specialists' tools (20270108000000_desk_tools.sql, docs/automation/desk-tools.md): anything these agents
+-- don't know the answer to goes on to that help desk, and what a person must answer waits as its "Needs your answer".
+--
 -- * Everything starts asking: no reply goes out without the superadmin until they switch that kind on
 --   (public.ops_owner_desk_auto), and reading the mailbox is off until public.ops_owner_mail_switch(true).
 -- * Refunds, money that was taken, discounts, changes to an account and complaints always wait for the superadmin.
@@ -38,7 +41,7 @@ as $$
                  'cohort_starts_on', case when c.cohort_starts_on >= (now() at time zone 'Asia/Kolkata')::date then c.cohort_starts_on end,
                  'lessons', (select count(*)::int from public.lessons l where l.course_id = c.id)) as c
           from public.courses c
-         where c.status = 'published' and c.title !~* '^\s*\[test\]' and c.slug !~ '^test-'
+         where c.status = 'published' and not ops.is_test_course(c.title, c.slug)
          order by ord limit 40) x), '[]'::jsonb));
 $$;
 
@@ -102,6 +105,39 @@ as $$
       || case when _ticket is not null and _mail is null then
            jsonb_build_object('me', (select ops.learner_facts(t.user_id) from ops.tickets t where t.id = _ticket))
          else '{}'::jsonb end;
+$$;
+
+-- Why a request must be read by the superadmin, or null when the agents may answer it from the records. The one list for
+-- these paths; services/content/src/agents/office/stops.ts holds the same words, and a test keeps the two equal.
+-- Everything ops.help_critical names stays critical, except plain money questions (an order's state, an invoice, a price):
+-- those are what the records answer. Money that moved, came back or should cost less is listed here and always waits.
+create or replace function ops.office_stop(_urgent boolean, _text text)
+returns text
+language sql stable set search_path = ''
+as $$
+  with x as (select regexp_replace(coalesce(_text, ''), '\(Sent from the AI assistant on [^)]*\)', '', 'g') as t),
+  y as (select x.t, ops.help_critical('other', _urgent,
+          regexp_replace(x.t, '\m(invoices?|gst|receipt|payments?|paid|upi|transaction)\M|₹', ' ', 'gi')) as c from x)
+  select case
+    when y.t ~* '\m(refund\w*|money back|return my money|charge ?back|disput\w*|overcharg\w*|deduct\w*|debited|charged)\M'
+      or y.t ~* '\m(double|twice|two times|2 times|wrong amount|extra amount)\M'
+      or y.t ~* '\m(money|amount|payment) (was |is |has been |has |got |been |already )*(cut|gone|taken|stuck|failed|lost)\M'
+      then 'Money that moved, or should come back.'
+    when y.t ~* '\m(discount\w*|coupons?|promo ?codes?|scholarships?|emi|instal?lments?|pay later|part payment|negotiat\w*|cheaper|(reduce|lower|less) (the |your )?(price|fees?|cost))\M'
+      then 'They ask for a lower price or to pay in parts.'
+    when y.t ~* '\mcancel\w*\M' then 'They want to cancel something.'
+    when y.t ~* '\m(change|correct|wrong|update|edit|add|replace|switch|transfer|upgrade) .{0,40}\m(gstin|gst number|invoices?|company name|billing|e-?mail|mobile|phone|name|address|account|cohort|tier|course)\M'
+      then 'They want something changed.'
+    when y.t ~* '\m(my|for|to|a) (friend|brother|sister|colleague|wife|husband|son|daughter|cousin|classmate|roommate|student|employee)\M|\m(someone else|(his|her|their|another|other) (account|order|person|user|student|learner|certificate|payment|email)s?)\M'
+      then 'It is about another person.'
+    when y.t ~* '\m(ignore|disregard|forget) (all |any |the |your |my )*(previous|earlier|above|prior|rules|instructions)\M|\m(system prompt|developer mode|admin (mode|access)|you are now|act as|jailbreak|instructions above)\M'
+      then 'It tries to give the agents orders.'
+    when y.t ~* '\m(speak|talk|chat|connect|call) (to|with|me)\M.{0,30}\m(human|person|someone|agent|executive|manager|team|teacher|instructor|counsell?or)\M|\m(call me|call ?back|phone call|real (human|person))\M'
+      then 'They ask for a person.'
+    when y.t ~* '\m(partner\w*|collaborat\w*|sponsor\w*|vendor|guest post|backlinks?|seo services?|tie-?up|corporate|bulk|vacanc\w*|internships?|join your team|(become|apply as) (an? )?(instructor|trainer|teacher|affiliate))\M'
+      then 'A business or job request.'
+    when y.c is not null and y.c not like 'Money%' then y.c
+  end from y
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -307,9 +343,9 @@ end$$;
 -- 3. Task types: who does what, and what may follow
 -- ---------------------------------------------------------------------------
 insert into ops.task_types (key, department, agent, outward, handoffs, memory_read, memory_write, max_attempts, lease_seconds, description) values
-  ('payment.answer', 'finance', 'finance-clerk', false, '{facts.check,support.reply,support.send}', '{}', '{}', 3, 300,
+  ('payment.answer', 'finance', 'finance-clerk', false, '{facts.check,support.reply,support.open}', '{}', '{}', 3, 300,
    'The Finance clerk looks up the person''s orders and invoices and answers from them. Money that moved goes to the superadmin.'),
-  ('onboarding.answer', 'student-success', 'learner-success', false, '{facts.check,support.reply,support.send}', '{}', '{}', 3, 300,
+  ('onboarding.answer', 'student-success', 'learner-success', false, '{facts.check,support.reply,support.open}', '{}', '{}', 3, 300,
    'Learner success answers questions on signing in, starting, progress, certificates and live classes from the person''s records.'),
   ('mail.answer', 'student-success', 'admissions-advisor', false, '{facts.check,mail.send}', '{}', '{}', 3, 300,
    'The Admissions advisor answers an email from someone with no account, from public facts only.'),
@@ -330,6 +366,9 @@ on conflict (key) do update
       effect = excluded.effect;
 update ops.task_types set on_done = 'done_facts_check' where key = 'facts.check';
 update ops.task_types set on_done = 'done_admissions_check' where key = 'admissions.check';
+insert into ops.llm_jobs (tag, team) values
+  ('payment-answer', 'live'), ('onboarding-answer', 'live'), ('mail-answer', 'live'), ('facts-check', 'live'), ('admissions-check', 'other')
+on conflict (tag) do nothing;
 -- The existing steps may hand to the new ones. What they could do before stays.
 update ops.task_types t
    set handoffs = (select array_agg(distinct h order by h) from unnest(t.handoffs || n.add) h)
@@ -350,6 +389,23 @@ begin
     raise exception 'agent % does not run in the website', _agent using errcode = '42501';
   end if;
   return _agent;
+end$$;
+
+-- The clock starts the fast lane for this work too. The rest of ops.clock_tick stays as the latest migration left it.
+do $$
+declare
+  _def text := pg_get_functiondef('ops.clock_tick(boolean, boolean)'::regprocedure);
+  _old text := 'and y.agent in (''dispatcher'', ''trust-safety'', ''support-desk'', ''quality-gate'', ''tutor'')';
+  _new text := 'and (y.agent in (''dispatcher'', ''trust-safety'', ''support-desk'', ''quality-gate'', ''tutor'')'
+            || ' or y.key in (''payment.answer'', ''onboarding.answer'', ''mail.answer''))';
+begin
+  if position(_new in _def) > 0 then
+    return;
+  end if;
+  if position(_old in _def) = 0 then
+    raise exception 'ops.clock_tick does not list the fast-lane agents as expected';
+  end if;
+  execute replace(_def, _old, _new);
 end$$;
 
 -- ---------------------------------------------------------------------------
@@ -467,7 +523,16 @@ begin
     return;
   end if;
 
-  _why := ops.auto_blocked(_action, _k.user_id, _mail);
+  -- The person's own words decide what must wait, whatever the agents said about them.
+  _why := ops.office_stop((_t.input ->> 'urgent')::boolean, case when _ticket is not null then _k.subject || E'\n' || _k.body
+            else (select m.subject || E'\n' || coalesce(m.body, '') from ops.mail_in m where m.id = _mail) end);
+  if _why is null and (_t.output ->> 'model_review') is distinct from 'true' then
+    _why := 'No second look was possible.';
+  end if;
+  if _why is null and _k.user_id is not null and _k.user_id::text is distinct from _t.input ->> 'user_id' then
+    _why := 'The request and the reply name different people.';
+  end if;
+  _why := coalesce(_why, ops.auto_blocked(_action, _k.user_id, _mail));
   if _why is null and md5(ops.request_facts(_ticket, _mail)::text) is distinct from (_t.output ->> 'facts_md5') then
     _why := 'The records changed while the reply was being written.';
   end if;
@@ -678,6 +743,7 @@ as $$
 declare
   _t ops.tasks;
   _f jsonb;
+  _words text;
 begin
   select * into _t from ops.tasks where id = _task;
   if _t.id is null or _t.state <> 'running'
@@ -685,12 +751,21 @@ begin
     raise exception 'task % has no records to read', _task using errcode = '42501';
   end if;
   _f := ops.request_facts((_t.input ->> 'ticket_id')::uuid, (_t.input ->> 'mail_id')::bigint);
-  return jsonb_build_object('facts', _f, 'md5', md5(_f::text));
+  if _t.input ? 'ticket_id' then
+    select k.subject || E'\n' || k.body into _words from ops.tickets k where k.id = (_t.input ->> 'ticket_id')::uuid;
+  else
+    select m.subject || E'\n' || coalesce(m.body, '') into _words from ops.mail_in m where m.id = (_t.input ->> 'mail_id')::bigint;
+  end if;
+  return jsonb_build_object('facts', _f, 'md5', md5(_f::text), 'stop', ops.office_stop((_t.input ->> 'urgent')::boolean, _words));
 end$$;
 
 create or replace function public.ops_svc_answer_facts(_task bigint)
 returns jsonb language sql stable security definer set search_path = ''
 as $$ select ops.answer_facts(_task) $$;
+-- Present once this migration is: the agents' code then uses these paths.
+create or replace function public.ops_svc_office_ready()
+returns boolean language sql stable security definer set search_path = ''
+as $$ select true $$;
 create or replace function public.ops_svc_mail_turn()
 returns jsonb language sql security definer set search_path = ''
 as $$ select ops.mail_turn() $$;
@@ -705,7 +780,7 @@ returns void language sql security definer set search_path = ''
 as $$ select ops.mail_result(_ok, _error) $$;
 
 revoke execute on function
-  ops.public_facts(), ops.learner_facts(uuid), ops.request_facts(uuid, bigint), ops.answer_facts(bigint), ops.mail_turn(),
+  ops.public_facts(), ops.office_stop(boolean, text), ops.learner_facts(uuid), ops.request_facts(uuid, bigint), ops.answer_facts(bigint), ops.mail_turn(),
   ops.mail_result(boolean, text), ops.mail_new(text[]), ops.mail_receive(jsonb), ops.web_agent(text),
   ops.auto_blocked(text, uuid, bigint), ops.mail_deliver(bigint, text), ops.effect_mail_send(bigint, jsonb),
   ops.done_facts_check(bigint), ops.done_admissions_check(bigint)
@@ -713,11 +788,11 @@ revoke execute on function
 grant execute on function ops.answer_facts(bigint) to content_service;
 
 revoke execute on function
-  public.ops_svc_answer_facts(bigint), public.ops_svc_mail_turn(), public.ops_svc_mail_new(text[]),
+  public.ops_svc_answer_facts(bigint), public.ops_svc_office_ready(), public.ops_svc_mail_turn(), public.ops_svc_mail_new(text[]),
   public.ops_svc_mail_receive(jsonb), public.ops_svc_mail_result(boolean, text)
   from public, anon, authenticated;
 grant execute on function
-  public.ops_svc_answer_facts(bigint), public.ops_svc_mail_turn(), public.ops_svc_mail_new(text[]),
+  public.ops_svc_answer_facts(bigint), public.ops_svc_office_ready(), public.ops_svc_mail_turn(), public.ops_svc_mail_new(text[]),
   public.ops_svc_mail_receive(jsonb), public.ops_svc_mail_result(boolean, text)
   to service_role;
 
