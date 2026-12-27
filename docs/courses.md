@@ -1,6 +1,6 @@
 # Course catalog
 
-_Last updated 2026-12-26._
+_Last updated 2026-12-27._
 
 All course content (courses, modules, lessons, lesson text, quizzes) lives in [`supabase/seed.sql`](../supabase/seed.sql)
 with fixed IDs and upserts, so the file can be re-run without touching learner progress. Instructors can also edit
@@ -13,6 +13,10 @@ Playground exercises (Rishi, 2026-12-26, "add to all courses"): 44 tested Python
 (two per module in Intro to LLM Engineering), each in the module's lab or most technical lesson. The 14 that sit in
 lessons this seed holds are in the seed; the rest (6 Intro lessons that exist only on production, and the 24 for the
 private Forward Deployed AI Engineer course) were applied on production from a private file.
+
+JavaScript, TypeScript and SQL exercises (Rishi, 2026-12-27, "Yes" to adding some): 12 more, 2 in Intro, 2 in RAG,
+3 in Agentic and 5 in the Forward Deployed AI Engineer course (6 SQL, 3 TypeScript, 3 JavaScript), each tested with the
+site's own runners. The 5 that sit in lessons this seed holds are in the seed; the rest were applied on production.
 
 | Course | Slug | Price | Status | Modules / lessons | Path |
 |---|---|---|---|---|---|
