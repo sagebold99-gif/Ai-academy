@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { change, clickRate, parseSearchNumbers, positionText, rowLabel, rowsOf, weekLabel } from "@/lib/search-numbers";
 
-// Admin > Search numbers (migration 20270108000000, docs/search-numbers.md).
+// Admin > Search numbers (migration 20270109000000, docs/search-numbers.md).
 const answer = {
   state: { last_run_at: "2026-12-31T03:12:00Z", last_ok_at: "2026-12-31T03:12:00Z", last_error: null },
   weeks: [
