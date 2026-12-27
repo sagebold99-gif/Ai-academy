@@ -1,6 +1,7 @@
 import "server-only";
 import { instantConfig, TUTOR_ROUTE, type InstantConfig } from "@/lib/tutor-instant";
 import type { ChatMessage } from "./prompt";
+import { MAX_TOKENS } from "./limits";
 import { sseText } from "./stream";
 
 // Ada's model calls. They use the same hub key and private route as the instant tutor (TUTOR_HUB_URL,
@@ -28,7 +29,7 @@ export function adaHubConfig(env: Record<string, string | undefined> = process.e
  * Streams Ada's answer as text pieces. Throws HubError before the first piece when the hub refuses; a stream that
  * breaks later just ends, and the caller keeps what arrived.
  */
-export async function* streamAda(cfg: InstantConfig, messages: ChatMessage[], signal?: AbortSignal, doFetch: typeof fetch = fetch): AsyncGenerator<string> {
+export async function* streamAda(cfg: InstantConfig, messages: ChatMessage[], signal?: AbortSignal, doFetch: typeof fetch = fetch, maxTokens: number = MAX_TOKENS.support): AsyncGenerator<string> {
   const timeout = AbortSignal.timeout(TOTAL_MS);
   const res = await doFetch(`${cfg.baseUrl}/chat/completions`, {
     method: "POST",
@@ -38,7 +39,7 @@ export async function* streamAda(cfg: InstantConfig, messages: ChatMessage[], si
       "user-agent": "ai-academy-web/1.0",
       "x-hub-job": ADA_JOB,
     },
-    body: JSON.stringify({ model: TUTOR_ROUTE, temperature: 0.3, max_tokens: 700, stream: true, messages }),
+    body: JSON.stringify({ model: TUTOR_ROUTE, temperature: 0.3, max_tokens: maxTokens, stream: true, messages }),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   }).catch((e: unknown) => {
     throw new HubError("failed", e instanceof Error && e.name === "TimeoutError" ? "the hub took too long" : "the hub could not be reached");

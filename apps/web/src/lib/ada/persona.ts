@@ -9,8 +9,8 @@ export const ADA = {
   tagline: "Your support desk, any hour",
   /** Her picture and icon in public/agents. */
   avatar: "ada-support",
-  helpsWith: ["Courses", "Orders & invoices", "Certificates", "Help requests"],
-  hours: "If I can't solve it, I pass it to a person on the team.",
+  helpsWith: ["Lessons", "Courses", "Orders & invoices", "Certificates", "Help requests"],
+  hours: "If I can't solve it, I pass it to our help desk.",
   /** While Ada answers without a model (docs/ada.md). */
   hoursOffline: "Right now I answer from our help pages. If that's not enough, a person on the team can help.",
   smallPrint: "Ada is an AI and can make mistakes. She can't change your account or payments; a person handles help requests.",
@@ -37,3 +37,6 @@ export const STARTERS: Record<AdaAudience, readonly string[]> = {
   instructor: ["How are my courses doing?", "How do I publish a course?", "How do I set up a live cohort?"],
   admin: ["Where do approvals wait?", "How are my courses doing?", "How do refunds work?"],
 };
+
+/** On a lesson page. */
+export const LESSON_STARTERS: readonly string[] = ["Explain this lesson simply", "Give me an everyday example", "Find me more to learn from"];

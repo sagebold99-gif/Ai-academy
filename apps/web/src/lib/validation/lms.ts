@@ -31,3 +31,7 @@ export const courseStatusSchema = z.object({
   courseId: z.uuid(),
   status: z.enum(["draft", "published", "archived"]),
 });
+
+/** "More ways to learn this" under a lesson: which kind of web resource to find. */
+export const lessonResourcesSchema = z.object({ lessonId: z.uuid(), kind: z.enum(["read", "watch", "try"]) });
+export const hideResourceSchema = z.object({ resourceId: z.uuid() });

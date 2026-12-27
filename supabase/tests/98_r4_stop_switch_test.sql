@@ -13,7 +13,8 @@ update ops.settings set stopped_at = null where id;
 update ops.agents set built = true, enabled = true, stopped_at = null where key = 'community';
 
 select pg_temp.expect((select leaves from ops.task_types where key = 'community.post'), 'posting a comment reply leaves the academy');
-select pg_temp.expect((select count(*) = 1 from ops.task_types where leaves), 'and nothing else is marked so');
+-- support.answer (20270108000000) sends a routine help reply, so it waits while everything is stopped too.
+select pg_temp.expect((select array_agg(key order by key) = '{community.post,support.answer}' from ops.task_types where leaves), 'so does a routine help reply, and nothing else is marked so');
 
 -- Two tasks for the Community manager: one that posts, one that only sorts.
 select ops.task_create('community.post', '{"platform":"youtube","comment_id":"c1","text":"Thanks!"}'::jsonb, null, 'stop-test:post');

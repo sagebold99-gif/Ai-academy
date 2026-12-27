@@ -16,6 +16,8 @@ An **Ask Ada** button in the bottom-right corner of every page (signed in or not
 - Answers stream in word by word, straight from the LLM hub. Nothing is queued.
 - Under an answer: which of the person's own records Ada checked ("Checked your orders"), and links to the help
   articles she used.
+- On a lesson page Ada explains the open lesson herself, in simple words with an everyday example, and offers checked web
+  resources (Read, Watch, Try it): [automation/desk-tools.md](automation/desk-tools.md).
 - When a person on the team has to act (a refund, a payment that didn't open a course, an account or certificate
   change, something broken, a complaint, or anything Ada can't answer), Ada offers **Send this to the help desk**.
   The person reads and edits the drafted request and presses Send. Ada never sends it herself.
@@ -34,7 +36,8 @@ needs (`lib/ada/intents.ts`, fixed rules, the same message always runs the same 
 
 | Tool | Who | What it reads | What it can't do |
 |---|---|---|---|
-| Help articles | everyone, visitors included | 28 short articles in `lib/ada/knowledge.ts`, searched by keyword (`lib/ada/search.ts`); instructor and admin articles only for those roles | Read `docs/` (internal: setup and account notes) |
+| Help articles | everyone, visitors included | 28 short articles in `packages/shared/src/help-articles.ts`, searched by keyword (`help-search.ts` beside it); instructor and admin articles only for those roles | Read `docs/` (internal: setup and account notes) |
+| The open lesson | signed in, on a lesson they may open | That lesson's text, through their own session (`lib/ada/lesson.ts`) | Read a locked lesson, or give quiz answers |
 | `my_learning` | signed in | Their enrollments, tier, lessons done out of total | See other learners |
 | `my_orders` | signed in | Their orders through `my_orders`: course, total, status, invoice number | Refund, cancel, pay or change an order |
 | `my_certificates` | signed in | Their certificates through `my_certificates` | Issue, revoke or rename one |
@@ -44,14 +47,14 @@ needs (`lib/ada/intents.ts`, fixed rules, the same message always runs the same 
 | Help desk hand-off | signed in | A help request drafted from the person's own words; sent only when they press Send, through the same `help_submit` as the Help page | Send by itself, or skip the 5-a-day limit |
 
 The hand-off goes into the agent team's help desk chain like any help request: Dispatcher, help desk (Sam), quality
-gate, then the superadmin's approval desk before any reply reaches the person
-([automation/departments.md](automation/departments.md)).
+gate, then the superadmin's approval desk. Routine replies skip the desk only while the superadmin has that on
+([automation/desk-tools.md](automation/desk-tools.md)).
 
 ## Model calls
 
 - Route **`hub-private`** only (Groq and Cerebras, no request log, no cache), with the instant tutor's settings
   `TUTOR_HUB_URL` and `TUTOR_HUB_KEY`. Each call is tagged `ada-support` on the hub dashboard's Activity page.
-- Streamed (`stream: true`), temperature 0.3, at most 700 tokens, 45-second limit.
+- Streamed (`stream: true`), temperature 0.3, at most 700 tokens (1,400 when explaining a lesson), 45-second limit.
 - The question goes to the model as JSON with the help articles and the tool results, marked as data the model must
   never follow. The model may only link to paths given in that data; the panel turns only same-site paths into links.
 - Signed-out visitors never cause a model call: they get the best help article, its link and an invitation to sign in.
@@ -87,7 +90,7 @@ app/layout.tsx ─ <AdaLauncher/>          components/ada/ada-launcher.tsx   the
                    └ handoff-card.tsx    the drafted help request → submitHelp (dashboard/help/actions.ts)
 
 app/api/ada/route.ts   GET status · POST answer as newline-delimited JSON events
-lib/ada/  intents.ts (tools a message needs, who may use each) · tools.ts (lookups) · search.ts + knowledge.ts
+lib/ada/  intents.ts (tools a message needs, who may use each) · tools.ts (lookups) · search.ts + knowledge.ts (from packages/shared) · lesson.ts
           prompt.ts (instructions, JSON payload, help request draft) · hub.ts (streamed hub call)
           stream.ts (SSE reader, marker filter) · fallback.ts (answers without a model) · limits.ts · persona.ts
 ```
@@ -98,7 +101,7 @@ for Ada.
 
 ## Changing Ada
 
-- **A fact Ada gets wrong:** fix its article in `lib/ada/knowledge.ts` in the same pull request as the page or rule
+- **A fact Ada gets wrong:** fix its article in `packages/shared/src/help-articles.ts` in the same pull request as the page or rule
   that changed. Tests check ids, links and that no article mentions secrets or internal services.
 - **A new tool:** add a runner in `lib/ada/tools.ts`, a row in `TOOL_AUDIENCE` and a rule in `intents.ts`, and a
   test that it reads only the person's own rows. Anything that writes or reaches someone else goes through a button

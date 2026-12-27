@@ -1,0 +1,1 @@
+_2026-12-27: lesson questions PR open (Ada explains the open lesson, the help desk answers with the specialists' look-ups, checked web resources under lessons, one switch for routine replies on Approvals; migration 20270108000000, not applied): [desk-tools.md](../../automation/desk-tools.md)._

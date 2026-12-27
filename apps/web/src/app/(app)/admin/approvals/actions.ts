@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
-import { decideTaskSchema, deskDecideSchema } from "@/lib/validation/ops";
+import { decideTaskSchema, deskDecideSchema, routineAnswersSchema } from "@/lib/validation/ops";
 
 // ops_owner_decide re-checks in SQL that the caller is the superadmin, carries out the approved effect and writes the
 // audit row in the same transaction.
@@ -58,5 +58,17 @@ export const decideWaiting = action(
     if (error) return { status: "error", message: message(error) };
     // Nothing is revalidated: that would refresh this page too, and the next draft would jump under the next tap.
     return { status: "ok", message: decision === "approve" ? "Approved." : "Rejected. Nothing goes out." };
+  },
+);
+
+// The one switch for routine help replies. ops_owner_routine_answers re-checks the superadmin and writes the audit row.
+export const setRoutineAnswers = action(
+  { schema: routineAnswersSchema, roles: ["admin"], rateLimit: LIMITS.settings },
+  async ({ on }) => {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("ops_owner_routine_answers", { _on: on === "yes" });
+    if (error) return { status: "error", message: message(error) };
+    revalidatePath("/admin/approvals");
+    return { status: "ok", message: on === "yes" ? "On. Routine replies go out by themselves." : "Off. Every reply waits for you." };
   },
 );

@@ -1,15 +1,17 @@
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { fallbackAnswer, type FallbackReason } from "@/lib/ada/fallback";
+import { fallbackAnswer, lessonBusy, type FallbackReason } from "@/lib/ada/fallback";
 import { adaHubConfig, HubError, streamAda } from "@/lib/ada/hub";
 import { needsPerson, toolsFor } from "@/lib/ada/intents";
-import { ADA_BURST, ADA_BURST_BUCKET, ADA_DAY_BUCKET, audienceFor, dailyLimit, tutorHourLimit } from "@/lib/ada/limits";
+import { aboutTheirRecords, aboutTheSite, lessonPath, loadLesson, TRIES_BEFORE_HELP_DESK } from "@/lib/ada/lesson";
+import { ADA_BURST, ADA_BURST_BUCKET, ADA_DAY_BUCKET, audienceFor, dailyLimit, MAX_TOKENS, tutorHourLimit } from "@/lib/ada/limits";
 import { retryAfterSeconds, tryAgainIn } from "@/lib/limit-text";
 import { buildAdaMessages, handoffDraft } from "@/lib/ada/prompt";
 import { searchHelp, tokens } from "@/lib/ada/search";
 import { markerFilter } from "@/lib/ada/stream";
 import { runTools, type AdaDb } from "@/lib/ada/tools";
+import { resourceKinds } from "@/lib/learn-more";
 import { ADA_MAX_INPUT, ADA_MAX_TURNS, type AdaAudience, type AdaEvent, type AdaStatus } from "@/lib/ada/types";
 
 // Ada, the floating support assistant (docs/ada.md). GET: what the panel needs when it opens. POST: one answer,
@@ -66,7 +68,9 @@ export async function POST(req: Request) {
   const query = tokens(message).length < 3 ? `${lastUser} ${message}` : message;
   const articles = searchHelp(query, audience, 3);
   const sources = articles.map((a) => ({ id: a.id, title: a.title, href: a.href }));
-  const personHint = needsPerson(message);
+  // On a lesson page "error", "bug" or "human" is usually the lesson's subject, so only site words count there.
+  const onLesson = lessonPath(page) !== null;
+  const personHint = onLesson ? aboutTheSite(message) : needsPerson(message);
   const handoff = user && personHint ? handoffDraft(message, history, page) : null;
 
   const enc = new TextEncoder();
@@ -101,17 +105,23 @@ export async function POST(req: Request) {
           return;
         }
 
-        const tools = toolsFor(query, audience);
+        const lesson = await loadLesson(db, page, message);
+        // No row before migration 20270108000000 or before they pick one.
+        const style = lesson ? await db.rpc("learn_my_style") : null;
+
+        // With a lesson open, "lesson" or "quiz" in the question is about the subject, not their records.
+        const teaching = lesson !== null && !personHint && !aboutTheirRecords(message);
+        const tools = teaching ? [] : toolsFor(query, audience);
         if (tools.length) send({ type: "tools", used: tools });
         const results = await runTools({ db, userId: user.id, audience }, tools);
-        send({ type: "sources", sources });
+        send({ type: "sources", sources: teaching ? [] : sources });
 
         const firstName = user.profile.full_name?.replace(/^\[test\]\s*/i, "").split(/\s+/)[0] || null;
-        const messages = buildAdaMessages({ question: message, history, audience, firstName, page, articles, tools: results, personHint });
+        const messages = buildAdaMessages({ question: message, history, audience, firstName, page, articles, tools: results, personHint, lesson, style: style?.error ? null : style?.data ?? null });
         const filter = markerFilter();
         let wrote = false;
         try {
-          for await (const piece of streamAda(cfg, messages, req.signal)) {
+          for await (const piece of streamAda(cfg, messages, req.signal, undefined, lesson ? MAX_TOKENS.lesson : MAX_TOKENS.support)) {
             const text = filter.push(piece);
             if (text) { wrote = true; send({ type: "delta", text }); }
           }
@@ -119,14 +129,17 @@ export async function POST(req: Request) {
           if (wrote) throw e;
           const kind = e instanceof HubError ? e.kind : "failed";
           console.warn(`ada: model call ${kind}`);
-          send({ type: "delta", text: fallbackAnswer(articles, audience, kind) });
+          send({ type: "delta", text: lesson && teaching ? lessonBusy(lesson.title) : fallbackAnswer(articles, audience, kind) });
           send({ type: "handoff", handoff: handoff ?? handoffDraft(message, history, page) });
           send({ type: "done" });
           return;
         }
         const rest = filter.end();
         if (rest) send({ type: "delta", text: rest });
-        if (filter.found || handoff) send({ type: "handoff", handoff: handoff ?? handoffDraft(message, history, page) });
+        // Ada explains lessons herself. The help desk is offered only once she has tried and still asks for it.
+        const tried = history.filter((t) => t.role === "user").length >= TRIES_BEFORE_HELP_DESK;
+        if (handoff || (filter.found && (!teaching || tried))) send({ type: "handoff", handoff: handoff ?? handoffDraft(message, history, page) });
+        if (lesson && teaching && !style?.error) send({ type: "learn", learn: { lessonId: lesson.id, kinds: resourceKinds() } });
         send({ type: "done" });
       } catch {
         // Mid-answer failure: keep what was written and say so. Never echo the error itself.

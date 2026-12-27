@@ -3,6 +3,7 @@ import { dispatchHandler } from "./agents/dispatcher.js";
 import { runHelpTests, type HelpTestRepo } from "./agents/help-tests.js";
 import { qualityHandler } from "./agents/quality.js";
 import { runAgent, type Handler, type TaskRepo } from "./agents/runtime.js";
+import { canSearch, resourcesHandler, type WebOptions } from "./agents/resources.js";
 import { supportHandler } from "./agents/support.js";
 import { safetyHandler } from "./agents/platform/trust-safety.js";
 import type { LearnRepo } from "./learn/db.js";
@@ -10,7 +11,8 @@ import { runTutor } from "./learn/jobs.js";
 import { chatJson, llmForRoute, type LlmOptions } from "./llm.js";
 import { asAgent, type OpsRepo } from "./ops.js";
 
-export type { HelpTestRepo, LearnRepo, LlmOptions, OpsRepo, TaskRepo };
+export type { HelpTestRepo, LearnRepo, LlmOptions, OpsRepo, TaskRepo, WebOptions };
+export { canSearch };
 
 type Log = (m: string) => void;
 
@@ -40,7 +42,17 @@ export async function runHelpDesk(opts: {
 }
 
 /**
- * Everything learners wait for, for the website: tutor questions, then help tickets, then the help desk's test set. Stops as soon as a model call
+ * Ada's web searches for lessons (resources.find). Outside asAgent on purpose: three failed runs in a row stop an
+ * agent, and a website's outage must never stop the tutor. The task itself keeps the error.
+ */
+export async function runResources(opts: { tasks: TaskRepo; llm: LlmOptions | null; web: WebOptions; limit: number; log: Log }): Promise<void> {
+  const llm = llmForRoute(opts.llm, "hub-private", "lesson-resources");
+  if (!llm) return opts.log("lesson-resources: no private LLM hub gateway is set; searches wait");
+  await runAgent({ agent: "tutor", repo: opts.tasks, handler: resourcesHandler(llm, opts.web, opts.log), limit: opts.limit, log: opts.log });
+}
+
+/**
+ * Everything learners wait for, for the website: tutor questions, help tickets, lesson resources, then the help desk's test set. Stops as soon as a model call
  * fails and returns why, so an outage costs a waiting task one try, not all of them.
  */
 export async function runLearnerWork(opts: {
@@ -49,6 +61,8 @@ export async function runLearnerWork(opts: {
   budgetMs: number;
   /** The help desk's test set; runs last, so real people always come first. */
   helpTests?: HelpTestRepo;
+  /** The web search for lesson resources. */
+  web?: WebOptions;
 }): Promise<{ modelError: string | null }> {
   const { tasks, learn, ops, siteHost, limit, log } = opts;
   const started = Date.now();
@@ -79,6 +93,7 @@ export async function runLearnerWork(opts: {
   };
   await quietly(() => asAgent(ops, "tutor-answer", () => runTutor({ repo: learn, llm: llmForRoute(llm, "hub-private", "tutor-answer"), limit, log }), log));
   await quietly(() => runHelpDesk({ tasks, ops, llm, siteHost, limit, log, keepGoing }));
+  if (keepGoing()) await quietly(() => runResources({ tasks, llm, web: opts.web ?? {}, limit: 1, log }));
   // Same routes and prompts as real requests, under their own tag.
   const support = llmForRoute(llm, "hub-private", "support-reply");
   const quality = llmForRoute(llm, "hub-private", "quality-check");

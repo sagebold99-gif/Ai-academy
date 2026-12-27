@@ -1,10 +1,13 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, RotateCcw, Square, X } from "lucide-react";
-import { ADA, greeting, STARTERS } from "@/lib/ada/persona";
+import { LearnMore } from "@/components/lms/learn-more";
+import { ADA, greeting, LESSON_STARTERS, STARTERS } from "@/lib/ada/persona";
 import { ADA_MAX_INPUT } from "@/lib/ada/types";
 import { AgentAvatar } from "@/components/agent-avatar";
+import { raisedOn as onLesson } from "./ada-launcher";
 import { HandoffCard } from "./handoff-card";
 import { RichText } from "./rich-text";
 import { useAdaChat, type AdaMessage } from "./use-ada-chat";
@@ -88,6 +91,7 @@ function Bubble({ m, onLink }: { m: AdaMessage; onLink: () => void }) {
             ))}
           </div>
         )}
+        {!m.streaming && m.learn && <LearnMore lessonId={m.learn.lessonId} kinds={m.learn.kinds} compact />}
         {!m.streaming && m.handoff && <HandoffCard draft={m.handoff} onLink={onLink} />}
       </div>
     </li>
@@ -104,6 +108,8 @@ export default function AdaPanel({ open, onClose }: { open: boolean; onClose: ()
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLOListElement>(null);
   const audience = status?.audience ?? "visitor";
+  const path = usePathname() ?? "/";
+  const starters = onLesson(path) && status?.llm ? LESSON_STARTERS : STARTERS[audience];
   const lastContent = messages.at(-1)?.content.length ?? 0;
 
   useEffect(() => { if (open) inputRef.current?.focus(); }, [open]);
@@ -128,7 +134,7 @@ export default function AdaPanel({ open, onClose }: { open: boolean; onClose: ()
         <div className="min-w-0 flex-1">
           <h2 id="ada-title" className="text-sm font-semibold">{ADA.label}</h2>
           <p className="truncate text-[11px] text-muted-foreground">
-            {status && !status.llm ? "Answers from our help pages" : "Help with courses, orders, certificates and more"}
+            {status && !status.llm ? "Answers from our help pages" : "Help with lessons, courses, orders and more"}
           </p>
         </div>
         {messages.length > 0 && (
@@ -157,7 +163,7 @@ export default function AdaPanel({ open, onClose }: { open: boolean; onClose: ()
       <div className="flex flex-col gap-2 border-t border-border p-2.5">
         {messages.length === 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {STARTERS[audience].map((s) => (
+            {starters.map((s) => (
               <button key={s} type="button" onClick={() => submit(s)}
                 className="rounded-full border border-border bg-background px-2.5 py-1 text-xs transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {s}

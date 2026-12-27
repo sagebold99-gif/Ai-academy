@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { ADA_MAX_INPUT, ADA_MAX_TURNS, type AdaEvent, type AdaHandoff, type AdaSource, type AdaStatus } from "@/lib/ada/types";
+import { ADA_MAX_INPUT, ADA_MAX_TURNS, type AdaEvent, type AdaHandoff, type AdaLearn, type AdaSource, type AdaStatus } from "@/lib/ada/types";
 
 export type AdaMessage = {
   id: string;
@@ -9,6 +9,7 @@ export type AdaMessage = {
   sources?: AdaSource[];
   tools?: string[];
   handoff?: AdaHandoff;
+  learn?: AdaLearn;
   error?: string;
   streaming?: boolean;
 };
@@ -35,6 +36,7 @@ export function applyEvent(m: AdaMessage, e: AdaEvent): AdaMessage {
     case "sources": return { ...m, sources: e.sources };
     case "delta": return { ...m, content: m.content + e.text };
     case "handoff": return { ...m, handoff: e.handoff };
+    case "learn": return { ...m, learn: e.learn };
     case "done": return { ...m, streaming: false, content: m.content.trimEnd() };
     case "error": return { ...m, streaming: false, error: e.message, handoff: e.handoff ?? m.handoff };
   }

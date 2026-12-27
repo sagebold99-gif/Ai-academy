@@ -81,6 +81,11 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   // Standing daily work (docs/automation/agents-24x7.md, "Standing work").
   "support.notes": "Draft new help notes from the course list",
   "help.notes": "New help notes for the Help desk",
+  // The specialists' tools and routine answers (docs/automation/desk-tools.md).
+  "support.answer": "Routine help reply, sent by the agents",
+  "support.open": "Needs your answer",
+  "resources.find": "Look on the web for a lesson's extra resources",
+  "resources.share": "Web resources for a lesson",
   "site.publish": "AI news and paper write-ups for the site",
 };
 
@@ -90,6 +95,8 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
  */
 export const OUTWARD_TASK_AUTHOR: Record<string, string> = {
   "support.send": "support-desk",
+  "support.open": "support-desk",
+  "resources.share": "tutor",
   "safety.hold": "trust-safety",
   "grading.share": "grading-assistant",
   "assessment.save": "assessment-designer",
@@ -103,7 +110,7 @@ export const OUTWARD_TASK_AUTHOR: Record<string, string> = {
 
 /** Outward types the superadmin can send back with a note (ops.task_types.revise_type is set). */
 export const SEND_BACK_TYPES: ReadonlySet<string> = new Set([
-  "support.send", "safety.hold", "grading.share", "instructor.send", "admissions.send", "community.reply", "email.campaign",
+  "support.send", "support.open", "safety.hold", "grading.share", "instructor.send", "admissions.send", "community.reply", "email.campaign",
   "campaign.launch",
 ]);
 
@@ -130,6 +137,7 @@ export const AGENT_JOBS = {
   "course-draft": { agent: "course-assistant", items: "drafted" },
   "tutor-answer": { agent: "tutor", items: "answered" },
   "learner-nudges": { agent: "learner-success", items: "queued" },
+  "lesson-resources": { agent: "tutor", items: "done" },
   // Version 2 runtime (docs/automation/v2-runtime.md).
   dispatch: { agent: "dispatcher", items: "done" },
   "support-reply": { agent: "support-desk", items: "done" },

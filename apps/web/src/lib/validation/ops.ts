@@ -101,6 +101,8 @@ export const decideTaskSchema = z
     message: "Name the help note with lower-case letters, digits, dots and dashes",
     path: ["noteKey"],
   });
+/** Admin > Approvals: whether the agents may send routine help replies by themselves. */
+export const routineAnswersSchema = z.object({ on: z.enum(["yes", "no"]) });
 /** One yes or no on the approval desk. `stamp` is the draft as it was shown. */
 export const deskDecideSchema = z.object({
   kind: z.enum(["plan", "post", "tutor", "draft", "review"]),

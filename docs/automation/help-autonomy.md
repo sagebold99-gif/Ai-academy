@@ -4,6 +4,8 @@
 - Status: built in the pull request that adds this page. **Every help reply still waits for you** until you switch it on
   (section 5), planned for after the trial review on 2026-12-31.
 
+- Since migration 20270108000000 routine replies have one switch on Approvals instead: [desk-tools.md](desk-tools.md).
+
 ## 1. What changes
 
 | Piece | What it does |

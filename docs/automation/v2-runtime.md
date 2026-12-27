@@ -35,6 +35,7 @@ person writes on /dashboard/help
        fail, first time  -> support.reply again with the findings
        pass, or second fail -> support.send (outward)
   -> support.send   waits for the superadmin on Admin > Approvals
+     (since migration 20270108000000 routine replies go to support.answer and unanswered ones to support.open: desk-tools.md)
        Approve   -> the answer is saved on the ticket and one email tells the person (same transaction)
        Send back -> a new support.reply with your note
        Reject    -> nothing is sent
