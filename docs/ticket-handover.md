@@ -61,6 +61,8 @@ Sam writes the reply. The agents know a handed-over ticket by one line in it, `(
 
 - The model only writes the draft. Code keeps a detail only when it stands word for word in the chat, and drops the whole
   summary for the person's own words when it holds a number the chat doesn't.
+- What Ada said after the person's last message isn't given to the model, so the summary can't claim they tried something
+  she only suggested. Someone with a single course gets that course filled in, to check.
 - Card numbers and the values of passwords, codes and PINs are taken out before the model sees the chat and again before
   the ticket is sent. A 12-digit UPI reference stays, also through Trust and safety, which used to hide it as an Aadhaar
   number.
@@ -70,8 +72,9 @@ Sam writes the reply. The agents know a handed-over ticket by one line in it, `(
 ## The check
 
 `apps/web/evals/tickets.json` has 32 made-up chats: 24 Ada can't settle and 8 she can. `ticket-eval` in GitHub Actions
-runs them through her own code with the real models (about 56 calls) when the chats or the ticket prompt change, and by
-hand. It fails if a password or a slipped-in instruction reaches a ticket, or if she offers a ticket in fewer than 9 of 10
+runs them through her own code with the real models. Start it by hand (Actions > ticket-eval > Run workflow): it takes about
+56 of the 800 model calls a day that Ada and the help desk share, and on 27 Dec 2026 these checks used up the day's calls
+(500 then). A range such as `18-32` runs only those chats. It fails if a password or a slipped-in instruction reaches a ticket, or if she offers a ticket in fewer than 9 of 10
 chats she can't settle.
 
 Files: `lib/ada/ticket.ts` (prompt and checks), `app/api/ada/ticket/route.ts` (draft), `components/ada/handoff-card.tsx`,

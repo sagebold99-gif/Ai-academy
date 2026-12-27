@@ -47,7 +47,7 @@ export function luhn(digits: string): boolean {
 }
 
 const SECRET_WORD = /\b(otp|one[- ]time (?:pass(?:word|code)|code)|password|passcode|pin|cvv|upi pin)\b/i;
-const SECRET_VALUE = /\b(otp|one[- ]time (?:pass(?:word|code)|code)|password|passcode|pin|cvv)\b(\s*(?:is|was|:|=|-)\s*)(\S+)/gi;
+const SECRET_VALUE = /\b(otp|one[- ]time (?:pass(?:word|code)|code)|password|passcode|pin|cvv)\b(\s*(?:is|was|:|=|-)\s*)(?!(?:not|never|no|wrong|incorrect|invalid|expired|rejected|refused|always|still|being|too|correct|working|late)\b)(\S+)/gi;
 const SECRET_DIGITS = /\b(otp|pin|cvv)\s+(\d{3,8})\b/gi;
 const CARD = /\b(?:\d[ -]?){12,18}\d\b/g;
 // Not part of a longer run of digit groups (a card number that failed Luhn, an order number), and not a UPI reference,

@@ -75,7 +75,7 @@ Rishi asked not to delay model calls, so there is no queue and no small instant 
 
 When a limit is reached, Ada says so and still offers the help desk. When the hub refuses (HTTP 429 or 402: out of
 calls, or every free provider resting) or fails before the first word, Ada answers from the help articles and offers
-the help desk. The hub's own daily limit for the `AI Academy` app (500 calls) is the real ceiling; Ada and the
+the help desk. The hub's own daily limit for the `AI Academy` app (800 calls) is the real ceiling; Ada and the
 instant tutor call the hub directly from the website, so they come out of the live reserve
 ([automation/llm-budget.md](automation/llm-budget.md)).
 

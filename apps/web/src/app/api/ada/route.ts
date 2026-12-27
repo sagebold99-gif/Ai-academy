@@ -103,10 +103,11 @@ export async function POST(req: Request) {
         const messages = buildAdaMessages({ question: message, history, audience, firstName, page, articles, tools: results, personHint, lesson, style: style?.error ? null : style?.data ?? null });
         const filter = markerFilter();
         let wrote = false;
+        let said = "";
         try {
           for await (const piece of streamAda(cfg, messages, req.signal, undefined, lesson ? MAX_TOKENS.lesson : MAX_TOKENS.support)) {
             const text = filter.push(piece);
-            if (text) { wrote = true; send({ type: "delta", text }); }
+            if (text) { wrote = true; said += text; send({ type: "delta", text }); }
           }
         } catch (e) {
           if (wrote) throw e;
@@ -121,7 +122,9 @@ export async function POST(req: Request) {
         if (rest) send({ type: "delta", text: rest });
         // Ada explains lessons herself. The help desk is offered only once she has tried and still asks for it.
         const tried = history.filter((t) => t.role === "user").length >= TRIES_BEFORE_HELP_DESK;
-        if (handoff || (filter.found && (!teaching || tried))) send({ type: "handoff", handoff: { ...(handoff ?? handoffDraft(message, history, page)), tried: true } });
+        // She may name the ticket and forget the marker: then the card must still be there.
+        const stuck = filter.found || /\braise a ticket\b/i.test(said);
+        if (handoff || (stuck && (!teaching || tried))) send({ type: "handoff", handoff: { ...(handoff ?? handoffDraft(message, history, page)), tried: true } });
         if (lesson && teaching && !style?.error) send({ type: "learn", learn: { lessonId: lesson.id, kinds: resourceKinds() } });
         send({ type: "done" });
       } catch {

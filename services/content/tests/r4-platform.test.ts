@@ -90,6 +90,7 @@ describe("Trust and safety rules", () => {
     const r = redact("I forgot my password and can't sign in");
     expect(r.text).toBe("I forgot my password and can't sign in");
     expect(r.found).toEqual(["secret"]);
+    expect(redact("My password is not accepted, the OTP was wrong").text).toBe("My password is not accepted, the OTP was wrong");
   });
 
   it("flags spam, abuse and self-harm", () => {

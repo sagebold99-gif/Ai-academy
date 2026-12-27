@@ -71,8 +71,9 @@ function luhn(digits: string): boolean {
 
 /** Takes out card numbers and the values of passwords, codes and PINs. A 12-digit UPI reference stays. */
 export function hideSecrets(text: string): string {
+  // "My password is not accepted" gives nothing away.
   return text
-    .replace(/\b(otp|one[- ]time (?:password|passcode|code)|sign[- ]?in code|password|passcode|pin|cvv)\b(\s*(?:is|was|:|=|-)\s*)(\S+)/gi, (_m, w: string, sep: string) => `${w}${sep}[hidden]`)
+    .replace(/\b(otp|one[- ]time (?:password|passcode|code)|sign[- ]?in code|password|passcode|pin|cvv)\b(\s*(?:is|was|:|=|-)\s*)(?!(?:not|never|no|wrong|incorrect|invalid|expired|rejected|refused|always|still|being|too|correct|working|late)\b)(\S+)/gi, (_m, w: string, sep: string) => `${w}${sep}[hidden]`)
     .replace(/\b(otp|pin|cvv)\s+(\d{3,8})\b/gi, (_m, w: string) => `${w} [hidden]`)
     .replace(/\b(?:\d[ -]?){12,18}\d\b/g, (m) => (luhn(m.replace(/\D/g, "")) ? "[card number hidden]" : m));
 }

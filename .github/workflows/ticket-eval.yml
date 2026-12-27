@@ -1,13 +1,15 @@
 # Ada's ticket hand-over checked with the real models (docs/ticket-handover.md, "The check"): made-up chats through her own
-# code. It reads no database and sends nothing. Runs on a pull request that changes the chats or the ticket prompt, and by
-# hand. About 56 model calls, on the learners' key.
+# code. It reads no database and sends nothing. Start it by hand on a branch that changes the chats or a prompt
+# (Actions > ticket-eval > Run workflow), when few learners are on.
 name: ticket-eval
 on:
-  pull_request:
-    paths:
-      - "apps/web/evals/**"
-      - "apps/web/src/lib/ada/ticket.ts"
+  # By hand only: it takes about 56 of the 800 model calls a day that Ada and the help desk also use.
   workflow_dispatch:
+    inputs:
+      chats:
+        description: "Which chats, for example 18-32. Empty: all 32"
+        required: false
+        default: ""
 
 concurrency:
   group: ticket-eval-${{ github.ref }}
@@ -18,8 +20,6 @@ permissions:
 
 jobs:
   score:
-    # A fork's pull request has no key.
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -36,6 +36,11 @@ jobs:
       - name: Try every chat
         working-directory: apps/web
         env:
+          # Placeholders: the check never opens a database.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_key
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          CHATS: ${{ inputs.chats }}
           TUTOR_HUB_URL: ${{ vars.CONTENT_LLM_BASE_URL }}
           TUTOR_HUB_KEY: ${{ secrets.LEARNER_LLM_API_KEY || secrets.CONTENT_LLM_API_KEY }}
         run: pnpm exec vitest run --config vitest.evals.config.ts

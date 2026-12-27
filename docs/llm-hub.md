@@ -69,7 +69,7 @@ To switch (Rishi, signed in to the dashboard as sagebold99@gmail.com):
    | Secret | `CONTENT_LLM_API_KEY` | the dashboard key from step 2 |
    | Variable | `CONTENT_LLM_BASE_URL` | `https://llm-hub-dashboard.sagebold99.workers.dev/v1` |
 
-   The app `AI Academy` (500 calls a day; `hub-fast`, `hub-json`, `hub-long`, `hub-private`) was registered on
+   The app `AI Academy` (800 calls a day since 2026-12-27, 500 before; `hub-fast`, `hub-json`, `hub-long`, `hub-private`) was registered on
    2026-12-22, so step 1 is done: open its card and make the key.
 
    `CONTENT_LLM_MODE`, `CONTENT_LLM_MODEL` and `CONTENT_LLM_TIMEOUT_MS` stay as they are.
@@ -135,7 +135,7 @@ or held. Older hubs answer 404 and nothing changes. Details: [automation/agents-
 
 ### The day's budget per team
 
-_Added 2026-12-25._ The worker splits the app's 500 calls a day between teams (live work 150 and never stopped,
+_Added 2026-12-25._ The worker splits 500 of the app's 800 calls a day between teams (live work 150 and never stopped,
 marketing and news 180, learning content 140, everything else 30), counts each call it makes or hands to a job, and
 sizes its batches by what the team has left until 00:00 UTC. `CONTENT_SUMMARY_BATCH` now defaults to 25. The
 superadmin changes the shares on Admin > Agent team. Details: [automation/llm-budget.md](automation/llm-budget.md).
