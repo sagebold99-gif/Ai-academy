@@ -28,6 +28,9 @@ Geist (the site font): "Ship AI" in bold, "Academy" in medium weight and the mut
   - `prompt-sail-colour.svg`: indigo sail with amber hull, transparent, for light backgrounds.
   - `prompt-sail-on-dark.svg`, `prompt-sail-one-colour.svg`, `prompt-sail-white.svg`.
 
+- `brand/` at the top of the repo: the same SVGs, the 800 and 1024 px profile pictures, and the eight original
+  concepts with the code that draws them. See [brand/README.md](../brand/README.md).
+
 All shapes sit on a 64 x 64 grid; the SVGs are plain paths with no fonts, so they scale cleanly.
 
 ## Where the logo appears (2026-12-27, second PR)
@@ -48,7 +51,7 @@ PNG copies for these uses: `prompt-sail-tile-96.png`, `-256.png`, `-512.png` in 
 
 ## Social profile pictures
 
-Upload the square version as the profile picture; the platforms crop it to a circle. PNG exports at 800 and 1024 px are kept in the project's shared files (`brand/prompt-sail-avatar-800.png`, `brand/prompt-sail-avatar-1024.png`), not in this repo.
+Upload the square version as the profile picture; the platforms crop it to a circle. PNG exports at 800 and 1024 px are in `brand/prompt-sail/` (`prompt-sail-avatar-800.png`, `prompt-sail-avatar-1024.png`).
 
 ## Not changed yet
 
