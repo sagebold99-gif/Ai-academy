@@ -10,7 +10,8 @@ function savedOutputs(cell: NotebookCell): OutputLine[] {
   return cell.outputs.map((o) => (o.kind === "image" ? { kind: "image", src: o.src } : { kind: o.error ? "err" : "out", text: o.text }));
 }
 
-function CodeCell({ cell, index, runAllTick }: { cell: NotebookCell; index: number; runAllTick: { n: number; done: (i: number) => void } | null }) {
+/** `index` is the cell's place in the notebook; `number` counts code cells only, which is what people say out loud. */
+function CodeCell({ cell, index, number, runAllTick }: { cell: NotebookCell; index: number; number: number; runAllTick: { n: number; done: (i: number) => void } | null }) {
   const [code, setCode] = useState(cell.source);
   const { lines, busy, run } = useRun();
   const [ran, setRan] = useState(false);
@@ -31,9 +32,9 @@ function CodeCell({ cell, index, runAllTick }: { cell: NotebookCell; index: numb
   const shown = ran ? lines : savedOutputs(cell);
   return (
     <div className="flex gap-2">
-      <span className="w-10 shrink-0 pt-2 text-right font-mono text-xs text-muted-foreground">[{index + 1}]</span>
+      <span className="w-10 shrink-0 pt-2 text-right font-mono text-xs text-muted-foreground">[{number}]</span>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <CodeBox label={`Code cell ${index + 1}`} value={code} onChange={setCode} onRun={() => { setRan(true); void run(code); }} rows={Math.min(18, Math.max(2, code.split("\n").length))} />
+        <CodeBox label={`Code cell ${number}`} value={code} onChange={setCode} onRun={() => { setRan(true); void run(code); }} rows={2} grow />
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={() => { setRan(true); void run(code); }} disabled={busy}>
             {busy ? <Loader2 className="animate-spin" /> : <Play />} Run
@@ -102,7 +103,7 @@ export function NotebookView({ src, text, fileName, colabUrl, downloadName }: { 
         c.type === "markdown" ? (
           <div key={i} className="pl-12"><Markdown>{c.source}</Markdown></div>
         ) : c.type === "code" ? (
-          <CodeCell key={i} cell={c} index={i} runAllTick={tick} />
+          <CodeCell key={i} cell={c} index={i} number={codeIdx.indexOf(i) + 1} runAllTick={tick} />
         ) : (
           <pre key={i} className="ml-12 whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-sm">{c.source}</pre>
         ),

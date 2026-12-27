@@ -14,6 +14,7 @@ import {
   MAX_FILE_BYTES,
   storagePathFor,
   type MaterialKind,
+  uploadProblem,
   withFileType,
 } from "@/lib/lms/live-materials";
 import { createClient } from "@/lib/supabase/client";
@@ -63,7 +64,7 @@ export function MaterialUpload({
     const { error } = await supabase.storage.from(LIVE_FILES_BUCKET).upload(path, withFileType(file, t.mime), { contentType: t.mime, upsert: false });
     if (error) {
       setBusy(false);
-      return setMsg({ ok: false, text: `Upload failed: ${error.message}` });
+      return setMsg({ ok: false, text: uploadProblem(error.message) });
     }
     const fd = new FormData();
     fd.set("sessionId", sessionId);
@@ -86,7 +87,7 @@ export function MaterialUpload({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="flex flex-col gap-2 sm:col-span-2">
-        <Label htmlFor={`file-${sessionId}`}>File (PDF or PowerPoint deck, .ipynb notebook, .py, notes, images, CSV; up to 25 MB)</Label>
+        <Label htmlFor={`file-${sessionId}`}>File (PDF, PowerPoint, Word, .ipynb notebook, .py, notes, images, CSV; up to 25 MB)</Label>
         <Input
           ref={inputRef}
           id={`file-${sessionId}`}

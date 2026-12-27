@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ExternalLink, Lock, Menu, SquareTerminal } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ExternalLink, FileText, Lock, Menu, SquareTerminal } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Logo } from "@/components/brand";
 import { SearchButton } from "@/components/search-button";
@@ -27,14 +27,8 @@ import { SITE_NAME } from "@/lib/seo";
 import { lessonUrl } from "@/lib/share-links";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { enrollCourse } from "@/app/learn/actions";
+import { lessonResources, parseLessonFileUrl } from "@/lib/lms/lesson-files";
 import { r2KeyFor } from "@/lib/video/r2";
-
-type Resource = { label: string; url: string };
-
-const asResources = (raw: unknown): Resource[] =>
-  (Array.isArray(raw) ? raw : []).filter(
-    (r): r is Resource => !!r && typeof r === "object" && typeof (r as Resource).url === "string" && typeof (r as Resource).label === "string" && /^https:\/\//.test((r as Resource).url),
-  );
 
 /** The id of a YouTube watch or short link, so it can play on the page; null for anything else. */
 function youtubeId(url: string): string | null {
@@ -44,10 +38,10 @@ function youtubeId(url: string): string | null {
 
 /** Resources that are YouTube videos, shown as players under the lesson. */
 const watchVideos = (raw: unknown) =>
-  asResources(raw).flatMap((r) => { const id = youtubeId(r.url); return id ? [{ id, label: r.label }] : []; });
+  lessonResources(raw).flatMap((r) => { const id = youtubeId(r.url); return id ? [{ id, label: r.label }] : []; });
 
 /** Every other resource stays a link. */
-const linkResources = (raw: unknown) => asResources(raw).filter((r) => !youtubeId(r.url));
+const linkResources = (raw: unknown) => lessonResources(raw).filter((r) => !youtubeId(r.url));
 
 
 type Params = PageProps<"/learn/[course]/[lesson]">["params"];
@@ -234,7 +228,7 @@ async function Player({ params }: { params: Params }) {
                       {linkResources(payload.content?.resources).map((r) => (
                         <li key={r.url}>
                           <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-primary hover:underline">
-                            <ExternalLink className="size-3.5" />{r.label}
+                            {parseLessonFileUrl(r.url) ? <FileText className="size-3.5" /> : <ExternalLink className="size-3.5" />}{r.label}
                           </a>
                         </li>
                       ))}

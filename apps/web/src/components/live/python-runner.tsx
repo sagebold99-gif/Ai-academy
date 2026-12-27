@@ -45,6 +45,8 @@ export function useRun(lang: LanguageId = "python") {
       if (e.type === "stdout") stdout += e.text;
     });
     if (r.result != null) add({ kind: "result", text: r.result });
+    // "Loading numpy", "Loaded numpy" help while you wait; once the run ends only what the code printed stays.
+    setLines((prev) => prev.filter((l) => l.kind !== "info"));
     for (const src of r.images) add({ kind: "image", src: `data:image/png;base64,${src}` });
     setBusy(false);
     return { ...r, stdout };

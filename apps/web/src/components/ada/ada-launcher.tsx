@@ -13,11 +13,16 @@ const loadPanel = () => import("./ada-panel");
 const AdaPanel = lazy(loadPanel);
 
 /**
- * No Ada while an exam is being taken (she would be a way round the exam's rules), nor on the Present page, which an
- * instructor shares with the class.
+ * No Ada while an exam is being taken (she would be a way round the exam's rules), nor on the pages an instructor has
+ * open during class: the Present page is shared with the class, and on the Teach page she covered the speaker notes.
  */
 export function hiddenOn(path: string): boolean {
-  return /^\/dashboard\/exams\/[^/]+/.test(path) || /^\/instructor\/present\/[^/]+/.test(path);
+  return /^\/dashboard\/exams\/[^/]+/.test(path) || /^\/instructor\/present\/[^/]+/.test(path) || /^\/instructor\/.+\/teach$/.test(path);
+}
+
+/** Instructor pages have Save and Delete buttons down the page, so there the button is only Ada's picture. */
+export function smallOn(path: string): boolean {
+  return /^\/instructor(\/|$)/.test(path);
 }
 
 /** Lesson pages have a sticky quiz bar at the bottom, so the button sits higher there. */
@@ -45,9 +50,9 @@ export function AdaLauncher() {
         <button ref={buttonRef} type="button" aria-label="Ask Ada, the AI support assistant" aria-haspopup="dialog" data-tour="ada"
           onPointerEnter={loadPanel} onFocus={loadPanel}
           onClick={() => { setMounted(true); setOpen(true); }}
-          className={cn(raisedOn(path) ? "bottom-28 sm:bottom-28" : "bottom-4 sm:bottom-5", "fixed right-4 z-50 flex items-center gap-2 rounded-full bg-primary p-1.5 sm:pr-4 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none sm:right-5 print:hidden")}>
+          className={cn(raisedOn(path) ? "bottom-28 sm:bottom-28" : "bottom-4 sm:bottom-5", !smallOn(path) && "sm:pr-4", "fixed right-4 z-50 flex items-center gap-2 rounded-full bg-primary p-1.5 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none sm:right-5 print:hidden")}>
           <AgentAvatar agent={ADA.avatar} icon className="size-9 ring-2 ring-primary-foreground/80" />
-          <span className="hidden sm:inline">Ask Ada</span>
+          {!smallOn(path) && <span className="hidden sm:inline">Ask Ada</span>}
         </button>
       )}
       {/* Kept mounted after the first open, so closing and opening again keeps the conversation and any answer in progress. */}

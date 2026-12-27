@@ -37,8 +37,9 @@ Student batches (Rishi, 2026-12-27): admins group a course's students into batch
 their own live classes, and see an overview of each. Attendance isn't recorded yet. [student-batches.md](student-batches.md).
 
 Instructor side test and fixes (Rishi, 2026-12-27, "Build them"): a scheduled class can be edited, Delete asks first
-and also removes the uploaded files, and a Present window for screen sharing leaves the speaker notes out. Offered, not
-started: Word and PowerPoint shown in the page, "View as learner", file uploads in lessons, quieter notebook output.
+and also removes the uploaded files, and a Present window for screen sharing leaves the speaker notes out. The other five
+("Build the five"): Word and PowerPoint in the page, "View as learner", files in lessons with a preview of the notes,
+quieter notebook output, Ask Ada out of the way. Migration `20270111000000_instructor_files.sql` waits for Rishi's yes.
 [live-class-toolkit.md](live-class-toolkit.md).
 
 Production-readiness NOW items (Rishi, 2026-12-27, "Can we implement this?" about his production-ready plan): 13 items

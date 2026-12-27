@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_RESOURCES, parseLessonFileUrl } from "@/lib/lms/lesson-files";
 
 /** Builder (instructor/admin) input schemas. The database re-checks every one of these. */
 
@@ -98,12 +99,12 @@ export const lessonCreateSchema = z.object({
 });
 export const lessonIdSchema = z.object({ lessonId: z.uuid() });
 
-const resourcesSchema = lines(20, 600).transform((rows, ctx) => {
+const resourcesSchema = lines(MAX_RESOURCES, 640).transform((rows, ctx) => {
   const out: { label: string; url: string }[] = [];
   for (const row of rows) {
-    // "Label | https://…" or just a URL
+    // "Label | https://…", "Label | /api/lesson-files/…" for an uploaded file, or just a URL
     const [a, b] = row.includes("|") ? row.split("|").map((x) => x.trim()) : [row, row];
-    if (!b || !/^https:\/\/\S+$/.test(b) || b.length > 500) {
+    if (!b || !(/^https:\/\/\S+$/.test(b) || parseLessonFileUrl(b)) || b.length > 500) {
       ctx.addIssue({ code: "custom", message: `Not an https link: ${row.slice(0, 60)}` });
       return z.NEVER;
     }
@@ -127,6 +128,8 @@ export const lessonUpdateSchema = z
     resources: resourcesSchema,
   })
   .superRefine((v, ctx) => {
+    if (v.resources.some((r) => { const f = parseLessonFileUrl(r.url); return f && f.lessonId !== v.lessonId; }))
+      ctx.addIssue({ code: "custom", path: ["resources"], message: "A file here belongs to another lesson. Upload it to this one." });
     if (v.video_provider && !v.video_ref) ctx.addIssue({ code: "custom", path: ["video_ref"], message: "Add the video link or ID" });
     if (!v.video_provider && v.video_ref) ctx.addIssue({ code: "custom", path: ["video_provider"], message: "Pick where the video is hosted" });
     if (v.video_provider === "url" && v.video_ref && !/^https:\/\/\S+$/.test(v.video_ref))
