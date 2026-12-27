@@ -1,0 +1,1 @@
+_2026-12-27: site check PR open (old "AI Academy" text renamed, Career help covers all 6 courses, AI news linked from the menu and footer, Ada button no longer covers the footer, stricter news summaries; no database change). Five database updates are still not on production because the prod database secret is wrong: [site-check-2026-12-27.md](../site-check-2026-12-27.md)._

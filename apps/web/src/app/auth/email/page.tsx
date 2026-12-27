@@ -24,7 +24,7 @@ async function Content({ searchParams }: PageProps<"/auth/email">) {
       <input type="hidden" name="type" value={link.type} />
       <input type="hidden" name="next" value={link.next} />
       <p className="text-sm text-muted-foreground">Press the button to finish signing in on this device.</p>
-      <Button type="submit" className="w-full">Sign in to AI Academy</Button>
+      <Button type="submit" className="w-full">Sign in to Ship AI Academy</Button>
     </form>
   );
 }

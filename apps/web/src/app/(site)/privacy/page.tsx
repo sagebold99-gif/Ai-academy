@@ -6,7 +6,7 @@ import { legalDetails } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "What personal data AI Academy collects, why, who it is shared with, and your rights.",
+  description: "What personal data Ship AI Academy collects, why, who it is shared with, and your rights.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -17,7 +17,7 @@ async function PrivacyContent() {
   return (
     <LegalPage
       title="Privacy policy"
-      intro={<p>This policy explains what personal data {d.name} collects when you use AI Academy, why, who it&apos;s shared with, and the choices you have. We follow India&apos;s Digital Personal Data Protection Act, 2023.</p>}
+      intro={<p>This policy explains what personal data {d.name} collects when you use Ship AI Academy, why, who it&apos;s shared with, and the choices you have. We follow India&apos;s Digital Personal Data Protection Act, 2023.</p>}
     >
       <section>
         <h2>What we collect</h2>
@@ -74,7 +74,7 @@ async function PrivacyContent() {
 
       <section>
         <h2>Children</h2>
-        <p>AI Academy is for adults. If you&apos;re under 18, please don&apos;t create an account without a parent or guardian&apos;s consent.</p>
+        <p>Ship AI Academy is for adults. If you&apos;re under 18, please don&apos;t create an account without a parent or guardian&apos;s consent.</p>
       </section>
 
       <section>

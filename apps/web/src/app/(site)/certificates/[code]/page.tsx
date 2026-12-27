@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/certificates/[cod
   const robots = { index: false, follow: false };
   if (!cert || cert.revoked) return { title: "Certificate", robots };
   const title = `${cert.recipient_name} · ${cert.course_title}`;
-  const description = `Certificate of completion issued by AI Academy on ${formatDate(cert.issued_at, "long")}. Certificate ID ${cert.code}.`;
+  const description = `Certificate of completion issued by Ship AI Academy on ${formatDate(cert.issued_at, "long")}. Certificate ID ${cert.code}.`;
   return {
     title,
     description,
@@ -78,7 +78,7 @@ async function Certificate({ params }: { params: Promise<{ code: string }> }) {
       ) : (
         <p className="flex items-start gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200 print:hidden">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-          Verified. AI Academy issued this certificate to {cert.recipient_name}, and it is valid.
+          Verified. Ship AI Academy issued this certificate to {cert.recipient_name}, and it is valid.
         </p>
       )}
 

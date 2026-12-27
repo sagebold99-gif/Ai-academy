@@ -9,7 +9,7 @@ import { canBookSession, getCareerSkills, getMySkillCheck, getSkillModules } fro
 
 export const metadata: Metadata = {
   title: "Career help",
-  description: "Practise soft skills with one-minute work scenes, and turn an AI Academy course into a portfolio, a better resume and a stronger interview.",
+  description: "Practise soft skills with one-minute work scenes, and turn a Ship AI Academy course into a portfolio, a better resume and a stronger interview.",
   alternates: { canonical: "/careers" },
 };
 
@@ -28,6 +28,21 @@ const TOPICS: { course: string; slug: string; points: string[] }[] = [
     course: "Agentic System Design",
     slug: "agentic-system-design",
     points: ["When not to build an agent", "Tool design, context and memory", "Guardrails, human approval and agent evals"],
+  },
+  {
+    course: "Forward Deployed AI Engineer",
+    slug: "forward-deployed-ai-engineer",
+    points: ["Turning a messy first customer call into a scoped plan", "Connecting to the customer's own data and systems without breaking them", "Handing over a system the customer can run without you"],
+  },
+  {
+    course: "Data Science: From Questions to Decisions",
+    slug: "data-science",
+    points: ["Turning a vague business question into one data can answer", "Checking and cleaning data before you trust a number", "Explaining a result and how sure you are to the people who decide"],
+  },
+  {
+    course: "Machine Learning in Practice",
+    slug: "machine-learning",
+    points: ["Picking a baseline and a metric that match the decision", "Validation that doesn't leak, and tests that catch drift", "Shipping a model and knowing when to retrain it"],
   },
 ];
 

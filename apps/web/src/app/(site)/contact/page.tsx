@@ -7,7 +7,7 @@ import { legalDetails } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Contact us",
-  description: "How to reach AI Academy about courses, payments, refunds or your account.",
+  description: "How to reach Ship AI Academy about courses, payments, refunds or your account.",
   alternates: { canonical: "/contact" },
 };
 
