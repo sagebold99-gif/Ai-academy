@@ -172,7 +172,7 @@ function CampaignCard({ c, now, canEdit }: { c: AdminCampaign; now: number; canE
 export default async function CampaignsPage() {
   await requireRole(["admin"], "/admin/campaigns");
   const supabase = await createClient();
-  // The campaign functions come with migration 20270102000000. Until it is on this database the calls fail and the page
+  // The campaign functions come with migration 20270104000000. Until it is on this database the calls fail and the page
   // says so; it never throws for that.
   const [list, calendar, owner, team] = await Promise.all([
     campaignRpc(supabase, "admin_campaigns", {}),

@@ -51,7 +51,7 @@ insert into t select 'anon_fns', coalesce(jsonb_agg(p.proname order by p.proname
    -- the copied question and answer and the course and lesson names, never who asked.
    -- course_video_lessons: course page labels (20261231300000); ids of a published course's lessons that have a video,
    -- never the video address.
-   -- active_campaign: the offer that is on now (20270102000000); its name, code, discount, banner line and last moment,
+   -- active_campaign: the offer that is on now (20270104000000); its name, code, discount, banner line and last moment,
    -- all of them public on the site while it runs. newsletter_subscribe_offers: the sign-up with the offers choice.
    and p.proname not in ('is_staff', 'verify_certificate', 'news_feed', 'site_feed', 'course_public_extras', 'site_live_summary',
                          'active_campaign', 'course_video_lessons', 'newsletter_subscribe_offers',

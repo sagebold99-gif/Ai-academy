@@ -8,7 +8,7 @@ import { istDay, parseActiveCampaign, type ActiveCampaign, type AdminCampaign, t
 import { visitorKey } from "@/lib/campaign-visitor";
 
 /**
- * Occasion campaigns (supabase/migrations/20270102000000_sales_campaigns.sql, docs/automation/campaigns.md): a 5 to 10
+ * Occasion campaigns (supabase/migrations/20270104000000_sales_campaigns.sql, docs/automation/campaigns.md): a 5 to 10
  * percent discount on course fees for at most 7 days. The discount is an ordinary coupon, so prices, GST and orders
  * stay in the database; this file only reads which campaign is on and counts who saw it.
  *

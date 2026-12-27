@@ -70,7 +70,7 @@ calendar row, at most 14 days ahead
 
 | Piece | Path |
 |---|---|
-| Tables, limits, scanner, approvals, numbers, admin functions | `supabase/migrations/20270102000000_sales_campaigns.sql` |
+| Tables, limits, scanner, approvals, numbers, admin functions | `supabase/migrations/20270104000000_sales_campaigns.sql` |
 | SQL tests | `supabase/tests/99_zzzzzzzz_campaigns_test.sql` |
 | The agent | `services/content/src/agents/marketing/campaign-manager.ts`, contracts in `contracts.ts`, tests in `services/content/tests/campaign-manager.test.ts` |
 | Persona, picture, labels | `packages/shared/src/personas.ts`, `avatars.ts`, `agents.ts` |

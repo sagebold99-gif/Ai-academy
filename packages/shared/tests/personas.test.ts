@@ -81,7 +81,7 @@ describe("personas stay in step with the database and the docs", () => {
 
 describe("personas match the database rows", () => {
   // The first 26 agents got their names in one migration; an agent added later brings its own row.
-  const sql = ["20261226800000_ops_agents_daily.sql", "20270102000000_sales_campaigns.sql"]
+  const sql = ["20261226800000_ops_agents_daily.sql", "20270104000000_sales_campaigns.sql"]
     .map((f) => readFileSync(fileURLToPath(new URL(`../../../supabase/migrations/${f}`, import.meta.url)), "utf8")).join("\n");
   it("sets each agent's persona name and duty as this file has them", () => {
     for (const p of all) expect(sql).toContain(`('${p.key}', '${p.name}', '${p.duty}')`);

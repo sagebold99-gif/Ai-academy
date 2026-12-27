@@ -9,7 +9,7 @@ import { newsletterSignupSchema, newsletterTokenSchema } from "@/lib/validation/
 // and answers the same way whether or not an address is already on the list.
 export const subscribeNewsletter = action({ schema: newsletterSignupSchema, roles: "public" }, async ({ email, offers }) => {
   const supabase = await createClient();
-  // The same sign-up, plus whether the person also wants offer emails (migration 20270102000000). The choice is saved
+  // The same sign-up, plus whether the person also wants offer emails (migration 20270104000000). The choice is saved
   // only while the address is not confirmed yet, so the confirmation link ratifies it.
   let { error } = await campaignRpc(supabase, "newsletter_subscribe_offers", { _email: email, _offers: offers });
   // Until that migration is on this database, sign up for the newsletter alone, as before.
