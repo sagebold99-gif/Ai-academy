@@ -1,0 +1,1 @@
+_2026-12-27: AI news page redesign PR open (cards with a drawn picture and a header of their own, a row to swipe left and right with buttons and arrow keys, and a newsletter sign-up in the top section only; no database change): [news-page.md](../../news-page.md)._
