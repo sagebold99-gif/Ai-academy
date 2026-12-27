@@ -31,7 +31,7 @@ function interactive(children: ReactNode): ReactNode {
     case "calc":
       return <Calc block={block} body={md(block.body)} />;
     case "playground":
-      return <Playground title={block.title} body={md(block.body)} code={block.code} expect={block.expect} />;
+      return <Playground title={block.title} language={block.language} body={md(block.body)} code={block.code} expect={block.expect} />;
   }
 }
 
