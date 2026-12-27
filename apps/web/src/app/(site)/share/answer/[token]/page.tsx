@@ -13,7 +13,7 @@ import { formatDate } from "@/lib/locale";
 // isn't passed on to sites linked from here.
 export const metadata: Metadata = {
   title: "A shared tutor answer",
-  description: "A question about a lesson and the answer from the AI Academy tutor.",
+  description: "A question about a lesson and the answer from the Ship AI Academy tutor.",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

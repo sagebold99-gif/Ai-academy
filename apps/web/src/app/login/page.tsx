@@ -32,7 +32,7 @@ export default function LoginPage(props: PageProps<"/login">) {
       <Logo />
       <Card className="animate-fade-up w-full max-w-sm shadow-xl shadow-primary/5">
         <CardHeader>
-          <CardTitle>Sign in to AI Academy</CardTitle>
+          <CardTitle>Sign in to Ship AI Academy</CardTitle>
         </CardHeader>
         <CardContent>
           <Suspense fallback={<div className="h-56" />}>

@@ -12,7 +12,7 @@ export default function UnsubscribeNewsletterPage(props: LinkPageProps) {
       <div className="flex flex-col gap-2">
         <MailX className="size-8 text-primary" />
         <h1 className="text-2xl font-semibold tracking-tight">Unsubscribe from the newsletter</h1>
-        <p className="text-sm text-muted-foreground">Press the button and we&rsquo;ll stop sending you the AI Academy newsletter.</p>
+        <p className="text-sm text-muted-foreground">Press the button and we&rsquo;ll stop sending you the Ship AI Academy newsletter.</p>
       </div>
       <Suspense fallback={<div className="h-10" />}>
         <LinkForm {...props} action={unsubscribeNewsletter} label="Unsubscribe" pendingText="Unsubscribing…" />
