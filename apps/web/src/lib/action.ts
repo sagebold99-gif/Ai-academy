@@ -20,6 +20,7 @@ export const LIMITS = {
   money: { bucket: "money", max: 20, windowSeconds: 600 },
   submit: { bucket: "submit", max: 30, windowSeconds: 600 },
   settings: { bucket: "settings", max: 30, windowSeconds: 600 },
+  share: { bucket: "share", max: 20, windowSeconds: 600 },
 } as const satisfies Record<string, RateLimit>;
 
 /** True when the user is over the limit. Fails open if the counter can't be reached, so a database hiccup never locks people out. */

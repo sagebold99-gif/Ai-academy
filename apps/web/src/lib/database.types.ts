@@ -5,7 +5,7 @@ import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/share
 import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
-  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions };
+  public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions & ShareFunctions };
 };
 export type Json = import("./database.generated").Json;
 export type { AppRole } from "@academy/shared/roles";
@@ -673,3 +673,15 @@ export type SkillResult = {
 };
 export type SkillCheckResult = { submitted_at: string; skills: SkillResult[] };
 export type SkillCheckTotals = { enough: boolean; skills: { title: string; people: number; average: number }[] };
+
+/** Share links for tutor answers, migration 20270101000000_shared_tutor_answers.sql. */
+type ShareFunctions = {
+  learn_share_answer: { Args: { _question: string }; Returns: string };
+  learn_revoke_shared_answer: { Args: { _token: string }; Returns: boolean };
+  shared_answer_by_token: { Args: { _token: string }; Returns: SharedAnswer[] };
+};
+/** What the public share page shows: the copied question and answer and where they came from. Nothing about who asked. */
+export type SharedAnswer = {
+  question: string; answer: string; answered_by: "tutor" | "staff"; course_title: string; course_slug: string;
+  lesson_title: string | null; lesson_slug: string | null; shared_at: string;
+};

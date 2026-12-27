@@ -1,6 +1,6 @@
 "use client";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { ArrowUp, UserRound } from "lucide-react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { ArrowUp, Check, Link2, UserRound } from "lucide-react";
 import { AgentAvatar } from "@/components/agent-avatar";
 import { DraftIndicator, useDraft } from "@/components/autosave";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,8 @@ import { idleState, type ActionState } from "@/lib/action-state";
 import type { MyQuestion } from "@/lib/database.types";
 import { thinkingLine, type TutorPersona } from "@/lib/tutor-persona";
 import { cn, formatShortDateTime } from "@/lib/utils";
-import { askTutor } from "@/app/learn/actions";
+import { copyText } from "@/components/copy-link-button";
+import { askTutor, shareTutorAnswer, stopSharingAnswer } from "@/app/learn/actions";
 
 
 function TutorAvatar({ size = "md" }: { size?: "sm" | "md" }) {
@@ -47,8 +48,9 @@ export function ThinkingBubble({ persona }: { persona: TutorPersona }) {
   );
 }
 
-function Message({ who, children, meta, persona, fresh }: {
+function Message({ who, children, meta, persona, fresh, footer }: {
   who: "learner" | "tutor" | "teacher"; children: React.ReactNode; meta?: string; persona: TutorPersona; fresh?: boolean;
+  footer?: React.ReactNode;
 }) {
   if (who === "learner") {
     return (
@@ -69,6 +71,7 @@ function Message({ who, children, meta, persona, fresh }: {
         </span>
         <div className="whitespace-pre-wrap rounded-2xl rounded-bl-sm border border-border bg-card px-3.5 py-2.5 text-sm">{children}</div>
         {meta && <span className="text-[11px] text-muted-foreground">{meta}</span>}
+        {footer}
       </div>
     </li>
   );
@@ -183,7 +186,8 @@ function QuestionAndAnswer({ q, persona, fresh }: { q: MyQuestion; persona: Tuto
     <>
       <Message who="learner" persona={persona} meta={formatShortDateTime(q.created_at)}>{q.question}</Message>
       {q.status === "answered" && q.answer ? (
-        <Message who={q.answered_by === "staff" ? "teacher" : "tutor"} persona={persona} fresh={fresh}>{q.answer}</Message>
+        <Message who={q.answered_by === "staff" ? "teacher" : "tutor"} persona={persona} fresh={fresh}
+          footer={<ShareAnswer questionId={q.id} />}>{q.answer}</Message>
       ) : q.status === "closed" ? (
         <li className="pl-10 text-xs text-muted-foreground">Closed without an answer.</li>
       ) : (
@@ -193,5 +197,51 @@ function QuestionAndAnswer({ q, persona, fresh }: { q: MyQuestion; persona: Tuto
         </li>
       )}
     </>
+  );
+}
+
+/**
+ * "Copy link" under an answer: makes a share link (a copy of this question and answer only, on a page anyone with the
+ * link can open) and copies it. "Stop sharing" turns the link off.
+ */
+function ShareAnswer({ questionId }: { questionId: string }) {
+  const [pending, start] = useTransition();
+  const [shared, setShared] = useState<{ url: string; token: string; copied: boolean } | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const share = () => start(async () => {
+    const fd = new FormData();
+    fd.set("questionId", questionId);
+    const r = await shareTutorAnswer(idleState, fd);
+    if (r.status !== "ok" || !r.data) { setMsg(r.status === "error" ? r.message : "Something went wrong"); return; }
+    const copied = await copyText(r.data.url);
+    setShared({ ...r.data, copied });
+    setMsg(copied ? "Link copied. Anyone with it can read this question and answer." : "Copy this link. Anyone with it can read this question and answer.");
+  });
+
+  const stop = () => start(async () => {
+    if (!shared) return;
+    const fd = new FormData();
+    fd.set("token", shared.token);
+    const r = await stopSharingAnswer(idleState, fd);
+    if (r.status === "ok") { setShared(null); setMsg("Link turned off."); } else setMsg(r.status === "error" ? r.message : "Something went wrong");
+  });
+
+  const btn = "inline-flex items-center gap-1 rounded px-1 text-[11px] font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={share} disabled={pending} className={btn}>
+          {shared?.copied ? <Check className="size-3 text-success" aria-hidden /> : <Link2 className="size-3" aria-hidden />}
+          {shared ? "Copy link again" : "Copy link to this answer"}
+        </button>
+        {shared && <button type="button" onClick={stop} disabled={pending} className={btn}>Stop sharing</button>}
+      </div>
+      {shared && !shared.copied && (
+        <input readOnly value={shared.url} aria-label="Share link" onFocus={(e) => e.currentTarget.select()}
+          className="h-7 w-full max-w-sm rounded-md border border-input bg-background px-2 text-[11px]" />
+      )}
+      {msg && <span className="text-[11px] text-muted-foreground" role="status">{msg}</span>}
+    </div>
   );
 }
