@@ -12,22 +12,18 @@ No agent talks to another one freely. Each finished task may hand work on, only 
 database refuses anything else ([v2-runtime.md](v2-runtime.md)). Every hand-off, try and failure was already written to
 `ops.task_events`; until now no page showed it.
 
-What the live records said for the 7 days up to 2026-12-28, 8:20 AM IST:
+What the event log showed on 2026-12-28 (the totals are on the page, not in this public repository):
 
-| Question | Answer |
-|---|---|
-| Pieces of work started | 60, of which 21 came from people |
-| Hand-offs between agents | 87, plus 72 to the superadmin |
-| Wait inside one run | 0 to 2 seconds |
-| Wait when the Quality gate sent a draft back | about 2 minutes, for the next tick of the clock |
-| Time until the superadmin decided | about 5.7 hours (median) |
+- Inside one run, the next agent starts within a second or two.
+- A draft that the Quality gate sent back waited about two minutes, for the next tick of the clock.
+- The longest wait by far is the superadmin's decision.
 
 ## 2. Persona, tools and skills
 
 | Need | Answer | Why |
 |---|---|---|
 | **Persona** | No new ones | All 27 agents have one ([personas.md](personas.md)). 18 ask a language model, and each prompt starts with the persona. 9 follow fixed rules, so theirs is only shown on Agent team |
-| **Tools** | The look-ups of [desk-tools.md](desk-tools.md) were the missing part | The Quality gate failed 19 of 24 help drafts, mostly because the Help desk lacked facts. Every check since the look-ups went live on 2026-12-27 passed, though that is only a handful so far |
+| **Tools** | The look-ups of [desk-tools.md](desk-tools.md) were the missing part | Before them, the Quality gate failed most help drafts because the Help desk lacked facts. The first few checks after them all passed |
 | **Skills** | None | What an agent may do is its task type, its prompt and its look-ups, all picked by code. A separate skill layer would add a choice for the model and no new ability |
 | **Keys** | YouTube and Instagram | The Community manager, Publisher and Analyst wait for these, not for instructions |
 
