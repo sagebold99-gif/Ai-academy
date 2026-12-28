@@ -1,7 +1,8 @@
 import { safeRunError } from "@academy/shared/agents";
 import { dispatchHandler } from "./agents/dispatcher.js";
 import { runHelpTests, type HelpTestRepo } from "./agents/help-tests.js";
-import { admissionsAll, financeClerk, learnerSuccess, qualityGate } from "./agents/office/index.js";
+import { discussionHandler } from "./agents/handed/discussion.js";
+import { admissionsAll, byType, financeClerk, learnerSuccess, qualityGate, reliability } from "./agents/office/index.js";
 import { runAgent, type Handler, type TaskRepo } from "./agents/runtime.js";
 import { canSearch, resourcesHandler, type WebOptions } from "./agents/resources.js";
 import { supportHandler } from "./agents/support.js";
@@ -35,11 +36,13 @@ export async function runHelpDesk(opts: {
     if (!keepGoing()) return [];
     return (await asAgent(ops, job, () => runAgent({ agent, repo: tasks, handler, limit, log }), log)).result?.handedTo ?? [];
   };
-  await step("dispatch", "dispatcher", dispatchHandler(llmForRoute(llm, "hub-private", "dispatch")));
+  const routed = await step("dispatch", "dispatcher", dispatchHandler(llmForRoute(llm, "hub-private", "dispatch")));
   // Trust and safety (step R4) gets tickets only while it is on; its own words check needs the private route too.
   const safetyLlm = llmForRoute(llm, "hub-private", "safety-screen");
-  if (safetyLlm) await step("safety-screen", "trust-safety", safetyHandler(safetyLlm));
+  if (safetyLlm) routed.push(...await step("safety-screen", "trust-safety", safetyHandler(safetyLlm)));
   else log("safety-screen: no private LLM hub gateway is set (CONTENT_LLM_PRIVATE_GATEWAY); its tasks wait");
+  // Lesson faults, while the superadmin has handed them over (docs/automation/hand-overs.md).
+  if (routed.includes("fault.check")) await step("fault-check", "reliability", reliability(siteHost));
   // The front office (docs/automation/operations.md): payment and onboarding questions, and emails from strangers.
   const office = llmForRoute(llm, "hub-private", "payment-answer") !== null && ((await tasks.office?.()) ?? false);
   if (office) {
@@ -63,13 +66,18 @@ export async function runHelpDesk(opts: {
 }
 
 /**
- * Ada's web searches for lessons (resources.find). Outside asAgent on purpose: three failed runs in a row stop an
+ * Ada's web searches for lessons (resources.find) and her answers in course discussions (discussion.answer). Outside asAgent on purpose: three failed runs in a row stop an
  * agent, and a website's outage must never stop the tutor. The task itself keeps the error.
  */
-export async function runResources(opts: { tasks: TaskRepo; llm: LlmOptions | null; web: WebOptions; limit: number; log: Log }): Promise<void> {
+export async function runResources(opts: { tasks: TaskRepo; llm: LlmOptions | null; web: WebOptions; limit: number; log: Log }): Promise<string[]> {
   const llm = llmForRoute(opts.llm, "hub-private", "lesson-resources");
-  if (!llm) return opts.log("lesson-resources: no private LLM hub gateway is set; searches wait");
-  await runAgent({ agent: "tutor", repo: opts.tasks, handler: resourcesHandler(llm, opts.web, opts.log), limit: opts.limit, log: opts.log });
+  const answers = llmForRoute(opts.llm, "hub-private", "discussion-answer");
+  if (!llm || !answers) {
+    opts.log("lesson-resources: no private LLM hub gateway is set; searches wait");
+    return [];
+  }
+  const handler = byType({ "resources.find": resourcesHandler(llm, opts.web, opts.log), "discussion.answer": discussionHandler(answers) });
+  return (await runAgent({ agent: "tutor", repo: opts.tasks, handler, limit: opts.limit, log: opts.log })).handedTo;
 }
 
 /**
@@ -114,7 +122,15 @@ export async function runLearnerWork(opts: {
   };
   await quietly(() => asAgent(ops, "tutor-answer", () => runTutor({ repo: learn, llm: llmForRoute(llm, "hub-private", "tutor-answer"), limit, log }), log));
   await quietly(() => runHelpDesk({ tasks, ops, llm, siteHost, limit, log, keepGoing }));
-  if (keepGoing()) await quietly(() => runResources({ tasks, llm, web: opts.web ?? {}, limit: 1, log }));
+  if (keepGoing()) {
+    await quietly(async () => {
+      const next = await runResources({ tasks, llm, web: opts.web ?? {}, limit: 1, log });
+      // Vera checks Ada's answer in the same run, so the class doesn't wait for the clock's next turn.
+      if (next.includes("discussion.check") && keepGoing()) {
+        await asAgent(ops, "quality-check", () => runAgent({ agent: "quality-gate", repo: tasks, handler: qualityGate(llm, siteHost), limit: 1, log }), log);
+      }
+    });
+  }
   // Same routes and prompts as real requests, under their own tag.
   const support = llmForRoute(llm, "hub-private", "support-reply");
   const quality = llmForRoute(llm, "hub-private", "quality-check");

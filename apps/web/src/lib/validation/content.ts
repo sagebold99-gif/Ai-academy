@@ -11,6 +11,8 @@ export const setStoryStatusSchema = z.object({
   status: z.enum(STORY_STATUSES),
 });
 
+export const takeOffSiteSchema = z.object({ storyId: z.uuid() });
+
 const webLink = z.url({ protocol: /^https?$/ }).max(2000);
 
 export const addStorySchema = z.object({

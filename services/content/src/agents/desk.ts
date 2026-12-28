@@ -49,7 +49,7 @@ export type Source = { key: string; who: string; data: unknown };
 export type Gathered = { sources: Source[]; lesson: DeskLesson | null };
 
 /** What this request may be answered from. `everything`: the second look, when the first didn't cover it. */
-export function gather(t: { subject: string; body: string; category: Category }, desk: Desk, memory: MemoryItem[], everything = false): Gathered {
+export function gather(t: { subject: string; body: string; category: Category; site_test?: string[] | undefined }, desk: Desk, memory: MemoryItem[], everything = false): Gathered {
   const text = `${t.subject}\n${t.body.replace(/\(Sent from the AI assistant on [^)]*\)/g, "")}`;
   const sources: Source[] = [];
   const { lesson } = desk;
@@ -59,6 +59,7 @@ export function gather(t: { subject: string; body: string; category: Category },
       data: { title: lesson.title, course: lesson.course, page: lesson.path, text: fitLessonText(lesson.text, text, 7000) },
     });
   }
+  if (t.site_test?.length) sources.push({ key: "site_test", who: "Ojas tested the lesson", data: t.site_test });
   for (const l of LOOKUPS) {
     const rows = l.key === "site" ? desk.site.map((k) => SITE_LABEL[k]).filter(Boolean) : desk[l.key];
     // Orders only ever go along when the request is about money.
@@ -120,6 +121,6 @@ const line = (v: unknown): string =>
 /** What the specialists found, in words for the superadmin's card. */
 export function factSections(sources: Source[]): { label: string; text: string }[] {
   return sources
-    .filter((s) => LOOKUPS.some((l) => l.key === s.key) && s.key !== "catalogue")
+    .filter((s) => s.key === "site_test" || (LOOKUPS.some((l) => l.key === s.key) && s.key !== "catalogue"))
     .map((s) => ({ label: s.who, text: (Array.isArray(s.data) ? s.data.map(line).join("\n") : line(s.data)).slice(0, 2000) }));
 }

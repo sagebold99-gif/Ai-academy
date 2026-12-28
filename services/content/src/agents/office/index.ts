@@ -1,6 +1,11 @@
 import { llmForRoute, type LlmOptions } from "../../llm.js";
 import { admissionsHandler, ADMISSIONS_ROUTE } from "../academics/admissions-advisor.js";
 import { financeHandler } from "../platform/finance-clerk.js";
+import { discussionCheckHandler } from "../handed/discussion.js";
+import { examCheckHandler } from "../handed/exam-check.js";
+import { faultHandler } from "../handed/fault-check.js";
+import { notesCheckHandler } from "../handed/notes-check.js";
+import { reliabilityHandler } from "../platform/reliability.js";
 import { qualityHandler } from "../quality.js";
 import type { Handler } from "../runtime.js";
 import { admissionsCheckHandler } from "./admissions-check.js";
@@ -39,9 +44,17 @@ export function admissionsAll(llm: LlmOptions | null, host: string | null): Hand
   });
 }
 
+/** Ojas: the daily health check, and the lesson a help request says doesn't work. */
+export const reliability = (host: string | null): Handler =>
+  byType({ "reliability.check": reliabilityHandler(), "fault.check": faultHandler(siteFor(host)) });
+
 export const qualityGate = (llm: LlmOptions | null, host: string | null): Handler =>
   byType({
     "quality.check": qualityHandler(llmForRoute(llm, "hub-private", "quality-check"), host),
     "facts.check": with_(llm, "facts-check", (l) => factsCheckHandler(l, siteFor(host))),
     "admissions.check": with_(llm, "admissions-check", admissionsCheckHandler),
+    // Work the superadmin handed over (docs/automation/hand-overs.md).
+    "assessment.check": with_(llm, "assessment-check", examCheckHandler),
+    "notes.check": with_(llm, "notes-check", (l) => notesCheckHandler(l, host)),
+    "discussion.check": with_(llm, "discussion-check", (l) => discussionCheckHandler(l, host)),
   });

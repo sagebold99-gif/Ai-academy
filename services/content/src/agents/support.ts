@@ -62,7 +62,7 @@ export function buildDeskMessage(t: SupportReplyInput, sources: Source[]): strin
 
 /** The hand-off for a request the agents can't answer: never a filler reply (the superadmin's words, or a note back). */
 export function needsAnswer(t: RoutedTicket, desk: Desk, sources: Source[], why: string, opts: { soFar?: string; findings?: string[] } = {}): Handoff {
-  const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent };
+  const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent, ...(t.site_test ? { site_test: t.site_test } : {}) };
   return {
     type: "support.open",
     input: {
@@ -96,7 +96,7 @@ async function deskReply(llm: LlmOptions, t: SupportReplyInput, ctx: TaskContext
       handoffs: [needsAnswer(t, desk, sources, "Ada couldn't settle this, so they raised a ticket for a person.")],
     };
   }
-  const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent };
+  const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent, ...(t.site_test ? { site_test: t.site_test } : {}) };
   let sources: Source[] = [];
   let used: string[] = [];
   let reply = "";
@@ -157,7 +157,7 @@ export function supportHandler(llm: LlmOptions, notesLlm: LlmOptions | null = nu
     const a = await askModel({ llm, system: SUPPORT_SYSTEM, user: buildSupportMessage(t, ctx), schema: supportAnswer });
     const used = [...new Set(a.value.used_notes.filter((k) => notes.has(k)))].slice(0, 10);
     const confident = a.value.confident && used.length > 0 && t.category !== "billing";
-    const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent };
+    const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent, ...(t.site_test ? { site_test: t.site_test } : {}) };
     return {
       output: { confident, used_notes: used, round: t.round ?? 0, _meta: { prompt: SUPPORT_PROMPT, route: llm.model, model: a.model } },
       handoffs: [{ type: "quality.check", input: { ...base, reply: a.value.reply, used_notes: used, confident } }],

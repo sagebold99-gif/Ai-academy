@@ -9,7 +9,7 @@ import { MetaCard, MetaList, type Meta } from "@/components/ui/meta-card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import type { Activity, ActivityAgent, Trace, TraceStep } from "@/lib/database.types";
 import {
-  lookedAt, partyName, PERIODS, quietText, scopeName, span, splitAgents, stepFacts, stepFindings, stepResult, stuckText, tracePath,
+  byKind, lookedAt, partyName, PERIODS, quietText, scopeName, span, splitAgents, stepFacts, stepFindings, stepResult, stuckText, tracePath,
   traceState, traceTitle, verdicts, verdictText, type Verdict,
 } from "@/lib/ops/activity-view";
 import { cn, formatDateTime, formatNumber } from "@/lib/utils";
@@ -149,6 +149,7 @@ export function ActivityHeading() {
 export function ActivityView({ a, traces, days, agent, isOwner }: { a: Activity; traces: Trace[]; days: number; agent: string | null; isOwner: boolean }) {
   const { busy, quiet } = splitAgents(a.agents);
   const said = verdicts(a.decided);
+  const kinds = byKind(a.decided);
   const most = Math.max(1, ...a.flow.map((f) => f.n));
   const stopped = a.agents.filter((x) => x.stopped_at);
   const thinkers = a.agents.filter((x) => AGENT_SETUP[x.key as PersonaKey]?.thinks === "model");
@@ -202,7 +203,7 @@ export function ActivityView({ a, traces, days, agent, isOwner }: { a: Activity;
             { label: "Handed from agent to agent", value: formatNumber(a.totals.handed_on) },
             { label: isOwner ? "Handed to you" : "Handed to the superadmin", value: formatNumber(a.totals.to_owner) },
             ...(span(a.totals.owner_wait_s) ? [{ label: isOwner ? "Your usual time to decide" : "Usual time to a decision", value: span(a.totals.owner_wait_s) }] : []),
-            { label: isOwner ? "Replies sent without you" : "Replies sent without a person", value: formatNumber(a.totals.alone) },
+            { label: isOwner ? "Finished without you" : "Finished without a person", value: formatNumber(a.totals.alone) },
           ]} />
         </CardContent>
       </Card>
@@ -219,6 +220,54 @@ export function ActivityView({ a, traces, days, agent, isOwner }: { a: Activity;
           </details>
         )}
       </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">What reaches {isOwner ? "you" : "the superadmin"}, by kind</h2>
+        <p className="text-sm text-muted-foreground">
+          A kind that is nearly always approved as written can go to the agents on{" "}
+          <Link href="/admin/approvals/handed-over" className="underline underline-offset-4">Handed over</Link>.
+        </p>
+        {kinds.length === 0 ? <p className="text-sm">Nothing in this time.</p> : (
+          <Table>
+            <THead><tr><TH>Kind</TH><TH>Came</TH><TH>As written</TH><TH>Changed</TH><TH>Sent back</TH><TH>Rejected</TH><TH>Waiting</TH><TH>Finished by the agents</TH></tr></THead>
+            <TBody>
+              {kinds.map((k) => (
+                <TR key={k.type}>
+                  <TD>{TASK_TYPE_LABEL[k.type] ?? k.type}</TD>
+                  {[k.came, k.asIs, k.edited, k.sentBack, k.rejected, k.waiting, k.handled].map((n, i) => <TD key={i} className="tabular-nums">{n ? formatNumber(n) : ""}</TD>)}
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        )}
+      </section>
+
+      {a.gaps && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">What the agents could not do</CardTitle>
+            <CardDescription>Help requests they had no tool or fact for, so a person had to answer. Arjun&apos;s morning report has the same list.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 text-sm">
+            {a.gaps.kinds.length === 0 && <p>They answered every request they got in this time.</p>}
+            {a.gaps.kinds.length > 0 && (
+              <ul className="list-disc pl-5">
+                {a.gaps.kinds.map((g) => (
+                  <li key={g.kind}>
+                    <span className="capitalize">{g.kind}</span>: {formatNumber(g.n)} {g.n === 1 ? "request" : "requests"}, the last {formatDateTime(g.last_at)}{g.waiting > 0 ? `, ${formatNumber(g.waiting)} waiting now` : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {a.gaps.notes.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">{isOwner ? "Your notes on them" : "The superadmin's notes on them"}</p>
+                <ul className="list-disc pl-5">{a.gaps.notes.map((n) => <li key={n.at}>{n.note}</li>)}</ul>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <section id="work" className="flex scroll-mt-20 flex-col gap-3">
         <h2 className="text-lg font-semibold">Follow one piece of work{agent ? `: ${partyName(agent, isOwner)}` : ""}</h2>

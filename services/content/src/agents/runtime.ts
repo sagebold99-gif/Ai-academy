@@ -25,6 +25,10 @@ export type TaskContext = {
   office?: boolean;
   /** The records a front office task answers from (ops.answer_facts); only for the types in FACT_TYPES. */
   facts?: AnswerFacts;
+  /** What the superadmin handed over (ops.hand_over_actions), by its switch's name; missing before migration 20270113000000. */
+  handed?: string[];
+  /** What a check, a course question or a lesson test reads besides its input (ops.task_source). */
+  source?: unknown;
 };
 
 export type Handoff = { type: string; input: Record<string, unknown>; key?: string };
@@ -81,7 +85,7 @@ export function pgTaskRepo(pool: pg.Pool): TaskRepo {
     async context(task) {
       const r = await pool.query<{ ctx: TaskContext }>("select ops.task_context($1) as ctx", [task]);
       const ctx = r.rows[0]?.ctx;
-      return { chain: ctx?.chain ?? [], memory: ctx?.memory ?? [], on: ctx?.on ?? [], desk: ctx?.desk ?? null };
+      return { chain: ctx?.chain ?? [], memory: ctx?.memory ?? [], on: ctx?.on ?? [], desk: ctx?.desk ?? null, handed: ctx?.handed ?? [], source: ctx?.source ?? null };
     },
     async finish(task, result) {
       const r = await pool.query<{ ids: string[] }>("select ops.task_finish($1, $2, $3, $4) as ids", [

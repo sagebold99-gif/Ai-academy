@@ -9,6 +9,7 @@ import { SwipeRow } from "@/components/news/swipe-row";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { COURSES_FROM_NEWS, getNewsFeed, getSiteFeed, youtubeShortUrl } from "@/lib/news";
+import { withScenes } from "@/lib/news-scene";
 import { hostOf, newsTopic } from "@/lib/news-topic";
 
 export const metadata: Metadata = {
@@ -93,7 +94,7 @@ async function Row({ kind }: { kind: Kind }) {
   }
   return (
     <SwipeRow heading={<Heading kind={kind} />} label={HEADINGS[kind].title} count={items.length}>
-      {items.map((item) => <NewsCard key={item.id} item={item} />)}
+      {withScenes(items).map((item) => <NewsCard key={item.id} item={item} />)}
     </SwipeRow>
   );
 }

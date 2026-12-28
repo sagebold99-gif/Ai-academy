@@ -1,0 +1,1 @@
+_2026-12-28: relevant pictures on cards, part of the joint site update: a drawing for each of the four newest courses, and 29 drawings for the AI news cards picked by the words of each story; no database change: [brand/card-pictures](../../../brand/card-pictures/README.md), [news-page.md](../../news-page.md)._

@@ -46,6 +46,19 @@ export function stuckText(s: Activity["stuck"][number]): string {
   return `${TASK_TYPE_LABEL[s.type] ?? s.type} ${STUCK[s.reason](persona(s.agent)?.name ?? s.agent)}.`;
 }
 
+export type KindRow = { type: string; came: number; asIs: number; edited: number; sentBack: number; rejected: number; waiting: number; handled: number };
+/** What reached the superadmin, by kind of work, most first. */
+export function byKind(decided: Activity["decided"]): KindRow[] {
+  const out = new Map<string, KindRow>();
+  for (const d of decided) {
+    const k = out.get(d.type) ?? { type: d.type, came: 0, asIs: 0, edited: 0, sentBack: 0, rejected: 0, waiting: 0, handled: 0 };
+    k.asIs += d.as_is; k.edited += d.edited; k.sentBack += d.sent_back; k.rejected += d.rejected; k.waiting += d.waiting; k.handled += d.handled ?? 0;
+    k.came = k.asIs + k.edited + k.sentBack + k.rejected + k.waiting;
+    out.set(d.type, k);
+  }
+  return [...out.values()].sort((a, b) => b.came - a.came || b.handled - a.handled || a.type.localeCompare(b.type));
+}
+
 export type Verdict = { asIs: number; edited: number; rejected: number; sentBack: number; waiting: number };
 /** What the superadmin decided about each agent's work. The type names the author; a report is by whoever handed it over. */
 export function verdicts(decided: Activity["decided"]): Map<string, Verdict> {
@@ -108,7 +121,11 @@ export function stepResult(s: TraceStep, isOwner: boolean): string {
   const r = s.result;
   const you = isOwner ? "You" : "The superadmin";
   if (s.outward) {
-    if (s.state === "awaiting_owner") return isOwner ? "Waiting for you" : "Waiting for the superadmin";
+    if (s.state === "handled") return s.type === "owner.report" ? "Filed: nothing new in it" : `Finished without ${isOwner ? "you" : "the superadmin"}`;
+    if (s.state === "awaiting_owner") {
+      const why = typeof r.waits === "string" ? `: ${r.waits.replace(/\.$/, "")}` : "";
+      return `${isOwner ? "Waiting for you" : "Waiting for the superadmin"}${why}`;
+    }
     if (s.state === "approved") return s.type === "owner.report" ? `${you} read it` : r.edited === true ? `${you} changed it, then approved` : `${you} approved it`;
     if (s.state === "sent_back") return `${you} sent it back with a note`;
     if (s.state === "rejected") return `${you} rejected it`;
@@ -118,6 +135,8 @@ export function stepResult(s: TraceStep, isOwner: boolean): string {
   if (s.type === "intake.help") return `Sorted as ${String(r.category ?? "other")}${r.urgent === true ? ", urgent" : ""}${r.method === "rule" ? ", by the fixed rules" : ""}`;
   if (s.type === "safety.screen") return r.held === true ? "Held it for a person" : "Cleared it";
   if (s.type === "support.answer") return r.sent === true ? `Sent it without ${isOwner ? "you" : "the superadmin"}` : "Put it on Approvals";
+  if (typeof r.tested === "string") return `Tested the lesson${typeof r.why === "string" ? `. ${r.why.replace(/\.$/, "")}` : ""}`;
+  if (typeof r.covered === "boolean") return r.covered ? "Answered it from the lessons" : "Left it to the instructor";
   if (r.handed_over === true) return "Passed it to a person: Ada had tried already";
   if (typeof r.decision === "string") {
     if (r.decision === "reply") return "Filled a reply from the records";

@@ -44,9 +44,11 @@ export function simDay(startDay, now = new Date()) {
   return daysBetween(startDay, istParts(now).day) + 1;
 }
 
-/** Which of the four daily runs this is, from the IST hour. */
+/** Which of the four daily runs this is, from the IST hour. null at night (00:00 to 07:00 IST): a late GitHub schedule
+ *  that fires after midnight must not take the next day's morning run, as one did at 00:06 IST on Dec 28. */
 export function slotFor(now = new Date()) {
   const { hour } = istParts(now);
+  if (hour < 7) return null;
   if (hour < 11) return "morning";
   if (hour < 17) return "midday";
   if (hour < 21) return "class";

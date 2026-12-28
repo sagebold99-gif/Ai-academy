@@ -27,7 +27,7 @@ export const DEPARTMENT_LABEL: Record<Department, string> = {
 
 /** Task states of the v2 runtime (ops.tasks), and the words the admin pages use for them. */
 export const TASK_STATES = [
-  "queued", "running", "done", "failed", "cancelled", "awaiting_owner", "approved", "rejected", "sent_back",
+  "queued", "running", "done", "failed", "cancelled", "awaiting_owner", "approved", "rejected", "sent_back", "handled",
 ] as const;
 export type TaskState = (typeof TASK_STATES)[number];
 export const TASK_STATE_LABEL: Record<TaskState, string> = {
@@ -40,6 +40,7 @@ export const TASK_STATE_LABEL: Record<TaskState, string> = {
   approved: "Approved and carried out",
   rejected: "Rejected",
   sent_back: "Sent back",
+  handled: "Finished by the agents",
 };
 
 /** What each task type is, in words, for Admin > Approvals. Keys match ops.task_types. */
@@ -94,6 +95,14 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   "admissions.check": "Check a course suggestion before it is emailed",
   "mail.send": "Reply to an email from someone with no account",
   "site.publish": "AI news and paper write-ups for the site",
+  // Work the superadmin can hand over (docs/automation/hand-overs.md).
+  "assessment.check": "Answer drafted exam questions from the lessons",
+  "notes.check": "Look for new help notes' facts on the course pages",
+  "discussion.answer": "Answer a course question from the lessons",
+  "discussion.check": "Check Ada's answer to a course question",
+  "discussion.reply": "Ada's answer to a course question",
+  "fault.check": "Test a lesson's page and video",
+  "fault.reply": "What to try, for a lesson that was tested",
 };
 
 /**
@@ -105,6 +114,8 @@ export const OUTWARD_TASK_AUTHOR: Record<string, string> = {
   "support.open": "support-desk",
   "mail.send": "admissions-advisor",
   "resources.share": "tutor",
+  "discussion.reply": "tutor",
+  "fault.reply": "reliability",
   "safety.hold": "trust-safety",
   "grading.share": "grading-assistant",
   "assessment.save": "assessment-designer",
@@ -119,8 +130,17 @@ export const OUTWARD_TASK_AUTHOR: Record<string, string> = {
 /** Outward types the superadmin can send back with a note (ops.task_types.revise_type is set). */
 export const SEND_BACK_TYPES: ReadonlySet<string> = new Set([
   "support.send", "support.open", "safety.hold", "grading.share", "instructor.send", "admissions.send", "community.reply", "email.campaign",
-  "campaign.launch",
+  "campaign.launch", "fault.reply",
 ]);
+
+/**
+ * What the superadmin can hand over on Admin > Approvals > Handed over (docs/automation/hand-overs.md): the switches of
+ * ops.hand_over_actions(), in the page's order. Every one is off until they turn it on.
+ */
+export const HAND_OVERS = [
+  "owner.report", "assessment.draft", "help.notes", "instructor.send", "grading.share", "discussion.reply", "fault.reply",
+] as const;
+export type HandOver = (typeof HAND_OVERS)[number];
 
 /**
  * Which agent each worker job belongs to, and which number in the job's result counts as "items done".
@@ -148,6 +168,11 @@ export const AGENT_JOBS = {
   "payment-answer": { agent: "finance-clerk", items: "done" },
   "onboarding-answer": { agent: "learner-success", items: "done" },
   "mail-answer": { agent: "admissions-advisor", items: "done" },
+  "assessment-check": { agent: "quality-gate", items: "done" },
+  "notes-check": { agent: "quality-gate", items: "done" },
+  "discussion-check": { agent: "quality-gate", items: "done" },
+  "discussion-answer": { agent: "tutor", items: "done" },
+  "fault-check": { agent: "reliability", items: "done" },
   "facts-check": { agent: "quality-gate", items: "done" },
   "admissions-check": { agent: "quality-gate", items: "done" },
   "lesson-resources": { agent: "tutor", items: "done" },

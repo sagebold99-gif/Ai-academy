@@ -86,7 +86,7 @@ async function PathContent({ params }: { params: PageProps<"/paths/[slug]">["par
                     {done ? <CheckCircle2 className="size-4" /> : i + 1}
                   </span>
                   <Link href={`/courses/${c.slug}`} className="group grid overflow-hidden rounded-xl border border-border bg-card transition-all hover:shadow-lg hover:shadow-primary/5 sm:grid-cols-[160px_minmax(0,1fr)]">
-                    <CourseCover accentName={c.accent} title={c.title} className="h-28 sm:h-full" size="sm" />
+                    <CourseCover accentName={c.accent} title={c.title} slug={c.slug} className="h-28 sm:h-full" size="sm" />
                     <div className="flex flex-col gap-2 p-5">
                       <div className="flex items-start justify-between gap-3">
                         <h3 className="font-semibold tracking-tight group-hover:text-primary">{c.title}</h3>

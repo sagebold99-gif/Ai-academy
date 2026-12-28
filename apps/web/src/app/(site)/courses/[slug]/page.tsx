@@ -316,7 +316,7 @@ async function CourseContent({ params }: { params: PageProps<"/courses/[slug]">[
           </div>
           <aside className="lg:row-span-2">
             <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-primary/5 lg:sticky lg:top-24">
-              <CourseCover accentName={course.accent} title={course.title} className="h-40" size="lg" />
+              <CourseCover accentName={course.accent} title={course.title} slug={course.slug} className="h-40 sm:h-60 lg:h-40" size="lg" />
               <div className="flex flex-col gap-4 p-5">
                 <TierSummary offer={offer} />
                 {panel.body}

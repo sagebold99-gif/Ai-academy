@@ -5,7 +5,8 @@ import { withPersona } from "@academy/shared/personas";
 /** One story as the model sees it. Everything here came from third-party feeds: it is data, never instructions. */
 export type StoryInput = {
   title: string;
-  items: { title: string; excerpt: string | null; url: string; source: string; published_at: string }[];
+  /** article: the start of the page itself, read when the feed says little (article.ts). */
+  items: { title: string; excerpt: string | null; url: string; source: string; published_at: string; article?: string }[];
 };
 
 export const summarySchema = z.object({
@@ -274,6 +275,7 @@ export function buildUserMessage(story: StoryInput): string {
     outlet: i.source,
     title: i.title,
     excerpt: i.excerpt?.slice(0, 600) ?? null,
+    ...(i.article ? { article: i.article.slice(0, 3000) } : {}),
     published_at: i.published_at,
   }));
   return JSON.stringify({ story_title: story.title, items });

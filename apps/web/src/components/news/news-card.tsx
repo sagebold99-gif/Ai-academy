@@ -1,6 +1,7 @@
 import { ArrowUpRight, Play } from "lucide-react";
 import { NewsCover } from "@/components/news/news-cover";
 import { Badge } from "@/components/ui/badge";
+import type { NewsScene } from "@/lib/news-scene";
 import { NEWS_TOPIC_LABEL, type NewsTopic } from "@/lib/news-topic";
 import { formatDate } from "@/lib/utils";
 
@@ -25,11 +26,11 @@ const linkClass =
  * One story on /news, as a slide of the swipe row: the picture, then a header of its own (topic, date, headline),
  * then the write-up, then the links to watch it or read the source.
  */
-export function NewsCard({ item }: { item: NewsCardItem }) {
+export function NewsCard({ item }: { item: NewsCardItem & { scene: NewsScene } }) {
   return (
     <li id={item.id} className="flex min-w-0 shrink-0 basis-[86%] snap-start scroll-mt-24 sm:basis-[calc(50%-0.5rem)] lg:basis-[calc(33.333%-0.667rem)]">
       <article className="flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xs">
-        <NewsCover id={item.id} topic={item.topic} />
+        <NewsCover topic={item.topic} scene={item.scene} />
         <header className="flex flex-col gap-2 border-b border-border px-5 py-4">
           <div className="flex items-center justify-between gap-3">
             <Badge>{item.label ?? NEWS_TOPIC_LABEL[item.topic]}</Badge>

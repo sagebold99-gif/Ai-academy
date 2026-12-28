@@ -7,6 +7,7 @@ import { SiteMobileMenu } from "@/components/site-mobile-menu";
 import { ThemeToggle } from "@/components/theme";
 import { buttonVariants } from "@/components/ui/button";
 import { getSessionUser } from "@/lib/auth/dal";
+import { SOCIAL_LINKS } from "@/lib/social";
 import { cn } from "@/lib/utils";
 
 async function AuthActions() {
@@ -74,6 +75,9 @@ export function SiteFooter() {
           <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
           <Link href="/refunds" className="hover:text-foreground">Refunds</Link>
           <Link href="/contact" className="hover:text-foreground">Contact</Link>
+          {SOCIAL_LINKS.map((s) => (
+            <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">{s.name}</a>
+          ))}
           {/* Shows only when an ad tag id is set: lets a visitor change their answer to the cookie notice. */}
           <CookieChoicesButton />
           <Suspense fallback={null}>

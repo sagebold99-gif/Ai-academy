@@ -9,6 +9,9 @@ import { runR4Agents, type AgentSpec, type R4Deps } from "../src/agents/r4.js";
 import type { HandlerResult, TaskRepo } from "../src/agents/runtime.js";
 import type { OpsRepo } from "../src/ops.js";
 
+/** No test opens a real article. */
+const noArticle = async () => null;
+
 // The day's model budget (docs/automation/llm-budget.md).
 
 const hub: LlmOptions = { baseUrl: "https://hub.example/v1", model: "hub-json", apiKey: "hubk_test", timeoutMs: 5000 };
@@ -83,7 +86,7 @@ describe("news summaries as a hub job", () => {
     const counted: string[] = [];
     const { repo, client, saved } = setup([{ id: "s1", title: "T1", items: [] }, { id: "s2", title: "T2", items: [] }, { id: "s3", title: "T3", items: [] }]);
     const llm = { ...llmForJob(hub, "summarise")!, meter: async (t: string, n: number) => void counted.push(`${t}:${n}`) };
-    await runSummaries(repo, llm, 2, () => {}, { client, waitMs: 0 });
+    await runSummaries(repo, llm, 2, () => {}, { client, waitMs: 0, readArticle: noArticle });
     expect(saved).toEqual(["s1", "s2"]);
     expect(counted).toEqual(["summarise:2"]);
   });
@@ -92,13 +95,13 @@ describe("news summaries as a hub job", () => {
     const counted: string[] = [];
     const { repo, client, saved, asked } = setup([{ id: "s1", title: "T1", items: [] }]);
     const llm = { ...llmForJob(hub, "summarise")!, meter: async (t: string, n: number) => void counted.push(`${t}:${n}`) };
-    const stats = await runSummaries(repo, llm, 0, () => {}, { client, waitMs: 0 });
+    const stats = await runSummaries(repo, llm, 0, () => {}, { client, waitMs: 0, readArticle: noArticle });
     expect(stats.attempted).toBe(0);
     expect(saved).toEqual([]);
     expect(asked).toEqual([]);
     expect(counted).toEqual([]);
     // And directly, without jobs.
-    await runSummaries(repo, { ...llm, fetchImpl: ok({}) }, 0, () => {}, { jobs: false });
+    await runSummaries(repo, { ...llm, fetchImpl: ok({}) }, 0, () => {}, { jobs: false, readArticle: noArticle });
     expect(asked).toEqual([]);
   });
 });

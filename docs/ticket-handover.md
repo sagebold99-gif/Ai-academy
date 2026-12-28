@@ -48,7 +48,7 @@ It takes text only. Screenshots can't be attached yet: that needs private file s
 
 | Raised | Path |
 |---|---|
-| After Ada answered and couldn't settle it | Dispatcher, Trust and safety, then straight to **Approvals** as **Needs your answer**. No agent answers it a second time |
+| After Ada answered and couldn't settle it | Dispatcher, Trust and safety, then straight to **Approvals** as **Needs your answer**. No agent answers it a second time. While site faults are handed over ([automation/hand-overs.md](automation/hand-overs.md)), Ojas tests the lesson it names on the way, and the card shows what he found |
 | While Ada's model was off or over a limit | The help desk's agents, like any help request; then Approvals if they can't answer |
 | From the Help page | The same |
 

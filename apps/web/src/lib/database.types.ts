@@ -2,7 +2,7 @@
 // Regenerate with: supabase gen types typescript --local > apps/web/src/lib/database.generated.ts
 import type { Database as Generated, Tables, Enums } from "./database.generated";
 import type { BrandFactKind, BrandPlatform, BrandPostKind } from "@academy/shared/brand";
-import type { Department, InboxKind, Squad, TaskState } from "@academy/shared/agents";
+import type { Department, HandOver, InboxKind, Squad, TaskState } from "@academy/shared/agents";
 
 export type Database = Omit<Generated, "public"> & {
   public: Omit<Generated["public"], "Functions"> & { Functions: Generated["public"]["Functions"] & ContentFunctions & OpsFunctions & LearnFunctions & RuntimeFunctions & TrustFunctions & SupportFunctions & TierFunctions & CareerFunctions & ShareFunctions & PracticeFunctions & CodingTestFunctions };
@@ -34,6 +34,9 @@ export type QuizQuestion = Pick<Tables<"quiz_questions">, "id" | "lesson_id" | "
 type ContentFunctions = {
   // Track C (content engine), migration 20261218090000_content_c1_news.sql
   content_admin_stories: { Args: { _status?: ContentStoryStatus; _limit?: number }; Returns: ContentStory[] };
+  // Migration 20270113000000: write-ups on the news page, and taking one off.
+  content_admin_on_site: { Args: { _limit?: number }; Returns: OnSiteStory[] };
+  content_admin_take_off_site: { Args: { _story: string }; Returns: undefined };
   content_admin_set_story_status: { Args: { _story: string; _status: ContentStoryStatus }; Returns: undefined };
   content_admin_add_story: { Args: { _title: string; _urls: string[] }; Returns: string };
   content_admin_sources: { Args: Record<string, never>; Returns: ContentSource[] };
@@ -222,6 +225,7 @@ export type VideoSettingsView = {
 
 export type ContentStoryStatus = "candidate" | "picked" | "dropped";
 export type ContentSourceKind = "rss" | "hn";
+export type OnSiteStory = { id: string; title: string; summary: string; kind: "news" | "paper"; on_site_since: string };
 export type ContentStory = {
   id: string;
   title: string;
@@ -350,6 +354,9 @@ type LearnFunctions = {
   // Agent activity, migration 20270112000000 (docs/automation/agent-activity.md).
   ops_admin_activity: { Args: { _days?: number }; Returns: Activity };
   ops_admin_traces: { Args: { _days?: number; _agent?: string | null; _limit?: number }; Returns: Trace[] };
+  // Hand-overs, migration 20270113000000 (docs/automation/hand-overs.md).
+  ops_admin_hand_overs: { Args: Record<string, never>; Returns: HandOvers };
+  ops_owner_hand_over: { Args: { _action: HandOver; _on: boolean }; Returns: undefined };
   ops_owner_auto_mark: { Args: { _id: number; _verdict: "right" | "wrong" }; Returns: undefined };
   ops_owner_desk_auto: { Args: { _action: OfficeAction; _on: boolean }; Returns: undefined };
   ops_owner_mail_switch: { Args: { _on: boolean }; Returns: undefined };
@@ -587,7 +594,9 @@ export type Activity = {
   }[];
   /** `giver`: an agent, "person", "schedule" or "owner" (the superadmin). `taker`: an agent or "owner". */
   flow: { giver: string; taker: string; n: number; waiting: number; wait_s: number | null }[];
-  decided: { type: string; giver: string; as_is: number; edited: number; rejected: number; sent_back: number; waiting: number }[];
+  decided: { type: string; giver: string; as_is: number; edited: number; rejected: number; sent_back: number; waiting: number; handled?: number }[];
+  /** Requests the agents could not answer, and the superadmin's notes on them. `handled` and this: from migration 20270113000000. */
+  gaps?: { kinds: { kind: string; n: number; waiting: number; last_at: string }[]; notes: { at: string; type: string; note: string }[] };
   agents: ActivityAgent[];
 };
 export type ActivityAgent = {
@@ -603,6 +612,19 @@ export type TraceStep = {
   id: number; parent: number | null; type: string; agent: string | null; outward: boolean; state: TaskState;
   created_at: string; started_at: string | null; ended_at: string | null; tries: number; errors: string[];
   prompt: string | null; model: string | null; persona: string | null; memory: string[]; result: Record<string, Json>;
+};
+
+/** Admin > Approvals > Handed over: the switches that are on, and what the agents finished. */
+export type HandOvers = {
+  on: HandOver[];
+  stopped: boolean;
+  /** Agents that are off or stopped. */
+  away: string[];
+  counts: Partial<Record<HandOver, { done: number; wrong: number }>>;
+  recent: {
+    id: number; action: HandOver; title: string; text: string; done_at: string; verdict: "right" | "wrong" | null;
+    sections: { label: string; text: string }[]; href: string | null;
+  }[];
 };
 
 /** Admin > Operations: the last 30 days, the switches and the latest replies sent without the superadmin. */
@@ -725,7 +747,8 @@ export type DiscussionThreadRow = {
   author: string; mine: boolean; created_at: string; last_activity_at: string;
 };
 export type DiscussionList = { can_moderate: boolean; threads: DiscussionThreadRow[] };
-export type DiscussionReply = { id: string; body: string; by_staff: boolean; hidden: boolean; author: string; mine: boolean; created_at: string };
+/** `by_agent`: the agent that wrote it, and then no author (migration 20270113000000). */
+export type DiscussionReply = { id: string; body: string; by_staff: boolean; by_agent?: string | null; hidden: boolean; author: string | null; mine: boolean; created_at: string };
 export type DiscussionThreadView = {
   can_moderate: boolean;
   thread: Omit<DiscussionThreadRow, "reply_count" | "last_activity_at"> & { course_id: string; body: string };

@@ -1,0 +1,1 @@
+_2026-12-28: the site links to the academy's YouTube channel in the footer, on the contact page and in Google's organization data (no database change). Carried by the next site PR, not one of its own: [brand.md](../../brand.md)._

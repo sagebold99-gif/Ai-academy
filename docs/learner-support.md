@@ -16,6 +16,9 @@ page on turning the course into a portfolio and a stronger interview.
   emails the person who asked (template `discussion_answered`; the answer itself stays on the site).
 - Instructors and admins can pin, hide, reopen or mark answered a question, and hide a reply. Every action is in the
   audit log.
+- Ada, the AI tutor, can answer first from the course's lessons once the superadmin hands that over
+  ([automation/hand-overs.md](automation/hand-overs.md)). Her answer is labelled as an AI's, and a reply from the person who asked
+  opens the question for the instructor again.
 - Admin > Course questions lists unanswered questions across courses, and Admin > Inbox counts them.
 
 ## 1:1 sessions

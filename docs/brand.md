@@ -57,6 +57,20 @@ PNG copies for these uses: `prompt-sail-tile-96.png`, `-256.png`, `-512.png` in 
 
 Upload the square version as the profile picture; the platforms crop it to a circle. PNG exports at 800 and 1024 px are in `brand/prompt-sail/` (`prompt-sail-avatar-800.png`, `prompt-sail-avatar-1024.png`).
 
+## Social accounts
+
+The accounts the site links to are one list, `apps/web/src/lib/social.ts`. The footer, "Follow us" on the contact page
+and the `sameAs` line in Google's organization data all read it, so a new account is one new line there.
+
+| Account | Address | On the site |
+|---|---|---|
+| YouTube | https://www.youtube.com/@shipaiacademy | yes |
+| Instagram | not created yet | no |
+| LinkedIn | no academy page confirmed | no |
+| X | no academy account confirmed | no |
+
+Add an account only once it exists and Rishi has confirmed the address: a similar handle can be someone else's.
+
 ## Not changed yet
 
 Some running text still says "AI Academy" (legal pages, page titles, newsletter, email subjects other than sign-in).

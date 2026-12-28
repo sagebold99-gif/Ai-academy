@@ -1,3 +1,5 @@
+import { SOCIAL_LINKS } from "@/lib/social";
+
 /**
  * The name search engines and link previews show for the site. Pages keep "AI Academy" in their own text;
  * this is the brand that matches the domain (shipaiacademy.com), so a search for it finds the site.
@@ -21,7 +23,14 @@ export function JsonLd({ data }: { data: Record<string, unknown> | Record<string
 
 /** The academy as an organization, used inside other structured data. */
 export function organizationLd() {
-  return { "@type": "Organization", name: SITE_NAME, alternateName: SITE_ALT_NAMES, url: siteUrl(), logo: `${siteUrl()}/brand/prompt-sail-tile-512.png` };
+  return {
+    "@type": "Organization",
+    name: SITE_NAME,
+    alternateName: SITE_ALT_NAMES,
+    url: siteUrl(),
+    logo: `${siteUrl()}/brand/prompt-sail-tile-512.png`,
+    sameAs: SOCIAL_LINKS.map((s) => s.url),
+  };
 }
 
 /**

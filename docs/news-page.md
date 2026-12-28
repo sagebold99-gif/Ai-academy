@@ -27,34 +27,36 @@ Top to bottom:
 
 ## How each card's picture is chosen
 
-The pictures are drawn by the site itself. Nothing is copied or loaded from the story's source, so there is no
-question of rights and nothing to host.
+_Changed 2026-12-28 at Rishi's request ("get relevant images for ai news section cards"): before, every topic had one
+abstract pattern. Now the picture shows what the story is about._
 
-1. **The topic picks the look.** `newsTopic()` in `apps/web/src/lib/news-topic.ts` counts topic words in the story.
-   A word in the headline counts three times a word in the summary; the topic with the most wins, and on a tie the
-   earlier one in this table wins. A paper always gets Research, with the label "Paper".
+The pictures are 29 drawings of our own in `apps/web/public/news-covers/`. Nothing is copied or loaded from the
+story's source, so there is no question of rights, and a new story gets its picture without anybody drawing one.
 
-   | Topic | Words like | Drawing | Colours |
+1. **The story's words pick the drawing.** `scenesFor()` in `apps/web/src/lib/news-scene.ts` looks for words like
+   laptop, patient, data center, sandbox, music, GPU or guardrails. The headline goes first, then the write-up (without
+   its closing line for learners), then the topic's own drawing. On a tie the more particular drawing wins.
+2. **A stop sign** appears on the two music drawings only when the headline says something is no longer allowed.
+3. **Neighbours differ.** `withScenes()` doesn't use a drawing twice within the three cards in view when another one
+   fits. It works from the oldest story to the newest, so a card keeps its picture when a new story arrives.
+4. **The topic picks the label and the colours behind the drawing.** `newsTopic()` in
+   `apps/web/src/lib/news-topic.ts` counts topic words; a word in the headline counts three times a word in the
+   summary, and on a tie the earlier topic wins. A paper always gets Research, with the label "Paper".
+
+   | Topic | Words like | Drawing when no word fits | Colours |
    |---|---|---|---|
-   | Safety | safety, alignment, guardrails, risk, harm | slanted bands | rose to orange |
-   | Agents | agent, agentic, MCP, sandbox | dots joined by lines | sky to indigo |
-   | Chips and compute | GPU, chip, Nvidia, data center, hardware | circuit traces | slate |
-   | Creative AI | music, image, video, animation, art | waves | fuchsia to purple |
-   | Business and policy | funding, raises, regulation, law, ban, billion | rising bars | amber to orange |
-   | Developer tools | code, Codex, developer, open source, GitHub, API | lines of code | blue to cyan |
-   | Research | paper, arXiv, study, benchmark | points on a curve | emerald to teal |
-   | Models | model, LLM, GPT, Claude, Gemini, weights | rings | indigo to violet |
-   | AI news | nothing above matched | dot grid | indigo |
+   | Safety | safety, alignment, guardrails, risk, harm | a robot between guardrails | rose to orange |
+   | Agents | agent, agentic, MCP, sandbox | two robots writing together | sky to indigo |
+   | Chips and compute | GPU, chip, Nvidia, data center, hardware | a chip | slate |
+   | Creative AI | music, image, video, animation, art | a picture being painted | fuchsia to purple |
+   | Business and policy | funding, raises, regulation, law, ban, billion | coins and a chart | amber to orange |
+   | Developer tools | code, Codex, developer, open source, GitHub, API | a code editor | blue to cyan |
+   | Research | paper, arXiv, study, benchmark | a paper under a magnifying glass | emerald to teal |
+   | Models | model, LLM, GPT, Claude, Gemini, weights | a network answering a question | indigo to violet |
+   | AI news | nothing above matched | a newspaper | indigo |
 
-2. **The story's id varies the drawing.** `newsSeed(id)` turns the id into a number and `seededRandom()` uses it to
-   place the shapes, so two cards of the same topic differ and a card looks the same on every visit.
-3. **One mark is saffron gold** (`#F4A51C`, the brand's prompt colour), and the topic's icon sits in the corner.
-
-The drawing code is `apps/web/src/components/news/news-cover.tsx`. To change which words mean which topic, edit the
-`RULES` list in `news-topic.ts`; `apps/web/tests/news-topic.test.ts` checks the picks.
-
-If you later want a real picture per story (for example the frame from the story's own video, or one the Designer
-agent draws), the feeds would need an image address of our own; that is a database change and is not part of this.
+To change which words mean which drawing, edit `RULES` in `news-scene.ts`; for the label and colours, `RULES` in
+`news-topic.ts`. To add a drawing, see [brand/card-pictures](../brand/card-pictures/README.md).
 
 ## Swiping
 
@@ -72,6 +74,8 @@ agent draws), the feeds would need an image address of our own; that is a databa
 |---|---|
 | Page | `apps/web/src/app/(site)/news/page.tsx` |
 | Card, picture, swipe row, sign-up form | `apps/web/src/components/news/` |
-| Topic and picture seed | `apps/web/src/lib/news-topic.ts` |
+| Topic (label and colours) | `apps/web/src/lib/news-topic.ts` |
+| Which drawing | `apps/web/src/lib/news-scene.ts` |
+| Drawings | `apps/web/public/news-covers/`, drawn by `brand/card-pictures/news.py` |
 | Feeds | `apps/web/src/lib/news.ts` (unchanged) |
-| Tests | `apps/web/tests/news-topic.test.ts` |
+| Tests | `apps/web/tests/news-topic.test.ts`, `news-scene.test.ts` |

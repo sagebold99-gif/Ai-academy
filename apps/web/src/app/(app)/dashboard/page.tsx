@@ -60,7 +60,7 @@ export default async function Dashboard() {
 
       {current ? (
         <section data-tour="course" className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:grid-cols-[280px_minmax(0,1fr)]">
-          <CourseCover accentName={current.accent} title={current.title} className="h-40 md:h-full" size="lg" label="Continue learning" />
+          <CourseCover accentName={current.accent} title={current.title} slug={current.slug} className="h-40 md:h-full" size="lg" label="Continue learning" />
           <div className="flex flex-col gap-4 p-6">
             <div>
               <h2 className="text-xl font-semibold tracking-tight">{current.title}</h2>

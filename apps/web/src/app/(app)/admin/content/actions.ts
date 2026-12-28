@@ -1,8 +1,9 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { action, dbErrorMessage } from "@/lib/action";
+import { NEWS_TAG } from "@/lib/news";
 import { createClient } from "@/lib/supabase/server";
-import { addStorySchema, saveSourceSchema, setStoryStatusSchema } from "@/lib/validation/content";
+import { addStorySchema, saveSourceSchema, setStoryStatusSchema, takeOffSiteSchema } from "@/lib/validation/content";
 
 // Every content_admin_* RPC re-checks has_role('admin') in SQL and writes the audit row in the same
 // transaction, so these checks are a second line, not the only one.
@@ -13,6 +14,15 @@ export const setStoryStatus = action({ schema: setStoryStatusSchema, roles: ["ad
   if (error) return { status: "error", message: dbErrorMessage(error) };
   revalidatePath("/admin/content");
   return { status: "ok", message: status === "picked" ? "Picked" : status === "dropped" ? "Dropped" : "Moved back" };
+});
+
+export const takeOffSite = action({ schema: takeOffSiteSchema, roles: ["admin"] }, async ({ storyId }) => {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("content_admin_take_off_site", { _story: storyId });
+  if (error) return { status: "error", message: error.code === "P0002" ? "That story is not on the site any more." : dbErrorMessage(error) };
+  updateTag(NEWS_TAG); // the news page is cached
+  revalidatePath("/admin/content");
+  return { status: "ok", message: "Off the site." };
 });
 
 export const addStory = action({ schema: addStorySchema, roles: ["admin"] }, async ({ title, urls }) => {

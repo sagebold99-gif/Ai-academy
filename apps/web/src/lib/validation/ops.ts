@@ -1,4 +1,5 @@
 import { DETAIL_KEYS, DETAIL_MAX, missingDetails, TICKET_KINDS, type DetailKey, type TicketDetails } from "@academy/shared/ticket";
+import { HAND_OVERS } from "@academy/shared/agents";
 import { z } from "zod";
 
 const checkbox = z.preprocess((v) => v === "on" || v === "true", z.boolean());
@@ -137,6 +138,8 @@ export const routineAnswersSchema = z.object({ on: z.enum(["yes", "no"]) });
 /** Admin > Operations: which kind of reply may go out by itself, the mailbox, and a mark on a reply that did. */
 const onOff = z.enum(["yes", "no"]);
 export const officeAutoSchema = z.object({ action: z.enum(["help.reply_facts", "mail.send", "admissions.send"]), on: onOff });
+/** Admin > Approvals > Handed over: ops_owner_hand_over re-checks the superadmin and the list. */
+export const handOverSchema = z.object({ action: z.enum(HAND_OVERS), on: onOff });
 export const mailSwitchSchema = z.object({ on: onOff });
 export const autoMarkSchema = z.object({ id: z.coerce.number().int().positive(), verdict: z.enum(["right", "wrong"]) });
 /** One yes or no on the approval desk. `stamp` is the draft as it was shown. */
