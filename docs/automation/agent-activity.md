@@ -49,11 +49,13 @@ Admins only; the period is 1, 7 or 30 days.
 1. **Needs a look now**: work that can't move by itself (agent stopped or off, tries used up, a claim that ran out).
 2. **In short**: work started, hand-offs, the wait for the superadmin, and replies sent without one.
 3. **Who hands work to whom**: each pair of agents, how often, and the usual wait.
-4. **Follow one piece of work**: every step from request to result, with waits, tries, errors, model, prompt and persona version.
+4. **What reaches the superadmin, by kind**: how much of each kind came, what they decided, and what the agents finished ([hand-overs.md](hand-overs.md)).
+   Below it, the help requests the agents had no tool or fact for, with the superadmin's notes.
+5. **Follow one piece of work**: every step from request to result, with waits, tries, errors, model, prompt and persona version.
    The filter shows one agent's work.
-5. **What each agent did**: tasks, first-try rate, what the Quality gate and the superadmin made of its drafts, what it looks at.
+6. **What each agent did**: tasks, first-try rate, what the Quality gate and the superadmin made of its drafts, what it looks at.
 
-It never shows what a person wrote or what a reply says; those stay on Approvals. Nothing new is recorded.
+It never shows what a person outside the team wrote or what a reply says; those stay on Approvals. Nothing new is recorded.
 
 ## 5. Setting up
 

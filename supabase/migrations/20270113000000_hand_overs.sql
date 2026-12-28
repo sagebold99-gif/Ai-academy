@@ -365,28 +365,26 @@ begin
   if _action is null or ops.policy_level(_action) <> 'sampled' then
     return false;
   end if;
-  _why := ops.hand_over_why(_t, _action);
-  if _why is null then
-    begin
+  -- Whatever goes wrong here must never undo the work of the agent that handed it on: the task then waits, as with the switch off.
+  begin
+    _why := ops.hand_over_why(_t, _action);
+    if _why is null then
       _out := ops.apply_outward(_task, '{"alone": "true"}'::jsonb);
       insert into ops.auto_sent (action, task_id, ticket_id, user_id, reply)
       values (_action, _task, case when _action = 'fault.reply' then (_t.input ->> 'ticket_id')::uuid end,
               case when _action = 'fault.reply' then (_t.input ->> 'user_id')::uuid end, ops.hand_over_text(_action, _t.input));
       update ops.tasks set state = 'handled', output = _out where id = _task;
       perform public.write_audit('ops.task_handled', 'ops_task', _task::text, null, _out, jsonb_build_object('type', _t.type, 'action', _action));
-    exception when others then
-      -- Nothing was carried out. It waits, as it would with the switch off.
-      _why := left('It could not be finished: ' || sqlerrm, 300);
-    end;
-  end if;
-  if _why is not null then
-    update ops.tasks set output = jsonb_build_object('waits', _why) where id = _task;
-    return false;
-  end if;
-  if _action = 'assessment.draft' then
-    perform ops.exam_ready(_task, _t.input, _out);
-  end if;
-  return true;
+      if _action = 'assessment.draft' then
+        perform ops.exam_ready(_task, _t.input, _out);
+      end if;
+      return true;
+    end if;
+  exception when others then
+    _why := left('It could not be finished: ' || sqlerrm, 300);
+  end;
+  update ops.tasks set output = jsonb_build_object('waits', _why) where id = _task;
+  return false;
 end$$;
 
 -- Publishing an exam is the superadmin's: they hear when a new draft exam starts and when one has all its questions.

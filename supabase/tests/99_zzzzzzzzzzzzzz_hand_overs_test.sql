@@ -131,6 +131,8 @@ select pg_temp.expect(pg_temp.waits(:e2) like 'Vera%', 'so does a list that is n
 select pg_temp.hand('assessment.check', '{}', '{"passed":true,"model_review":true,"questions":2}', 'assessment.save', :'exam') as e3 \gset
 select pg_temp.expect(pg_temp.state(:e3) = 'handled' and (select e.status = 'draft' and (select count(*) from public.exam_questions q where q.exam_id = e.id) = 2
   from public.exams e where e.course_id = 'c1000000-0000-4000-8000-000000000001'), 'checked questions are saved, as a draft exam no learner sees');
+select pg_temp.hand('assessment.check', '{}', '{"passed":true,"model_review":true,"questions":2}', 'assessment.save', :'exam'::jsonb || '{"course_id":"not-a-course"}') as e5 \gset
+select pg_temp.expect(pg_temp.waits(:e5) like 'It could not be finished%' and (select state = 'done' from ops.tasks where id = (select parent_id from ops.tasks where id = :e5)), 'a broken one waits, and the agent''s own work stays done');
 select pg_temp.expect((select state = 'awaiting_owner' and input #>> '{owner_brief,title}' like 'New draft exam%' from ops.tasks where parent_id = :e3 and type = 'owner.report'), 'and the superadmin is told, since publishing is theirs');
 select pg_temp.hand('assessment.quiz', '{}', '{}', 'assessment.save', :'exam'::jsonb || '{"kind":"quiz","lesson_id":"c3000000-0000-4000-8000-000000000001"}') as e4 \gset
 select pg_temp.expect(pg_temp.state(:e4) = 'awaiting_owner' and pg_temp.waits(:e4) is null, 'quiz questions, which learners see at once, always wait');

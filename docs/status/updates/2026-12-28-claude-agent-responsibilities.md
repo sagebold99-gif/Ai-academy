@@ -1,0 +1,1 @@
+_2026-12-28: hand-overs PR open (seven kinds of approval work the agents may finish by themselves, each with its own switch and all off; a lesson test for Ojas, an article reader for Zoya, a button that takes a story off the news page, and what reaches the superadmin by kind). Migration 20270113000000 waits for Rishi's word: [hand-overs.md](../../automation/hand-overs.md)._

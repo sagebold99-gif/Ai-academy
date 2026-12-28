@@ -20,8 +20,9 @@
 
 - A trigger keeps a level at or under its ceiling. Only a migration can raise a ceiling, add a row or make an action non-critical.
 - One function raises a level, `ops_owner_set_level`: covered help replies, the 24 hour note and the tutor's cited answers,
-  one step at a time and with evidence ([help-autonomy.md](help-autonomy.md)). Nothing else has a switch.
-- What the code enforces today: outward agent tasks always ask (`ops.tasks_guard`), except a covered help reply once you
+  one step at a time and with evidence ([help-autonomy.md](help-autonomy.md)). The seven kinds of work on
+  Admin > Approvals > Handed over have their own switches, all off at first ([hand-overs.md](hand-overs.md)).
+- What the code enforces today: outward agent tasks always ask (`ops.tasks_guard`), except a covered help reply or handed-over work once you
   switched that on; a tutor answer goes out by itself only
   if automatic answers are on, it cites a lesson, and `tutor.answer_cited` is above `ask`; posts and videos need an
   approval. The other rows are the agreed limits for later phases.
