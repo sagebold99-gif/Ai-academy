@@ -4,11 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/dal";
-import type { ContentStory } from "@/lib/database.types";
+import type { ContentStory, OnSiteStory } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatDateTime } from "@/lib/utils";
 import { STORY_STATUSES, storyListSchema } from "@/lib/validation/content";
-import { AddStoryForm, StoryStatusButtons } from "./story-forms";
+import { AddStoryForm, StoryStatusButtons, TakeOffSiteButton } from "./story-forms";
 import { MakeVideoButton } from "./videos/forms";
 
 export const metadata: Metadata = { title: "Content" };
@@ -29,9 +29,13 @@ export default async function ContentPage({ searchParams }: PageProps<"/admin/co
   await requireRole(["admin"], "/admin/content");
   const { status } = storyListSchema.parse(await searchParams);
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("content_admin_stories", { _status: status, _limit: 100 });
+  const [{ data, error }, onSite] = await Promise.all([
+    supabase.rpc("content_admin_stories", { _status: status, _limit: 100 }), supabase.rpc("content_admin_on_site", { _limit: 60 }),
+  ]);
   if (error) throw new Error("Failed to load stories");
   const stories = (data ?? []) as ContentStory[];
+  // Empty until migration 20270113000000 is applied.
+  const live = (onSite.data ?? []) as OnSiteStory[];
 
   return (
     <>
@@ -109,6 +113,31 @@ export default async function ContentPage({ searchParams }: PageProps<"/admin/co
           </Card>
         ))}
       </div>
+
+      {live.length > 0 && (
+        <Card id="on-site" className="scroll-mt-20">
+          <CardHeader>
+            <CardTitle className="text-base">On the site now</CardTitle>
+            <CardDescription>
+              The write-ups on the <Link href="/news" className="underline underline-offset-4">AI news page</Link>, newest first. Take one off when it says something wrong. It then moves to Dropped.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y divide-border text-sm">
+              {live.map((s) => (
+                <li key={s.id} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                  <details className="min-w-0">
+                    <summary className="cursor-pointer font-medium">{s.title}</summary>
+                    <p className="mt-1">{s.summary}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{s.kind === "paper" ? "Paper explained" : "News"}, on the site since {formatDateTime(s.on_site_since)}</p>
+                  </details>
+                  <TakeOffSiteButton storyId={s.id} title={s.title} />
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

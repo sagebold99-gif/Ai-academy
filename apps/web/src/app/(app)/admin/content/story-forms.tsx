@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
 import { idleState } from "@/lib/action-state";
 import type { ContentStoryStatus } from "@/lib/database.types";
-import { addStory, setStoryStatus } from "./actions";
+import { addStory, setStoryStatus, takeOffSite } from "./actions";
 
 const NEXT: Record<ContentStoryStatus, { to: ContentStoryStatus; label: string; variant: "default" | "outline" | "destructive" }[]> = {
   candidate: [{ to: "picked", label: "Pick", variant: "default" }, { to: "dropped", label: "Drop", variant: "outline" }],
@@ -27,6 +27,17 @@ export function StoryStatusButtons({ storyId, status }: { storyId: string; statu
       </div>
       {state.status === "error" && <p className="text-xs text-destructive">{state.message}</p>}
     </div>
+  );
+}
+
+export function TakeOffSiteButton({ storyId, title }: { storyId: string; title: string }) {
+  const [state, formAction] = useActionState(takeOffSite, idleState);
+  return (
+    <form action={formAction} className="flex shrink-0 flex-col items-end gap-1">
+      <input type="hidden" name="storyId" value={storyId} />
+      <SubmitButton size="sm" variant="outline" pendingText="…" aria-label={`Take off the site: ${title}`}>Take off the site</SubmitButton>
+      {state.status === "error" && <p className="text-xs text-destructive">{state.message}</p>}
+    </form>
   );
 }
 

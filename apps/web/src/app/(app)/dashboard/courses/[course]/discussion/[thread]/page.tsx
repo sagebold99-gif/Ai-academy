@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BadgeCheck } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Bot } from "lucide-react";
 import { ActionButton } from "@/components/action-form";
 import { Field, FormShell, LocalTime } from "@/components/form-shell";
 import { Badge } from "@/components/ui/badge";
@@ -69,7 +69,8 @@ export default async function ThreadPage({ params }: PageProps<"/dashboard/cours
         {view.replies.map((r) => (
           <div key={r.id} className={`flex flex-col gap-2 rounded-xl border p-4 ${r.by_staff ? "border-primary/40 bg-primary/5" : "border-border"}`}>
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">{r.author}{r.mine ? " (you)" : ""}</span>
+              <span className="font-medium text-foreground">{r.by_agent ? "Ada" : r.author}{r.mine ? " (you)" : ""}</span>
+              {r.by_agent && <span className="inline-flex items-center gap-1 text-primary"><Bot className="size-3.5" /> AI tutor</span>}
               {r.by_staff && <span className="inline-flex items-center gap-1 text-primary"><BadgeCheck className="size-3.5" /> Instructor</span>}
               <LocalTime iso={r.created_at} />
               {r.hidden && <Badge variant="outline">Hidden</Badge>}

@@ -63,6 +63,9 @@ export default async function ApprovalsPage() {
             <Link href="/admin/team" className="underline">Agent team</Link> shows who it is.
           </p>
         )}
+        <p className="mt-2 text-sm">
+          <Link href="/admin/approvals/handed-over" className="underline underline-offset-4">Handed over</Link>: what the agents may finish by themselves, and what they finished.
+        </p>
       </div>
 
       {routine && (
@@ -123,6 +126,7 @@ export default async function ApprovalsPage() {
             {t.type !== "support.send" ? (
             <CardContent className="flex flex-col gap-4 text-sm">
               <p>{text(brief.summary, 600)}</p>
+              {text(t.output?.waits, 300) && <p className="font-medium">Why it still comes to you: {text(t.output?.waits, 300)}</p>}
               {text(t.input.to, 120) && <p className="text-xs text-muted-foreground">Reaches: {text(t.input.to, 120)}</p>}
               {sections(t.input.sections).map((sec, i) => (
                 <div key={i} className="rounded-md border p-3">
