@@ -2,6 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { action, dbErrorMessage, LIMITS } from "@/lib/action";
 import { createClient } from "@/lib/supabase/server";
+import type { AgentTask, DeptAgent } from "@/lib/database.types";
+import { persona } from "@academy/shared/personas";
 import { decideTaskSchema, deskDecideSchema, routineAnswersSchema } from "@/lib/validation/ops";
 
 // ops_owner_decide re-checks in SQL that the caller is the superadmin, carries out the approved effect and writes the
@@ -24,6 +26,16 @@ const GENERIC_DONE: Record<string, string> = {
   queued: "Queued again. Its agent tries at its next run.",
 };
 
+/** After "Try again": a stopped or switched-off agent takes no work, so say so instead of promising its next run. */
+async function idleAgentNote(supabase: Awaited<ReturnType<typeof createClient>>, taskId: number): Promise<string> {
+  const [open, team] = await Promise.all([supabase.rpc("ops_admin_tasks", { _view: "open", _limit: 100 }), supabase.rpc("ops_admin_agents")]);
+  const key = ((open.data ?? []) as AgentTask[]).find((t) => t.id === taskId)?.agent;
+  const agent = ((team.data ?? []) as DeptAgent[]).find((a) => a.key === key);
+  if (!agent || (agent.enabled && !agent.stopped_at)) return "";
+  const name = persona(agent.key)?.name ?? agent.name;
+  return `Queued again, but ${name} (${agent.name}) is ${agent.stopped_at ? "stopped" : "switched off"} and takes no work. Switch the agent on at Agent team.`;
+}
+
 export const decideTask = action(
   { schema: decideTaskSchema, roles: ["admin"], rateLimit: LIMITS.submit },
   async ({ taskId, decision, note, reply, field, saveNote, noteKey }) => {
@@ -33,6 +45,11 @@ export const decideTask = action(
     });
     if (error) return { status: "error", message: message(error) };
     let extra = "";
+    const idle = data === "queued" ? await idleAgentNote(supabase, taskId) : "";
+    if (idle) {
+      revalidatePath("/admin/approvals");
+      return { status: "ok", message: idle };
+    }
     if (field === "draft") {
       revalidatePath("/admin/approvals");
       revalidatePath("/admin/inbox");

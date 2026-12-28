@@ -1,0 +1,1 @@
+_2026-12-28: agent activity PR open (Admin > Agent activity shows who hands work to whom, every step of a piece of work and what is stuck; help drafts are rewritten in the same run, and the Assessment designer skips lessons with no text). Migration 20270112000000 waits for Rishi's word: [agent-activity.md](../../automation/agent-activity.md)._

@@ -164,12 +164,13 @@ departments add rows to `ops.task_types` and schemas to the contracts file; noth
 |---|---|---|---|
 | **The case file** | The task's own input and output, plus its parent chain (`root_id`, `parent_id`) | The runtime, at each finish | The next agent in the chain gets the parents' outputs |
 | **Long-term memory** | `ops.memory`: one value per (scope, key), with a version number and the task that wrote it | Only the runtime, at a task's finish (scopes the type allows), or Rishi on Admin > Memory | Agents, for the scopes their type lists |
-| **Run history** | `ops.agent_runs` (S1) and `ops.task_events` | The runtime | The Auditor, the team page |
+| **Run history** | `ops.agent_runs` (S1) and `ops.task_events` | The runtime | The Auditor, the team page, [Agent activity](agent-activity.md) |
 
 Scopes are `team` (facts every agent may use), `dept:<department>`, `agent:<agent>`, and per-subject scopes
 `course:<id>`, `learner:<id>`, `instructor:<id>`. The first use is **help notes** in `dept:student-success`: short
 answers Rishi writes once (or saves from an approved reply with "Save as help note"), which the Help desk then uses
-for the next ticket on the same subject. Learner scopes never hold health, money or other sensitive details; values
+for the next ticket on the same subject. The Assessment designer reads the Curriculum reviewer's note on the same
+course (`course:<id>`, [agent-activity.md](agent-activity.md)). Learner scopes never hold health, money or other sensitive details; values
 are capped at 4 KB.
 
 Every memory write also writes an event with the old and new value, so any fact an agent used can be traced back

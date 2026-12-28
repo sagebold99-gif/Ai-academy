@@ -29,6 +29,7 @@ describe("palette index", () => {
     expect(student).toContain("/dashboard");
     expect(student.some((h) => h.startsWith("/admin") || h === "/instructor")).toBe(false);
     const admin = pagesFor(["admin"]).map((p) => p.href);
+    expect(admin).toContain("/admin/activity");
     expect(admin).toContain("/admin/billing");
     expect(admin).toContain("/admin/campaigns");
     expect(admin).toContain("/admin/operations");

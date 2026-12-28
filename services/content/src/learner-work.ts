@@ -22,6 +22,8 @@ type Log = (m: string) => void;
  * The help-ticket chain in hand-off order (Dispatcher, Trust and safety, the front office, Help desk, Quality gate). The GitHub worker (index.ts) and the website (POST /api/ops/run) both run
  * exactly this. Help tickets hold people's own words, so every model call uses hub-private or none at all.
  * `keepGoing` is asked before each agent, so a run with a time limit stops between agents, never inside a task.
+ * What the Quality gate hands back to the Help desk (a draft to redo, or a passed reply to send) is worked on in the same
+ * run, so the person doesn't wait for the clock's next turn at each hand-off.
  */
 export async function runHelpDesk(opts: {
   tasks: TaskRepo; ops: OpsRepo; llm: LlmOptions | null; siteHost: string | null; limit: number; log: Log;
@@ -30,7 +32,8 @@ export async function runHelpDesk(opts: {
   const { tasks, ops, llm, siteHost, limit, log } = opts;
   const keepGoing = opts.keepGoing ?? (() => true);
   const step = async (job: string, agent: string, handler: Handler) => {
-    if (keepGoing()) await asAgent(ops, job, () => runAgent({ agent, repo: tasks, handler, limit, log }), log);
+    if (!keepGoing()) return [];
+    return (await asAgent(ops, job, () => runAgent({ agent, repo: tasks, handler, limit, log }), log)).result?.handedTo ?? [];
   };
   await step("dispatch", "dispatcher", dispatchHandler(llmForRoute(llm, "hub-private", "dispatch")));
   // Trust and safety (step R4) gets tickets only while it is on; its own words check needs the private route too.
@@ -45,9 +48,18 @@ export async function runHelpDesk(opts: {
     await step("mail-answer", "admissions-advisor", admissionsAll(llm, siteHost));
   }
   const supportLlm = llmForRoute(llm, "hub-private", "support-reply");
-  if (supportLlm) await step("support-reply", "support-desk", supportHandler(supportLlm, llmForRoute(llm, "hub-private", "help-notes")));
+  const draft = supportLlm
+    ? () => step("support-reply", "support-desk", supportHandler(supportLlm, llmForRoute(llm, "hub-private", "help-notes")))
+    : null;
+  const check = () => step("quality-check", "quality-gate", qualityGate(llm, siteHost));
+  if (draft) await draft();
   else log("support-reply: no private LLM hub gateway is set (CONTENT_LLM_PRIVATE_GATEWAY); drafts wait");
-  await step("quality-check", "quality-gate", qualityGate(llm, siteHost));
+  let back = await check();
+  // First draft, one redo, then sending: two rounds settle every request. Anything left waits for the next run.
+  for (let round = 0; draft && round < 2 && back.some((t) => t === "support.reply" || t === "support.answer"); round++) {
+    const next = await draft();
+    back = next.includes("quality.check") ? await check() : [];
+  }
 }
 
 /**

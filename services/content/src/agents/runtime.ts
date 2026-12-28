@@ -1,7 +1,9 @@
 import type pg from "pg";
 import { safeRunError } from "@academy/shared/agents";
+import { PERSONA_VERSION } from "@academy/shared/personas";
 import type { Desk } from "./desk.js";
 import { answerFacts, FACT_TYPES, type AnswerFacts } from "./office/facts.js";
+import { TaskProblem } from "./problem.js";
 
 /**
  * The v2 agent runtime (docs/automation/departments.md section 4). An agent claims its queued tasks oldest first,
@@ -125,6 +127,12 @@ export function pgTaskRepo(pool: pg.Pool): TaskRepo {
   };
 }
 
+/** The output with the persona version beside the prompt version, for agents that asked a model (Admin > Agent activity). */
+function withPersonaVersion(result: HandlerResult): HandlerResult {
+  const meta = result.output._meta as { model?: unknown } | undefined;
+  return meta?.model ? { ...result, output: { ...result.output, _meta: { ...meta, persona: PERSONA_VERSION } } } : result;
+}
+
 /**
  * Works through the agent's queue, one task at a time in claim order (oldest first), so runs repeat the same way.
  * Logs ids, types and states only: the public Actions logs never see what people wrote.
@@ -135,34 +143,41 @@ export async function runAgent(opts: {
   handler: Handler;
   limit: number;
   log: (m: string) => void;
-}): Promise<{ done: number; failed: number }> {
+}): Promise<{ done: number; failed: number; handedTo: string[] }> {
   const { agent, repo, handler, limit, log } = opts;
   if (!(await repo.available())) {
     log(`${agent}: the v2 runtime migration isn't applied yet; nothing to do`);
-    return { done: 0, failed: 0 };
+    return { done: 0, failed: 0, handedTo: [] };
   }
   const office = (await repo.office?.()) ?? false;
   const tasks = await repo.claim(agent, limit);
   let done = 0;
   let failed = 0;
+  let problems = 0;
+  const handedTo = new Set<string>();
   for (const task of tasks) {
     try {
       const ctx: TaskContext = { ...(await repo.context(task.id)), office };
       if (FACT_TYPES.has(task.type) && repo.facts) ctx.facts = answerFacts.parse(await repo.facts(task.id));
-      const result = await handler(task, ctx);
+      const result = withPersonaVersion(await handler(task, ctx));
       const ids = await repo.finish(task.id, result);
       done++;
+      for (const h of result.handoffs ?? []) handedTo.add(h.type);
       log(`${agent}: task ${task.id} (${task.type}) done${ids.length ? `, handed off as ${ids.join(", ")}` : ""}`);
     } catch (e) {
       failed++;
+      if (e instanceof TaskProblem) problems++;
       const state = await repo.fail(task.id, safeRunError(e));
       log(`${agent}: task ${task.id} (${task.type}) attempt ${task.attempts} failed (${safeRunError(e)}); now ${state ?? "unchanged"}`);
     }
   }
   if (tasks.length === 0) log(`${agent}: nothing queued`);
-  // A run where every task failed counts as a failed run (three in a row stop the agent, as in S1).
-  if (tasks.length > 0 && done === 0) throw new Error(`all ${failed} task(s) failed`);
-  return { done, failed };
+  // A run where every task failed counts as a failed run (three in a row stop the agent, as in S1). One task with a problem
+  // of its own doesn't: on 2026-12-28 an exam for a course with empty lessons stopped the exam writer for every course.
+  // Two or more at once do, since then the prompt or the model is the likelier cause.
+  const onlyItsOwn = tasks.length === 1 && problems === 1;
+  if (tasks.length > 0 && done === 0 && !onlyItsOwn) throw new Error(`all ${failed} task(s) failed`);
+  return { done, failed, handedTo: [...handedTo] };
 }
 
 /** Values of memory items as plain text notes (help notes are {"text": "..."}). */

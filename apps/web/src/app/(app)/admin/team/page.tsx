@@ -107,7 +107,7 @@ export default async function TeamPage() {
         <p className="text-sm text-muted-foreground">
           Seven departments, each agent doing one job. Anything outward, public or money-related waits for the superadmin in the{" "}
           <Link href="/admin/inbox" className="underline">inbox</Link> and on <Link href="/admin/approvals" className="underline">Approvals</Link>.
-          An agent that fails 3 runs in a row stops itself. Plan: <code>docs/automation/departments.md</code>.
+          An agent that fails 3 runs in a row stops itself. How they work together: <Link href="/admin/activity" className="underline">Agent activity</Link>. Plan: <code>docs/automation/departments.md</code>.
         </p>
         {!anyRun && (
           <p className="mt-2 text-sm text-destructive">
