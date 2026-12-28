@@ -287,13 +287,16 @@ function renderBody(template: string, data: Record<string, unknown>, siteUrl: st
     case "discussion_answered": {
       // Learner support: the instructor answered a question in a course discussion. The answer stays on the site.
       const title = String(data.title ?? "your question").slice(0, 160);
+      const ada = data.by === "tutor";
+      const who = ada ? "Ada, the academy's AI tutor," : "The instructor";
+      const more = ada ? "\nIf it doesn't settle your question, reply there and it goes back to your instructor.\n" : "";
       const okSlug = typeof data.courseSlug === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(data.courseSlug) && data.courseSlug.length <= 120;
       const okId = typeof data.threadId === "string" && /^[0-9a-f-]{36}$/.test(data.threadId);
       const link = okSlug && okId ? `${siteUrl}/dashboard/courses/${data.courseSlug}/discussion/${data.threadId}` : `${siteUrl}/dashboard`;
       return {
         subject: "Your course question has an answer",
-        text: `Hi ${name},\n\nThe instructor answered "${title}". Read it here:\n${link}\n`,
-        html: `<p>Hi ${esc(name)},</p><p>The instructor answered &ldquo;${esc(title)}&rdquo;.</p><p><a href="${esc(link)}">Read the answer</a></p>`,
+        text: `Hi ${name},\n\n${who} answered "${title}". Read it here:\n${link}\n${more}`,
+        html: `<p>Hi ${esc(name)},</p><p>${who} answered &ldquo;${esc(title)}&rdquo;.</p><p><a href="${esc(link)}">Read the answer</a></p>${more ? `<p>${esc(more.trim())}</p>` : ""}`,
       };
     }
     case "session_request_updated": {

@@ -6,6 +6,9 @@ import { runIngest, runSummaries } from "../src/jobs.js";
 import { chatJson, extractJson, googleIdTokens, llmForJob, summarise } from "../src/llm.js";
 import { canonicalUrl } from "../src/url.js";
 
+/** No test opens a real article. */
+const noArticle = async () => null;
+
 describe("canonicalUrl", () => {
   it("drops tracking, www, hash and trailing slash", () => {
     expect(canonicalUrl("https://www.Example.com/a/b/?utm_source=x&id=2&fbclid=y#top")).toBe("https://example.com/a/b?id=2");
@@ -198,7 +201,7 @@ describe("jobs", () => {
     const { repo, log } = memRepo([], pending);
     expect((await runSummaries(repo, null, 5, () => {})).attempted).toBe(0);
     const bad = (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
-    const stats = await runSummaries(repo, { baseUrl: "http://localhost:11434/v1", model: "m", timeoutMs: 5000, fetchImpl: bad }, 5, () => {});
+    const stats = await runSummaries(repo, { baseUrl: "http://localhost:11434/v1", model: "m", timeoutMs: 5000, fetchImpl: bad }, 5, () => {}, { readArticle: noArticle });
     expect(stats).toEqual({ attempted: 1, saved: 0, failed: 1 });
     expect(log).toEqual(["error:s1:model endpoint answered HTTP 500"]);
   });
@@ -244,7 +247,7 @@ describe("summaries as LLM hub jobs", () => {
     const pending: PendingStory[] = [{ id: "s1", title: "T1", items: [] }, { id: "s2", title: "T2", items: [] }];
     const { repo, log } = memRepo([], pending);
     const h = fakeHub({ finishOnSubmit: true });
-    const stats = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0 });
+    const stats = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0, readArticle: noArticle });
     expect(stats).toEqual({ attempted: 2, saved: 2, failed: 0, waiting: 0 });
     expect(log).toEqual(["saved:s1:7", "saved:s2:7"]);
     expect(h.calls).toEqual(["submit:news-summaries:s1,s2", "delete:job_1"]);
@@ -254,15 +257,15 @@ describe("summaries as LLM hub jobs", () => {
     const pending: PendingStory[] = [{ id: "s1", title: "T1", items: [] }, { id: "s2", title: "T2", items: [] }];
     const { repo, log } = memRepo([], pending);
     const h = fakeHub();
-    const first = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0 });
+    const first = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0, readArticle: noArticle });
     expect(first).toEqual({ attempted: 2, saved: 0, failed: 0, waiting: 2 });
     // Next run, still running: nothing saved, nothing sent twice.
-    const second = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0 });
+    const second = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0, readArticle: noArticle });
     expect(second).toMatchObject({ attempted: 0, saved: 0, waiting: 2 });
     expect(h.calls).toEqual(["submit:news-summaries:s1,s2"]);
     // It finishes, with one failed call: the next run saves one and records the other.
     h.finish(h.jobs.get("job_1")!, "s2");
-    const third = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0 });
+    const third = await runSummaries(repo, hub, 5, () => {}, { client: h.client, waitMs: 0, readArticle: noArticle });
     expect(third).toMatchObject({ saved: 1, failed: 1 });
     expect(log).toEqual(["saved:s1:7", "error:s2:LLM hub job call failed: provider_error"]);
     expect(h.calls).toContain("delete:job_1");
@@ -278,11 +281,11 @@ describe("summaries as LLM hub jobs", () => {
       return new Response(JSON.stringify({ choices: [{ message: { content: reply } }] }), { status: 200 });
     }) as unknown as typeof fetch;
     const notes: string[] = [];
-    expect(await runSummaries(repo, { ...hub, fetchImpl }, 5, (m) => notes.push(m))).toEqual({ attempted: 1, saved: 1, failed: 0 });
+    expect(await runSummaries(repo, { ...hub, fetchImpl }, 5, (m) => notes.push(m), { readArticle: noArticle })).toEqual({ attempted: 1, saved: 1, failed: 0 });
     expect(seen).toEqual(["https://hub.example/v1/jobs", "https://hub.example/v1/chat/completions"]);
     expect(notes[0]).toContain("no jobs yet");
     seen.length = 0;
-    await runSummaries(repo, { ...hub, fetchImpl }, 5, () => {}, { jobs: false });
+    await runSummaries(repo, { ...hub, fetchImpl }, 5, () => {}, { jobs: false, readArticle: noArticle });
     expect(seen).toEqual(["https://hub.example/v1/chat/completions"]);
     expect(log).toEqual(["saved:s1:7", "saved:s1:7"]);
   });

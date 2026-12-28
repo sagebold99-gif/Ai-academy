@@ -26,6 +26,8 @@ export const intakeHelpInput = ticketFields;
 export const routedFields = ticketFields.extend({
   category: z.enum(CATEGORIES),
   urgent: z.boolean(),
+  /** What Ojas found when he tested the lesson it names (fault.check). */
+  site_test: z.array(z.string().max(300)).max(6).optional(),
 });
 export type RoutedTicket = z.infer<typeof routedFields>;
 

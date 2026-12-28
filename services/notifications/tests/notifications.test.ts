@@ -241,6 +241,12 @@ describe("worker", () => {
     expect(answered.text).toContain("Hi Asha,");
     expect(answered.text).toContain("https://x.in/dashboard/courses/rag-basics/discussion/a0000000-0000-4000-8000-000000000001");
     expect(answered.html).not.toContain("<b>");
+    expect(answered.text).toContain("The instructor answered");
+    // An answer from the tutor never passes for the instructor's.
+    const ada = render("discussion_answered", { title: "Chunking", courseSlug: "rag-basics", threadId: "a0000000-0000-4000-8000-000000000001", by: "tutor" }, "https://x.in");
+    expect(ada.text).toContain("Ada, the academy's AI tutor, answered");
+    expect(ada.text).not.toContain("The instructor answered");
+    expect(ada.html).toContain("it goes back to your instructor");
     expect(render("discussion_answered", { courseSlug: "javascript:alert(1)", threadId: "x" }, "https://x.in").text).toContain("https://x.in/dashboard\n");
     const booked = render("session_request_updated", { status: "scheduled", kind: "mock_interview", scheduledAt: "2026-12-30T13:30:00Z" }, "https://x.in");
     expect(booked.subject).toBe("Your mock interview is booked");

@@ -1048,6 +1048,8 @@ begin
        and not public.can_edit_course(t.course_id, t.user_id)
        and not exists (select 1 from public.course_replies r where r.thread_id = t.id and (r.by_staff or r.by_agent is not null))
        and not exists (select 1 from ops.tasks k where k.idem_key = 'discussion:' || t.id)
+       -- Money, marks, complaints and the like are not for an agent to answer in front of the class.
+       and ops.help_critical('course', false, t.title || E'\n' || t.body) is null
      order by t.created_at
      limit 10
   loop

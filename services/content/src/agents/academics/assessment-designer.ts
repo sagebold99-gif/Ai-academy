@@ -4,7 +4,7 @@ import {
 } from "./contracts.js";
 import { askModel, DATA_RULE } from "../model.js";
 import { TaskProblem } from "../problem.js";
-import type { Handler, HandlerResult, MemoryItem } from "../runtime.js";
+import type { Handler, HandlerResult, MemoryItem, TaskContext } from "../runtime.js";
 import { llmForRoute, type LlmOptions } from "../../llm.js";
 import type { AgentSpec } from "../r4.js";
 import { withPersona } from "@academy/shared/personas";
@@ -99,12 +99,13 @@ function nothingToTest(kind: string, texts: string[]): HandlerResult | null {
   return { output: { kind, questions: 0, skipped: "The course's lessons have no text to write questions from yet." } };
 }
 
+export const REVIEW_LABEL = "Gauri's last review of this course: still to fix";
 /** What Gauri (curriculum-reviewer) noted at the course's last review, for the superadmin next to the questions. */
 export function reviewSection(memory: MemoryItem[]): { label: string; text: string }[] {
   const v = memory.find((m) => m.scope.startsWith("course:") && m.key === "review")?.value as { passed?: unknown; findings?: unknown } | undefined;
   const findings = Array.isArray(v?.findings) ? v.findings.filter((f): f is string => typeof f === "string").slice(0, 6) : [];
   if (v?.passed !== false || findings.length === 0) return [];
-  return [{ label: "Gauri's last review of this course: still to fix", text: findings.map((f) => `- ${f}`).join("\n").slice(0, 2000) }];
+  return [{ label: REVIEW_LABEL, text: findings.map((f) => `- ${f}`).join("\n").slice(0, 2000) }];
 }
 
 /** For the pool: new questions only, never one of the exam's existing ones in other words. */
@@ -121,7 +122,7 @@ export const POOL_RULE =
 export function assessmentHandler(llm: LlmOptions): Handler {
   return async (task, ctx) => {
     const review = reviewSection(ctx.memory);
-    if (task.type === "assessment.pool") return poolResult(llm, assessmentPoolInput.parse(task.input), review);
+    if (task.type === "assessment.pool") return poolResult(llm, assessmentPoolInput.parse(task.input), review, ctx);
     const exam = task.type === "assessment.exam";
     const t = exam ? assessmentExamInput.parse(task.input) : assessmentQuizInput.parse(task.input);
     const count = exam ? EXAM_SIZE : QUIZ_SIZE;
@@ -137,31 +138,61 @@ export function assessmentHandler(llm: LlmOptions): Handler {
     if (kept.length * 2 < count || kept.length * 2 < a.value.questions.length) {
       throw new TaskProblem(`only ${kept.length} of ${a.value.questions.length} drafted questions passed the checks`);
     }
-    const where = exam ? `the course "${t.course_title}"` : `the quiz "${(t as AssessmentQuizInput).lesson_title}" in "${t.course_title}"`;
-    const outward: OutwardFields = {
-      owner_brief: {
-        title: (exam ? `Draft final exam: ${t.course_title}` : `Quiz questions: ${(t as AssessmentQuizInput).lesson_title}`).slice(0, 120),
-        summary: (exam
-          ? `${kept.length} questions for ${where}. Approving saves them as a DRAFT exam (${examMinutes(kept.length)} minutes, pass mark 60%, 2 attempts); publishing it stays with you or the instructor.`
-          : `${kept.length} questions for ${where}, which has none. Approving adds them to the quiz, which learners then see.`).slice(0, 600),
-        risk: exam ? "low" : "medium",
-      },
-      sections: [...review, ...questionSections(kept)],
-      to: exam ? "The course (a draft exam)" : "Learners of the course (quiz questions)",
-    };
-    const input = fitInput({
-      kind: exam ? "exam" : "quiz", course_id: t.course_id, course_title: t.course_title,
-      ...(exam ? {} : { lesson_id: (t as AssessmentQuizInput).lesson_id, lesson_title: (t as AssessmentQuizInput).lesson_title }),
-      questions: kept, ...outward,
-    });
+    const questions = exam ? examSave(t as AssessmentExamInput, kept, review) : quizSave(t as AssessmentQuizInput, kept, review);
     return {
       output: { kind: exam ? "exam" : "quiz", questions: kept.length, dropped, _meta: { prompt: ASSESSMENT_PROMPT, route: llm.model, model: a.model } },
-      handoffs: [{ type: "assessment.save", input }],
+      handoffs: [{ type: exam ? checkFirst(ctx) : "assessment.save", input: questions }],
     };
   };
 }
 
-async function poolResult(llm: LlmOptions, t: AssessmentPoolInput, review: { label: string; text: string }[]): Promise<HandlerResult> {
+/** Handed over: Vera answers the questions herself first (handed/exam-check.ts). A quiz always goes straight to the superadmin. */
+const checkFirst = (ctx: TaskContext) => (ctx.handed?.includes("assessment.draft") ? "assessment.check" : "assessment.save");
+
+type Sections = { label: string; text: string }[];
+/** What approving saves, and what the card says about it. */
+export function examSave(t: AssessmentExamInput, kept: Question[], review: Sections) {
+  const outward: OutwardFields = {
+    owner_brief: {
+      title: `Draft final exam: ${t.course_title}`.slice(0, 120),
+      summary: `${kept.length} questions for the course "${t.course_title}". Approving saves them as a DRAFT exam (${examMinutes(kept.length)} minutes, pass mark 60%, 2 attempts); publishing it stays with you or the instructor.`.slice(0, 600),
+      risk: "low",
+    },
+    sections: [...review, ...questionSections(kept)].slice(0, 8),
+    to: "The course (a draft exam)",
+  };
+  return fitInput({ kind: "exam", course_id: t.course_id, course_title: t.course_title, questions: kept, ...outward });
+}
+
+function quizSave(t: AssessmentQuizInput, kept: Question[], review: Sections) {
+  const outward: OutwardFields = {
+    owner_brief: {
+      title: `Quiz questions: ${t.lesson_title}`.slice(0, 120),
+      summary: `${kept.length} questions for the quiz "${t.lesson_title}" in "${t.course_title}", which has none. Approving adds them to the quiz, which learners then see.`.slice(0, 600),
+      risk: "medium",
+    },
+    sections: [...review, ...questionSections(kept)].slice(0, 8),
+    to: "Learners of the course (quiz questions)",
+  };
+  return fitInput({
+    kind: "quiz", course_id: t.course_id, course_title: t.course_title, lesson_id: t.lesson_id, lesson_title: t.lesson_title, questions: kept, ...outward,
+  });
+}
+
+export function poolSave(t: AssessmentPoolInput, kept: Question[], review: Sections) {
+  const outward: OutwardFields = {
+    owner_brief: {
+      title: `More exam questions: ${t.course_title}`.slice(0, 120),
+      summary: `${kept.length} new questions for "${t.exam_title}", which has ${t.existing_count} (${t.existing_count + kept.length} with these; the aim is 60). Approving adds them to the exam if it is a draft nobody has taken, otherwise to a new DRAFT copy of it; learners see no change until you or the instructor publish it.`.slice(0, 600),
+      risk: "low",
+    },
+    sections: [...review, ...questionSections(kept)].slice(0, 8),
+    to: "The course (a draft exam)",
+  };
+  return fitInput({ kind: "pool", course_id: t.course_id, course_title: t.course_title, exam_id: t.exam_id, questions: kept, ...outward });
+}
+
+async function poolResult(llm: LlmOptions, t: AssessmentPoolInput, review: Sections, ctx: TaskContext): Promise<HandlerResult> {
   const empty = nothingToTest("pool", t.lessons.map((l) => l.text));
   if (empty) return empty;
   const a = await askModel({
@@ -171,22 +202,9 @@ async function poolResult(llm: LlmOptions, t: AssessmentPoolInput, review: { lab
   if (kept.length * 2 < t.count || kept.length * 2 < a.value.questions.length) {
     throw new TaskProblem(`only ${kept.length} of ${a.value.questions.length} drafted questions passed the checks`);
   }
-  const total = t.existing_count + kept.length;
-  const outward: OutwardFields = {
-    owner_brief: {
-      title: `More exam questions: ${t.course_title}`.slice(0, 120),
-      summary: `${kept.length} new questions for "${t.exam_title}", which has ${t.existing_count} (${total} with these; the aim is 60). Approving adds them to the exam if it is a draft nobody has taken, otherwise to a new DRAFT copy of it; learners see no change until you or the instructor publish it.`.slice(0, 600),
-      risk: "low",
-    },
-    sections: [...review, ...questionSections(kept)],
-    to: "The course (a draft exam)",
-  };
-  const input = fitInput({
-    kind: "pool", course_id: t.course_id, course_title: t.course_title, exam_id: t.exam_id, questions: kept, ...outward,
-  });
   return {
     output: { kind: "pool", questions: kept.length, dropped, _meta: { prompt: ASSESSMENT_PROMPT, route: llm.model, model: a.model } },
-    handoffs: [{ type: "assessment.save", input }],
+    handoffs: [{ type: checkFirst(ctx), input: poolSave(t, kept, review) }],
   };
 }
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { withPersona } from "@academy/shared/personas";
 import { askModel, DATA_RULE } from "./model.js";
-import { memoryNotes, type Handler } from "./runtime.js";
+import { memoryNotes, type Handler, type Handoff } from "./runtime.js";
 import type { LlmOptions } from "../llm.js";
 
 // Standing work for the Help desk (docs/automation/agents-24x7.md, "Standing work"): once a day, Sam drafts new help
@@ -49,6 +49,22 @@ export function buildHelpNotesMessage(t: HelpNotesInput, notes: { key: string; t
   });
 }
 
+/** The desk item for new notes. */
+export function notesHandoff(notes: z.infer<typeof helpNotesAnswer>["notes"], how: string): Handoff {
+  return {
+    type: "help.notes",
+    input: {
+      owner_brief: {
+        title: `${notes.length} new help note${notes.length === 1 ? "" : "s"} for the Help desk`,
+        summary: `${how} Approving saves them as your help notes, which the Help desk answers learners from. Nothing is sent.`,
+        risk: "low",
+      },
+      sections: notes.map((n) => ({ label: n.question.slice(0, 80), text: n.answer })),
+      notes,
+    },
+  };
+}
+
 /** Turns the model's notes into a desk item; a note whose key already exists, or that repeats another key, is dropped. */
 export function helpNotesHandler(llm: LlmOptions): Handler {
   return async (task, ctx) => {
@@ -64,20 +80,8 @@ export function helpNotesHandler(llm: LlmOptions): Handler {
     }
     const meta = { prompt: HELP_NOTES_PROMPT, route: llm.model, model: a.model };
     if (notes.length === 0) return { output: { notes: 0, _meta: meta } };
-    return {
-      output: { notes: notes.length, _meta: meta },
-      handoffs: [{
-        type: "help.notes",
-        input: {
-          owner_brief: {
-            title: `${notes.length} new help note${notes.length === 1 ? "" : "s"} for the Help desk`,
-            summary: "Sam drafted these from the course list. Approving saves them as your help notes, which the Help desk answers learners from. Nothing is sent.",
-            risk: "low",
-          },
-          sections: notes.map((n) => ({ label: n.question.slice(0, 80), text: n.answer })),
-          notes,
-        },
-      }],
-    };
+    // Handed over: Vera looks for each note on the course pages first (handed/notes-check.ts).
+    if (ctx.handed?.includes("help.notes")) return { output: { notes: notes.length, _meta: meta }, handoffs: [{ type: "notes.check", input: { notes } }] };
+    return { output: { notes: notes.length, _meta: meta }, handoffs: [notesHandoff(notes, "Sam drafted these from the course list.")] };
   };
 }

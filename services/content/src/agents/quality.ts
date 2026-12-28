@@ -118,7 +118,7 @@ async function deskCheck(llm: LlmOptions | null, siteHost: string | null, t: Qua
   }
   const passed = findings.length === 0;
   const output = { passed, findings, rules, model_review: Boolean(llm), _meta: { prompt: DESK_QUALITY_PROMPT, route: llm?.model ?? null, model } };
-  const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent };
+  const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent, ...(t.site_test ? { site_test: t.site_test } : {}) };
   if (!passed) {
     if (earlierFails(ctx.chain) === 0) {
       return {
@@ -171,7 +171,7 @@ export function qualityHandler(llm: LlmOptions | null, siteHost: string | null):
       passed, findings, rules, model_review: Boolean(llm),
       _meta: { prompt: QUALITY_PROMPT, route: llm?.model ?? null, model },
     };
-    const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent };
+    const base = { ticket_id: t.ticket_id, user_id: t.user_id, subject: t.subject, body: t.body, category: t.category, urgent: t.urgent, ...(t.site_test ? { site_test: t.site_test } : {}) };
     if (!passed && earlierFails(ctx.chain) === 0) {
       return { output, handoffs: [{ type: "support.reply", input: { ...base, previous_reply: t.reply, qa_findings: findings, round: 1 } }] };
     }

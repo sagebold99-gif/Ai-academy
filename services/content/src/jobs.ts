@@ -1,3 +1,4 @@
+import { withArticles } from "./article.js";
 import type { ContentRepo, Source } from "./db.js";
 import { parseFeed, parseHn, type FeedEntry } from "./feeds.js";
 import { canUseJobs, hubJobs, jobFinished, waitForJob, type HubJob, type HubJobsClient } from "./hub-jobs.js";
@@ -73,6 +74,8 @@ export type SummaryOptions = {
   waitMs?: number;
   client?: HubJobsClient;
   sleep?: (ms: number) => Promise<void>;
+  /** Reads one article's text (article.ts). */
+  readArticle?: (url: string) => Promise<string | null>;
 };
 
 export async function runSummaries(repo: ContentRepo, llm: LlmOptions | null, batch: number, log: Log, opts: SummaryOptions = {}): Promise<SummaryStats> {
@@ -89,7 +92,7 @@ export async function runSummaries(repo: ContentRepo, llm: LlmOptions | null, ba
   for (const story of batch > 0 ? await repo.nextToSummarise(batch) : []) {
     stats.attempted++;
     try {
-      const s = await summarise(story, llm);
+      const s = await summarise(await withArticles(story, opts.readArticle), llm);
       await repo.saveSummary(story.id, s.summary, s.script, s.relevance, llm.model);
       stats.saved++;
     } catch (e) {
@@ -170,7 +173,7 @@ async function runSummaryJobs(repo: ContentRepo, llm: LlmOptions, batch: number,
     if (stories.length) {
       const job = await client.submit(
         SUMMARY_JOB,
-        stories.map((s) => ({ ref: s.id, system: SYSTEM_PROMPT, user: buildUserMessage(s) })),
+        (await Promise.all(stories.map((s) => withArticles(s, opts.readArticle)))).map((s) => ({ ref: s.id, system: SYSTEM_PROMPT, user: buildUserMessage(s) })),
         0.3,
       );
       // Each story is one call the hub makes for us: count them against the day's budget.
