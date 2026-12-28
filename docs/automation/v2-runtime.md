@@ -14,7 +14,7 @@
 | **Task runtime** (`ops.tasks`) | Every piece of work is a task with one owner agent and a state that only moves along fixed arrows. A database trigger refuses any other move, and outward work can only be carried out by the superadmin |
 | **Typed hand-offs** (`ops.task_types`) | Each type lists the types it may hand off to; the database refuses anything else. Inputs and model answers are checked with Zod schemas in `services/content/src/agents/contracts.ts` |
 | **Memory** (`ops.memory`) | Notes by scope (team, department, agent, and per learner, course or instructor for later). Agents write memory only when a task finishes; every version is kept in the history with the task that wrote it |
-| **History** (`ops.task_events`) | Append-only: every task's creation and moves, every memory write and delete, with who did it |
+| **History** (`ops.task_events`) | Append-only: every task's creation and moves, every memory write and delete, with who did it. Shown on Admin > Agent activity ([agent-activity.md](agent-activity.md)) |
 | **Superadmin** | One admin account, named in `ops.settings.superadmin_id`. Only the superadmin approves, rejects or sends back agent work and changes memory. Other admins can look |
 | **Admin > Approvals** | Agent work waiting for the superadmin, with the brief, the person's message, the draft and the quality gate's findings. Approve (after editing if you like, and optionally save the reply as a help note), Send back with a note, or Reject. Failed tasks can be tried again |
 | **Admin > Agent memory** | The notes the agents use, with versions and sources. The superadmin adds, changes and deletes them. Layout: [admin-cards.md](../admin-cards.md) |

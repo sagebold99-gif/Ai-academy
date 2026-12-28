@@ -42,6 +42,7 @@ export const PAGES: readonly { href: string; title: string; keywords?: string }[
   { href: "/admin/discussions", title: "Course questions" },
   { href: "/admin/sessions", title: "1:1 session requests" },
   { href: "/admin/team", title: "Agent team" },
+  { href: "/admin/activity", title: "Agent activity", keywords: "observability hand-offs trace monitoring stuck agents" },
   { href: "/admin/memory", title: "Agent memory" },
   { href: "/admin/plan", title: "Weekly plan" },
   { href: "/admin/learning", title: "Learning team" },

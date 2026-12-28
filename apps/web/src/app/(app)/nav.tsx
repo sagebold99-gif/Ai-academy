@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 // One icon per line, in A to Z order, so two PRs that each add a menu item don't edit the same line
 // (docs/pr-workflow.md, "Adding a menu item").
 import {
+  Activity,
   Award,
   BadgePercent,
   BookOpen,
@@ -92,6 +93,7 @@ const SECTIONS = [
       { href: "/admin/discussions", label: "Course questions", icon: MessagesSquare },
       { href: "/admin/sessions", label: "1:1 sessions", icon: Handshake },
       { href: "/admin/team", label: "Agent team", icon: Bot },
+      { href: "/admin/activity", label: "Agent activity", icon: Activity },
       { href: "/admin/memory", label: "Agent memory", icon: Brain },
       { href: "/admin/plan", label: "Weekly plan", icon: CalendarDays },
       { href: "/admin/learning", label: "Learning team", icon: School },

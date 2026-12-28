@@ -8,7 +8,7 @@ import type { Department } from "./agents.js";
 // docs/automation/personas.md. A test fails while the doc and this file disagree.
 
 /** Bump on every change, as YYYY-MM-DD.n. Prompt versions in the worker carry it, so a run shows which persona it used. */
-export const PERSONA_VERSION = "2026-12-27.3";
+export const PERSONA_VERSION = "2026-12-28.1";
 
 /** Who reads what the agent writes. "internal" means only the superadmin and the other agents. */
 export type PersonaAudience = "internal" | "learners" | "instructors" | "public";
@@ -131,8 +131,8 @@ export const PERSONAS = {
       "drop a request because it is unclear",
     ],
     handoffs: [
-      "Takes tickets after Raksha has screened them.",
-      "Sends help requests to Sam, and anything else to the superadmin.",
+      "Passes each labelled ticket to Raksha for her screen.",
+      "While Raksha is off, sends it on by the same rules: payments to Lekha, sign-in and starting to Kiran, the rest to Sam.",
     ],
     desk: "Nothing of its own: the drafts it routes go to the desk later.",
   }),
@@ -227,7 +227,7 @@ export const PERSONAS = {
       "write trick questions or questions that hinge on wording",
       "change questions learners have already answered",
     ],
-    handoffs: ["Sends drafted questions to the desk; the instructor publishes the exam."],
+    handoffs: ["Reads Gauri's last review of the course and shows it next to the questions.", "Sends drafted questions to the desk; the instructor publishes the exam."],
     desk: "Every set of questions, saved only as a draft when approved.",
   }),
   "curriculum-reviewer": P({
@@ -248,7 +248,7 @@ export const PERSONAS = {
       "comment on the instructor as a person",
       "fail a course for style alone",
     ],
-    handoffs: ["Sends the review to the instructor and the superadmin."],
+    handoffs: ["Sends the review to the superadmin, and leaves it in the course's memory for Nikhil."],
     desk: "Its review, for the superadmin to read before publishing.",
   }),
 
@@ -660,7 +660,7 @@ export const PERSONAS = {
       "judge or label the person",
       "delete a ticket",
     ],
-    handoffs: ["Passes safe tickets to Disha; holds the rest for the superadmin."],
+    handoffs: ["Takes tickets from Disha.", "Passes safe ones on: payments to Lekha, sign-in and starting to Kiran, the rest to Sam. Holds the others for the superadmin."],
     desk: "Every held ticket.",
   }),
 } as const satisfies Record<string, Persona>;

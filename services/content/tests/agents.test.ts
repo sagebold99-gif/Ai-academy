@@ -5,6 +5,10 @@ import { supportHandler, HELP_SCOPE } from "../src/agents/support.js";
 import { codeChecks, earlierFails, qualityHandler } from "../src/agents/quality.js";
 import { runAgent, type ClaimedTask, type HandlerResult, type TaskContext, type TaskRepo } from "../src/agents/runtime.js";
 import { supportSendInput } from "../src/agents/contracts.js";
+import { askModel } from "../src/agents/model.js";
+import { TaskProblem } from "../src/agents/problem.js";
+import { PERSONA_VERSION } from "@academy/shared/personas";
+import { z } from "zod";
 
 const quiet = () => {};
 const TICKET = {
@@ -226,7 +230,7 @@ describe("runAgent", () => {
       agent: "a", repo, limit: 5, log: quiet,
       handler: async (t) => { if (t.input.n === 2) throw new Error("model endpoint answered HTTP 429 https://secret.example/key"); return { output: {}, handoffs: [] }; },
     });
-    expect(r).toEqual({ done: 1, failed: 1 });
+    expect(r).toEqual({ done: 1, failed: 1, handedTo: [] });
     expect(repo.log).toEqual(["finish:7:0", "fail:8:model endpoint answered HTTP 429 [link]"]);
   });
 
@@ -237,6 +241,48 @@ describe("runAgent", () => {
 
   it("does nothing before the migration is applied", async () => {
     const repo = { ...fakeRepo([task("x.y", {})]), available: async () => false };
-    expect(await runAgent({ agent: "a", repo, limit: 5, log: quiet, handler: async () => ({ output: {} }) })).toEqual({ done: 0, failed: 0 });
+    expect(await runAgent({ agent: "a", repo, limit: 5, log: quiet, handler: async () => ({ output: {} }) })).toEqual({ done: 0, failed: 0, handedTo: [] });
+  });
+
+  const problem = async () => { throw new TaskProblem("model reply failed checks twice"); };
+
+  it("one task with a problem of its own is retried, and never stops the agent", async () => {
+    const repo = fakeRepo([task("x.y", {})]);
+    expect(await runAgent({ agent: "a", repo, limit: 5, log: quiet, handler: problem })).toEqual({ done: 0, failed: 1, handedTo: [] });
+    expect(repo.log).toEqual(["fail:7:model reply failed checks twice"]);
+  });
+
+  it("two such tasks at once count against the agent: then it is the prompt or the model", async () => {
+    const repo = fakeRepo([task("x.y", {}), { ...task("x.y", {}), id: 8 }]);
+    await expect(runAgent({ agent: "a", repo, limit: 5, log: quiet, handler: problem })).rejects.toThrow(/all 2/);
+  });
+
+  it("says who the work went to, and saves the persona version beside the model's answer", async () => {
+    let saved: HandlerResult | undefined;
+    const repo = { ...fakeRepo([task("x.y", {})]), finish: async (_id: number, r: HandlerResult) => { saved = r; return [1, 2]; } };
+    const r = await runAgent({
+      agent: "a", repo, limit: 5, log: quiet,
+      handler: async () => ({ output: { _meta: { prompt: "p@1", model: "m" } }, handoffs: [{ type: "q.r", input: {} }, { type: "q.r", input: {}, key: "2" }] }),
+    });
+    expect(r.handedTo).toEqual(["q.r"]);
+    expect(saved!.output._meta).toEqual({ prompt: "p@1", model: "m", persona: PERSONA_VERSION });
+  });
+});
+
+describe("askModel", () => {
+  const ask = (llm: LlmOptions) => askModel({ llm, system: "s", user: "{}", schema: z.object({ ok: z.boolean() }) });
+
+  it("gives broken JSON one more try with a correction note", async () => {
+    const h = hub('{"ok": true, "list": [1 2]}', { ok: true });
+    expect((await ask(h)).value).toEqual({ ok: true });
+    expect(String((h.requests[1]!.body.messages as { content: string }[])[1]!.content)).toContain("not valid JSON");
+  });
+
+  it("calls a reply that fails twice the task's problem, and a route that doesn't answer the agent's", async () => {
+    await expect(ask(hub({ ok: "yes" }))).rejects.toBeInstanceOf(TaskProblem);
+    const down = { ...hub(), fetchImpl: (async () => new Response("", { status: 503 })) as unknown as typeof fetch };
+    const e = await ask(down).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(Error);
+    expect(e).not.toBeInstanceOf(TaskProblem);
   });
 });

@@ -196,6 +196,40 @@ describe("The help desk runs Trust and safety between the Dispatcher and the Hel
     expect(claimed).toEqual(["dispatcher", "trust-safety", "support-desk", "quality-gate"]);
   });
 
+  /** Hands each agent its queued tasks and lets the hand-offs of a finished task join the queues, as the database does. */
+  function desk(first: { type: string; input: Record<string, unknown> }) {
+    const r = repos();
+    const agentOf: Record<string, string> = { "support.reply": "support-desk", "support.answer": "support-desk", "quality.check": "quality-gate" };
+    const queue = [{ id: 1, attempts: 1, parent_id: null, root_id: 1, ...first }];
+    const finished: string[] = [];
+    r.tasks.claim = async (agent, limit) => {
+      r.claimed.push(agent);
+      return queue.filter((t) => agentOf[t.type] === agent).slice(0, limit).map((t) => queue.splice(queue.indexOf(t), 1)[0]!);
+    };
+    r.tasks.finish = async (id, res) => {
+      finished.push(r.claimed.at(-1)!);
+      return (res.handoffs ?? []).map((h) => queue.push({ id: id + 1, attempts: 1, parent_id: id as never, root_id: 1, type: h.type, input: h.input }));
+    };
+    return { ...r, queue, finished };
+  }
+
+  it("a draft the Quality gate sends back is redone and checked again in the same run", async () => {
+    const d = desk({ type: "support.reply", input: { ...TICKET, category: "course", urgent: false } });
+    const reply = { reply: "Hi there, open the lesson from your dashboard.", used_notes: [], confident: false };
+    const rules = (pass: boolean) => ({ rules: ["answers", "tone", "promises", "facts"].map((id) => ({ id, pass, note: "x" })) });
+    await runHelpDesk({ tasks: d.tasks, ops: d.ops, llm: hub(reply, rules(false), reply, rules(true)), siteHost: null, limit: 2, log: () => {} });
+    expect(d.finished).toEqual(["support-desk", "quality-gate", "support-desk", "quality-gate"]);
+    expect(d.queue.map((t) => t.type)).toEqual(["support.send"]);
+  });
+
+  it("and it stops handing over when the run's time is up", async () => {
+    const d = desk({ type: "support.reply", input: { ...TICKET, category: "course", urgent: false } });
+    const reply = { reply: "Hi there, open the lesson from your dashboard.", used_notes: [], confident: false };
+    const fail = { rules: ["answers", "tone", "promises", "facts"].map((id) => ({ id, pass: false, note: "x" })) };
+    await runHelpDesk({ tasks: d.tasks, ops: d.ops, llm: hub(reply, fail), siteHost: null, limit: 2, log: () => {}, keepGoing: () => d.finished.length < 2 });
+    expect(d.queue.map((t) => t.type)).toEqual(["support.reply"]);
+  });
+
   it("without it, its tasks wait", async () => {
     const { tasks, ops, claimed } = repos();
     const logs: string[] = [];

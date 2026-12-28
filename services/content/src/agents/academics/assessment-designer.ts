@@ -3,7 +3,8 @@ import {
   type AssessmentExamInput, type AssessmentPoolInput, type AssessmentQuizInput, type OutwardFields, type Question, fitInput,
 } from "./contracts.js";
 import { askModel, DATA_RULE } from "../model.js";
-import type { Handler } from "../runtime.js";
+import { TaskProblem } from "../problem.js";
+import type { Handler, HandlerResult, MemoryItem } from "../runtime.js";
 import { llmForRoute, type LlmOptions } from "../../llm.js";
 import type { AgentSpec } from "../r4.js";
 import { withPersona } from "@academy/shared/personas";
@@ -92,6 +93,20 @@ function poolMessage(t: AssessmentPoolInput): string {
   });
 }
 
+/** Nothing to test yet: the lessons are still empty, so no model is asked and nothing goes to the desk. */
+function nothingToTest(kind: string, texts: string[]): HandlerResult | null {
+  if (texts.some((t) => t.trim())) return null;
+  return { output: { kind, questions: 0, skipped: "The course's lessons have no text to write questions from yet." } };
+}
+
+/** What Gauri (curriculum-reviewer) noted at the course's last review, for the superadmin next to the questions. */
+export function reviewSection(memory: MemoryItem[]): { label: string; text: string }[] {
+  const v = memory.find((m) => m.scope.startsWith("course:") && m.key === "review")?.value as { passed?: unknown; findings?: unknown } | undefined;
+  const findings = Array.isArray(v?.findings) ? v.findings.filter((f): f is string => typeof f === "string").slice(0, 6) : [];
+  if (v?.passed !== false || findings.length === 0) return [];
+  return [{ label: "Gauri's last review of this course: still to fix", text: findings.map((f) => `- ${f}`).join("\n").slice(0, 2000) }];
+}
+
 /** For the pool: new questions only, never one of the exam's existing ones in other words. */
 export const POOL_RULE =
   "The exam already has the questions listed in existing_questions. Write new ones that test other facts or skills; never repeat or reword an existing question.";
@@ -104,18 +119,23 @@ export const POOL_RULE =
  * quiz; nothing is published.
  */
 export function assessmentHandler(llm: LlmOptions): Handler {
-  return async (task) => {
-    if (task.type === "assessment.pool") return poolResult(llm, assessmentPoolInput.parse(task.input));
+  return async (task, ctx) => {
+    const review = reviewSection(ctx.memory);
+    if (task.type === "assessment.pool") return poolResult(llm, assessmentPoolInput.parse(task.input), review);
     const exam = task.type === "assessment.exam";
     const t = exam ? assessmentExamInput.parse(task.input) : assessmentQuizInput.parse(task.input);
     const count = exam ? EXAM_SIZE : QUIZ_SIZE;
+    const empty = nothingToTest(exam ? "exam" : "quiz", exam
+      ? (t as AssessmentExamInput).lessons.map((l) => l.text)
+      : [(t as AssessmentQuizInput).lesson_text, ...(t as AssessmentQuizInput).module_lessons.map((l) => l.text)]);
+    if (empty) return empty;
     const a = await askModel({
       llm, system: assessmentSystem(count, exam ? "final exam" : "lesson quiz"), schema: assessmentAnswer,
       user: exam ? examMessage(t as AssessmentExamInput) : quizMessage(t as AssessmentQuizInput),
     });
     const { kept, dropped } = validQuestions(a.value.questions, count);
     if (kept.length * 2 < count || kept.length * 2 < a.value.questions.length) {
-      throw new Error(`only ${kept.length} of ${a.value.questions.length} drafted questions passed the checks`);
+      throw new TaskProblem(`only ${kept.length} of ${a.value.questions.length} drafted questions passed the checks`);
     }
     const where = exam ? `the course "${t.course_title}"` : `the quiz "${(t as AssessmentQuizInput).lesson_title}" in "${t.course_title}"`;
     const outward: OutwardFields = {
@@ -126,7 +146,7 @@ export function assessmentHandler(llm: LlmOptions): Handler {
           : `${kept.length} questions for ${where}, which has none. Approving adds them to the quiz, which learners then see.`).slice(0, 600),
         risk: exam ? "low" : "medium",
       },
-      sections: questionSections(kept),
+      sections: [...review, ...questionSections(kept)],
       to: exam ? "The course (a draft exam)" : "Learners of the course (quiz questions)",
     };
     const input = fitInput({
@@ -141,13 +161,15 @@ export function assessmentHandler(llm: LlmOptions): Handler {
   };
 }
 
-async function poolResult(llm: LlmOptions, t: AssessmentPoolInput) {
+async function poolResult(llm: LlmOptions, t: AssessmentPoolInput, review: { label: string; text: string }[]): Promise<HandlerResult> {
+  const empty = nothingToTest("pool", t.lessons.map((l) => l.text));
+  if (empty) return empty;
   const a = await askModel({
     llm, system: `${assessmentSystem(t.count, "final exam's question pool")}\n${POOL_RULE}`, schema: assessmentAnswer, user: poolMessage(t),
   });
   const { kept, dropped } = validQuestions(a.value.questions, t.count, t.existing_prompts);
   if (kept.length * 2 < t.count || kept.length * 2 < a.value.questions.length) {
-    throw new Error(`only ${kept.length} of ${a.value.questions.length} drafted questions passed the checks`);
+    throw new TaskProblem(`only ${kept.length} of ${a.value.questions.length} drafted questions passed the checks`);
   }
   const total = t.existing_count + kept.length;
   const outward: OutwardFields = {
@@ -156,7 +178,7 @@ async function poolResult(llm: LlmOptions, t: AssessmentPoolInput) {
       summary: `${kept.length} new questions for "${t.exam_title}", which has ${t.existing_count} (${total} with these; the aim is 60). Approving adds them to the exam if it is a draft nobody has taken, otherwise to a new DRAFT copy of it; learners see no change until you or the instructor publish it.`.slice(0, 600),
       risk: "low",
     },
-    sections: questionSections(kept),
+    sections: [...review, ...questionSections(kept)],
     to: "The course (a draft exam)",
   };
   const input = fitInput({

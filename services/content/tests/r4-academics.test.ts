@@ -7,7 +7,7 @@ import { academicsAgents } from "../src/agents/academics/index.js";
 import { fitInput, outwardFields, type Outline } from "../src/agents/academics/contracts.js";
 import { checklistLines, onboarding, readiness } from "../src/agents/academics/readiness.js";
 import { gradingHandler } from "../src/agents/academics/grading-assistant.js";
-import { assessmentHandler, questionSections, validQuestions } from "../src/agents/academics/assessment-designer.js";
+import { assessmentHandler, questionSections, reviewSection, validQuestions } from "../src/agents/academics/assessment-designer.js";
 import { curriculumHandler } from "../src/agents/academics/curriculum-reviewer.js";
 import { instructorHandler } from "../src/agents/academics/instructor-success.js";
 import { admissionsHandler, beginnerPick, RULE_NOTE, safeNote } from "../src/agents/academics/admissions-advisor.js";
@@ -190,6 +190,32 @@ describe("Assessment designer", () => {
     const ok = await handlerOf("assessment-designer", hub({ questions: [q(1), q(2), q(3), q(4), q(5), q(6)] }))(task("assessment.quiz", input), EMPTY);
     expect(ok.handoffs![0]!.input).toMatchObject({ kind: "quiz", lesson_id: U(6), lesson_title: "Check yourself" });
     expect((ok.handoffs![0]!.input.questions as unknown[]).length).toBe(5);
+  });
+
+  const course = { course_id: U(5), course_title: "Prompting", level: "beginner", outcomes: [] as string[] };
+
+  it("asks no model and bothers nobody while the lessons are empty", async () => {
+    const h = hub({ questions: [] });
+    const lessons = [{ title: "One", text: "" }, { title: "Two", text: "  " }];
+    const exam = await handlerOf("assessment-designer", h)(task("assessment.exam", { ...course, lessons }), EMPTY);
+    expect(exam.output).toMatchObject({ kind: "exam", questions: 0, skipped: expect.stringContaining("no text") });
+    expect(exam.handoffs ?? []).toEqual([]);
+    const pool = await handlerOf("assessment-designer", h)(task("assessment.pool", {
+      ...course, lessons, exam_id: U(8), exam_title: "Final", existing_count: 5, existing_prompts: [], count: 10 }), EMPTY);
+    expect(pool.output).toHaveProperty("skipped");
+    expect(h.requests).toHaveLength(0);
+  });
+
+  it("puts what Gauri found in the course next to the questions", async () => {
+    const h = hub({ questions: Array.from({ length: 20 }, (_, i) => q(i + 1)) });
+    const memory = [{ scope: `course:${U(5)}`, key: "review", version: 1, value: { passed: false, findings: ["Week 8 is too hard for beginners."] } }];
+    const input = { ...course, lessons: [{ title: "Prompt basics", text: "A prompt says who the model is." }] };
+    const r = await handlerOf("assessment-designer", h)(task("assessment.exam", input), { ...EMPTY, memory });
+    const sections = r.handoffs![0]!.input.sections as { label: string; text: string }[];
+    expect(sections[0]).toEqual({ label: "Gauri's last review of this course: still to fix", text: "- Week 8 is too hard for beginners." });
+    expect(sections).toHaveLength(5);
+    expectOutward(r.handoffs![0]!.input);
+    expect(reviewSection([{ ...memory[0]!, value: { passed: true, findings: [] } }])).toEqual([]);
   });
 });
 

@@ -347,6 +347,9 @@ type LearnFunctions = {
   ops_owner_routine_answers: { Args: { _on: boolean }; Returns: undefined };
   // The front office, migration 20270110000000 (docs/automation/operations.md).
   ops_admin_operations: { Args: Record<string, never>; Returns: Operations };
+  // Agent activity, migration 20270112000000 (docs/automation/agent-activity.md).
+  ops_admin_activity: { Args: { _days?: number }; Returns: Activity };
+  ops_admin_traces: { Args: { _days?: number; _agent?: string | null; _limit?: number }; Returns: Trace[] };
   ops_owner_auto_mark: { Args: { _id: number; _verdict: "right" | "wrong" }; Returns: undefined };
   ops_owner_desk_auto: { Args: { _action: OfficeAction; _on: boolean }; Returns: undefined };
   ops_owner_mail_switch: { Args: { _on: boolean }; Returns: undefined };
@@ -572,6 +575,36 @@ export type OfficeAction = "help.reply_facts" | "mail.send" | "admissions.send";
 export type AutoReply = {
   id: number; action: OfficeAction; reply: string; sent_at: string; verdict: "right" | "wrong" | null; subject: string | null;
 };
+/** Admin > Agent activity: who hands work to whom, what is stuck, and what each agent did. Times are in seconds. */
+export type Activity = {
+  days: number;
+  totals: {
+    started: number; from_people: number; steps: number; handed_on: number; to_owner: number; owner_wait_s: number | null; alone: number;
+  };
+  stuck: {
+    id: number; type: string; agent: string; detail: string | null; since: string;
+    reason: "failed" | "claim_over" | "agent_stopped" | "agent_off" | "agent_waits" | "stop_switch" | "slow";
+  }[];
+  /** `giver`: an agent, "person", "schedule" or "owner" (the superadmin). `taker`: an agent or "owner". */
+  flow: { giver: string; taker: string; n: number; waiting: number; wait_s: number | null }[];
+  decided: { type: string; giver: string; as_is: number; edited: number; rejected: number; sent_back: number; waiting: number }[];
+  agents: ActivityAgent[];
+};
+export type ActivityAgent = {
+  key: string; name: string; department: Department; on: boolean; stopped_at: string | null; waiting_on: string | null; last_run_at: string | null;
+  work: { done: number; failed: number; open: number; first_try: number; slips: number; skipped: number; wait_s: number | null; work_s: number | null } | null;
+  checked: { passed: number; sent_back: number } | null;
+  runs: { runs: number; failed: number; items: number } | null;
+  reads: string[];
+};
+/** One piece of work with its steps. Results only: never what a person wrote or what a reply says. */
+export type Trace = { root: number; first_at: string; last_at: string; course: string; steps: TraceStep[] };
+export type TraceStep = {
+  id: number; parent: number | null; type: string; agent: string | null; outward: boolean; state: TaskState;
+  created_at: string; started_at: string | null; ended_at: string | null; tries: number; errors: string[];
+  prompt: string | null; model: string | null; persona: string | null; memory: string[]; result: Record<string, Json>;
+};
+
 /** Admin > Operations: the last 30 days, the switches and the latest replies sent without the superadmin. */
 export type Operations = {
   levels: Record<OfficeAction, string>;

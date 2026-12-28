@@ -11,6 +11,7 @@
     "./brand": { "types": "./dist/brand.d.ts", "default": "./dist/brand.js" },
     "./video": { "types": "./dist/video.d.ts", "default": "./dist/video.js" },
     "./agents": { "types": "./dist/agents.d.ts", "default": "./dist/agents.js" },
+    "./agent-setup": { "types": "./dist/agent-setup.d.ts", "default": "./dist/agent-setup.js" },
     "./tutor": { "types": "./dist/tutor.d.ts", "default": "./dist/tutor.js" },
     "./personas": { "types": "./dist/personas.d.ts", "default": "./dist/personas.js" },
     "./help-articles": { "types": "./dist/help-articles.d.ts", "default": "./dist/help-articles.js" },

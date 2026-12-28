@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ADMISSIONS_CHECK_SYSTEM } from "../src/agents/office/admissions-check.js";
 import { asksSystem, SECOND_LOOK_SYSTEM } from "../src/agents/office/intents.js";
-import { personaPrompt, type PersonaKey } from "@academy/shared/personas";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { AGENT_SETUP } from "@academy/shared/agent-setup";
+import { PERSONA_KEYS, personaPrompt, type PersonaKey } from "@academy/shared/personas";
 import { TUTOR_SYSTEM } from "@academy/shared/tutor";
 import { DISPATCH_SYSTEM } from "../src/agents/dispatcher.js";
 import { QUALITY_SYSTEM } from "../src/agents/quality.js";
@@ -40,5 +43,18 @@ describe("agent prompts carry their persona", () => {
     expect(system).toContain("not a person");
     // No second "You are ..." that would contradict the persona's name.
     expect(system.slice(personaPrompt(key).length)).not.toMatch(/\nYou are (the|an?) /);
+  });
+});
+
+describe("which agents ask a model (packages/shared/src/agent-setup.ts)", () => {
+  const src = fileURLToPath(new URL("../src/", import.meta.url));
+  const code = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(src + f, "utf8")).join("\n");
+  // Every prompt goes through withPersona(key, ...) or, for the front office, asksSystem(agent) (the list above).
+  const inPrompts = new Set<string>([...code.matchAll(/withPersona\("([a-z-]+)"/g)].map((m) => m[1]!).concat(prompts.map(([k]) => k)));
+
+  it("lists every agent, and calls it a model user only when a prompt carries its persona", () => {
+    expect(Object.keys(AGENT_SETUP).sort()).toEqual([...PERSONA_KEYS].sort());
+    for (const k of PERSONA_KEYS) expect(AGENT_SETUP[k].thinks, k).toBe(inPrompts.has(k) ? "model" : "rules");
+    for (const k of PERSONA_KEYS) expect(AGENT_SETUP[k].uses.length, k).toBeGreaterThan(0);
   });
 });
