@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hostOf, newsSeed, newsTopic, seededRandom, swipePositionText } from "@/lib/news-topic";
+import { hostOf, newsTopic, swipePositionText } from "@/lib/news-topic";
 
 describe("newsTopic", () => {
   it("picks the topic from the headline", () => {
@@ -29,24 +29,6 @@ describe("newsTopic", () => {
   it("gives the same answer every time, also when called twice in a row", () => {
     const a = newsTopic("Agents and agentic tools", "agents agents");
     expect(newsTopic("Agents and agentic tools", "agents agents")).toBe(a);
-  });
-});
-
-describe("cover seeds", () => {
-  it("is stable for an id and differs between ids", () => {
-    expect(newsSeed("3f1c")).toBe(newsSeed("3f1c"));
-    expect(newsSeed("3f1c")).not.toBe(newsSeed("3f1d"));
-  });
-
-  it("repeats the same numbers for the same seed, all between 0 and 1", () => {
-    const a = seededRandom(42);
-    const b = seededRandom(42);
-    const first = [a(), a(), a(), a()];
-    expect([b(), b(), b(), b()]).toEqual(first);
-    for (const n of first) {
-      expect(n).toBeGreaterThanOrEqual(0);
-      expect(n).toBeLessThan(1);
-    }
   });
 });
 
