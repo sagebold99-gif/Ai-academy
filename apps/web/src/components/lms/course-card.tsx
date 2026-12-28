@@ -27,7 +27,7 @@ export function CourseCard({ course, completed, href }: { course: CourseCardData
   return (
     <Link href={href ?? `/courses/${course.slug}`}
       className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <CourseCover accentName={course.accent} title={course.title} className="h-36" label={LEVEL_LABEL[course.level]} />
+      <CourseCover accentName={course.accent} title={course.title} slug={course.slug} className="h-36" label={LEVEL_LABEL[course.level]} />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap gap-1.5">
           {course.cohort_price_paise != null && (

@@ -1,0 +1,1 @@
+_2026-12-28: cover pictures for the four newest courses (Data Science, Machine Learning, Computer Vision, Databases) ready on a branch, to join the next site update; no database change: [brand/course-covers](../../../brand/course-covers/README.md)._
