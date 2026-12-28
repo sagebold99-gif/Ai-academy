@@ -1,7 +1,7 @@
 /**
  * Courses with a cover picture of their own, by slug: the drawing is `public/covers/<slug>.svg` and the text here is
  * what a screen reader says for it. A course that isn't listed keeps the icon of its accent colour.
- * How they are drawn, and how to add one: brand/course-covers/README.md.
+ * How they are drawn, and how to add one: brand/card-pictures/README.md.
  */
 export const COURSE_ART: Readonly<Record<string, string>> = {
   "computer-vision": "Drawing of a camera over a grape packing line, marking each bunch and one bad grape",

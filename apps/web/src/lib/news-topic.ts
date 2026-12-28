@@ -1,7 +1,6 @@
 /**
- * Picks the topic of a news story from its own words, for the cover picture and the label on its card (/news).
- * Pure and client-safe. The pictures are drawn by the site (components/news/news-cover.tsx): no image is copied
- * or loaded from the story's source.
+ * Picks the topic of a news story from its own words, for the label on its card and the colours behind its picture
+ * (/news). Pure and client-safe. The picture itself is picked in news-scene.ts.
  */
 export type NewsTopic = "safety" | "agents" | "hardware" | "creative" | "business" | "tools" | "research" | "models" | "general";
 
@@ -47,27 +46,6 @@ export function newsTopic(headline: string, summary = ""): NewsTopic {
     }
   }
   return best;
-}
-
-/** A stable number from a story's id (FNV-1a), so its cover looks the same on every visit and differs from its neighbours. */
-export function newsSeed(id: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
-/** Small repeatable random-number source (mulberry32): the same seed always gives the same picture. */
-export function seededRandom(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 /** The site's name for a link, without "www.". */

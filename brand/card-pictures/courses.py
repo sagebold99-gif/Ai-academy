@@ -1,18 +1,6 @@
-"""Draws the four course cover scenes (480 x 200, transparent: the site's own gradient shows through)."""
-import math, sys, os, re
-GOLD="#F4A51C"; CREAM="#FFF8EB"
-r=lambda n:f"{round(n,1):g}"
-def wrap(title,body,defs=""):
-    d=f"<defs>{defs}</defs>" if defs else ""
-    s=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 200" role="img"><title>{title}</title>{d}{body}</svg>\n'
-    return re.sub(r">\s+<","><",s)
-def rect(x,y,w,h,rx=0,**k): return f'<rect x="{r(x)}" y="{r(y)}" width="{r(w)}" height="{r(h)}"'+(f' rx="{r(rx)}"' if rx else "")+at(k)+"/>"
-def circ(x,y,rad,**k): return f'<circle cx="{r(x)}" cy="{r(y)}" r="{r(rad)}"'+at(k)+"/>"
-def ell(x,y,a,b,**k): return f'<ellipse cx="{r(x)}" cy="{r(y)}" rx="{r(a)}" ry="{r(b)}"'+at(k)+"/>"
-def path(d,**k): return f'<path d="{d}"'+at(k)+"/>"
-def at(k): return "".join(f' {a.replace("_","-")}="{v}"' for a,v in k.items())
-def g(b,**k): return f"<g{at(k)}>{b}</g>"
-LINE=dict(fill="none",stroke_linecap="round",stroke_linejoin="round")
+"""Draws the four course cover scenes (480 x 200, clear background: the site's own gradient shows through)."""
+import math
+from shapes import *
 
 def data_science():
     ink="#064E3B"; o=""
@@ -196,6 +184,4 @@ def databases():
     o+=rect(70,80,34,6,3,fill=ink,fill_opacity=.75)+rect(109,80,24,6,3,fill="#0F766E")+rect(138,80,40,6,3,fill=ink,fill_opacity=.45)
     return wrap("A Kerala homestay with palms by the water, standing on a stack of database layers, found by a search",o)
 
-out=sys.argv[1]; os.makedirs(out,exist_ok=True)
-for slug,f in {"data-science":data_science,"machine-learning":machine_learning,"computer-vision":computer_vision,"databases-in-practice":databases}.items():
-    open(f"{out}/{slug}.svg","w").write(f())
+write({"data-science":data_science,"machine-learning":machine_learning,"computer-vision":computer_vision,"databases-in-practice":databases})

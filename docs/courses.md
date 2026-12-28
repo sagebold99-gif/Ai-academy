@@ -8,7 +8,7 @@ courses in the app (Instructor > Courses); edits made there are overwritten for 
 re-run, so treat the seed as the source of truth for these four courses.
 
 Cover pictures: the four newest courses have a drawing of their own, set by slug in the code, not in the database:
-[brand/course-covers](../brand/course-covers/README.md).
+[brand/card-pictures](../brand/card-pictures/README.md).
 
 Lessons can hold scenarios, writing practice, calculators, checklists and Python playgrounds: [interactive-lessons.md](interactive-lessons.md).
 

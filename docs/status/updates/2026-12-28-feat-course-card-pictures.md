@@ -1,1 +1,1 @@
-_2026-12-28: cover pictures for the four newest courses (Data Science, Machine Learning, Computer Vision, Databases) ready on a branch, to join the next site update; no database change: [brand/course-covers](../../../brand/course-covers/README.md)._
+_2026-12-28: relevant pictures on cards, part of the joint site update: a drawing for each of the four newest courses, and 29 drawings for the AI news cards picked by the words of each story; no database change: [brand/card-pictures](../../../brand/card-pictures/README.md), [news-page.md](../../news-page.md)._
