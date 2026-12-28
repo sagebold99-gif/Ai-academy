@@ -190,6 +190,8 @@ async function clickIfVisible(locator) {
 /** Answers every quiz question with its first option and submits. Returns the score text. */
 async function doQuiz(page) {
   const groups = page.locator('[role="radiogroup"], [role="group"][aria-label^="Question"]');
+  // The quiz streams in after the lesson text, so wait for its first question before counting.
+  await groups.first().waitFor({ timeout: 15_000 }).catch(() => {});
   const n = await groups.count();
   if (n === 0) return null;
   if (await page.getByText(/You scored/).isVisible().catch(() => false)) await clickIfVisible(page.getByRole("button", { name: /Retake/ }));
@@ -707,6 +709,11 @@ async function main() {
   const day = Number(args.day) || simDay(startDay, now);
   const slot = args.slot || (fresh ? "morning" : slotFor(now));
   const run = { mode: MODE, day, slot, startedIst: `${istParts(now).day} ${String(istParts(now).hour).padStart(2, "0")}:${String(istParts(now).minute).padStart(2, "0")}`, commit: process.env.GITHUB_SHA, results };
+
+  if (!slot) {
+    console.log("No run at this hour (00:00 to 07:00 IST). Nothing to do.");
+    return;
+  }
 
   if (MODE === "full" && (state.finished || day > SIM_DAYS)) {
     console.log(`Simulation finished (started ${startDay}). Nothing to do.`);

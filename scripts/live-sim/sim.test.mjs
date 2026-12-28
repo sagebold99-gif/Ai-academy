@@ -28,6 +28,7 @@ test("IST days and slots", () => {
   assert.equal(simDay("2026-12-25", new Date("2026-12-26T18:29:00Z")), 2);
   assert.equal(simDay("2026-12-25", new Date("2026-12-26T18:31:00Z")), 3);
   assert.equal(simDay("2026-12-25", new Date("2026-12-27T19:00:00Z")), 4);
+  assert.equal(slotFor(new Date("2026-12-27T18:36:00Z")), null); // 00:06 IST: a late schedule takes no slot
   assert.equal(slotFor(new Date("2026-12-25T03:30:00Z")), "morning"); // 09:00 IST
   assert.equal(slotFor(new Date("2026-12-25T07:30:00Z")), "midday"); // 13:00
   assert.equal(slotFor(new Date("2026-12-25T13:40:00Z")), "class"); // 19:10
