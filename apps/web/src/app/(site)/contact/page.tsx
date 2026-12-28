@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/legal-page";
 import { legalDetails } from "@/lib/legal";
+import { SOCIAL_LINKS } from "@/lib/social";
 
 export const metadata: Metadata = {
   title: "Contact us",
@@ -26,6 +27,15 @@ async function ContactContent() {
           <li>Signed-in learners can also use the <Link href="/dashboard/help">Help page</Link> in their dashboard.</li>
         </ul>
         <p>We reply within 2 working days. For a payment or refund, include your order number from your order page.</p>
+      </section>
+
+      <section>
+        <h2>Follow us</h2>
+        <ul>
+          {SOCIAL_LINKS.map((s) => (
+            <li key={s.url}>{s.name}: <a href={s.url} target="_blank" rel="noopener noreferrer">{s.handle}</a></li>
+          ))}
+        </ul>
       </section>
 
       {d.grievanceOfficer && (

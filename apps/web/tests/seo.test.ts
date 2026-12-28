@@ -8,8 +8,10 @@ import {
   breadcrumbLd,
   courseMetaDescription,
   courseSeoTitle,
+  organizationLd,
   personLd,
 } from "@/lib/seo";
+import { SOCIAL_LINKS } from "@/lib/social";
 
 const course = {
   title: "Shipping RAG to Production",
@@ -139,5 +141,20 @@ describe("structured data and link preview helpers", () => {
     expect(OG_BASE).toEqual({ siteName: "Ship AI Academy", type: "website", locale: "en_IN" });
     expect(SITE_OG_IMAGE).toMatchObject({ url: "/opengraph-image", width: 1200, height: 630 });
     expect(SITE_OG_IMAGE.alt).toContain("Ship AI Academy");
+  });
+});
+
+describe("social accounts", () => {
+  it("tells Google which accounts are the academy's, the same ones the site links to", () => {
+    expect(organizationLd().sameAs).toEqual(SOCIAL_LINKS.map((s) => s.url));
+    expect(organizationLd().sameAs).toContain("https://www.youtube.com/@shipaiacademy");
+  });
+
+  it("lists each account once, as a plain https address that ends in its handle", () => {
+    expect(new Set(SOCIAL_LINKS.map((s) => s.url)).size).toBe(SOCIAL_LINKS.length);
+    for (const { url, handle } of SOCIAL_LINKS) {
+      expect(url).toMatch(/^https:\/\/[^?#]+$/);
+      expect(url.replace(/\/$/, "").endsWith(handle.replace(/^@/, ""))).toBe(true);
+    }
   });
 });
