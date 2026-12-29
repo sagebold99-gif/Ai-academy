@@ -7,6 +7,7 @@ import { needsPerson, stillStuck, toolsFor } from "@/lib/ada/intents";
 import { aboutTheirRecords, aboutTheSite, lessonPath, loadLesson, TRIES_BEFORE_HELP_DESK } from "@/lib/ada/lesson";
 import { ownerSwitchOn, withinLimits } from "@/lib/ada/gate";
 import { audienceFor, MAX_TOKENS } from "@/lib/ada/limits";
+import { EXAM_PAUSE_TEXT, testInProgress } from "@/lib/ada/exam-lock";
 import { retryAfterSeconds, tryAgainIn } from "@/lib/limit-text";
 import { buildAdaMessages, handoffDraft } from "@/lib/ada/prompt";
 import { searchHelp, tokens } from "@/lib/ada/search";
@@ -70,6 +71,12 @@ export async function POST(req: Request) {
       };
       try {
         if (!user) return answerFromArticles("visitor");
+        // Off during the person's own exam or timed coding test, on every page (lib/ada/exam-lock.ts).
+        if (await testInProgress(user.id)) {
+          send({ type: "delta", text: EXAM_PAUSE_TEXT });
+          send({ type: "done" });
+          return;
+        }
         const db = await createClient();
         const cfg = adaHubConfig();
         if (!cfg || !(await ownerSwitchOn(db))) return answerFromArticles("off");

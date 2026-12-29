@@ -4,6 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { LIMITS, action, dbErrorMessage } from "@/lib/action";
 import { tutorHourLimit } from "@/lib/ada/limits";
+import { EXAM_PAUSE_TEXT, testInProgress } from "@/lib/ada/exam-lock";
 import { createClient } from "@/lib/supabase/server";
 import { CATALOG_TAG } from "@/lib/lms/catalog";
 import {
@@ -83,7 +84,9 @@ export const setCourseStatus = action({ schema: courseStatusSchema, roles: ["adm
 });
 
 /** Agent team S4: a learner's question for the tutor. The RPC checks enrollment, the daily limit and that the tutor is on. */
-export const askTutor = action({ schema: askTutorSchema, rateLimit: [LIMITS.submit, tutorHourLimit()] }, async ({ lessonId, question }) => {
+export const askTutor = action({ schema: askTutorSchema, rateLimit: [LIMITS.submit, tutorHourLimit()] }, async ({ lessonId, question }, user) => {
+  // The lesson tutor is Ada too, so she is off here during the learner's own exam or timed coding test.
+  if (user && (await testInProgress(user.id))) return { status: "error", message: EXAM_PAUSE_TEXT };
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("learn_ask", { _lesson: lessonId, _question: question });
   if (error) {

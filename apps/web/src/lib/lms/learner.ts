@@ -110,18 +110,23 @@ export async function getMyLearning(): Promise<MyLearning> {
 
 export async function getLessonPayload(lessonId: string): Promise<{
   content: LessonContent | null;
+  /** Whether this user may open the lesson. A lesson can have no text (a quiz-only lesson), so this is checked on its own. */
+  access: boolean;
   questions: QuizQuestion[];
   lastAttempt: { score: number; max_score: number; passed: boolean; results: unknown; created_at: string } | null;
 }> {
   const supabase = await createClient();
-  const [{ data: content }, { data: questions }, { data: attempt }] = await Promise.all([
+  const [{ data: content }, { data: access }, { data: questions }, { data: attempt }] = await Promise.all([
     supabase.from("lesson_content").select("*").eq("lesson_id", lessonId).maybeSingle(),
+    supabase.rpc("can_access_lesson", { _lesson_id: lessonId }),
     supabase.from("quiz_questions").select("id, lesson_id, position, prompt, multi, options").eq("lesson_id", lessonId).order("position"),
     supabase.from("quiz_attempts").select("score, max_score, passed, results, created_at").eq("lesson_id", lessonId)
       .order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   return {
     content: content ?? null,
+    // The text row is enough proof of access; otherwise ask the same rule the database uses.
+    access: !!content || access === true,
     questions: (questions ?? []).map((q) => ({ ...q, options: q.options as QuizQuestion["options"] })),
     lastAttempt: attempt ?? null,
   };

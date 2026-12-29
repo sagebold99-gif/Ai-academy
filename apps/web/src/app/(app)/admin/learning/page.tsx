@@ -146,9 +146,15 @@ export default async function LearningPage() {
     supabase.rpc("learn_admin_warm_learners", { _limit: 25 }),
     supabase.rpc("learn_admin_signup_sources", { _days: 30 }),
   ]);
-  if (settings.error || drafts.error || failed.error || questions.error || lessons.error) {
+  if (settings.error) {
     throw new Error("Failed to load the learning team");
   }
+  // One slow list shouldn't take the whole page down (the 3-day test saw one request hit the 8-second limit).
+  const missed = [
+    questions.error && "tutor answers",
+    (drafts.error || failed.error) && "drafts",
+    lessons.error && "the lesson list",
+  ].filter(Boolean) as string[];
   const s = ((settings.data ?? []) as LearnSettings[])[0] ?? { tutor_enabled: false, tutor_auto_answer: false, nudge_inactive: false, nudge_certificate: false };
   const draftList = (drafts.data ?? []) as LessonDraft[];
   const failedList = (failed.data ?? []) as LessonDraft[];
@@ -164,6 +170,11 @@ export default async function LearningPage() {
           The course assistant drafts lesson notes and quiz questions you ask for, the tutor answers learners from your course text,
           and reminders keep learners going. Nothing reaches a lesson or a learner until you accept it, unless you switch that on below.
         </p>
+        {missed.length > 0 && (
+          <p role="status" className="mt-2 rounded-md border border-border px-3 py-2 text-sm text-destructive">
+            Some parts didn&apos;t load in time: {missed.join(", ")}. Reload the page to try again.
+          </p>
+        )}
       </div>
 
       <Card>
@@ -255,7 +266,11 @@ export default async function LearningPage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Ask for a draft</h2>
-        {byCourse.size === 0 && <p className="text-sm text-muted-foreground">Add a course with lessons first.</p>}
+        {lessons.error ? (
+          <p className="text-sm text-muted-foreground">The lesson list didn&apos;t load in time. Reload the page to try again.</p>
+        ) : (
+          byCourse.size === 0 && <p className="text-sm text-muted-foreground">Add a course with lessons first.</p>
+        )}
         {[...byCourse.entries()].map(([course, rows]) => (
           <Card key={course}>
             <CardHeader>

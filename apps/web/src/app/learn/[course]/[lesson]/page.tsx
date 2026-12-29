@@ -115,7 +115,7 @@ async function Player({ params }: { params: Params }) {
   const [prog, payload] = await Promise.all([getCourseProgress(course.id), getLessonPayload(lesson.id)]);
   const completed = new Set([...prog.progress.values()].filter((p) => p.completed_at).map((p) => p.lesson_id));
   const enrolled = !!prog.enrollment;
-  const unlocked = payload.content !== null; // RLS is the source of truth for access
+  const unlocked = payload.access; // the database rule decides, even for a lesson with no text (a quiz-only lesson)
   const isDone = completed.has(lesson.id);
   const coursePct = pct(prog.completed, course.lesson_count);
 
