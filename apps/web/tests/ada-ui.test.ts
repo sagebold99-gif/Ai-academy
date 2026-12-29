@@ -53,6 +53,8 @@ describe("where the button shows", async () => {
   it("hides during an exam and on the shared Present page, and sits higher on lesson pages", () => {
     expect(hiddenOn("/dashboard/exams/abc")).toBe(true);
     expect(hiddenOn("/dashboard/exams")).toBe(false);
+    expect(hiddenOn("/dashboard/coding/tests/abc")).toBe(true);
+    expect(hiddenOn("/dashboard/coding/tests")).toBe(false);
     expect(hiddenOn("/dashboard/orders")).toBe(false);
     expect(hiddenOn("/instructor/present/f2000000-0000-4000-8000-000000000001")).toBe(true);
     expect(hiddenOn("/instructor/courses")).toBe(false);

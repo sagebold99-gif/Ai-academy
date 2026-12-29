@@ -19,6 +19,8 @@ export const askQuestion = action({ schema: askQuestionSchema, rateLimit: LIMITS
   const { data, error } = await supabase.rpc("discussion_post", { _course_id: input.courseId, _title: input.title, _body: input.body });
   if (error || !data) return { status: "error", message: error ? message(error) : "Something went wrong" };
   revalidatePath("/admin/discussions");
+  // The course's own list too, so going back after posting shows the new question (3-day test, Dec 27).
+  revalidatePath(`/dashboard/courses/${input.courseSlug}/discussion`);
   redirect(`/dashboard/courses/${input.courseSlug}/discussion/${data}`);
 });
 

@@ -17,7 +17,8 @@ const AdaPanel = lazy(loadPanel);
  * open during class: the Present page is shared with the class, and on the Teach page she covered the speaker notes.
  */
 export function hiddenOn(path: string): boolean {
-  return /^\/dashboard\/exams\/[^/]+/.test(path) || /^\/instructor\/present\/[^/]+/.test(path) || /^\/instructor\/.+\/teach$/.test(path);
+  return /^\/dashboard\/exams\/[^/]+/.test(path) || /^\/dashboard\/coding\/tests\/[^/]+/.test(path)
+    || /^\/instructor\/present\/[^/]+/.test(path) || /^\/instructor\/.+\/teach$/.test(path);
 }
 
 /** Instructor pages have Save and Delete buttons down the page, so there the button is only Ada's picture. */

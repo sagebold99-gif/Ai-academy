@@ -164,10 +164,11 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: "affiliate",
     title: "Affiliate and referral links",
-    href: "/affiliate",
+    // Not /affiliate: only affiliates can open it, and Ada was sending every learner there (3-day test, Dec 27).
+    href: "/contact",
     audience: "all",
     keywords: "affiliate referral link commission earn payout invite friend",
-    body: "Affiliates get a referral link on Affiliate (/affiliate) and earn a commission on paid orders that come through it. A refunded order reverses its commission. Payouts are prepared and approved by a person on the team.",
+    body: "Affiliates are people the team has signed up to share the academy. Each gets a referral link on their own Affiliate page and earns a commission on paid orders that come through it. A refunded order reverses its commission. Payouts are prepared and approved by a person on the team. To ask about becoming an affiliate, write to the team from the contact page.",
   },
   // Help
   {

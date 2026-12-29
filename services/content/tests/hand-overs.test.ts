@@ -7,7 +7,7 @@ import { supportOpenInput, supportReplyInput } from "../src/agents/contracts.js"
 import { gather, type Desk } from "../src/agents/desk.js";
 import { discussionCheckHandler, discussionHandler, discussionPost } from "../src/agents/handed/discussion.js";
 import { examCheckHandler, sameAnswers } from "../src/agents/handed/exam-check.js";
-import { faultHandler, lessonFault, testLesson } from "../src/agents/handed/fault-check.js";
+import { faultHandler, lessonFault, testLesson, wantsPerson, youtubeId } from "../src/agents/handed/fault-check.js";
 import { notesCheckHandler, unknownFacts } from "../src/agents/handed/notes-check.js";
 import { nextStep } from "../src/agents/handover.js";
 import { helpNotesHandler } from "../src/agents/help-notes.js";
@@ -173,13 +173,63 @@ describe("a lesson that doesn't work", () => {
     }
     expect((await run(web(200, 200), ticket, null)).handoffs![0]!.type).toBe("support.reply");
   });
-  it("someone who asked for a person gets one, with the test on the card", async () => {
-    const body = `${ticket.body}\n\n${HANDED_OVER}`;
-    const r = await run(web(200, 200), { ...ticket, body });
-    expect(r.handoffs![0]!.type).toBe("support.reply");
-    const next = await supportHandler(hub({}))(task("support.reply", r.handoffs![0]!.input), ctx({ desk }));
-    expect(next.handoffs![0]!.type).toBe("support.open");
-    expect(JSON.stringify(next.handoffs![0]!.input.sections)).toContain("Ojas tested the lesson");
+  it("someone who asked for a person, or marked it urgent, gets one, with the test on the card", async () => {
+    for (const t of [
+      { ...ticket, body: `${ticket.body} Please let me talk to a real person.\n\n${HANDED_OVER}` },
+      { ...ticket, body: `${ticket.body}\n\n${HANDED_OVER}`, urgent: true },
+    ]) {
+      const r = await run(web(200, 200), t);
+      expect(r.handoffs![0]!.type).toBe("support.reply");
+      const next = await supportHandler(hub({}))(task("support.reply", r.handoffs![0]!.input), ctx({ desk }));
+      expect(next.handoffs![0]!.type).toBe("support.open");
+      expect(JSON.stringify(next.handoffs![0]!.input.sections)).toContain("Ojas tested the lesson");
+    }
+  });
+  it("tests a lesson first even when Ada passed the request on, and answers when it works", async () => {
+    const r = await run(web(200, 200), { ...ticket, body: `${ticket.body}\n\n${HANDED_OVER}` });
+    expect(r.output.tested).toBe("works");
+    expect(r.handoffs![0]!.type).toBe("fault.reply");
+    // Ada's own closing line is not the person asking for a person.
+    expect(wantsPerson({ subject: "x", body: HANDED_OVER })).toBe(false);
+  });
+
+  // Ada's ticket of Dec 27 named the lesson in words, from /dashboard, and the lesson's video sits under Watch.
+  const adaTicket = {
+    ...ticket, subject: "[TEST] Lesson 3 video stays black on play", category: "technical" as const,
+    body: [
+      "The video in lesson 3 of Intro to LLM Engineering stays black when I press play. I reloaded the page twice. I would like it fixed.",
+      "Details:\n- Page: Intro to LLM Engineering, lesson 3\n- Seen on the screen: stays black\n- Device: Computer, Chrome",
+      "Ada looked at: courses and progress.", HANDED_OVER, "(Sent from the AI assistant on /dashboard)",
+    ].join("\n\n"),
+  };
+  const watchLesson = {
+    title: "Tokens in Indian languages", course: "Intro to LLM Engineering", path: "/learn/intro-to-llm-engineering/tokens-in-indian-languages",
+    video_provider: null, video_ref: null, resources: ["https://www.youtube.com/watch?v=zduSFxRajkE", "https://example.com/notes.pdf"],
+  };
+  it("takes a lesson named in words, as Ada writes it", () => {
+    expect(lessonFault(adaTicket)).toBe(true);
+    expect(nextStep(adaTicket, { on: ["reliability"], handed: ["fault.reply"], office: true })).toBe("fault.check");
+    expect(wantsPerson(adaTicket)).toBe(false);
+  });
+  it("tests the videos under Watch when the lesson has no main video", async () => {
+    const asked: string[] = [];
+    const seen = await testLesson(watchLesson, "https://x.in", (async (u: string) => { asked.push(u); return new Response("", { status: 200 }); }) as unknown as typeof safeFetch);
+    expect(asked[1]).toContain("zduSFxRajkE");
+    expect(asked).toHaveLength(2);
+    expect(seen[1]).toMatchObject({ what: "video", ok: true });
+    const works = await run(web(200, 200), adaTicket, watchLesson);
+    expect(works.output.tested).toBe("works");
+    expect(works.handoffs![0]!.type).toBe("fault.reply");
+    const gone = await run(web(200, 404), adaTicket, watchLesson);
+    expect(gone.output.tested).toBe("broken");
+    expect(JSON.stringify(gone.handoffs![0]!.input)).toContain("under Watch is no longer on YouTube");
+  });
+  it("reads YouTube ids from the usual link shapes only", () => {
+    expect(youtubeId("https://www.youtube.com/watch?v=zduSFxRajkE")).toBe("zduSFxRajkE");
+    expect(youtubeId("https://youtu.be/zduSFxRajkE")).toBe("zduSFxRajkE");
+    expect(youtubeId("https://www.youtube.com/embed/zduSFxRajkE")).toBe("zduSFxRajkE");
+    expect(youtubeId("https://evil.example/watch?v=zduSFxRajkE")).toBeNull();
+    expect(youtubeId("not a link")).toBeNull();
   });
   it("asks YouTube about the lesson's own video and nothing else", async () => {
     const asked: string[] = [];

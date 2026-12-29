@@ -28,6 +28,20 @@ An **Ask Ada** button in the bottom-right corner of every page (signed in or not
 
 The lesson tutor under each lesson stays as it is (also Ada, the same robot in a graduation cap; answers from that course's lessons).
 
+### Off during an exam
+
+Ada answers nowhere while the signed-in person has a course exam or a timed coding test in progress (Rishi, 2026-12-29).
+The server checks it on every question to the floating Ada (`/api/ada`) and to the lesson tutor (`askTutor`), so a
+second tab doesn't get round it. She says she is switched off until the exam is handed in or the time runs out, and that a
+help request to the team still works (it does: `/api/ada/ticket` and the Help page aren't blocked).
+
+- An attempt counts only while it is open and in time: `exam_attempts` with status `in_progress` and `deadline_at` still
+  ahead, or `coding_attempts` with no `finished_at` and `deadline_at` still ahead. So she comes back by herself after
+  hand-in, when time runs out, and for an attempt left open in a closed tab.
+- Learners can't read attempt rows (RLS, no policy), so the check uses the service client with the session's user id
+  (`lib/ada/exam-lock.ts`). No database change. Without `SUPABASE_SECRET_KEY` it can't check and Ada answers as before.
+- The button is also hidden on the exam page and the coding test page (`hiddenOn` in `components/ada/ada-launcher.tsx`).
+
 ## What Ada can use (her tools)
 
 Every tool reads only the signed-in person's **own** data, through their own database session, so the same row

@@ -50,7 +50,7 @@ notes, the suggestion, the answer in the discussion, or the closed help request.
 
 | Tool | Agent | What it does |
 |---|---|---|
-| Lesson test (`fault.check`) | Ojas | Opens the lesson's page signed out, and YouTube's own look-up for its video. Fixed rules and fixed words, no model |
+| Lesson test (`fault.check`) | Ojas | Opens the lesson's page signed out, and YouTube's own look-up for its video, or for up to three videos under the lesson's Watch section when it has no main video. Finds the lesson from a `/learn/` link or from words like "Intro to LLM Engineering, lesson 3" (the number counts across the course, as the lesson page shows it; migration 20270115000000). Fixed rules and fixed words, no model |
 | Blind exam check (`assessment.check`) | Vera | Answers the questions herself; code compares the answers |
 | Course page check (`notes.check`) | Vera | Code looks for every number and page a note names, then a model check |
 | Lessons for a question (`ops.lessons_about`) | Ada | The three lessons of the course that fit the question best |

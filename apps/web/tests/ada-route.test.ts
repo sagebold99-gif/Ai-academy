@@ -21,6 +21,9 @@ vi.mock("@/lib/ada/hub", async () => {
 
 vi.mock("@/lib/learn-more", () => ({ resourceKinds: () => ["read", "try"] }));
 
+const examOn = vi.fn();
+vi.mock("@/lib/ada/exam-lock", () => ({ EXAM_PAUSE_TEXT: "I'm switched off while your exam or coding test is in progress.", testInProgress: (id: string) => examOn(id) }));
+
 const { GET, POST } = await import("@/app/api/ada/route");
 const { HubError } = await import("@/lib/ada/hub");
 
@@ -38,6 +41,7 @@ const text = (ev: AdaEvent[]) => ev.flatMap((e) => (e.type === "delta" ? [e.text
 
 beforeEach(() => {
   vi.clearAllMocks();
+  examOn.mockResolvedValue(false);
   config.mockReturnValue({ baseUrl: "https://hub.example/v1", key: "hubk_x" });
   // Switch on, within limits; orders lookups return nothing.
   rpc.mockImplementation(async (name: string) => {
@@ -48,6 +52,17 @@ beforeEach(() => {
 });
 
 describe("POST /api/ada", () => {
+  it("is off during the learner's own exam or coding test, with no model call, and says when she is back", async () => {
+    user.mockResolvedValue(learner);
+    examOn.mockResolvedValue(true);
+    const ev = await events(await post({ message: "What is the answer to question 4?", page: "/dashboard" }));
+    expect(examOn).toHaveBeenCalledWith("u1");
+    expect(text(ev)).toContain("switched off while your exam");
+    expect(stream).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(ev.at(-1)?.type).toBe("done");
+  });
+
   it("refuses a body that isn't a message", async () => {
     expect((await post({ message: "" })).status).toBe(400);
     expect((await post({ message: "hi", page: "https://evil.example" })).status).toBe(400);
